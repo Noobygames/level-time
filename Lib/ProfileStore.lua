@@ -11,7 +11,11 @@ ns.ProfileStore = ProfileStore
 local KIND = "profile"  -- Kennung im Serializer-Text
 -- Verwaltung der Profile selbst, gehört zu keinem Profil
 -- Schalter, die ein importiertes Profil nicht einschalten darf (Datenschutz, Auto-Einladung, Sync mit Fremden)
-local IMPORT_BLOCKED_KEYS = { inviteFromWhisper = true, friendRace = true, partyQuestSync = true, transportShare = true }
+local IMPORT_BLOCKED_KEYS = {
+  inviteFromWhisper = true, friendRace = true, partyQuestSync = true, transportShare = true,
+  -- wirken auf andere Spieler: Anfragen ablehnen/annehmen, Flüstertext an Fremde
+  blockFriendRequests = true, acceptFriendInvites = true, declineSharedQuests = true, lfgWhisperTemplate = true,
+}
 local IMPORT_BLOCKED_PREFIX = "^announce"
 
 local OWN_META_KEYS = { "profiles", "activeProfile", "characterProfiles", "schemaVersion" }

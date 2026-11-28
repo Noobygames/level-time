@@ -372,7 +372,10 @@ local function sanitizeValue(key, value)
     local copy = {}
     for innerKey, innerDefault in pairs(default) do
       local inner = value[innerKey]
-      if type(inner) == type(innerDefault) then copy[innerKey] = inner end
+      -- Zahlen nur endlich (inf/nan aus einem Import brächen z. B. die Position des Minimap-Knopfs)
+      if type(inner) == type(innerDefault) and (type(inner) ~= "number" or isFiniteNumber(inner)) then
+        copy[innerKey] = inner
+      end
     end
     return copy
   end
