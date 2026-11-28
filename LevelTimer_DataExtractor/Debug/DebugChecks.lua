@@ -854,6 +854,22 @@ check("LT483.xpBar.afterLogin", function()
   return { afterLogin = xpBarAfterLogin, now = blizzardXpBarState() }
 end)
 
+-- LT-436: Das Freunde-Rennen flüstert Level-Ups an Spieler, die in dieser Sitzung gefragt haben. Sind sie inzwischen
+-- offline, meldet der Client dann "Spieler nicht gefunden" im Chat? Zählt diese Systemmeldungen seit dem Login.
+local PLAYER_NOT_FOUND = _G.ERR_CHAT_PLAYER_NOT_FOUND_S
+local playerNotFoundPattern = type(PLAYER_NOT_FOUND) == "string"
+  and ("^" .. PLAYER_NOT_FOUND:gsub("%p", "%%%0"):gsub("%%%%s", "(.+)") .. "$") or nil
+local playerNotFound = { count = 0, last = false }
+ns.RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+  if not playerNotFoundPattern or type(text) ~= "string" or ns.IsSecret(text) then return end
+  local name = text:match(playerNotFoundPattern)
+  if name then playerNotFound.count, playerNotFound.last = playerNotFound.count + 1, name end
+end)
+check("LT436.friendRace.whisperOffline", function()
+  return { friendRace = ns.db.friendRace, patternKnown = playerNotFoundPattern ~= nil,
+    notFound = playerNotFound.count, last = playerNotFound.last }
+end)
+
 -- 258/370: Flugzeiten-Schätzung: eigene Strecken, Faktoren und Messungen je Karte, mitgelieferte Faktoren; dazu was
 -- die Flug-API gerade liefert (bei offener Karte: GetTaxiMapID, ob C_TaxiMap nodeIDs je Slot kennt; offen für Era/TBC)
 check("258.flight.estimates", function()
