@@ -101,6 +101,13 @@ expect("Freund nicht abgelehnt", #wow.declined, 0)
 expect("Dialog als angenommen markiert", rawget(dialog, "inviteAccepted"), 1)
 expect("Dialog zu", count(wow.questActions, "hidePopup"), 1)
 wow.visiblePopups.PARTY_INVITE = nil
+-- LT-506: Blizzards Handler öffnet den Dialog erst nach unserem: einen Frame später wird er trotzdem geschlossen
+invite("Kumpel", "Player-1-0003")
+local late = CreateFrame("Frame")
+wow.visiblePopups.PARTY_INVITE = late
+wow.runTimers()
+expect("später Dialog als angenommen markiert", rawget(late, "inviteAccepted"), 1)
+wow.visiblePopups.PARTY_INVITE = nil
 
 invite("Fremder", "Player-1-0002")
 expect("Fremder abgelehnt", wow.declined[1], "DeclineGroup")

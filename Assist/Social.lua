@@ -69,7 +69,7 @@ end)
 ns.RegisterEvent("QUEST_ACCEPT_CONFIRM", function(name)
   if ns.IsSecret(name) or not Social.DeclinesSharedQuest(name) then return end
   ns.Debug("social", "declining escort from %s", name)
-  StaticPopup_Hide(QUEST_ACCEPT_POPUP)
+  ns.NowAndNextFrame(function() StaticPopup_Hide(QUEST_ACCEPT_POPUP) end)
   ns.Print(string.format(L.DECLINED_SHARED_QUEST, name or L.UNKNOWN_NAME))
 end)
 
@@ -149,7 +149,7 @@ ns.RegisterEvent("PARTY_INVITE_REQUEST", function(name, isTank, isHealer, isDama
   end
   ns.Debug("social", "accepting invite from %s", name)
   AcceptGroup()
-  closeInvitePopup()
+  ns.NowAndNextFrame(closeInvitePopup)
   ns.Print(string.format(L.ACCEPTED_GROUP_INVITE, name))
 end)
 

@@ -126,7 +126,7 @@ ns.RegisterEvent("QUEST_ACCEPT_CONFIRM", function(name)
   if not Comfort.IsActive("autoAcceptShared") or ns.Social.DeclinesSharedQuest(name) then return end
   ns.Debug("quests", "confirming shared quest")
   ConfirmAcceptQuest()
-  StaticPopup_Hide(QUEST_ACCEPT_POPUP)
+  ns.NowAndNextFrame(function() StaticPopup_Hide(QUEST_ACCEPT_POPUP) end)
 end)
 
 local function firstComplete(quests)

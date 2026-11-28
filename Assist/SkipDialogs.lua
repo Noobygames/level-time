@@ -74,7 +74,7 @@ local function hookMovies()
   if MovieFrame then hookSkip(MovieFrame, function() return confirmButtonOf(MovieFrame) end) end
 end
 
-ns.RegisterEvent("DELETE_ITEM_CONFIRM", onDeleteConfirm)
+ns.RegisterEvent("DELETE_ITEM_CONFIRM", function() ns.NowAndNextFrame(onDeleteConfirm) end)
 ns.OnLogin(hookMovies)
 -- MovieFrame ist in manchen Clients ein eigenes Blizzard-Addon und kommt später
 ns.RegisterEvent("ADDON_LOADED", function() if MovieFrame then hookMovies() end end)
