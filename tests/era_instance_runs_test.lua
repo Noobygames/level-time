@@ -31,9 +31,13 @@ wow.advance(200)
 addon.Journal.AddKill("pve", "Edwin van Cleef", "elite", 300)
 Stats.Increment(Stats.MONEY_EARNED, 500)
 Stats.Increment(Stats.QUESTS, 2)
+-- LT-495: Schalter aus: keine Abschlusszeile im Chat
+addon.Set("instanceCompletedChat", false)
 local printedBefore = #wow.printed
 wow.fire("ENCOUNTER_END", 2747, "Edwin van Cleef", 1, 5, 1)
 expect("Splits je Boss", run.splits, "100,300")
+expectTrue("Schalter aus: keine Abschlusszeile", not printedContains(printedBefore, run.name))
+addon.Set("instanceCompletedChat", true)
 expect("größte Gruppe", run.groupSize, 5)
 expectTrue("erster Lauf: keine neue Bestzeit", not printedContains(printedBefore, L.DUNGEON_RUN_NEW_BEST))
 expect("Split je Boss gelesen", Runs.Splits(run)[2747], 300)

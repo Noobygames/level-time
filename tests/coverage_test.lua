@@ -65,3 +65,14 @@ local comparison = addon.History.GetCharacterComparison()[1]
 expectTrue("Vergleich hat Quote", comparison.coverage ~= nil)
 expectTrue("Lauf hat Quote", addon.Runs.Get(addon.characterKey).coverage ~= nil)
 expect("ohne Stand kein Wert", Coverage.Text(nil), "-")
+
+-- LT-495: Schalter aus: keine Chatzeile zur Lücke, gezählt wird sie trotzdem
+addon.Set("coverageNotice", false)
+wow.logout()
+lastPlayed = addon.character.coverage.lastPlayed
+local gapsBefore = addon.character.coverage.gaps or 0
+wow.printed = {}
+wow.login({ level = 11 })
+played(lastPlayed + 900, 900)
+expect("Lücke gezählt", addon.character.coverage.gaps, gapsBefore + 1)
+expect("keine Chatzeile zur Lücke", printedContains(string.format(L.COVERAGE_GAP, addon.Format.Duration(900))), false)

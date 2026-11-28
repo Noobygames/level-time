@@ -58,7 +58,7 @@ local function checkElite(unit)
   announcedElite[name] = true
   ns.Debug("alert", "dangerous elite: %s (%s)", name, unit)
   ns.Alerts.Raise("eliteSpotted", name)
-  if FlashClientIcon then FlashClientIcon() end
+  if ns.db.alertRareFlash and FlashClientIcon then FlashClientIcon() end
 end
 
 function RareAlert.Check(unit)

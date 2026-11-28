@@ -65,6 +65,7 @@ addSection("SECTION_DUNGEON_RUNS", { collapsible = true })
 addToggles({
   toggle("DUNGEON_RUN_TRACKER_TOGGLE", "showRunTracker"),
   toggle("DUNGEON_RECAP_AUTO_OPEN_TOGGLE", "dungeonRecapAutoOpen"),
+  toggle("INSTANCE_COMPLETED_CHAT_TOGGLE", "instanceCompletedChat"),
 })
 addFrameScaleSlider("DUNGEON_RUN_TRACKER_SCALE", "dungeonRun", function(db) return db.showRunTracker end)
 O.addFramePreview("DUNGEON_RUN_TRACKER_PREVIEW", "dungeonRun")

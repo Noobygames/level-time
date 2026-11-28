@@ -29,6 +29,12 @@
 -- kommen beide).
 -- shortcut: Retail hat keine Bossliste (nur die Zahl der Kills), bei Bedarf über das Encounter-Journal nachrüsten.
 local _, ns = ...
+
+ns.RegisterDefaults({
+  settings = {
+    instanceCompletedChat = true,  -- Chatzeile "Dungeon abgeschlossen" nach dem Endboss
+  },
+})
 local L = ns.L
 
 local InstanceBosses = {}
@@ -315,7 +321,9 @@ local function recordKill(id, source)
     local text = string.format(L.INSTANCE_COMPLETED, run.name or "?",
       ns.Format.Duration(math.max(0, ns.Instances.GetRunSeconds(run) - (run.moveAt or 0))),
       InstanceBosses.ProgressText(run))
-    ns.Print(ns.InstanceRuns.IsNewBest() and (text .. " " .. L.DUNGEON_RUN_NEW_BEST) or text)
+    if ns.db.instanceCompletedChat then
+      ns.Print(ns.InstanceRuns.IsNewBest() and (text .. " " .. L.DUNGEON_RUN_NEW_BEST) or text)
+    end
     for _, listener in ipairs(completedListeners) do ns.SafeCall(listener, run, id) end
   end
   return true

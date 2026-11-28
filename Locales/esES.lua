@@ -2602,4 +2602,8 @@ ns.locales.esES = {
   HISTORY_NEXT_CHARACTER_TIP = "Personaje siguiente",
   HISTORY_PREVIOUS_CHARACTER_TIP = "Personaje anterior",
   MAIL_ALTS_MORE = "+%d más",
+  COVERAGE_NOTICE_TOGGLE = "Aviso de tiempo de juego sin Level Time",
+  COVERAGE_NOTICE_TOGGLE_TIP = "Avisa en el chat al conectar si has jugado sin Level Time desde la última vez o si el estado del juego es más antiguo. La cobertura se calcula siempre.",
+  INSTANCE_COMPLETED_CHAT_TOGGLE = "Línea de chat tras el jefe final",
+  INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Escribe «mazmorra completada» con el tiempo del run y los jefes en el chat tras el jefe final.",
 }

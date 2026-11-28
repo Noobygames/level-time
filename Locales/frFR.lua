@@ -2602,4 +2602,8 @@ ns.locales.frFR = {
   HISTORY_NEXT_CHARACTER_TIP = "Personnage suivant",
   HISTORY_PREVIOUS_CHARACTER_TIP = "Personnage précédent",
   MAIL_ALTS_MORE = "+%d autres",
+  COVERAGE_NOTICE_TOGGLE = "Avis sur le temps de jeu sans Level Time",
+  COVERAGE_NOTICE_TOGGLE_TIP = "Signale dans la discussion à la connexion si vous avez joué sans Level Time depuis la dernière fois ou si l'état du jeu est plus ancien. Le taux de couverture est toujours calculé.",
+  INSTANCE_COMPLETED_CHAT_TOGGLE = "Ligne de discussion après le boss final",
+  INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Écrit « donjon terminé » avec la durée du run et les boss dans la discussion après le boss final.",
 }

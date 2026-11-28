@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-28",
     entries = {
+      { kind = "change",
+        deDE = "Chatzeilen lassen sich abschalten: „Dungeon abgeschlossen“ (Dungeons) und „ohne Level Time gespielt“ (Hinweise beim Login); ausgeblendete Klassenquest- und Dungeonquest-Hinweise erscheinen auch nicht mehr im Chat, die Taskleiste blinkt bei Elite-Gegnern nur noch mit dem Blink-Schalter.",
+        enUS = "Chat lines can be turned off: \"dungeon completed\" (Dungeons) and \"played without Level Time\" (login notices); hidden class quest and dungeon quest hints no longer appear in chat either, and the taskbar only flashes for elite enemies with the flash switch on.",
+        frFR = "Des lignes de discussion peuvent être désactivées : « donjon terminé » (Donjons) et « joué sans Level Time » (avis à la connexion) ; les indications de quêtes de classe et de donjon masquées n’apparaissent plus non plus dans la discussion, et la barre des tâches ne clignote pour les élites qu’avec l’option de clignotement.",
+        esES = "Se pueden desactivar líneas de chat: «mazmorra completada» (Mazmorras) y «jugado sin Level Time» (avisos al conectar); los avisos ocultos de misiones de clase y de mazmorra tampoco aparecen ya en el chat, y la barra de tareas solo parpadea con élites si el parpadeo está activado." },
       { kind = "fix",
         deDE = "Profile: Ausgeblendete Hinweise und „Changelog nicht automatisch anzeigen“ gelten jetzt für den ganzen Account und kommen mit einem anderen oder importierten Profil nicht zurück.",
         enUS = "Profiles: hidden hints and \"do not show the changelog automatically\" now apply to the whole account and do not come back with another or imported profile.",

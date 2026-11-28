@@ -65,3 +65,16 @@ Alerts.Clear()
 wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 expect("Elite nur einmal", LevelTimerNotice:IsShown(), false)
 expect("Fehler (Elite)?", #wow.errors, 0)
+
+-- LT-495: gefährliche Elite lässt die Taskleiste nur mit "Taskleiste blinkt" (alertRareFlash) blinken
+addon.Set("alertEliteSpotted", true)
+wow.state.inGroup = false
+addon.Set("alertRareFlash", false)
+local flashesBefore = wow.flashes
+wow.state.units.nameplate7 = { name = "Blinkoger", classification = "elite", level = 60 }
+wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+expect("Blinken aus: kein Blinken", wow.flashes, flashesBefore)
+addon.Set("alertRareFlash", true)
+wow.state.units.nameplate8 = { name = "Blinkoger Zwei", classification = "elite", level = 60 }
+wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate8")
+expect("Blinken an: blinkt", wow.flashes, flashesBefore + 1)

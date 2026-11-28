@@ -2602,4 +2602,8 @@ ns.locales.deDE = {
   HISTORY_NEXT_CHARACTER_TIP = "Nächster Charakter",
   HISTORY_PREVIOUS_CHARACTER_TIP = "Vorheriger Charakter",
   MAIL_ALTS_MORE = "+%d weitere",
+  COVERAGE_NOTICE_TOGGLE = "Hinweis auf Spielzeit ohne Level Time",
+  COVERAGE_NOTICE_TOGGLE_TIP = "Meldet beim Login im Chat, wenn seit dem letzten Mal ohne Level Time gespielt wurde oder der Spielstand älter ist. Die Erfassungsquote wird immer berechnet.",
+  INSTANCE_COMPLETED_CHAT_TOGGLE = "Chatzeile nach dem Endboss",
+  INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Schreibt nach dem Endboss „Dungeon abgeschlossen“ mit Laufzeit und Bossen in den Chat.",
 }

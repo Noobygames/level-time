@@ -318,7 +318,8 @@ end)
 addSubPage("OPTIONS_PAGE_LOGIN")
 addSection("SECTION_AT_LOGIN")
 addToggles({ toggle("RESTED_ALT_NOTICE_TOGGLE", "restedAltNotice"),
-  toggle("SESSION_COMPARE_TOGGLE", "sessionCompareLogin") })
+  toggle("SESSION_COMPARE_TOGGLE", "sessionCompareLogin"),
+  toggle("COVERAGE_NOTICE_TOGGLE", "coverageNotice") })
 addSection("SECTION_PERSONAL_RECORDS")
 addToggles({ toggle("ANNOUNCE_RECORDS_TOGGLE", "announceRecords") })
 -- Testen: die Ausgaben dieser Seite wie beim Login, unabhängig von den Schaltern

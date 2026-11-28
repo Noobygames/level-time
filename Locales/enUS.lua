@@ -2602,4 +2602,8 @@ ns.locales.enUS = {
   HISTORY_NEXT_CHARACTER_TIP = "Next character",
   HISTORY_PREVIOUS_CHARACTER_TIP = "Previous character",
   MAIL_ALTS_MORE = "+%d more",
+  COVERAGE_NOTICE_TOGGLE = "Notice about play time without Level Time",
+  COVERAGE_NOTICE_TOGGLE_TIP = "Reports in chat at login when you played without Level Time since last time or the game state is older. The coverage is always calculated.",
+  INSTANCE_COMPLETED_CHAT_TOGGLE = "Chat line after the final boss",
+  INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Writes \"dungeon completed\" with run time and bosses to chat after the final boss.",
 }
