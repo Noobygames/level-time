@@ -813,7 +813,10 @@ check("359.editMode", function()
 end)
 
 -- 365: Blizzards Erfahrungs- und Rufleiste: gefundene Behälter und Leisten mit Zustand (Alpha, Maus, Rahmen)
-check("365.blizzardXpBar", function()
+-- LT-483: derselbe Zustand kurz nach Login oder /reload (afterLogin, automatisch gemerkt) und jetzt: kommt die
+-- ausgeblendete Leiste nach dem Neuladen zurück, und sind die Trennstriche (Forever, dividers) mit ausgeblendet?
+local XP_BAR_LOGIN_SECONDS = 5
+local function blizzardXpBarState()
   local HideFrames = ns.HideFrames
   local function bars(kind)
     local list = {}
@@ -830,6 +833,7 @@ check("365.blizzardXpBar", function()
     local art = HideFrames.ContainerArt(container)
     state.name, state.shownBar, state.art = frameName(container), HideFrames.ShownBarIndex(container), #art
     state.artAlpha = art[1] and method(art[1], "GetAlpha")
+    state.dividers, state.dividerAlpha = #art - 1, art[2] and method(art[2], "GetAlpha")
     table.insert(containers, state)
   end
   return { hideXp = ns.db.hideBlizzardXpBar, hideRep = ns.db.hideBlizzardRepBar,
@@ -837,6 +841,17 @@ check("365.blizzardXpBar", function()
     reputationIndex = HideFrames.BarIndex("reputation"), containers = containers, xp = bars("experience"),
     rep = bars("reputation"), legacyXp = frameState(_G.MainMenuExpBar),
     maxLevelBar = frameState(_G.MainMenuBarMaxLevelBar), combat = call("InCombatLockdown") }
+end
+check("365.blizzardXpBar", blizzardXpBarState)
+
+local xpBarAfterLogin = false
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  if xpBarAfterLogin or not (C_Timer and C_Timer.After) then return end
+  xpBarAfterLogin = { pending = true }
+  C_Timer.After(XP_BAR_LOGIN_SECONDS, function() xpBarAfterLogin = safe(blizzardXpBarState) end)
+end)
+check("LT483.xpBar.afterLogin", function()
+  return { afterLogin = xpBarAfterLogin, now = blizzardXpBarState() }
 end)
 
 -- 258/370: Flugzeiten-Schätzung: eigene Strecken, Faktoren und Messungen je Karte, mitgelieferte Faktoren; dazu was
