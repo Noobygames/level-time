@@ -159,8 +159,10 @@ function Splits.IsGoldSplit(level)
   return record ~= nil and not record.partial and record.seconds ~= nil and best ~= nil and record.seconds < best
 end
 
--- Abweichung des laufenden Levels zum Vergleich; nil ohne Vergleichswert oder solange /played fehlt
+-- Abweichung des laufenden Levels zum Vergleich; nil ohne Vergleichswert oder solange /played fehlt. Auf Maximalstufe
+-- (oder mit abgeschalteter XP) endet das Level nie: die wachsende Level-Zeit wäre ein endlos wachsender Rückstand.
 function Splits.GetCurrentDelta()
+  if not ns.Experience.IsLeveling() then return nil end
   local reference = Splits.GetReference(ns.level)
   local seconds = Stats.GetSeconds(Stats.LEVEL)
   if not reference or not seconds then return nil end
