@@ -127,6 +127,15 @@ addon.Set("autoChooseReward", true)
 wow.fire("QUEST_COMPLETE")
 expect("wertvollste", lastAction(), "reward 2")
 
+-- LT-438: Gleichstand an der Spitze oder alles wertlos: Spieler wählt selbst
+reset()
+wow.state.sellPrices = { Schwert = 300, Schild = 300, Stab = 200 }
+wow.fire("QUEST_COMPLETE")
+expect("Gleichstand: Spieler wählt", lastAction(), nil)
+wow.state.sellPrices = { Schwert = 0, Schild = 0, Stab = 0 }
+wow.fire("QUEST_COMPLETE")
+expect("alles wertlos: Spieler wählt", lastAction(), nil)
+
 -- Unbekannter Verkaufswert: lieber nicht raten
 reset()
 wow.state.sellPrices = { Schwert = 100, Schild = 300 }
