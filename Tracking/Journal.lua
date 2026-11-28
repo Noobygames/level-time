@@ -260,14 +260,16 @@ function Journal.AddInstanceRun(run)
   })
 end
 
--- Letzten beendeten Instanz-Lauf wieder herausnehmen, wenn er zu dieser Instanz gehört
--- (Instances.lua führt ihn mit dem offenen Lauf zusammen); sonst nil
+-- Neuesten beendeten Lauf dieser Instanz wieder herausnehmen (Instances.lua führt ihn mit dem offenen Lauf zusammen);
+-- sonst nil. Er muss nicht der letzte Eintrag sein: nach A, B, C zurück in dieselbe Kopie von A liegen B und C danach
+-- (LT-469). Aufrufer fragen nur, wenn InstanceCopy dieselbe Kopie meldet.
 function Journal.TakeLastInstanceRun(name)
   local log = ns.character.instanceLog
-  local last = log[#log]
-  if not last or last.name ~= name then return nil end
+  local index = #log
+  while index > 0 and log[index].name ~= name do index = index - 1 end
+  if index == 0 then return nil end
   changed("instanceLog")
-  table.remove(log)
+  local last = table.remove(log, index)
   for _, listener in ipairs(takeListeners) do
     ns.SafeCall(listener, "instanceLog", last)
   end
