@@ -9,6 +9,11 @@ ns.CHANGELOG = {
     date = "2026-11-28",
     entries = {
       { kind = "fix",
+        deDE = "Dialog-Tasten: Die Ziffern wählen im Gesprächsfenster die Einträge in der gezeigten Reihenfolge (1 = oberster Eintrag).",
+        enUS = "Dialog keys: in the gossip window the number keys pick entries in the order shown (1 = top entry).",
+        frFR = "Touches de dialogue : dans la fenêtre de discussion, les chiffres choisissent les entrées dans l’ordre affiché (1 = première entrée).",
+        esES = "Teclas de diálogo: en la ventana de conversación los números eligen las entradas en el orden mostrado (1 = la primera)." },
+      { kind = "fix",
         deDE = "Einladungs-Info (WoW Forever): Die Chatzeile nennt wieder Level, Volk, Klasse und den Freund/Gilde-Hinweis statt „unbekannt“.",
         enUS = "Invite info (WoW Forever): the chat line shows level, race, class and the friend/guild note again instead of \"unknown\".",
         frFR = "Infos d’invitation (WoW Forever) : la ligne de discussion indique de nouveau niveau, race, classe et la mention ami/guilde au lieu de « inconnu ».",

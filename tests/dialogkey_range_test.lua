@@ -106,13 +106,16 @@ expectTrue("gossip single option: PressSpace true", DialogKey.PressSpace())
 expect("gossip: single option selected", lastAction(), "selectOption 201")
 reset()
 
--- Fall D: PressKey(2) über aktive Quests, verfügbare Quests und Optionen hinweg
-wow.state.gossip.active = { { questID = 101, isComplete = false } }     -- Index 1
-wow.state.gossip.available = { { questID = 102 } }                       -- Index 2
+-- Fall D: Ziffern in der Reihenfolge, die Blizzard zeigt (LT-485): verfügbare Quests, aktive Quests, Optionen
+wow.state.gossip.available = { { questID = 102 } }                       -- Index 1
+wow.state.gossip.active = { { questID = 101, isComplete = false } }     -- Index 2
 wow.state.gossip.options = { { gossipOptionID = 201, orderIndex = 1 } } -- Index 3
 wow.fire("GOSSIP_SHOW")
-expectTrue("PressKey(2) selects available quest", DialogKey.PressKey(2))
-expect("gossip PressKey(2): selectAvailable 102", lastAction(), "selectAvailable 102")
+expectTrue("PressKey(1) selects the top entry", DialogKey.PressKey(1))
+expect("gossip PressKey(1): selectAvailable 102", lastAction(), "selectAvailable 102")
+reset()
+expectTrue("PressKey(2) selects active quest", DialogKey.PressKey(2))
+expect("gossip PressKey(2): selectActive 101", lastAction(), "selectActive 101")
 reset()
 
 expectTrue("PressKey(3) selects gossip option", DialogKey.PressKey(3))

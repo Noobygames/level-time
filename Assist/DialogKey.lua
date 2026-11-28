@@ -161,22 +161,23 @@ function DialogKey.PressKey(index)
     if index <= numChoices then return takeReward(index) end
   elseif dialogOpen == "gossip" then
     if C_GossipInfo then
-      local active = C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}
-      local numActive = #active
-      if index <= numActive then
-        local q = active[index]
-        if q and q.questID and C_GossipInfo.SelectActiveQuest then
-          C_GossipInfo.SelectActiveQuest(q.questID)
+      -- Reihenfolge wie Blizzards Gesprächsfenster (GossipFrameSharedMixin:Update): verfügbare Quests, aktive
+      -- Quests, dann Optionen
+      local available = C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}
+      local numAvailable = #available
+      if index <= numAvailable then
+        local q = available[index]
+        if q and q.questID and C_GossipInfo.SelectAvailableQuest then
+          C_GossipInfo.SelectAvailableQuest(q.questID)
           return true
         end
       end
-      local available = C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}
-      local numAvailable = #available
-      if index <= numActive + numAvailable then
-        local availIndex = index - numActive
-        local q = available[availIndex]
-        if q and q.questID and C_GossipInfo.SelectAvailableQuest then
-          C_GossipInfo.SelectAvailableQuest(q.questID)
+      local active = C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}
+      local numActive = #active
+      if index <= numAvailable + numActive then
+        local q = active[index - numAvailable]
+        if q and q.questID and C_GossipInfo.SelectActiveQuest then
+          C_GossipInfo.SelectActiveQuest(q.questID)
           return true
         end
       end
