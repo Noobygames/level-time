@@ -28,10 +28,7 @@ function QuestSplits.GetBest(questID)
   return bestTimes()[questID]
 end
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Starts eben aus dem Questlog entfernter Quests dieser Session: QUEST_REMOVED kann vor QUEST_TURNED_IN kommen,
 -- die Abgabe findet ihren Start dann hier

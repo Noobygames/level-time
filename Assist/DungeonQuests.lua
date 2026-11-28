@@ -29,10 +29,7 @@ local shortNames = {}  -- [Karten-ID] = Kurzname
 
 local function db() return ns.DungeonDB end
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function DungeonQuests.IsAvailable()
   return ns.DungeonDB ~= nil

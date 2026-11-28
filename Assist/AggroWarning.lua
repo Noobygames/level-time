@@ -38,10 +38,7 @@ local announced    -- für diese Aggro schon an die Gruppe gemeldet
 local lastAnnounced
 
 -- Wert nur, wenn er lesbar ist
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Greift diese Einheit den Spieler an? Feindlich, nicht außer Kampf, und: Spieler als Ziel (wenn lesbar) und laut
 -- Bedrohung von ihm getankt. In Forever-Instanzen ist das Ziel des Gegners geheim (Debug-Log), "getankt"

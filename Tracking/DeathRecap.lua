@@ -10,10 +10,7 @@ ns.DeathRecap = DeathRecap
 -- Wie Blizzards Recap-Fenster (Blizzard_DeathRecap): der erste Eintrag ist der tödliche Treffer
 local KILLING_BLOW_INDEX = 1
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function toCause(event)
   if readable(event.event) == "ENVIRONMENTAL_DAMAGE" then

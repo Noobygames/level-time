@@ -36,10 +36,7 @@ local detailAt            -- GetTime() des Taschenstands von QUEST_DETAIL
 local handover            -- { questID, untilTime } während HANDOVER_SECONDS nach der Annahme
 local lastMatch = {}      -- [questID] = itemID der letzten Zuordnung (Debug nur bei Änderung)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function startItems()
   ns.character.questStartItems = ns.character.questStartItems or {}

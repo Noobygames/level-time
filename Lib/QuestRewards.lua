@@ -25,10 +25,7 @@ local SLOTS = {
   INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
 }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function itemInfoInstant(item)
   local fn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant

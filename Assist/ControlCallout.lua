@@ -38,10 +38,7 @@ local MIN_SECRET_PRIORITY = 2  -- Forever: priority 1 = Wurzeln (heilen geht), d
 local lastSent
 local controlledSince  -- GetTime(), seit dem ein heilverhindernder Kontrollverlust läuft
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function active()
   return (ns.db.announceControlLoss or ns.db.announceControlOver) and ns.GroupRole.IsHealerInGroupInstance()

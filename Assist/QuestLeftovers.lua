@@ -36,10 +36,7 @@ local dirty = true
 -- Quellen von QuestItem.Candidates, deren Gegenstand sicher zur Quest gehört
 local OWNED_SOURCES = { special = true, handed = true, questInfo = true }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function leftovers()
   ns.character.questLeftovers = ns.character.questLeftovers or {}

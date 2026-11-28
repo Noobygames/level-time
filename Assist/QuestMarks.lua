@@ -47,10 +47,7 @@ function QuestMarks.IsAvailable()
   return C_NamePlate ~= nil and C_NamePlate.GetNamePlateForUnit ~= nil
 end
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Gelernter Gegner eines offenen Ziels: nur lebende Nicht-Spieler
 local function isLearnedQuestUnit(unit)

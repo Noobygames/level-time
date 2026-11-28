@@ -52,10 +52,7 @@ local function prune()
   for index = LFGPlayers.MAX_PLAYERS + 1, #list do all[list[index].key] = nil end
 end
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Klasse, Stufe und Rolle der Einheit in den Eintrag übernehmen (geheime oder fehlende Werte behalten den alten)
 local function remember(entry, unit)

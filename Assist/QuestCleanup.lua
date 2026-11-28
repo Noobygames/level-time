@@ -36,10 +36,7 @@ local LOG_FRAMES = { "QuestLogFrame", "QuestMapFrame", "WorldMapFrame" }
 local button
 local warned = false
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function QuestCleanup.IsGray(entry)
   if C_QuestLog and C_QuestLog.IsQuestTrivial then

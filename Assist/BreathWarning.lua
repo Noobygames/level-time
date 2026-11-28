@@ -40,10 +40,7 @@ local TIMERS = {
 
 local running = {}  -- [timer] = { value (s), scale, startedAt, paused, warned }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function start(timer, value, scale, paused)
   timer, value, scale, paused = readable(timer), readable(value), readable(scale), readable(paused)

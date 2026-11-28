@@ -25,10 +25,7 @@ local BOTTOM_OFFSET = 4
 
 local display  -- eigener Frame auf der Weltkarte
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function formatPoint(x, y)
   x, y = readable(x), readable(y)

@@ -31,10 +31,7 @@ local LOW_LEVEL_COLOR = ns.Theme.COLORS.bad
 -- Spalten in ns.InstanceGuide.entrances (siehe Kopf von forever_guide.lua)
 local ENTRANCE_MAP, ENTRANCE_X, ENTRANCE_Y = 1, 2, 3
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function DungeonEntrances.IsAvailable()
   return ns.InstanceGuide ~= nil

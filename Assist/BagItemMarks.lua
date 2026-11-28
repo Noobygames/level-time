@@ -30,10 +30,7 @@ local COMBINED_FRAME = "ContainerFrameCombinedBags"
 local hooked = {}  -- [Taschenfenster] = true
 local marks = setmetatable({}, { __mode = "k" })  -- [Taschenknopf] = Textur (je Knopf einmal)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function isQuestRelevant(bag, slot)
   local info = C_Container.GetContainerItemInfo(bag, slot)

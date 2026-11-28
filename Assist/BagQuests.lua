@@ -19,10 +19,7 @@ local takeCache = {}  -- [questID] = true/false für die aktuelle Revision
 local questsByMap     -- [uiMapID] = { questID, ... } mit Geber-Ort auf dieser Karte; nil = noch nicht aufgebaut
 local mapIDs          -- sortierte Liste der Karten mit Gebern
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function BagQuests.IsAvailable()
   return ns.BagData ~= nil

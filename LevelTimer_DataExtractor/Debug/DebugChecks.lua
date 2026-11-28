@@ -1267,10 +1267,7 @@ end)
 ---------------------------------------------------------------------------
 -- Prüfungen einzelner Module (lagen früher in den Modulen selbst; lesen nur deren öffentliche Funktionen)
 ---------------------------------------------------------------------------
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Erster Rückgabewert von api(path)(...), geschützt; Fehler, geheime oder fehlende Werte = nil
 local function read(path, ...)

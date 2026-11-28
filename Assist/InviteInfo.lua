@@ -19,10 +19,7 @@ ns.InviteInfo = InviteInfo
 
 local LEVEL_UNITS = { "target", "focus", "mouseover" }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Level des Spielers mit dieser GUID, wenn er gerade als Einheit greifbar ist
 local function levelOf(guid)

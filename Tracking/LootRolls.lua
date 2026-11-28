@@ -69,10 +69,7 @@ local DROP_KINDS = { [0] = LootRolls.NEED, [1] = LootRolls.NEED, [2] = LootRolls
   [5] = LootRolls.PASS }
 local DROP_NO_ROLL = 4
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function api(namespace, name)
   return namespace and type(namespace[name]) == "function" and namespace[name] or nil

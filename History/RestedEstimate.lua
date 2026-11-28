@@ -22,10 +22,7 @@ local FULL_SHARE = 1.5                    -- höchstens anderthalb Level
 local PANDAREN_FULL_SHARE = 3             -- Pandaren speichern doppelt so viel
 local PANDAREN_RACE_IDS = { [24] = true, [25] = true, [26] = true }
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function fullShare()
   local raceId = readable(select(3, UnitRace("player")))

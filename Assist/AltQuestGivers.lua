@@ -33,10 +33,7 @@ local function bump() stateRevision = stateRevision + 1 end
 ns.RegisterEvent("QUEST_LOG_UPDATE", bump)
 ns.OnLevelStarted(bump)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function completed(questID)
   local isCompleted = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted

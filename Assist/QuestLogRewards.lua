@@ -23,10 +23,7 @@ ns.QuestLogRewards = QuestLogRewards
 local hookedButtons = setmetatable({}, { __mode = "k" })
 local hooked = {}
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Belohnungszeile für Log-Index index an den Tooltip von button; eigener Tooltip, wenn Blizzard keinen zeigt
 function QuestLogRewards.Show(button, index)

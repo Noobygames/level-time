@@ -17,10 +17,7 @@ local SCAN_TOOLTIP = ns.GlobalName("QuestScanTooltip")
 
 local cache = {}  -- [Name] = Liste der Ziele (leer = keine Questzeilen)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function counts(text)
   if type(text) ~= "string" then return nil, nil end

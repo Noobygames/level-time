@@ -14,10 +14,7 @@ local UNIT_LINK = "unit:Creature-0-0-0-0-%d-0000000000"
 local names = {}  -- [npcID] = Name
 local scanner
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function lookup(npcID)
   if not scanner then

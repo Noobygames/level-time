@@ -25,10 +25,7 @@ local NAME_LOCALES = { enUS = "enUS", enGB = "enUS", deDE = "deDE", frFR = "frFR
 local objectsByName  -- [Name] = { objectID, ... } in der Sprache objectsByNameLocale
 local objectsByNameLocale
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function isEnabled()
   return ns.db and ns.db.dungeonQuestGivers and Givers.IsAvailable()

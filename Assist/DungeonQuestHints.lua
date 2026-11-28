@@ -50,10 +50,7 @@ local function shownZones()
   return shown.zones
 end
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Name des Gebers einer Quest; nil, wenn die Art unbekannt ist
 function DungeonQuestHints.GiverName(questID)

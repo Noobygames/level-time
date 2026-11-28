@@ -10,10 +10,7 @@ ns.RollLog = RollLog
 
 local ALL_PASSED = 1  -- RecordCodec kennt nur Zahlen und Werte, keine Wahrheitswerte
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function inGroup()
   return readable(IsInGroup and IsInGroup()) == true

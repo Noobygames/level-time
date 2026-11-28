@@ -42,10 +42,7 @@ local recentLoot = {}   -- { itemID, name, at, source }
 local pending = {}      -- { questID, index, kind, at, deadTarget }
 local openIndex         -- Abfrage-Index der offenen Ziele; nil = neu aufbauen
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function enabled(db)
   return db.questLearning
