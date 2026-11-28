@@ -130,6 +130,12 @@ X.CheckListData = {
       "Reagenzientasche ausrüsten (Retail/Forever), Taschen teilweise füllen; Einstellungen > Oberfläche > 'Freie Taschenplätze' an und aus.",
       "Erwartung: an = Rucksack zeigt '(n)' nur für normale Taschen, Reagenzientasche ihre eigene Zahl unten, keine doppelte Zahl; aus = Blizzards Zahl zurück.",
     } },
+  { id = "LT-483", client = "forever", triggers = { "options" },
+    title = "XP-Leiste ausblenden bleibt nach /reload",
+    steps = {
+      "Einstellungen > Oberfläche: 'Blizzard-XP-Leiste ausblenden' an, /reload, zehn Sekunden warten, /lte check LT483.xpBar.afterLogin.",
+      "Erwartung: Leiste, Rahmen und Trennstriche bleiben weg; das Log zeigt alpha 0 in afterLogin und now.",
+    } },
   { id = "LT-421", client = "forever", triggers = { "lfg" },
     title = "Gruppensuche: Reiter Mitspieler neu",
     steps = {
