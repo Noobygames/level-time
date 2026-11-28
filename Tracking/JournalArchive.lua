@@ -77,6 +77,7 @@ local function flushCharacter(characterKey, character)
       local lines = archive.logs[logName]
       for i = 1, count do
         lines[#lines + 1] = codecs[logName].Encode(inbox[i], dict)
+        if logName == "killLog" then ns.MobKills.NoteArchived(character, inbox[i]) end
       end
       dropOldest(inbox, count)
       if #lines > spec.max then dropOldest(lines, #lines - spec.max) end

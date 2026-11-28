@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "change",
+        deDE = "Tooltip „x-mal getötet“: Die Zählung lädt nicht mehr in jeder Sitzung das ganze Journal-Archiv (kein Hänger beim ersten Gegner-Tooltip).",
+        enUS = "Tooltip \"killed x times\": the count no longer loads the whole journal archive every session (no hitch on the first enemy tooltip).",
+        frFR = "Infobulle « tué x fois » : le compteur ne charge plus toute l’archive du journal à chaque session (plus de saccade à la première infobulle d’ennemi).",
+        esES = "Tooltip «matado x veces»: el contador ya no carga todo el archivo del diario en cada sesión (sin tirón en el primer tooltip de enemigo)." },
       { kind = "fix",
         deDE = "Daten löschen: Mit einem Charakter verschwinden jetzt auch sein aufgehobener Doppel-Eintrag, seine persönlichen Rekorde, sein Favorit und – auch bei ausgeschaltetem Archiv-Addon – sein Journal-Archiv.",
         enUS = "Delete data: deleting a character now also removes its kept duplicate entry, its personal records, its favourite and, even with the archive addon switched off, its journal archive.",
