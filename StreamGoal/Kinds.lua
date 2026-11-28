@@ -108,10 +108,11 @@ function Kinds.CleanText(text, emptyError)
   return text
 end
 
--- Enthält name den gesuchten Teil (ohne Groß-/Kleinschreibung)? Ohne Suchtext passt alles.
+-- Enthält name den gesuchten Teil (ohne Groß-/Kleinschreibung)? Ohne Suchtext passt alles; ein Suchtext, der kein
+-- Text ist (kaputtes geteiltes Paket), passt auf nichts.
 function Kinds.Matches(name, wanted)
-  if not wanted then return true end
-  if type(name) ~= "string" or LT.IsSecret(name) then return false end
+  if wanted == nil then return true end
+  if type(wanted) ~= "string" or type(name) ~= "string" or LT.IsSecret(name) then return false end
   return name:lower():find(wanted:lower(), 1, true) ~= nil
 end
 
@@ -265,7 +266,10 @@ Goals.RegisterKind("bgwin", {
     return { battleground = name ~= "" and name or nil }, tonumber(args[1]) or Kinds.DEFAULT_AMOUNT
   end,
   prepare = function(_, target) return target or Kinds.DEFAULT_AMOUNT end,
-  validate = function(_, target) return validAmount(target) end,
+  validate = function(params, target)
+    if params.battleground ~= nil and type(params.battleground) ~= "string" then return L.SG_ERR_IMPORT end
+    return validAmount(target)
+  end,
   title = function(goal)
     local name = goal.params.battleground
     if name then return string.format(L.SG_GOAL_BGWIN_NAMED, name, goal.target) end

@@ -91,11 +91,8 @@ local function checkBattlegroundResult()
   ns.Debug("tracking", "battleground over: winner %s, faction %s, won %s", winner, UnitFactionGroup("player"),
     playerWon(winner))
   if not playerWon(winner) then return end
-  local name = (GetInstanceInfo()) or ""
-  Goals.Add("bgwin", function(goal)
-    local wanted = goal.params.battleground
-    return not wanted or name:lower():find(wanted:lower(), 1, true) ~= nil
-  end, 1)
+  local name = (GetInstanceInfo())
+  Goals.Add("bgwin", function(goal) return ns.Kinds.Matches(name, goal.params.battleground) end, 1)
 end
 
 LT.RegisterEvent("PVP_MATCH_COMPLETE", checkBattlegroundResult)
