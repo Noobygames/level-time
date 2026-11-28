@@ -61,12 +61,22 @@ local SOURCE_LABELS = { any = "SG_FORM_SOURCE_ANY", pve = "SG_FORM_SOURCE_PVE", 
 ---------------------------------------------------------------------------
 -- Gemeinsame Helfer der Zielarten
 ---------------------------------------------------------------------------
+-- Obergrenze für Zielwerte: weit über jedem echten Ziel, schließt unendlich (1e999) aus
+local MAX_AMOUNT = 1e12
+
 function Kinds.ValidAmount(target)
-  if type(target) ~= "number" or target < 1 or target ~= math.floor(target) then
+  if type(target) ~= "number" or target < 1 or target > MAX_AMOUNT or target ~= math.floor(target) then
     return L.SG_ERR_AMOUNT
   end
 end
 local validAmount = Kinds.ValidAmount
+
+-- Ziel-Level: ganze, endliche Zahl über dem aktuellen Level
+function Kinds.ValidLevel(target)
+  if validAmount(target) or target <= LT.level then
+    return string.format(L.SG_ERR_LEVEL, LT.level)
+  end
+end
 
 -- Titel mit Anzahl in Einzahl oder Mehrzahl: bei count == 1 der Text <key>_ONE ("%d Gebiet entdecken"), sonst <key>
 -- ("%d Gebiete entdecken"); weitere Werte nach count. Ziele sind nie 0, daher reicht "1 = Einzahl" in allen vier
@@ -166,11 +176,7 @@ Goals.RegisterKind("level", {
   form = { amount = "SG_FORM_TARGET_LEVEL", amountDefault = function() return LT.level + 1 end },
   editable = { "amount" },
   parse = function(args) return {}, tonumber(args[1]) end,
-  validate = function(_, target)
-    if type(target) ~= "number" or target <= LT.level then
-      return string.format(L.SG_ERR_LEVEL, LT.level)
-    end
-  end,
+  validate = function(_, target) return Kinds.ValidLevel(target) end,
   initial = function() return LT.level end,
   -- XP im laufenden Level, nur für den eigenen Charakter (andere haben keinen Live-Wert)
   partial = function(goal)

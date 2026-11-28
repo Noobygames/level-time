@@ -18,6 +18,10 @@ local goal, err = Goals.Create("level", {}, 10)
 expect("aktuelles Level ist kein Ziel", goal, nil)
 expect("Fehlertext Level", err, string.format(L.SG_ERR_LEVEL, 10))
 expect("Anzahl 0", select(1, Goals.Create("kills", { source = "any" }, 0)), nil)
+-- LT-457: unendlich und Kommazahlen sind keine Zielwerte
+expect("Anzahl unendlich", select(1, Goals.Create("kills", { source = "any" }, math.huge)), nil)
+expect("Level unendlich", select(1, Goals.Create("level", {}, math.huge)), nil)
+expect("Level krumm", select(1, Goals.Create("level", {}, 11.5)), nil)
 expect("Item ohne ID", select(1, Goals.Create("item", {}, 1)), nil)
 expect("unbekannte Art", select(1, Goals.Create("fishing", {}, 1)), nil)
 

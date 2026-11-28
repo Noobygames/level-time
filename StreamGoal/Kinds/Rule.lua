@@ -65,9 +65,7 @@ Goals.RegisterKind("rule", {
   end,
   validate = function(params, target)
     if not RULE_LABELS[params.rule] then return L.SG_ERR_RULE end
-    if params.level and (type(target) ~= "number" or target <= LT.level) then
-      return string.format(L.SG_ERR_LEVEL, LT.level)
-    end
+    if params.level and Kinds.ValidLevel(target) then return Kinds.ValidLevel(target) end
     if params.rule == "naked" and Rules.WearsArmor() then return L.SG_ERR_NAKED end
   end,
   initial = function(params) return params.level and LT.level or 0 end,
