@@ -59,6 +59,26 @@ Goals.Cancel(fourth.id)
 nextDay()
 expect("abgebrochen bleibt weg", #Goals.Active(), 0)
 
+-- LT-450: am Tageswechsel alle Plätze belegt -> das Ziel kommt wieder, sobald ein Platz frei ist
+SlashCmdList.STREAMGOAL("add kills 2")
+local daily = Goals.Active()[1]
+SlashCmdList.STREAMGOAL("repeat " .. daily.id .. " daily")
+kill()
+kill()
+expect("Tagesziel erreicht", daily.status, Goals.DONE)
+for index = 1, Goals.MAX_ACTIVE do SlashCmdList.STREAMGOAL("add custom Platzhalter " .. index) end
+expect("alle Plätze belegt", Goals.UsedSlots(), Goals.MAX_ACTIVE)
+nextDay()
+expect("voll: noch kein Nachfolger", #Goals.Active(), Goals.MAX_ACTIVE)
+Goals.Cancel(Goals.Active()[1].id)
+wow.update(60)
+local renewed = Goals.Active()[#Goals.Active()]
+expect("Platz frei: Nachfolger angelegt", renewed.kind, "kills")
+expect("Nachfolger: Serie übernommen", renewed.recur.streak, 1)
+wow.update(60)
+expect("nur ein Nachfolger", #Goals.Active(), Goals.MAX_ACTIVE)
+for _, goal in ipairs({ unpack(Goals.Active()) }) do Goals.Cancel(goal.id) end
+
 -- Wöchentlich per Befehl; Montag als Wochenbeginn
 SlashCmdList.STREAMGOAL("add custom Wochenziel")
 local weekly = Goals.Active()[1]
