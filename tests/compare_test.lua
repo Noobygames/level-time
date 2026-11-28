@@ -52,6 +52,9 @@ LevelTimerStatsDB.characters["Fertig-Testrealm"] = {
   levelHistory = { [59] = { level = 59, seconds = 3600, xp = 5000, counters = {} } },
   sessionHistory = {}, killLog = {}, deathLog = {},
 }
+local maxLevelRow
 for _, row in ipairs(History.GetCharacterComparison()) do
-  if row.name == "Fertig" then expectNear("XP/h ohne Zeit auf Maximalstufe", row.xpRate, 5000, 0.001) end
+  if row.name == "Fertig" then maxLevelRow = row end
 end
+expectTrue("Zeile des ausgelevelten Charakters", maxLevelRow ~= nil)
+expectNear("XP/h ohne Zeit auf Maximalstufe", maxLevelRow.xpRate, 5000, 0.001)
