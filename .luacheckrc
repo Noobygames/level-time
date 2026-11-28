@@ -27,7 +27,7 @@ read_globals = {
   "AbandonQuest", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AcknowledgeAutoAcceptQuest",
   "ActionButton_UpdateRangeIndicator", "AddonList", "AddonList_Update", "AlertFrame", "Auctionator",
   "AutoLootMailItem", "BNDeclineFriendInvite", "BNET_CLIENT_WOW", "BNGetFriendInviteInfo", "BNGetNumFriendInvites",
-  "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_AddOns", "C_BattleNet",
+  "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_AddOns", "C_Bank", "C_BattleNet",
   "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_CVar", "C_DeathInfo", "C_DeathRecap",
   "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LFGListRoles", "C_LootHistory", "C_LossOfControl", "C_Map", "C_Minimap",
   "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DamageMeter", "C_CVar", "C_DeathInfo", "C_DeathRecap",

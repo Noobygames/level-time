@@ -30,24 +30,50 @@ wow.state.rested = 800
 wow.fire("UPDATE_EXHAUSTION")
 expect("Verbrauch beim Leveln zählt", Stats.Get(Stats.SESSION, Stats.XP_RESTED), rested + 100)
 
--- 3) Bank-Gold ist keine Einnahme/Ausgabe
+-- 3) Ein- und Auszahlungen an der Bank sind keine Einnahme/Ausgabe, ein gekauftes Bankfach schon (LT-486)
 local function money(delta)
   wow.state.money = wow.state.money + delta
   wow.fire("PLAYER_MONEY")
 end
 local earned = Stats.Get(Stats.SESSION, Stats.MONEY_EARNED)
 wow.fire("BANKFRAME_OPENED")
-money(50000)
-money(-20000)
-wow.fire("BANKFRAME_CLOSED")
+C_Bank.WithdrawMoney(2, 50000)
+wow.runTimers()
+C_Bank.DepositMoney(2, 20000)
+wow.runTimers()
 wow.advance(5)
 wow.runTimers()
 expect("Bank: nichts verdient", Stats.Get(Stats.SESSION, Stats.MONEY_EARNED), earned)
 expect("Bank: nichts ausgegeben", Stats.Get(Stats.SESSION, Stats.SPENT_OTHER), 0)
+money(-1000)  -- Bankfach gekauft (PurchaseSlot): keine Ein-/Auszahlung
+expect("Bankfach ist eine Ausgabe", Stats.Get(Stats.SESSION, Stats.SPENT_OTHER), 1000)
+wow.fire("BANKFRAME_CLOSED")
 wow.fire("GUILDBANKFRAME_OPENED")
-money(-1000)
+DepositGuildBankMoney(1000)
+wow.runTimers()
 wow.fire("GUILDBANKFRAME_CLOSED")
-expect("Gildenbank: nichts ausgegeben", Stats.Get(Stats.SESSION, Stats.SPENT_OTHER), 0)
+expect("Gildenbank: Einzahlung ist keine Ausgabe", Stats.Get(Stats.SESSION, Stats.SPENT_OTHER), 1000)
+-- Eine Ein-/Auszahlung ohne Goldänderung (abgelehnt) färbt spätere Ausgaben nicht
+WithdrawGuildBankMoney(0)
+wow.advance(5)
+money(-10)
+expect("verfallene Auszahlung: Ausgabe zählt", Stats.Get(Stats.SESSION, Stats.SPENT_OTHER), 1010)
+wow.runTimers()
+
+-- 3b) Zwei Fenster: am Briefkasten eine Schließkassette öffnen, danach kommt Post-Gold weiter als Post (LT-486)
+wow.advance(10)
+local mailBefore = Stats.Get(Stats.SESSION, Stats.INCOME_MAIL)
+local lootBefore = Stats.Get(Stats.SESSION, Stats.INCOME_LOOT)
+wow.fire("MAIL_SHOW")
+wow.fire("LOOT_OPENED")
+money(40)
+wow.fire("LOOT_CLOSED")
+expect("Kassette: Beute", Stats.Get(Stats.SESSION, Stats.INCOME_LOOT), lootBefore + 40)
+wow.advance(5)
+money(70)
+expect("danach wieder Post", Stats.Get(Stats.SESSION, Stats.INCOME_MAIL), mailBefore + 70)
+wow.fire("MAIL_CLOSED")
+wow.advance(5)
 
 -- 4) Einzelreparatur (Hammer-Cursor) beim Händler
 local repairMode = true

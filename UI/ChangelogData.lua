@@ -9,6 +9,11 @@ ns.CHANGELOG = {
     date = "2026-11-28",
     entries = {
       { kind = "fix",
+        deDE = "Gold-Statistik: Ein gekauftes Bankfach zählt als Ausgabe (nur Ein- und Auszahlungen sind neutral); ein zweites Fenster, z. B. eine Schließkassette am Briefkasten, verfälscht die Zuordnung nicht mehr.",
+        enUS = "Gold statistics: a purchased bank slot counts as spending (only deposits and withdrawals are neutral); a second window, e.g. a lockbox at the mailbox, no longer skews the category.",
+        frFR = "Statistiques d’or : un emplacement de banque acheté compte comme dépense (seuls dépôts et retraits sont neutres) ; une deuxième fenêtre, p. ex. un coffret à la boîte aux lettres, ne fausse plus la catégorie.",
+        esES = "Estadísticas de oro: una ranura de banco comprada cuenta como gasto (solo los depósitos y retiros son neutros); una segunda ventana, p. ej. un cofre en el buzón, ya no altera la categoría." },
+      { kind = "fix",
         deDE = "Dialog-Tasten: Die Ziffern wählen im Gesprächsfenster die Einträge in der gezeigten Reihenfolge (1 = oberster Eintrag).",
         enUS = "Dialog keys: in the gossip window the number keys pick entries in the order shown (1 = top entry).",
         frFR = "Touches de dialogue : dans la fenêtre de discussion, les chiffres choisissent les entrées dans l’ordre affiché (1 = première entrée).",
