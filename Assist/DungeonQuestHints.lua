@@ -1,7 +1,9 @@
 -- Hinweise zu Dungeonquests im Fenster UI/DungeonQuestHint.lua (nur mit ns.DungeonDB, also Classic Era und Forever).
 -- Zone (Einstellung dungeonQuestZoneHint, an): beim Betreten einer Zone (ZONE_CHANGED_NEW_AREA, nach dem Login
 -- PLAYER_ENTERING_WORLD) die jetzt annehmbaren Dungeonquests und Kettenschritte, deren Geber in dieser Zone steht
--- (DungeonQuests.OffersOnMap), einmal je Zone und Sitzung. Zone = C_Map.GetBestMapForUnit("player"), Kleinstkarten
+-- (DungeonQuests.OffersOnMap), einmal je Zone und Tag (je Charakter gemerkt in character.dungeonQuestZonesShown =
+-- { day, zones }, damit /reload das Fenster nicht erneut öffnet), nie im Flug oder im Kampf: eine überflogene Zone gilt
+-- nicht als gezeigt, nach der Landung bzw. dem Kampf wird neu geprüft. Zone = C_Map.GetBestMapForUnit("player"), Kleinstkarten
 -- über QuestLog.ZoneMapOf auf Zonenebene.
 -- Annahme (Einstellung dungeonQuestAcceptHint, an): nach Annahme einer Dungeonquest oder eines Kettenschritts
 -- (QuestWatch onAccepted) die übrigen offenen Quests derselben Instanz samt Kettenschritten (DungeonQuests.InstanceQuests):
@@ -37,7 +39,16 @@ ns.DungeonQuestHints = DungeonQuestHints
 local GIVER_FALLBACK = { npc = "DUNGEON_QUEST_GIVER_NPC", object = "DUNGEON_QUEST_GIVER_OBJECT",
   item = "DUNGEON_QUEST_GIVER_ITEM" }
 
-local shownZones = {}  -- [uiMapID] = true: in dieser Sitzung schon gezeigt
+-- Heute schon gezeigte Zonen des Charakters: [uiMapID] = true; ein neuer Tag beginnt leer
+local function shownZones()
+  local today = date("%Y-%m-%d")
+  local shown = ns.character.dungeonQuestZonesShown
+  if not shown or shown.day ~= today then
+    shown = { day = today, zones = {} }
+    ns.character.dungeonQuestZonesShown = shown
+  end
+  return shown.zones
+end
 
 local function readable(value)
   if value == nil or ns.IsSecret(value) then return nil end
@@ -141,18 +152,22 @@ local function zoneName(uiMapID)
 end
 
 local function onZoneEntered()
-  if not (ns.db and ns.db.dungeonQuestZoneHint and DungeonQuests.IsAvailable()) then return end
+  if not (ns.db and ns.character and ns.db.dungeonQuestZoneHint and DungeonQuests.IsAvailable()) then return end
+  if UnitOnTaxi("player") or InCombatLockdown() then return end
   local zone = currentZone()
-  if not zone or shownZones[zone] then return end
+  if not zone or shownZones()[zone] then return end
   local entries = DungeonQuestHints.ZoneEntries(zone)
   ns.Debug("dungeonquests", "zone %s: %s offers", zone, #entries)
   if #entries == 0 then return end
-  shownZones[zone] = true
+  shownZones()[zone] = true
   ns.DungeonQuestHint.Show(function() return string.format(L.DUNGEON_QUEST_ZONE_HINT_TITLE, zoneName(zone)) end, entries)
 end
 
 ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", onZoneEntered)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", onZoneEntered)
+-- Gelandet bzw. Kampf vorbei: die Zone, in der man jetzt steht, nachholen
+ns.RegisterEvent("PLAYER_CONTROL_GAINED", onZoneEntered)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", onZoneEntered)
 
 -- Zeile einer Instanzquest: "Titel", "Titel (Schritt 2/7)", später verfügbare mit "– Ab Level 18"
 local function instanceQuestText(quest)
