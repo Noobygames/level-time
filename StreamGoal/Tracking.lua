@@ -97,7 +97,10 @@ end
 
 LT.RegisterEvent("PVP_MATCH_COMPLETE", checkBattlegroundResult)
 LT.RegisterEvent("UPDATE_BATTLEFIELD_SCORE", checkBattlegroundResult)
--- Neues Schlachtfeld: Ergebnis wieder zählen (erst außerhalb zurücksetzen, damit ein Reload mitten drin nichts doppelt zählt)
-LT.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-  if ns.db and not inBattleground() then ns.db.bgResultCounted = false end
+-- Neues Schlachtfeld: Ergebnis wieder zählen. Nur Login und /reload im Schlachtfeld behalten den Merker (sonst zählte
+-- ein Reload im fertigen Spiel doppelt); jeder andere Ladebildschirm ist ein Ortswechsel, auch direkt aus einem
+-- fertigen Schlachtfeld ins nächste (LT-473).
+LT.RegisterEvent("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
+  if not ns.db then return end
+  if not inBattleground() or not (isInitialLogin or isReloadingUi) then ns.db.bgResultCounted = false end
 end)

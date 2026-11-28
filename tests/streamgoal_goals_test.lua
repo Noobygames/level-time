@@ -254,7 +254,7 @@ wow.state.battlefieldWinner = 1
 wow.fire("UPDATE_BATTLEFIELD_SCORE")
 local firstActive = Goals.Active()[1]
 expect("Sieg gezählt", firstActive.progress, 1)
-wow.fire("PLAYER_ENTERING_WORLD")  -- /reload im fertigen Schlachtfeld
+wow.fire("PLAYER_ENTERING_WORLD", false, true)  -- /reload im fertigen Schlachtfeld (isReloadingUi)
 wow.fire("UPDATE_BATTLEFIELD_SCORE")
 expect("Reload zählt nicht doppelt", firstActive.progress, 1)
 wow.state.instance = nil
@@ -281,3 +281,25 @@ end)
 Goals.Add("kills", function(candidate) return candidate == stackGoal end, 19)
 Goals.Add("kills", function(candidate) return candidate == stackGoal end, 20)
 expect("Schritt auf das Ziel begrenzt", table.concat(steps, " "), "progress:19 " .. Goals.DONE .. ":1")
+
+-- LT-473: direkt aus dem fertigen Schlachtfeld ins nächste (Ladebildschirm, kein Reload): der zweite Sieg zählt;
+-- ein /reload im fertigen Schlachtfeld zählt nicht doppelt
+SlashCmdList.STREAMGOAL("add bgwin 3")
+local chain = Goals.Active()[1]
+expect("Sieg-Ziel angelegt", chain.kind, "bgwin")
+wow.state.instance = { name = "Kriegshymnenschlucht", type = "pvp" }
+wow.state.battlefieldWinner = nil
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("erster Sieg", chain.progress, 1)
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Reload im fertigen Spiel zählt nicht doppelt", chain.progress, 1)
+wow.state.battlefieldWinner = nil
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Folge-Schlachtfeld: zweiter Sieg zählt", chain.progress, 2)
+Goals.Cancel(chain.id)
+wow.state.instance = nil
