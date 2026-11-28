@@ -5,6 +5,8 @@
 --   P:<sharedKey>:<delta>              Fortschritt buchen
 -- Eigene Drossel: eine Nachricht je SEND_INTERVAL Sekunden aus einer Warteschlange; während der Chat-Sperre
 -- (LT.GroupChat.Locked) pausiert sie. Eigene Nachrichten und geheime Werte werden ignoriert.
+-- Fortschritt geht nur für bewusst geteilte Ziele (goal.shared) hin und her; ein eigenes, nicht geteiltes Ziel wird
+-- durch eine fremde S:-Nachricht nie zum Gruppenziel. Neue Ziele je Absender höchstens alle SHARE_COOLDOWN Sekunden.
 -- Einstellung: settings.partySync (Standard an).
 local _, ns = ...
 local LT = ns.LT
@@ -15,16 +17,9 @@ local PartySync = {
   PREFIX = "StreamGoal",
   SEND_INTERVAL = 1,
   MAX_QUEUE = 50,
+  SHARE_COOLDOWN = 60,
 }
 ns.PartySync = PartySync
-
-local SHARED_KINDS = {
-  kills = true,
-  item = true,
-  dungeon = true,
-  quest = true,
-  explore = true,
-}
 
 local queue = {}
 local receivingRemote = false
@@ -141,7 +136,10 @@ local function readable(value)
   return type(value) == "string" and not LT.IsSecret(value) and value or nil
 end
 
-local function handleShare(kind, targetStr, encodedParams)
+-- Zeitpunkt des letzten angenommenen Ziels je Absender (Drossel gegen das Füllen aller Plätze)
+local lastShareAt = {}
+
+local function handleShare(kind, targetStr, encodedParams, sender)
   if not enabled() then return end
   local target = tonumber(targetStr)
   local params = PartySync.DecodeParams(encodedParams)
@@ -149,20 +147,20 @@ local function handleShare(kind, targetStr, encodedParams)
   if not def or not Goals.IsAvailable(kind) then return end
   local sharedKey = PartySync.SharedKey(kind, target, params)
 
-  -- Schon vorhanden?
+  -- Schon vorhanden: kein Duplikat; ein eigenes Ziel wird nur über /sg share zum Gruppenziel
   for _, goal in ipairs(Goals.Active()) do
-    local key = goalSharedKey(goal)
-    if key == sharedKey then
-      goal.shared = true
-      goal.sharedKey = sharedKey
-      ns.Print(string.format(L.SG_PARTY_JOINED_GOAL, Goals.Title(goal)))
-      return
-    end
+    if goalSharedKey(goal) == sharedKey then return end
   end
 
   if Goals.UsedSlots() >= Goals.MAX_ACTIVE then return end
+  local now = GetTime()
+  if lastShareAt[sender] and now - lastShareAt[sender] < PartySync.SHARE_COOLDOWN then
+    ns.Debug("partysync", "share from %s ignored (cooldown)", sender)
+    return
+  end
   local goal = Goals.Create(kind, params, target)
   if goal then
+    lastShareAt[sender] = now
     goal.shared = true
     goal.sharedKey = sharedKey
     ns.Print(string.format(L.SG_PARTY_RECEIVED_GOAL, Goals.Title(goal)))
@@ -173,8 +171,7 @@ local function handleProgress(sharedKey, delta)
   if not enabled() or not delta or delta <= 0 then return end
   delta = math.min(delta, MAX_REMOTE_DELTA)
   for _, goal in ipairs(Goals.Active()) do
-    local key = goalSharedKey(goal)
-    if key == sharedKey or (SHARED_KINDS[goal.kind] and key == sharedKey) then
+    if goal.shared and goalSharedKey(goal) == sharedKey then
       receivingRemote = true
       Goals.Update(goal, goal.progress + delta)
       receivingRemote = false
@@ -184,9 +181,9 @@ local function handleProgress(sharedKey, delta)
 end
 
 local HANDLERS = {
-  S = function(body)
+  S = function(body, sender)
     local kind, targetStr, encodedParams = body:match("^([^:]+):([^:]*):?(.*)$")
-    if kind then handleShare(kind, targetStr, encodedParams) end
+    if kind then handleShare(kind, targetStr, encodedParams, sender) end
   end,
   P = function(body)
     local sharedKey, deltaStr = body:match("^(.-):(%d+)$")
@@ -202,7 +199,7 @@ LT.RegisterEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
   local handler = kind and HANDLERS[kind]
   if not handler then return end
   ns.Debug("partysync", "received %s from %s", text, sender)
-  handler(body)
+  handler(body, sender)
 end)
 
 ---------------------------------------------------------------------------
@@ -213,7 +210,7 @@ Goals.OnChange(function(event, goal, delta)
   if not (event == "progress" or event == "done") then return end
   if not goal or not delta or delta <= 0 then return end
   if not enabled() then return end
-  if not (goal.shared or SHARED_KINDS[goal.kind]) then return end
+  if not goal.shared then return end
   local channel = LT.GroupChat and LT.GroupChat.PartyChannel()
   if not channel then return end
   local sharedKey = goalSharedKey(goal)

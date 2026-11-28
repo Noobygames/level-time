@@ -615,7 +615,6 @@ ns.AddLocale("esES", {
   SG_SHARE_TIP = "Compartir objetivo con el grupo",
   SG_PARTY_SHARED = "Objetivo enviado al grupo: %s",
   SG_PARTY_RECEIVED_GOAL = "Nuevo objetivo de grupo añadido: %s",
-  SG_PARTY_JOINED_GOAL = "Objetivo compartido vinculado: %s",
   SG_USAGE_SHARE = "share <id>: compartir objetivo con el grupo",
   SG_ERR_NOT_IN_GROUP = "No estás en un grupo.",
   SG_TRACKER_PREVIEW = "Vista previa",

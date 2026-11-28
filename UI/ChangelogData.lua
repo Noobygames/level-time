@@ -6,6 +6,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-11-28",
+    entries = {
+      { kind = "fix",
+        deDE = "Goals: Gruppenmitglieder zählen nur noch Ziele hoch, die du selbst geteilt oder von ihnen erhalten hast, und können nicht mehr alle Plätze auf einmal füllen.",
+        enUS = "Goals: party members only advance goals you shared yourself or received from them, and can no longer fill all slots at once.",
+        frFR = "Goals : les membres du groupe ne font plus avancer que les objectifs que vous avez partagés ou reçus d’eux, et ne peuvent plus remplir tous les emplacements d’un coup.",
+        esES = "Goals: los miembros del grupo solo hacen avanzar los objetivos que compartiste o recibiste de ellos, y ya no pueden llenar todos los huecos de golpe." },
+    },
+  },
+  {
     date = "2026-11-26",
     entries = {
       { kind = "fix",

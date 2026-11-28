@@ -615,7 +615,6 @@ ns.AddLocale("deDE", {
   SG_SHARE_TIP = "Ziel mit der Gruppe teilen",
   SG_PARTY_SHARED = "Ziel an die Gruppe gesendet: %s",
   SG_PARTY_RECEIVED_GOAL = "Neues Gruppenziel beigetreten: %s",
-  SG_PARTY_JOINED_GOAL = "Gemeinsames Gruppenziel verbunden: %s",
   SG_USAGE_SHARE = "share <Nr>: Ziel mit der Gruppe teilen",
   SG_ERR_NOT_IN_GROUP = "Du bist in keiner Gruppe.",
   SG_TRACKER_PREVIEW = "Vorschau",
