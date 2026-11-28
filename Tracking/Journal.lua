@@ -99,6 +99,14 @@ function Journal.OnAdd(listener)
   table.insert(addListeners, listener)
 end
 
+-- Module, die einen wieder herausgenommenen Eintrag zurücknehmen müssen (TakeLastInstanceRun): listener(logName, entry)
+local takeListeners = {}
+
+function Journal.OnTake(listener)
+  ns.RememberSource(listener, "Journal.lua")
+  table.insert(takeListeners, listener)
+end
+
 -- Stand der Journale: steigt bei jeder Änderung (neuer Eintrag, nachgetragene Ursache, herausgenommener Lauf), einmal
 -- gesamt und je Log, damit eine Tod-Ansicht nicht bei jedem Kill neu rechnet
 local revision = 0
@@ -259,7 +267,11 @@ function Journal.TakeLastInstanceRun(name)
   local last = log[#log]
   if not last or last.name ~= name then return nil end
   changed("instanceLog")
-  return table.remove(log)
+  table.remove(log)
+  for _, listener in ipairs(takeListeners) do
+    ns.SafeCall(listener, "instanceLog", last)
+  end
+  return last
 end
 
 -- cause = { killer, spell, environment }, Felder dürfen fehlen.

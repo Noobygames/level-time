@@ -1,5 +1,5 @@
 -- Persönliche Rekorde über alle Charaktere (Roadmap 272), in LevelTimerStatsDB.personalRecords[kind] =
--- { value, characterKey, at, level }:
+-- { value, characterKey, at, level, previous }:
 --   bestHour          meiste XP in 60 Minuten einer Session (gleitend über den XP-Verlauf in 5-min-Abschnitten, Session.lua)
 --   bestSessionRate   beste XP/h einer Session ab 30 Minuten Spielzeit
 --   biggestGain       größter einzelner XP-Gewinn
@@ -75,12 +75,16 @@ function PersonalRecords.PreviewAnnouncement()
   notifyRecord(L.RECORD_TITLE, string.format(L.RECORD_BROKEN, L[kind.label], kind.format(120), kind.format(100)))
 end
 
--- Neuen Wert prüfen; true, wenn er den Rekord bricht (dann gespeichert)
-function PersonalRecords.Offer(id, value)
+-- Neuen Wert prüfen; true, wenn er den Rekord bricht (dann gespeichert). at und level = Zeitpunkt und Stufe, zu
+-- denen der Wert gehört (Instanz-Lauf: sein Start); ohne Angabe jetzt. previous = der abgelöste Rekord (eine Stufe
+-- tief), damit Withdraw ihn zurückholen kann
+function PersonalRecords.Offer(id, value, at, level)
   if type(value) ~= "number" or value <= 0 then return false end
   local previous = PersonalRecords.Get(id)
   if previous and value <= previous.value then return false end
-  store()[id] = { value = value, characterKey = ns.characterKey, at = time(), level = ns.level }
+  if previous then previous.previous = nil end
+  store()[id] = { value = value, characterKey = ns.characterKey, at = at or time(), level = level or ns.level,
+    previous = previous }
   local kind = KIND_BY_ID[id]
   ns.Debug("records", "%s: %s (before %s)", id, value, previous and previous.value or "-")
   if previous and not (kind.once and announcedThisSession[id]) then
@@ -88,6 +92,14 @@ function PersonalRecords.Offer(id, value)
     announce(L.RECORD_TITLE, string.format(L.RECORD_BROKEN, L[kind.label], kind.format(value), kind.format(previous.value)))
   end
   return true
+end
+
+-- Rekord zurücknehmen, wenn er vom eigenen Charakter zum Zeitpunkt at stammt: der abgelöste gilt wieder
+function PersonalRecords.Withdraw(id, at)
+  local record = PersonalRecords.Get(id)
+  if not record or record.characterKey ~= ns.characterKey or record.at ~= at then return end
+  ns.Debug("records", "%s withdrawn: %s", id, record.value)
+  store()[id] = record.previous
 end
 
 ---------------------------------------------------------------------------
@@ -123,7 +135,14 @@ end)
 
 ns.Journal.OnAdd(function(logName, entry)
   if logName ~= "instanceLog" or (entry.seconds or 0) < MIN_INSTANCE_SECONDS then return end
-  PersonalRecords.Offer(PersonalRecords.BEST_INSTANCE_RATE, Experience.CalculateRate(entry.xp, entry.seconds))
+  PersonalRecords.Offer(PersonalRecords.BEST_INSTANCE_RATE, Experience.CalculateRate(entry.xp, entry.seconds),
+    entry.time, entry.level)
+end)
+
+-- Der Eintrag war nur ein Teil des Laufs (Instances.lua führt ihn mit dem offenen Lauf zusammen): sein Rekord gilt
+-- nicht, der ganze Lauf wird bei seinem Ende neu angeboten
+ns.Journal.OnTake(function(logName, entry)
+  if logName == "instanceLog" then PersonalRecords.Withdraw(PersonalRecords.BEST_INSTANCE_RATE, entry.time) end
 end)
 
 -- Schnellstes Level = Gold-Split (Splits.lua, lädt später, hier erst zur Laufzeit gelesen); mit goldSplitNotice
