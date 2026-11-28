@@ -99,6 +99,19 @@ expect("an vor Logout", filtered, false)
 wow.logout()
 expect("Logout schaltet zurück", filtered, true)
 
+-- Absturz ohne Logout (LT-502): der Filter steht noch von uns an; der nächste Login gibt ihn frei
+filtered, setCalls, player = true, 0, NEAR
+wow.login({ level = 45 })
+tick()
+expect("an vor Absturz", filtered, false)
+expect("je Charakter gemerkt", addon.character.trivialFilterOwned, true)
+player = FAR
+wow.login({ level = 45 })  -- kein PLAYER_LOGOUT dazwischen
+tick()
+expect("nach Absturz zurückgeschaltet", filtered, true)
+expect("Merker weg", addon.character.trivialFilterOwned, nil)
+wow.logout()
+
 -- Hinweis aus und Filter aus: nichts
 wow.login({ level = 45 })
 addon.Set("dungeonQuestTrivialNearby", false)
