@@ -487,12 +487,19 @@ local function freshCharacterData(old)
   return { cvarOriginals = type(originals) == "table" and originals or nil }
 end
 
--- Migration und Defaults eines Eintrags; false, wenn er defekt ist (Fehler geht an den Fehler-Handler)
+-- Migration und Defaults eines Eintrags: gibt den aktuellen Eintrag zurück, nil, wenn er defekt ist (Fehler geht an
+-- den Fehler-Handler). Migriert wird auf einer Kopie: bricht eine Migration ab, bleibt data unverändert und nichts
+-- läuft beim nächsten Login halb ein zweites Mal (z. B. doppelt gezählte Tageswerte)
 local function upgradeCharacter(data)
-  return xpcall(function()
-    migrate(data, characterMigrations, Database.CHARACTER_SCHEMA_VERSION)
-    applyDefaults(data, CHARACTER_DEFAULTS)
+  local upgraded = data
+  local ok = xpcall(function()
+    if (data.schemaVersion or 1) < Database.CHARACTER_SCHEMA_VERSION then
+      upgraded = Database.CopyValue(data)
+      migrate(upgraded, characterMigrations, Database.CHARACTER_SCHEMA_VERSION)
+    end
+    applyDefaults(upgraded, CHARACTER_DEFAULTS)
   end, geterrorhandler())
+  return ok and upgraded or nil
 end
 
 -- Gespeicherter Realm: Eintrag mit derselben GUID und demselben Namen; sonst (ältere Einträge ohne GUID) der einzige
@@ -571,12 +578,16 @@ local function loadCharacter(stats)
   end
   LevelTimerCharDB = nil
 
-  -- Defekter Eintrag darf den Login nicht abbrechen: der Charakter beginnt neu
-  if not upgradeCharacter(data) then
-    data = freshCharacterData(data)
-    stats.characters[key] = data
-    upgradeCharacter(data)
+  -- Defekter Eintrag darf den Login nicht abbrechen: der Charakter beginnt neu, die alten Daten bleiben unter
+  -- LevelTimerStatsDB.brokenCharacters[key] liegen (der erste defekte Stand gewinnt, wie bei splitCharacters)
+  local upgraded = upgradeCharacter(data)
+  if not upgraded then
+    stats.brokenCharacters = stats.brokenCharacters or {}
+    if stats.brokenCharacters[key] == nil then stats.brokenCharacters[key] = data end
+    upgraded = upgradeCharacter(freshCharacterData(data))
   end
+  data = upgraded
+  stats.characters[key] = data
 
   data.guid = guid or data.guid
   data.name, data.realm = name, realm
@@ -610,8 +621,9 @@ function Database.Load()
   -- Auch andere Charaktere auf den aktuellen Stand bringen: die Historie zeigt sie, und Daten aus
   -- älteren Versionen haben sonst Lücken (z.B. fehlende Journale)
   -- Ein defekter Eintrag darf nicht alle Module lahmlegen: Fehler melden, Charakter überspringen
-  for _, data in pairs(LevelTimerStatsDB.characters) do
-    upgradeCharacter(data)
+  local characters = LevelTimerStatsDB.characters
+  for key, data in pairs(characters) do
+    characters[key] = upgradeCharacter(data) or data
   end
   local characterKey, character = loadCharacter(LevelTimerStatsDB)
   return LevelTimerDB, characterKey, character
@@ -633,6 +645,7 @@ function Database.DeleteCharacter(characterKey)
   local characters = LevelTimerStatsDB.characters
   -- Eingeloggter Charakter beginnt sofort neu (ns.DeleteCharacter) und behält seine CVar-Originale
   characters[characterKey] = characterKey == ns.characterKey and freshCharacterData(characters[characterKey]) or nil
+  if LevelTimerStatsDB.brokenCharacters then LevelTimerStatsDB.brokenCharacters[characterKey] = nil end
   for _, listener in ipairs(deletedListeners) do
     ns.SafeCall(listener, characterKey)
   end
