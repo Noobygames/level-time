@@ -230,6 +230,8 @@ ns.AddLocale("esES", {
   SG_CHAT_PACK_IMPORTED = "Paquete %s importado.",
   SG_CONFIRM_DELETE_PACK = "¿Borrar el paquete «%s»?",
   SG_ERR_PACK_ROOM = "El paquete tiene %d metas, solo hay %d huecos libres.",
+  SG_ERR_PACK_MANY = "El paquete tiene más de %d objetivos y no se ha importado.",
+  SG_ERR_PACK_FULL = "Como máximo %d paquetes propios. Elimina uno primero.",
   SG_ERR_PACK_UNKNOWN = "Paquete desconocido: %s",
   SG_ERR_PACK_NAME = "Indica un nombre (máx. 30 caracteres, distinto de un paquete incluido).",
   SG_ERR_PACK_EMPTY = "No hay metas en curso que guardar.",

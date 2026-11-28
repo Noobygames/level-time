@@ -230,6 +230,8 @@ ns.AddLocale("deDE", {
   SG_CHAT_PACK_IMPORTED = "Paket %s importiert.",
   SG_CONFIRM_DELETE_PACK = "Paket „%s“ löschen?",
   SG_ERR_PACK_ROOM = "Das Paket hat %d Ziele, frei sind nur %d Plätze.",
+  SG_ERR_PACK_MANY = "Das Paket hat mehr als %d Ziele und wurde nicht eingelesen.",
+  SG_ERR_PACK_FULL = "Höchstens %d eigene Pakete. Lösche zuerst eines.",
   SG_ERR_PACK_UNKNOWN = "Unbekanntes Paket: %s",
   SG_ERR_PACK_NAME = "Gib einen Namen an (höchstens 30 Zeichen, nicht wie ein fertiges Paket).",
   SG_ERR_PACK_EMPTY = "Keine laufenden Ziele zum Speichern.",

@@ -14,6 +14,7 @@ ns.Packs = Packs
 Packs.SERIAL_KIND = "goals"
 Packs.MAX_NAME_LENGTH = 30
 local MAX_PACK_GOALS = Goals.MAX_ACTIVE
+Packs.MAX_PACKS = 50  -- eigene Pakete; Importe sollen die gespeicherten Daten nicht unbegrenzt füllen
 
 -- Fertige Pakete; target(level) = Ziel abhängig vom aktuellen Level
 Packs.BUILTIN = {
@@ -138,6 +139,13 @@ local function activeEntries()
   return entries
 end
 
+-- Fehlertext, wenn für ein neues eigenes Paket kein Platz mehr ist; sonst nil
+local function fullError()
+  local count = 0
+  for _ in pairs(ns.db.packs) do count = count + 1 end
+  if count >= Packs.MAX_PACKS then return string.format(L.SG_ERR_PACK_FULL, Packs.MAX_PACKS) end
+end
+
 -- Laufende Ziele als eigenes Paket speichern (überschreibt ein gleichnamiges); Rückgabe: Fehlertext oder nil
 function Packs.Save(name)
   name = strtrim(name or "")
@@ -146,6 +154,7 @@ function Packs.Save(name)
   end
   local entries = activeEntries()
   if #entries == 0 then return L.SG_ERR_PACK_EMPTY end
+  if not ns.db.packs[name] and fullError() then return fullError() end
   ns.db.packs[name] = { goals = entries, savedAt = time() }
   return nil
 end
@@ -194,13 +203,27 @@ function Packs.Decode(text, limit)
   return sanitize(LT.Serializer.Decode(Packs.SERIAL_KIND, strtrim(text or "")), limit or MAX_PACK_GOALS)
 end
 
--- Text einlesen und als eigenes Paket speichern (Name aus dem Text, sonst "Import"); Rückgabe: Name oder nil, Fehler
+-- Freier Name für ein eingelesenes Paket: ein vorhandenes wird nicht überschrieben ("Name 2", "Name 3", ...)
+local function freeName(name)
+  local free, number = name, 1
+  while ns.db.packs[free] do
+    number = number + 1
+    free = name .. " " .. number
+  end
+  return free
+end
+
+-- Text einlesen und als eigenes Paket speichern (Name aus dem Text, sonst "Import"); Rückgabe: Name oder nil, Fehler.
+-- Ein Paket mit zu vielen Zielen wird abgelehnt statt still gekürzt.
 function Packs.Import(text)
-  local entries, name = Packs.Decode(text)
+  local entries, name = Packs.Decode(text, MAX_PACK_GOALS + 1)
   if not entries then return nil, L.SG_ERR_IMPORT end
+  if #entries > MAX_PACK_GOALS then return nil, string.format(L.SG_ERR_PACK_MANY, MAX_PACK_GOALS) end
+  if fullError() then return nil, fullError() end
   if name == "" or builtin(name) or ns.Kinds.TextLength(name) > Packs.MAX_NAME_LENGTH then
     name = L.SG_PACK_IMPORTED
   end
+  name = freeName(name)
   ns.db.packs[name] = { goals = entries, savedAt = time() }
   return name
 end

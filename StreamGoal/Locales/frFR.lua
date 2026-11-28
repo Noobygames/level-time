@@ -230,6 +230,8 @@ ns.AddLocale("frFR", {
   SG_CHAT_PACK_IMPORTED = "Paquet %s importé.",
   SG_CONFIRM_DELETE_PACK = "Supprimer le paquet « %s » ?",
   SG_ERR_PACK_ROOM = "Le paquet a %d objectifs, seules %d places sont libres.",
+  SG_ERR_PACK_MANY = "Le paquet contient plus de %d objectifs et n'a pas été importé.",
+  SG_ERR_PACK_FULL = "%d paquets personnels au maximum. Supprimez-en un d'abord.",
   SG_ERR_PACK_UNKNOWN = "Paquet inconnu : %s",
   SG_ERR_PACK_NAME = "Indiquez un nom (30 caractères max., différent d'un paquet fourni).",
   SG_ERR_PACK_EMPTY = "Aucun objectif en cours à enregistrer.",

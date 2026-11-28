@@ -230,6 +230,8 @@ ns.AddLocale("enUS", {
   SG_CHAT_PACK_IMPORTED = "Pack %s imported.",
   SG_CONFIRM_DELETE_PACK = "Delete the pack \"%s\"?",
   SG_ERR_PACK_ROOM = "The pack has %d goals, only %d slots are free.",
+  SG_ERR_PACK_MANY = "The pack has more than %d goals and was not imported.",
+  SG_ERR_PACK_FULL = "At most %d packs of your own. Delete one first.",
   SG_ERR_PACK_UNKNOWN = "Unknown pack: %s",
   SG_ERR_PACK_NAME = "Enter a name (at most 30 characters, not that of a built-in pack).",
   SG_ERR_PACK_EMPTY = "No running goals to save.",

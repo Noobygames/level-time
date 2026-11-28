@@ -51,6 +51,19 @@ expect("Unsinn wird abgelehnt", select(2, Packs.Import("LT1:goals:quatsch")), L.
 local name = Packs.Import(text)
 expect("Name aus dem Text", name, "Wolfstag")
 
+-- LT-459: ein zweiter Import überschreibt nicht, zu viele Ziele und zu viele Pakete werden gemeldet
+expect("gleicher Name: freier Name", Packs.Import(text), "Wolfstag 2")
+Packs.Delete("Wolfstag 2")
+local many = {}
+for _ = 1, Goals.MAX_ACTIVE + 1 do many[#many + 1] = { kind = "kills", params = { source = "any" }, target = 5 } end
+expect("zu viele Ziele abgelehnt", select(2, Packs.Import(Packs.Encode("Viel", many))),
+  string.format(L.SG_ERR_PACK_MANY, Goals.MAX_ACTIVE))
+expect("nichts gespeichert", StreamGoalDB.packs["Viel"], nil)
+local maxPacks = Packs.MAX_PACKS
+Packs.MAX_PACKS = 1
+expect("Paketgrenze", select(2, Packs.Import(text)), string.format(L.SG_ERR_PACK_FULL, 1))
+Packs.MAX_PACKS = maxPacks
+
 for _, goal in ipairs(Goals.Active()) do Goals.Cancel(goal.id) end
 streamGoal.CollectionView.ApplyPack("Wolfstag")
 expect("importiertes Paket angelegt", #Goals.Active(), 2)
