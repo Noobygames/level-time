@@ -72,4 +72,20 @@ expect("neue Instanz im Limit", InstanceLimit.GetHourCount(), 4)
 -- ENCOUNTER_END und UNIT_DIED desselben Kills im selben Aufenthalt teilen nicht noch einmal
 wow.fire("ENCOUNTER_END", first, "Boss", 1, 5, 1)
 expect("kein weiterer Lauf", #log(), 3)
+
+-- LT-452: Raid-Pause über 30 Minuten setzt den Lauf fort; nach Stunden ist es ein neuer
+local function enterRaid()
+  wow.state.instance = { name = "Geschmolzener Kern", type = "raid", difficulty = 9, mapID = 409, maxPlayers = 40 }
+  wow.fire("PLAYER_ENTERING_WORLD")
+end
+enterRaid()
+local raidStart = run().startedAt
+leave()
+wow.advance(31 * 60)
+enterRaid()
+expect("Raid nach 31 Minuten Pause: derselbe Lauf", run().startedAt, raidStart)
+leave()
+wow.advance(5 * 3600)
+enterRaid()
+expectTrue("Raid nach 5 Stunden: neuer Lauf", run().startedAt ~= raidStart)
 expect("keine Fehler", #wow.errors, 0)
