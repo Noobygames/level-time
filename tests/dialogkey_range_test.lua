@@ -248,3 +248,44 @@ expect("after combat: Estimate 0-10 m", TargetRange.Estimate("target"), "0-10 m"
 -- Deaktivieren blendet Frame aus
 addon.Set("showTargetRange", false)
 expect("disabled: frame hidden", TargetRange.Frame():IsShown(), false)
+
+---------------------------------------------------------------------------
+-- 3. LT-432: keine Taste, wo Blizzard nachfragt (PvP-Quest, Goldkosten); Auto-Accept; Option ohne gossipOptionID
+---------------------------------------------------------------------------
+reset()
+wow.state.questPvp = true
+wow.fire("QUEST_DETAIL")
+expect("PvP-Quest: Leertaste tut nichts", DialogKey.PressSpace(), false)
+expect("PvP-Quest: nicht angenommen", lastAction(), nil)
+wow.state.questPvp = false
+wow.state.questAutoAccept = true
+expectTrue("Auto-Accept: Leertaste bestätigt", DialogKey.PressSpace())
+expect("Auto-Accept: nur bestätigt", lastAction(), "acknowledge")
+wow.state.questAutoAccept = false
+reset()
+
+wow.state.questMoney = 500
+wow.state.questChoices = { "Stab" }
+wow.fire("QUEST_COMPLETE")
+expect("Goldkosten: Leertaste tut nichts", DialogKey.PressSpace(), false)
+expect("Goldkosten: Ziffer tut nichts", DialogKey.PressKey(1), false)
+expect("Goldkosten: nichts abgegeben", lastAction(), nil)
+wow.state.questMoney = 0
+expectTrue("ohne Kosten: Ziffer gibt ab", DialogKey.PressKey(1))
+expect("ohne Kosten: Belohnung 1", lastAction(), "reward 1")
+reset()
+
+-- Option ohne gossipOptionID: über orderIndex (SelectOptionByIndex), nie SelectOption mit dem Index
+local byId = {}
+local realSelectOption = C_GossipInfo.SelectOption
+C_GossipInfo.SelectOption = function(optionID) table.insert(byId, optionID) end
+wow.state.gossip.active, wow.state.gossip.available = {}, {}
+wow.state.gossip.options = { { orderIndex = 0 } }
+wow.fire("GOSSIP_SHOW")
+expectTrue("Option ohne ID: Leertaste wählt", DialogKey.PressSpace())
+expectTrue("Option ohne ID: Ziffer wählt", DialogKey.PressKey(1))
+expect("Option ohne ID: SelectOption nicht benutzt", #byId, 0)
+expect("Option ohne ID: über orderIndex", lastAction(), "selectOption 0")
+C_GossipInfo.SelectOption = realSelectOption
+wow.fire("GOSSIP_CLOSED")
+expect("Fehler?", #wow.errors, 0)
