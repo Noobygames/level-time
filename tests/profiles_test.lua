@@ -20,6 +20,19 @@ SlashCmdList.LEVELTIMER("profile Default")
 expect("Sprache bleibt beim Profilwechsel", LevelTimerDB.language, "frFR")
 addon.Set("language", addon.AUTO_LANGUAGE)
 
+-- LT-434: die Mitspieler-Liste der Gruppensuche gehört zum Account: bleibt beim Wechsel, steht in keinem Profil
+-- und in keinem Export (auch nicht aus einem älteren gespeicherten Profil)
+LevelTimerDB.lfgPlayers = { held = { name = "Held" } }
+SlashCmdList.LEVELTIMER("profile Stream")
+expect("Mitspieler bleiben beim Profilwechsel", LevelTimerDB.lfgPlayers.held.name, "Held")
+expect("Mitspieler stehen nicht im Profil", LevelTimerDB.profiles.Default.lfgPlayers, nil)
+LevelTimerDB.profiles.Default.lfgPlayers = { alt = { name = "Alt" } }
+local sharedName = Profiles.Import(Profiles.Export("Default"))
+expect("Export ohne Mitspieler", LevelTimerDB.profiles[sharedName].lfgPlayers, nil)
+LevelTimerDB.profiles[sharedName] = nil
+LevelTimerDB.lfgPlayers = {}
+SlashCmdList.LEVELTIMER("profile Default")
+
 -- Zurück zum Standard: dessen Werte, Stream behält seine
 expect("Standard: Größe", mainScale(), 1.2)
 expect("Standard: Hintergrund", LevelTimerDB.windowBackground, "default")
