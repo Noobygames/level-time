@@ -167,8 +167,13 @@ function Goals.Check(kind, params, target)
   local def = kinds[kind]
   if not def or not Goals.IsAvailable(kind) then return string.format(L.SG_ERR_UNKNOWN_KIND, tostring(kind)) end
   local copy = Goals.CopyFlat(params)
-  if def.prepare then target = def.prepare(copy, target) end
-  return def.validate(copy, target)
+  -- geschützt: Eingaben mit falschem Typ (eingelesenes Paket) sind ein Fehlertext, kein Lua-Fehler
+  local ok, err = pcall(function()
+    if def.prepare then target = def.prepare(copy, target) end
+    return def.validate(copy, target)
+  end)
+  if not ok then return L.SG_ERR_IMPORT end
+  return err
 end
 
 -- Neues Ziel für den eingeloggten Charakter; extras optional (Goals.RegisterExtra), parent optional: Feld eines

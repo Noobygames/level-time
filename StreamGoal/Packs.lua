@@ -201,7 +201,10 @@ local function sanitize(data, limit)
     local entry = data.goals[index]
     if entry == nil then break end
     if type(entry) ~= "table" or type(entry.kind) ~= "string" or not Goals.GetKind(entry.kind) then return nil end
-    if entry.target ~= nil and type(entry.target) ~= "number" then return nil end
+    local target = entry.target
+    if target ~= nil and type(target) ~= "number" then return nil end
+    -- endlich und über 0 (NaN ist sich selbst ungleich): sonst scheitern Titel und Fortschritt erst beim Anzeigen
+    if target and (target ~= target or target == math.huge or target <= 0) then return nil end
     table.insert(entries, { kind = entry.kind, params = flatWithoutCodes(entry.params), target = entry.target,
       extras = flatWithoutCodes(entry.extras) })
   end

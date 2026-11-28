@@ -62,6 +62,15 @@ expect("Boss ohne Codes", codedGoals[1].params.boss, "cffff0000Edwinr")
 expect("Checkliste ohne Codes", codedGoals[2].params.text:find("|", 1, true), nil)
 Packs.Delete("TInterface/Icons/x:16tBunt")
 
+-- LT-468: Zielwert muss endlich und über 0 sein; Einträge mit falschem Typ brechen Titel und Prüfung nicht ab
+for _, target in ipairs({ -5, 0, math.huge }) do
+  expect("Zielwert " .. tostring(target) .. " abgelehnt",
+    Packs.Decode(Packs.Encode("Kaputt", { { kind = "kills", params = { source = "any" }, target = target } })), nil)
+end
+local brokenItem = { kind = "checklist", params = { text = true } }
+expect("Titel fällt auf die Art zurück", streamGoal.Pool.Title(brokenItem), L.SG_KIND_CHECKLIST)
+expect("Prüfung meldet einen Fehlertext", Goals.Check("checklist", brokenItem.params), L.SG_ERR_IMPORT)
+
 -- LT-459: ein zweiter Import überschreibt nicht, zu viele Ziele und zu viele Pakete werden gemeldet
 expect("gleicher Name: freier Name", Packs.Import(text), "Wolfstag 2")
 Packs.Delete("Wolfstag 2")
