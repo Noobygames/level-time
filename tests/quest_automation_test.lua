@@ -209,3 +209,34 @@ gossip.options = { { orderIndex = 0, status = 0 } }
 gossip.active = { { questID = 30, isComplete = false } }
 wow.fire("GOSSIP_SHOW")
 expect("mit Quest: Spieler wählt", lastAction(), nil)
+
+---------------------------------------------------------------------------
+-- LT-501: volles Questlog nimmt nichts an und öffnet keine Quest; in Instanzen wird kein Gespräch übersprungen
+---------------------------------------------------------------------------
+addon.Set("autoAcceptQuests", true)
+addon.Set("skipGossip", true)
+wow.state.questLog = { { questID = 901, title = "Eins" }, { questID = 902, title = "Zwei" } }
+MAX_QUESTS = 2
+wow.fire("QUEST_LOG_UPDATE")
+reset()
+wow.fire("QUEST_DETAIL")
+expect("volles Log: nicht angenommen", lastAction(), nil)
+gossip.active, gossip.options = {}, {}
+gossip.available = { { questID = 13, isTrivial = false, isIgnored = false } }
+wow.fire("GOSSIP_SHOW")
+expect("volles Log: Quest nicht geöffnet", lastAction(), nil)
+MAX_QUESTS = 25
+wow.fire("GOSSIP_SHOW")
+expect("Platz im Log: Quest geöffnet", lastAction(), "selectAvailable 13")
+
+reset()
+wow.advance(60)
+gossip.available = {}
+gossip.options = { { orderIndex = 0, status = 0, name = "Bringt mich hinein." } }
+wow.state.instance = { name = "Die Todesminen", type = "party" }
+wow.fire("GOSSIP_SHOW")
+expect("Instanz: Option nicht gewählt", lastAction(), nil)
+wow.state.instance = nil
+wow.fire("GOSSIP_SHOW")
+expect("draußen: Option gewählt", lastAction(), "selectOption 0")
+MAX_QUESTS = nil
