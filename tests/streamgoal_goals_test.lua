@@ -269,3 +269,15 @@ expect("alte Position umgezogen", StreamGoalDB.settings.frame.x, -12)
 expect("alte Größe umgezogen", StreamGoalDB.settings.frame.scale, 1.25)
 expect("alte Schlüssel weg", StreamGoalDB.settings.pos or StreamGoalDB.settings.scale, nil)
 expect("Tracker in alter Größe", StreamGoalTracker:GetScale(), 1.25)
+
+-- LT-471: ein Stapel über das Ziel hinaus meldet den Zuhörern nur den wirklich gezählten Schritt
+for _, open in ipairs(Goals.Active()) do Goals.Cancel(open.id) end
+SlashCmdList.STREAMGOAL("add kills 20")
+local stackGoal = Goals.Active()[1]
+local steps = {}
+Goals.OnChange(function(event, changed, delta)
+  if changed == stackGoal and delta then steps[#steps + 1] = event .. ":" .. delta end
+end)
+Goals.Add("kills", function(candidate) return candidate == stackGoal end, 19)
+Goals.Add("kills", function(candidate) return candidate == stackGoal end, 20)
+expect("Schritt auf das Ziel begrenzt", table.concat(steps, " "), "progress:19 " .. Goals.DONE .. ":1")

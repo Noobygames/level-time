@@ -421,10 +421,11 @@ end
 -- Fortschritt buchen und bei Erreichen des Ziels abschließen
 local function advance(goal, progress)
   if progress == goal.progress then return end
+  -- erst begrenzen: Zuhörer (Gruppen-Sync, Tracker) bekommen den wirklich gezählten Schritt, nicht den ganzen Stapel
+  progress = math.min(progress, goal.target)
   local delta = progress - goal.progress
   goal.progress = progress
   if progress >= goal.target then
-    goal.progress = goal.target
     finish(goal, Goals.DONE, delta)
   else
     notify("progress", goal, delta)
