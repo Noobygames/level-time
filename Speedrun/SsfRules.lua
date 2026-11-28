@@ -2,7 +2,9 @@
 -- Kategorie (Einstellung ssfCategory): "off", "1-20" oder "1-60". Je Kategorie:
 --   restedBars  Grenze für verbrauchte Ruhe-XP in Balken (1 Balken = XP eines Levels); gezählt wird der
 --               Ruhe-Bonus (Zähler xpRested) je Level geteilt durch die XP dieses Levels
---   logouts     höchstens so viele echte Logouts (/reload zählt nicht, Session.LoggedInAfterLogout)
+--   logouts     höchstens so viele echte Logouts: jeder Login nach einem Logout, auch nach kurzer Pause
+--               (PLAYER_ENTERING_WORLD mit isInitialLogin; /reload zählt nicht). Ab dem Level der Kategorie zählt
+--               keiner mehr: der Lauf ist fertig
 -- Dazu die neuen Instanzen der letzten Stunde (InstanceLimit.lua), eine Uhr mit Datum für den VOD-Nachweis
 -- und ein Hinweis beim Öffnen von Handel, Post oder Auktionshaus (für SSF nicht erlaubt).
 -- Die Grenzen stammen aus der Roadmap (Regeln der Kategorie); im Spiel nicht prüfbar, daher nur Anzeige.
@@ -85,12 +87,18 @@ function SsfRules.BuildLines()
   }
 end
 
--- Echter Logout seit dem letzten Login: zählen (Session.lua entscheidet beim Login, daher danach geladen)
-ns.OnLogin(function()
-  if ns.Session.LoggedInAfterLogout() then
-    ns.character.ssfLogouts = SsfRules.GetLogouts() + 1
-    ns.Debug("ssf", "logout counted (%s)", ns.character.ssfLogouts)
-  end
+-- PLAYER_LOGOUT kommt bei Logout und /reload; welches es war, sagt erst das nächste PLAYER_ENTERING_WORLD
+-- (isInitialLogin, isReloadingUi: SystemDocumentation.lua in forever, classic_era, live)
+ns.OnLogout(function() ns.character.ssfLeft = true end)
+
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function(isInitialLogin)
+  if not ns.character or not ns.character.ssfLeft then return end
+  ns.character.ssfLeft = nil
+  if isInitialLogin ~= true then return end
+  local category = SsfRules.GetCategory()
+  if category and ns.level >= category.level then return end
+  ns.character.ssfLogouts = SsfRules.GetLogouts() + 1
+  ns.Debug("ssf", "logout counted (%s)", ns.character.ssfLogouts)
 end)
 
 local function onForbiddenWindow(event)

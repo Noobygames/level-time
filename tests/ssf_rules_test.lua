@@ -27,14 +27,31 @@ for _, event in ipairs({ "TRADE_SHOW", "MAIL_SHOW", "AUCTION_HOUSE_SHOW" }) do
   expect("Hinweis " .. event, LevelTimerNotice.title:GetText(), addon.L.SSF_WARNING_TITLE)
 end
 
--- /reload zählt nicht, ein echter Logout schon
+-- /reload zählt nicht, ein echter Logout schon (PLAYER_ENTERING_WORLD: isInitialLogin, isReloadingUi)
 wow.logout()
 wow.login()
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
 expect("reload kein Logout", SsfRules.GetLogouts(), 0)
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+expect("Ladebildschirm kein Logout", SsfRules.GetLogouts(), 0)
 wow.logout()
 wow.advance(3600)
 wow.login()
+wow.fire("PLAYER_ENTERING_WORLD", true, false)
 expect("Logout gezählt", SsfRules.GetLogouts(), 1)
+-- LT-498: auch ein kurzer Logout zählt (vorher: unter 5 Minuten wie /reload behandelt)
+wow.logout()
+wow.login()
+wow.fire("PLAYER_ENTERING_WORLD", true, false)
+expect("kurzer Logout gezählt", SsfRules.GetLogouts(), 2)
+-- Ab dem Level der Kategorie zählt keiner mehr
+wow.logout()
+wow.login({ level = 20 })
+wow.fire("PLAYER_ENTERING_WORLD", true, false)
+expect("nach dem Ziel-Level nicht mehr gezählt", SsfRules.GetLogouts(), 2)
+wow.logout()
+wow.login({ level = 5 })
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
 
 -- In der Split-Liste unter den Leveln
 addon.Set("showWorldRecords", false)
