@@ -23,7 +23,9 @@ local Profiles = ns.ProfileStore.New({
   -- cvarOriginals: Werte des Spielers vor unseren CVar-Änderungen (CVars.lua), gehören zum Account, nicht zum Profil
   -- language: gehört zum Spieler, nicht zum Profil (ein geteiltes Profil soll die Sprache nicht umstellen)
   -- lfgPlayers: Mitspieler-Liste der Gruppensuche (Namen, Bewertungen) ist Daten des Accounts, keine Einstellung
-  metaKeys = { "cvarOriginals", "language", "lfgPlayers" },
+  -- hiddenHints, changelogAutoShow: was der Spieler nicht mehr sehen will, gilt für den Account; ein anderes oder
+  -- importiertes Profil soll ausgeblendete Hinweise und das Changelog-Fenster nicht zurückbringen
+  metaKeys = { "cvarOriginals", "language", "lfgPlayers", "hiddenHints", "changelogAutoShow" },
   defaultName = "Default",  -- angezeigt als L.PROFILE_DEFAULT
   defaultLabel = function() return L.PROFILE_DEFAULT end,
   debug = function(fmt, ...) ns.Debug("profiles", fmt, ...) end,

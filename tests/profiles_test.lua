@@ -33,6 +33,17 @@ LevelTimerDB.profiles[sharedName] = nil
 LevelTimerDB.lfgPlayers = {}
 SlashCmdList.LEVELTIMER("profile Default")
 
+-- LT-494: ausgeblendete Hinweise und "Changelog nicht automatisch zeigen" gelten für den Account, nicht je Profil
+addon.Hints.HideKey("testHint")
+addon.Set("changelogAutoShow", false)
+SlashCmdList.LEVELTIMER("profile Stream")
+expectTrue("ausgeblendeter Hinweis bleibt beim Profilwechsel", addon.Hints.IsHidden("testHint"))
+expect("Changelog-Merker bleibt beim Profilwechsel", addon.db.changelogAutoShow, false)
+expect("Hinweise stehen nicht im Profil", LevelTimerDB.profiles.Default.hiddenHints, nil)
+LevelTimerDB.hiddenHints = nil
+addon.Set("changelogAutoShow", true)
+SlashCmdList.LEVELTIMER("profile Default")
+
 -- Zurück zum Standard: dessen Werte, Stream behält seine
 expect("Standard: Größe", mainScale(), 1.2)
 expect("Standard: Hintergrund", LevelTimerDB.windowBackground, "default")
