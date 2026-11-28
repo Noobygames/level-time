@@ -102,6 +102,20 @@ function PersonalRecords.Withdraw(id, at)
   store()[id] = record.previous
 end
 
+-- Gelöschter oder neu erstellter Charakter: seine Rekorde gehen mit, der abgelöste Rekord gilt wieder
+local function forgetCharacter(characterKey)
+  local records = store()
+  for id, record in pairs(records) do
+    if record.characterKey == characterKey then
+      local previous = record.previous
+      records[id] = previous and previous.characterKey ~= characterKey and previous or nil
+    end
+  end
+end
+
+ns.Database.OnCharacterDeleted(forgetCharacter)
+ns.Database.OnCharacterReplaced(function(_, characterKey) forgetCharacter(characterKey) end)
+
 ---------------------------------------------------------------------------
 -- Quellen der Werte
 ---------------------------------------------------------------------------

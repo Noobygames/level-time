@@ -19,6 +19,7 @@ Archive.ADDON = ns.GlobalName("_Archive")
 Archive.INBOX_MAX = 3000    -- so viele Einträge in einem Eingang lösen beim Login das Umziehen aus
 Archive.KEEP_RECENT = 500   -- so viele neueste Einträge bleiben im Eingang
 local SCHEMA_VERSION = 1
+local PENDING_DELETES = "pendingArchiveDeletes"  -- LevelTimerStatsDB[...][characterKey] = true (LT-503)
 local EMPTY = {}
 
 local state = "unloaded"    -- "unloaded" | "loaded" | "unavailable" (Laden schlug in dieser Sitzung fehl)
@@ -118,6 +119,9 @@ function Archive.Load()
   db().characters = db().characters or {}
   state = "loaded"
   ns.Debug("archive", "loaded")
+  -- Löschungen nachholen, die ohne ladbares Archiv offen blieben (vor dem Umziehen neuer Einträge)
+  for characterKey in pairs(LevelTimerStatsDB[PENDING_DELETES] or {}) do db().characters[characterKey] = nil end
+  LevelTimerStatsDB[PENDING_DELETES] = nil
   Archive.FlushAll()
   return true
 end
@@ -136,8 +140,15 @@ function Archive.Entries(characterKey, logName)
   return list, version
 end
 
+-- Archiv nicht ladbar (Addon aus): Löschung in LevelTimerStatsDB merken, das nächste Archive.Load führt sie aus.
+-- Sonst zeigte ein neuer Charakter gleichen Namens später die alten Kills, Tode und Beute.
 local function deleteCharacter(characterKey)
-  if not Archive.Load() or not db().characters[characterKey] then return end
+  if not Archive.Load() then
+    LevelTimerStatsDB[PENDING_DELETES] = LevelTimerStatsDB[PENDING_DELETES] or {}
+    LevelTimerStatsDB[PENDING_DELETES][characterKey] = true
+    return
+  end
+  if not db().characters[characterKey] then return end
   db().characters[characterKey] = nil
   dictionaries[characterKey] = nil
   changed()

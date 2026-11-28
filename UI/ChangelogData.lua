@@ -6,6 +6,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-11-29",
+    entries = {
+      { kind = "fix",
+        deDE = "Daten löschen: Mit einem Charakter verschwinden jetzt auch sein aufgehobener Doppel-Eintrag, seine persönlichen Rekorde, sein Favorit und – auch bei ausgeschaltetem Archiv-Addon – sein Journal-Archiv.",
+        enUS = "Delete data: deleting a character now also removes its kept duplicate entry, its personal records, its favourite and, even with the archive addon switched off, its journal archive.",
+        frFR = "Supprimer les données : supprimer un personnage retire désormais aussi son doublon conservé, ses records personnels, son favori et, même avec l’addon d’archive désactivé, son archive de journal.",
+        esES = "Borrar datos: al borrar un personaje ahora también desaparecen su entrada duplicada guardada, sus récords personales, su favorito y, incluso con el addon de archivo desactivado, su archivo de diario." },
+    },
+  },
+  {
     date = "2026-11-28",
     entries = {
       { kind = "fix",

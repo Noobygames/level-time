@@ -67,6 +67,16 @@ function CustomSplits.SaveTemplate()
   return true
 end
 
+-- Gelöschter oder neu erstellter Charakter: die Vorlage bleibt, gehört aber niemandem mehr; ein neuer Charakter
+-- gleichen Namens bekommt so ihre Namen und Vergleichszeiten
+local function releaseTemplate(characterKey)
+  local template = CustomSplits.GetTemplate()
+  if template and template.source == characterKey then template.source = nil end
+end
+
+ns.Database.OnCharacterDeleted(releaseTemplate)
+ns.Database.OnCharacterReplaced(function(_, characterKey) releaseTemplate(characterKey) end)
+
 -- /lt split [Name] | undo | template
 function CustomSplits.Command(argument)
   local Format = ns.Format

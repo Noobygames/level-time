@@ -148,6 +148,7 @@ ns.OnLogin(Runs.Invalidate)
 ns.OnLevelStarted(Runs.Invalidate)  -- nach allen OnLevelCompleted: Level-Historie und Prüfcode stehen schon
 ns.RegisterApply(Runs.Invalidate)
 ns.Database.OnCharacterDeleted(Runs.Invalidate)
+ns.Database.OnCharacterDeleted(function(characterKey) store().runFavorites[characterKey] = nil end)
 ns.Database.OnCharacterReplaced(Runs.Invalidate)
 
 -- Schnellste Zeit je Level über alle eigenen Charaktere (bestTimes: ohne Teil-Level), außer excludeKey (nil =

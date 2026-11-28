@@ -689,6 +689,16 @@ end
 
 function Database.DeleteCharacter(characterKey)
   local characters = LevelTimerStatsDB.characters
+  -- Aufgehobener Doppel-Eintrag "Name-" derselben GUID (LT-414) gehört dazu: sonst käme das Angebot zum
+  -- Zusammenführen mit den gelöschten Daten wieder. Sein Archiv räumen die Zuhörer unter seinem alten Schlüssel ab.
+  local guid = type(characters[characterKey]) == "table" and characters[characterKey].guid
+  local splits = LevelTimerStatsDB.splitCharacters
+  local split = guid and splits and splits[guid]
+  if split then
+    splits[guid] = nil
+    local splitKey = Database.CharacterKey(type(split) == "table" and split.name or "?", "")
+    if splitKey ~= characterKey and characters[splitKey] == nil then Database.DeleteCharacter(splitKey) end
+  end
   -- Eingeloggter Charakter beginnt sofort neu (ns.DeleteCharacter) und behält seine CVar-Originale
   characters[characterKey] = characterKey == ns.characterKey and freshCharacterData(characters[characterKey]) or nil
   if LevelTimerStatsDB.brokenCharacters then LevelTimerStatsDB.brokenCharacters[characterKey] = nil end
