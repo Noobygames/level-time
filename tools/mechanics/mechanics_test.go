@@ -41,8 +41,10 @@ func TestLoadAndRender(t *testing.T) {
 
 // Windows-Zeilenenden und Umbrüche aus dem Recherche-JSON dürfen die Datei nicht unladbar machen
 func TestRenderEscapesLineBreaks(t *testing.T) {
-	out := render([]entry{{NpcID: 1, Name: "Boss\r\nprint(1)", instance: "Inst\nx",
-		Mechanics: []mechanic{{SpellID: 2, Type: "avoid", De: "a\r\nb", En: "c"}}}})
+	e := entry{instance: "Inst\nx"}
+	e.NpcID, e.Name = 1, "Boss\r\nprint(1)"
+	e.Mechanics = []mechanic{{SpellID: 2, Type: "avoid", De: "a\r\nb", En: "c"}}
+	out := render([]entry{e})
 	if strings.Contains(out, "\r") {
 		t.Errorf("Wagenrücklauf in der Ausgabe:\n%q", out)
 	}
