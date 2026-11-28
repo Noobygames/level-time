@@ -24,6 +24,7 @@ local FriendRace = {
   SEND_INTERVAL = 1,
   MAX_QUEUE = 50,
   MAX_RUNS = 50,         -- gespeicherte Freundesläufe; darüber fliegt der älteste (updated) raus
+  LEVEL_UP_PAUSE = 60,   -- Chatzeile zum Level-Up eines Freundes je Absender höchstens so oft (Sekunden)
   REQUEST_PAUSE = 60,    -- dieselbe Anfrage an Gruppe/Spieler und die Antwort je Absender höchstens so oft
 }
 ns.FriendRace = FriendRace
@@ -152,6 +153,8 @@ local function validSeconds(text)
   return ns.Runs.IsValidSeconds(seconds) and seconds or nil
 end
 
+local lastLevelUpLine = {}  -- Absender -> GetTime() der letzten Level-Up-Chatzeile
+
 local HANDLERS = {
   Q = function(sender) answer(sender) end,
   I = function(sender, body)
@@ -179,6 +182,9 @@ local HANDLERS = {
     local run = runOf(sender)
     run.level, run.times[level - 1] = level, seconds
     peers[sender] = true
+    local now = GetTime()
+    if lastLevelUpLine[sender] and now - lastLevelUpLine[sender] < FriendRace.LEVEL_UP_PAUSE then return end
+    lastLevelUpLine[sender] = now
     ns.Print(string.format(L.FRIEND_LEVEL_UP, sender, level, ns.Format.Duration(seconds)))
   end,
 }
@@ -187,8 +193,11 @@ local function readable(value)
   return type(value) == "string" and not ns.IsSecret(value) and value or nil
 end
 
--- Gruppen- und Gildenkanäle gelten als vertraut; Flüstern nur von Freunden und Gildenmitgliedern
+-- Gruppen- und Gildenkanäle gelten für Anfragen ("Q") als vertraut; Flüstern nur von Freunden und Gildenmitgliedern
 local TRUSTED_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true }
+-- Läufe speichern und Level-Ups melden nur Vertraute (Friends.IsTrusted): ein fremdes Gruppenmitglied bekommt eine
+-- Antwort, schreibt aber nichts in friendRuns und löst keine Chatzeile aus
+local STORING = { I = true, T = true, L = true }
 
 ns.RegisterEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
   prefix, text, sender = readable(prefix), readable(text), readable(sender)
@@ -198,6 +207,10 @@ ns.RegisterEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
   local kind, body = text:match("^(%u):?(.*)$")
   local handler = kind and HANDLERS[kind]
   if not handler then return end
+  if STORING[kind] and not (ns.Friends and ns.Friends.IsTrusted(sender)) then
+    ns.Debug("friendrace", "ignored %s from %s (not trusted)", kind, sender)
+    return
+  end
   ns.Debug("friendrace", "received %s from %s", text, sender)
   handler(sender, body)
 end)

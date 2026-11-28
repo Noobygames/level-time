@@ -119,8 +119,23 @@ wow.update(3)
 expect("Fremder nicht gespeichert", stored["Fremder-Testrealm"], nil)
 expect("Fremder nicht beantwortet", #wow.addonMessages, beforeStranger)
 
+-- LT-436: fremdes Gruppen- oder Gildenmitglied schreibt keinen Lauf und löst keine Chatzeile aus
+wow.printed = {}
+wow.fire("CHAT_MSG_ADDON", "LevelTimer", "I:9:MAGE", "PARTY", "Gast-Testrealm")
+wow.fire("CHAT_MSG_ADDON", "LevelTimer", "T:2:150,150", "GUILD", "Gast-Testrealm")
+wow.fire("CHAT_MSG_ADDON", "LevelTimer", "L:10:900", "PARTY", "Gast-Testrealm")
+expect("fremdes Gruppenmitglied nicht gespeichert", stored["Gast-Testrealm"], nil)
+expect("keine Chatzeile von Fremden", #wow.printed, 0)
+-- Level-Up-Zeilen eines Freundes sind gedrosselt, die Zeiten werden trotzdem gemerkt
+wow.advance(FriendRace.LEVEL_UP_PAUSE + 1)
+wow.fire("CHAT_MSG_ADDON", "LevelTimer", "L:12:700", "WHISPER", "Freund-Testrealm")
+wow.fire("CHAT_MSG_ADDON", "LevelTimer", "L:13:710", "WHISPER", "Freund-Testrealm")
+expect("nur eine Level-Up-Zeile in kurzer Zeit", #wow.printed, 1)
+expect("zweites Level-Up trotzdem gespeichert", stored["Freund-Testrealm"].times[12], 710)
+
 -- Liste begrenzt: der älteste Lauf fliegt raus
 for i = 1, FriendRace.MAX_RUNS + 5 do
+  wow.state.friends["Gast" .. i .. "-Testrealm"] = true
   wow.fire("CHAT_MSG_ADDON", "LevelTimer", "I:9:MAGE", "PARTY", "Gast" .. i .. "-Testrealm")
 end
 local n = 0
