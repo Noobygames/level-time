@@ -1,5 +1,7 @@
 -- Instanz-Reset-Ansage an die Gruppe (Roadmap 448, Einstellung announceInstanceReset, Standard aus):
--- beim Zurücksetzen von Instanzen (ResetInstances) eine Zeile mit dem Lockout-Stand der Stunde an die Gruppe.
+-- beim Zurücksetzen von Instanzen (ResetInstances) eine Zeile mit dem Lockout-Stand der Stunde an die Gruppe. Gesendet
+-- wird erst, wenn der Client den Reset meldet (InstanceCopy.OnReset), einmal je Aufruf: ohne Instanz zum Zurücksetzen
+-- kommt keine Meldung und damit keine Ansage.
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -45,9 +47,17 @@ function InstanceResetAnnounce.Preview()
   GroupChat.Preview(InstanceResetAnnounce.Text())
 end
 
+local awaitingReset = false  -- ResetInstances wurde aufgerufen, die Meldung des Clients steht noch aus
+
 local function onResetInstances()
-  InstanceResetAnnounce.Send()
+  awaitingReset = true
 end
+
+ns.InstanceCopy.OnReset(function()
+  if not awaitingReset then return end
+  awaitingReset = false
+  InstanceResetAnnounce.Send()
+end)
 
 if type(ResetInstances) == "function" then
   hooksecurefunc("ResetInstances", onResetInstances)

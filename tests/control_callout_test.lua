@@ -62,6 +62,16 @@ wow.advance(15)
 free()
 expect("geheim: Ende gemessen", sent(string.format(L.CC_ANNOUNCE_OVER, 15)), 1)
 
+-- LT-496: im Kontrollverlust gestorben: kein "wieder frei"
+addon.Set("announceControlLoss", false)
+cc({ sleep })
+wow.state.dead = true
+local sentBeforeDeath = #wow.sentChat
+free()
+expect("tot: kein wieder frei", #wow.sentChat, sentBeforeDeath)
+wow.state.dead = false
+addon.Set("announceControlLoss", true)
+
 -- Nicht Heiler: nichts
 wow.state.role = "DAMAGER"
 wow.advance(5)

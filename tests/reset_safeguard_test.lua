@@ -26,8 +26,12 @@ expect("aus: kein Chat gesendet", #sent(), 0)
 expect("ResetInstances Originalzähler erhöht", wow.state.instancesResetCount, 1)
 
 -- An: ResetInstances sendet Nachricht mit Lockout-Zahlen an Gruppenchat
+-- LT-496: gesendet wird erst mit der Meldung des Clients, einmal je Aufruf (vorher: sofort, auch ohne Reset)
 addon.Set("announceInstanceReset", true)
 ResetInstances()
+expect("an: ohne Meldung des Clients noch kein Chat", #sent(), 0)
+wow.fire("CHAT_MSG_SYSTEM", string.format(INSTANCE_RESET_SUCCESS, "Die Todesminen"))
+wow.fire("CHAT_MSG_SYSTEM", string.format(INSTANCE_RESET_SUCCESS, "Burg Schattenfang"))
 expect("an: ein Chat gesendet", #sent(), 1)
 expect("ResetInstances Originalzähler erneut erhöht", wow.state.instancesResetCount, 2)
 local limit = InstanceLimit.GetLimit()
@@ -41,6 +45,7 @@ expect("Chat-Kanal ist PARTY", sent()[1].chatType, "PARTY")
 wow.sentChat = {}
 wow.state.inGroup = false
 ResetInstances()
+wow.fire("CHAT_MSG_SYSTEM", string.format(INSTANCE_RESET_SUCCESS, "Die Todesminen"))
 expect("ohne Gruppe: kein Chat", #sent(), 0)
 wow.state.inGroup = true
 

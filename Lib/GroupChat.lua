@@ -1,5 +1,7 @@
 -- Nachrichten an Gruppe oder Gilde senden (Level-Up-Ansage, Mana-Ansage):
 --   GroupChat.PartyChannel()  "INSTANCE_CHAT" für Gruppen aus Dungeonsuche/Schlachtfeld, sonst "PARTY", nil allein
+--   GroupChat.PremadeChannel()  wie PartyChannel, aber nil in Zufallsgruppen (Dungeonsuche, Schlachtfeld) und in
+--                             PvP-Instanzen: persönliche Ansagen (Questfortschritt, Statistik) gehen nicht an Fremde
 --   GroupChat.GuildChannel()  "GUILD" oder nil ohne Gilde
 --   GroupChat.Locked()        Blizzard sperrt Chat-Nachrichten von Addons (z.B. Bosskämpfe in Retail/WoW Forever,
 --                             im Debug-Log in Forever-Dungeons gesehen); dann nichts senden statt "Aktion blockiert"
@@ -25,6 +27,16 @@ function GroupChat.PartyChannel()
   if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
   if IsInGroup() then return "PARTY" end
   return nil
+end
+
+local PVP_INSTANCE_TYPES = { pvp = true, arena = true }
+
+function GroupChat.PremadeChannel()
+  local chatType = GroupChat.PartyChannel()
+  if chatType ~= "PARTY" then return nil end
+  local _, instanceType = IsInInstance()
+  if PVP_INSTANCE_TYPES[instanceType] then return nil end
+  return chatType
 end
 
 function GroupChat.GuildChannel()

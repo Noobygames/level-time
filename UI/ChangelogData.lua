@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-28",
     entries = {
+      { kind = "fix",
+        deDE = "Gruppen-Ansagen: Questfortschritt und Beitritts-Statistik gehen nicht mehr an Zufallsgruppen und Schlachtfelder; keine Mana- oder „wieder frei“-Ansage, wenn du tot bist; die Reset-Ansage kommt erst, wenn das Spiel den Reset meldet.",
+        enUS = "Group announcements: quest progress and join statistics are no longer sent to random groups and battlegrounds; no mana or \"free again\" announcement while you are dead; the reset announcement only comes once the game reports the reset.",
+        frFR = "Annonces de groupe : la progression des quêtes et les statistiques d’arrivée ne sont plus envoyées aux groupes aléatoires ni aux champs de bataille ; pas d’annonce de mana ou « de nouveau libre » quand vous êtes mort ; l’annonce de réinitialisation n’arrive que lorsque le jeu la confirme.",
+        esES = "Anuncios de grupo: el progreso de misiones y las estadísticas al unirse ya no se envían a grupos aleatorios ni campos de batalla; sin anuncio de maná ni de «libre otra vez» si estás muerto; el anuncio de reinicio llega solo cuando el juego confirma el reinicio." },
       { kind = "change",
         deDE = "Chatzeilen lassen sich abschalten: „Dungeon abgeschlossen“ (Dungeons) und „ohne Level Time gespielt“ (Hinweise beim Login); ausgeblendete Klassenquest- und Dungeonquest-Hinweise erscheinen auch nicht mehr im Chat, die Taskleiste blinkt bei Elite-Gegnern nur noch mit dem Blink-Schalter.",
         enUS = "Chat lines can be turned off: \"dungeon completed\" (Dungeons) and \"played without Level Time\" (login notices); hidden class quest and dungeon quest hints no longer appear in chat either, and the taskbar only flashes for elite enemies with the flash switch on.",

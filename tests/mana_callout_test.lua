@@ -74,3 +74,11 @@ mana(50)
 mana(35)
 expect("unter Grenze + 15: keine zweite", #wow.sentChat, before + 1)
 expect("keine Fehler", #wow.errors, 0)
+
+-- LT-496: tot (Mana 0) wird nichts angesagt
+mana(90)
+before = #wow.sentChat
+wow.state.dead = true
+mana(0)
+expect("tot: keine Mana-Ansage", #wow.sentChat, before)
+wow.state.dead = false

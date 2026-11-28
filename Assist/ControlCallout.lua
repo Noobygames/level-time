@@ -130,7 +130,8 @@ local function onLossOfControlUpdate()
   local seconds = math.floor(GetTime() - controlledSince + 0.5)
   controlledSince = nil
   local chatType = GroupChat.PartyChannel()
-  if not ns.db.announceControlOver or not chatType or GroupChat.Locked() then return end
+  -- Tot endet jeder Kontrollverlust: "wieder frei" wäre falsch
+  if not ns.db.announceControlOver or not chatType or GroupChat.Locked() or UnitIsDeadOrGhost("player") then return end
   ns.Debug("announce", "control over after %s s", seconds)
   GroupChat.Send(string.format(L.CC_ANNOUNCE_OVER, seconds), chatType)
 end

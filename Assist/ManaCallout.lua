@@ -58,8 +58,9 @@ function ManaCallout.Preview()
   GroupChat.Preview(L.OUT_OF_MANA_ANNOUNCE)
 end
 
+-- Tot ist das Mana 0: keine Ansage
 function ManaCallout.Check()
-  if not ns.db.announceLowMana or not isHealerInDungeon() then
+  if not ns.db.announceLowMana or not isHealerInDungeon() or UnitIsDeadOrGhost("player") then
     pending = nil
     return
   end
