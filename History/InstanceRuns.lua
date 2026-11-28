@@ -4,7 +4,8 @@
 -- Splits: record.splits = Laufzeit je Boss-Kill parallel zu record.bosses (InstanceBosses.lua); passt die Zahl nicht
 -- (Lauf aus einer älteren Version), gibt es keine Splits.
 -- Laufzeit (Roadmap 322): Splits, Bestzeit und Anzeige zählen ab der ersten Bewegung in der Instanz (record.moveAt,
--- Instances.lua); ohne moveAt (ältere Läufe, noch nicht bewegt) ab dem Betreten.
+-- Instances.lua); ohne moveAt (ältere Läufe, noch nicht bewegt) ab dem Betreten. Ein abgeschlossener Lauf endet mit
+-- dem Kill des Endbosses (sein Split), nicht erst beim Verlassen: so nennen Chatzeile, Bestzeit und Liste dieselbe Zeit.
 -- Gleiche Instanz: Karte, Schwierigkeit und Flügel (Route, InstanceBosses.Wing), ohne Karten-ID (Läufe vor
 -- Roadmap 460) der Name.
 -- Vergleich: BEST = schnellster abgeschlossener anderer Lauf derselben Instanz, LAST = der vorige Lauf derselben
@@ -26,11 +27,6 @@ InstanceRuns.DUNGEON = "party"
 InstanceRuns.RAID = "raid"
 local LOOT_MIN_QUALITY = 2  -- ab "selten" (grün)
 
--- Laufzeit ab der ersten Bewegung
-function InstanceRuns.Seconds(record)
-  return math.max(0, (record.seconds or 0) - (record.moveAt or 0))
-end
-
 -- { [encounterID] = Sekunden ab der ersten Bewegung } eines Laufs (leer ohne passende Splits)
 function InstanceRuns.Splits(record)
   local ids, seconds, splits = {}, {}, {}
@@ -40,6 +36,26 @@ function InstanceRuns.Splits(record)
   local offset = record.moveAt or 0
   for index, id in ipairs(ids) do splits[id] = math.max(0, seconds[index] - offset) end
   return splits
+end
+
+-- Zeit bis zum Endboss-Kill ab der ersten Bewegung; nil, solange kein Endboss gefallen ist oder Splits fehlen.
+-- Gemerkt je Lauf, bis sich seine Splits ändern (Vergleiche fragen jeden Lauf viele Male)
+local endBossSeconds = setmetatable({}, { __mode = "k" })  -- record -> { Splits-Text, Sekunden oder false }
+
+local function endBossSplit(record)
+  local cached = endBossSeconds[record]
+  if cached and cached[1] == record.splits then return cached[2] or nil end
+  local found = false
+  for id, seconds in pairs(InstanceRuns.Splits(record)) do
+    if InstanceBosses.IsEndBoss(record, id) and (not found or seconds < found) then found = seconds end
+  end
+  endBossSeconds[record] = { record.splits, found }
+  return found or nil
+end
+
+-- Laufzeit ab der ersten Bewegung: bis zum Endboss-Kill, sonst (nicht abgeschlossen) bis zum Verlassen bzw. bis jetzt
+function InstanceRuns.Seconds(record)
+  return endBossSplit(record) or math.max(0, (record.seconds or 0) - (record.moveAt or 0))
 end
 
 function InstanceRuns.IsCompleted(record)

@@ -38,10 +38,14 @@ expect("größte Gruppe", run.groupSize, 5)
 expectTrue("erster Lauf: keine neue Bestzeit", not printedContains(printedBefore, L.DUNGEON_RUN_NEW_BEST))
 expect("Split je Boss gelesen", Runs.Splits(run)[2747], 300)
 
--- Andere Instanz beendet den Lauf: Journal mit Splits, Geld, Quests, Gruppe
+-- Andere Instanz beendet den Lauf: Journal mit Splits, Geld, Quests, Gruppe. Nach dem Endboss noch zwei Minuten
+-- in der Instanz: die Laufzeit endet trotzdem beim Kill (LT-488)
+wow.advance(120)
 enter(SHADOWFANG)
 local log = addon.character.instanceLog
 local first = log[#log]
+expect("Journal: Zeit bis zum Verlassen", first.seconds, 420)
+expect("Laufzeit endet beim Endboss", Runs.Seconds(first), 300)
 expect("Journal: Splits", first.splits, "100,300")
 expect("Journal: Geld", first.counters.money, 500)
 expect("Journal: Quests", first.counters.quests, 2)
