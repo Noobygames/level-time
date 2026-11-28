@@ -157,6 +157,12 @@ wow.state.instance = nil
 ---------------------------------------------------------------------------
 -- Abbrechen, Historie, andere Charaktere
 ---------------------------------------------------------------------------
+-- LT-456: das Ziel eines anderen Charakters bricht /sg cancel nicht ab
+local ownKey = arenaGoal.character
+arenaGoal.character = "Twink-Testrealm"
+SlashCmdList.STREAMGOAL("cancel " .. arenaGoal.id)
+expect("fremdes Ziel bleibt", arenaGoal.status, Goals.ACTIVE)
+arenaGoal.character = ownKey
 SlashCmdList.STREAMGOAL("cancel " .. arenaGoal.id)
 expect("abgebrochen", arenaGoal.status, Goals.CANCELLED)
 local cancelledText = string.format(L.SG_CHAT_CANCELLED, string.format(L.SG_GOAL_BGWIN_ANY_ONE, 1))

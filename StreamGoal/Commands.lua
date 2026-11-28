@@ -95,20 +95,19 @@ local function list()
   end
 end
 
-local function cancel(argument)
-  local goal = Goals.Cancel(tonumber(argument))
-  if goal then
-    ns.Print(string.format(L.SG_CHAT_CANCELLED, Goals.Title(goal)))
-  else
-    ns.Print(string.format(L.SG_ERR_NO_GOAL, argument ~= "" and argument or "?"))
-  end
-end
-
 -- Laufendes Ziel des Charakters nach Nummer; sonst Meldung und nil
 local function ownActiveGoal(id)
   local goal = Goals.Get(tonumber(id))
   if goal and goal.status == Goals.ACTIVE and goal.character == ns.LT.characterKey then return goal end
   ns.Print(string.format(L.SG_ERR_NO_GOAL, id ~= "" and id or "?"))
+end
+
+-- Nummern gelten für den Account: nur ein eigenes Ziel, ein Tippfehler trifft sonst das eines anderen Charakters
+local function cancel(argument)
+  local goal = ownActiveGoal(argument)
+  if not goal then return end
+  Goals.Cancel(goal.id)
+  ns.Print(string.format(L.SG_CHAT_CANCELLED, Goals.Title(goal)))
 end
 
 -- Frist setzen oder entfernen: "deadline 3 2h", "deadline 3 5h played", "deadline 3 off"
