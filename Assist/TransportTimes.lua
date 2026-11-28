@@ -610,6 +610,9 @@ function Transports.Receive(body)
     data.routes[key] = route
   end
   if route.syncAt and route.syncAt >= syncAt then return false end
+  -- Eine eigene, frische Messung (sharedAt = nil) bleibt: sonst könnte jedes Gruppen- oder Gildenmitglied den Timer
+  -- verstellen, und der falsche Wert ginge über ShareAll weiter
+  if route.syncAt and not route.sharedAt and route.syncAt >= now - Transports.SHARE_MAX_AGE then return false end
   route.syncAt, route.sharedAt = syncAt, now
   -- Eine eigene Periode bleibt; eine fremde füllt nur die Lücke
   if not route.period and period ~= 0 then route.period = period end

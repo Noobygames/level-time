@@ -244,6 +244,14 @@ expect("Periode bleibt", shared.period, 300)
 wow.fire("CHAT_MSG_ADDON", Transports.PREFIX, string.format("P:The Barrens:Stranglethorn Vale:%d:300", now), "WHISPER", "Fremder-Realm")
 expect("Flüstern überschreibt nicht", shared.syncAt, now - 10)
 
+-- LT-461: eine eigene, frische Messung ersetzt keine fremde Nachricht; eine alte eigene schon
+shared.sharedAt = nil
+receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 5))
+expect("eigene frische Messung bleibt", shared.syncAt, now - 10)
+shared.syncAt = now - Transports.SHARE_MAX_AGE - 60
+receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 5))
+expect("alte eigene Messung wird ersetzt", shared.syncAt, now - 5)
+
 -- Senden: nach einer eigenen Fahrt geht die Phase an die Gilde
 wow.state.inGuild = true
 
