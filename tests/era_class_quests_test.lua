@@ -43,6 +43,15 @@ end
 expect("ausgeblendet: keine Chatzeile", repeated, false)
 addon.Hints.ClearHidden()
 LevelTimerLevelUp:Hide()
+linesBefore = #wow.printed
+wow.state.level = 9
+wow.levelUp(10, nil, gains)
+wow.runTimers()
+for i = linesBefore + 1, #wow.printed do
+  if wow.printed[i]:find(ClassQuests.Text(10), 1, true) then repeated = true end
+end
+expect("wieder eingeblendet: Chatzeile kommt", repeated, true)
+LevelTimerLevelUp:Hide()
 
 -- Fenster aus: Einblendung
 addon.Set("levelUpWindow", false)
