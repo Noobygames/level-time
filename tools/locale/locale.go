@@ -15,7 +15,7 @@ var Languages = []string{"deDE", "enUS", "frFR", "esES"}
 
 var (
 	keyPattern         = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
-	placeholderPattern = regexp.MustCompile(`%([sd])`)
+	placeholderPattern = regexp.MustCompile(`%%|%([-0-9.]*[a-zA-Z])`)
 )
 
 // Entry ist ein Schlüssel mit seinem Text je Sprache.
@@ -62,11 +62,12 @@ func ParseEntries(data []byte) ([]Entry, error) {
 	return entries, nil
 }
 
-// Placeholders liefert %s und %d in Reihenfolge, z.B. "sdd".
+// Placeholders liefert alle Platzhalter in Reihenfolge ohne das %, z.B. "sd.1f"; "%%" ist ein Prozentzeichen
+// und zählt nicht (auch nicht das "s" in "50%%s").
 func Placeholders(text string) string {
 	var out strings.Builder
 	for _, match := range placeholderPattern.FindAllStringSubmatch(text, -1) {
-		out.WriteString(match[1])
+		out.WriteString(match[1]) // leer bei "%%"
 	}
 	return out.String()
 }
