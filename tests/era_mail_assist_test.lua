@@ -114,6 +114,15 @@ expect("1 Mail geplündert", #wow.mailLooted, 1)
 expect("Index 3 geplündert", wow.mailLooted[1].index, 3)
 expectTrue("weiterhin am Öffnen", Mail.IsOpening())
 
+-- Server bearbeitet den letzten Befehl noch (LT-505): warten statt weiterzählen
+C_Mail = C_Mail or {}
+local pending = { value = true }
+C_Mail.IsCommandPending = function() return pending.value end
+Mail.StepOpenAll()
+expect("Befehl offen: nichts geplündert", #wow.mailLooted, 1)
+expectTrue("Befehl offen: weiterhin am Öffnen", Mail.IsOpening())
+pending.value = false
+
 -- 2. Schritt: Mail 2 (Nachnahme) überspringen, Mail 1 (Hans) plündern
 Mail.StepOpenAll()
 expect("2 Mails geplündert", #wow.mailLooted, 2)

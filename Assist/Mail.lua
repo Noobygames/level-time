@@ -53,6 +53,9 @@ end
 
 function Mail.StepOpenAll()
   if not isOpening then return end
+  -- Wie Blizzards "Alle öffnen" (MailFrame.lua): warten, solange der Server den letzten Befehl noch bearbeitet; sonst
+  -- bleiben bei hoher Latenz Briefe ungeöffnet und der Lauf endet still
+  if C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending() then return end
   local numItems = GetInboxNumItems and GetInboxNumItems() or 0
   if numItems <= 0 or currentIndex < 1 then
     Mail.StopOpenAll()
