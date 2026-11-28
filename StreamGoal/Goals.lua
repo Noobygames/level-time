@@ -360,13 +360,23 @@ function Goals.IsManual(goal)
   return kinds[goal.kind].manual == true
 end
 
--- Älteste abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt
+-- Älteste abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt. Ihre Punkte bleiben je Charakter in
+-- StreamGoalDB.trimmedPoints (Rewards.TotalPoints), damit der Punktestand nie sinkt
 local function trimHistory()
   local history = Goals.History()
   local excess = #history - Goals.MAX_HISTORY
   if excess <= 0 then return end
   local doomed = {}
-  for i = 0, excess - 1 do doomed[history[#history - i]] = true end
+  ns.db.trimmedPoints = ns.db.trimmedPoints or {}
+  local trimmed = ns.db.trimmedPoints
+  for i = 0, excess - 1 do
+    local goal = history[#history - i]
+    doomed[goal] = true
+    if goal.status == Goals.DONE and goal.points then
+      local key = goal.character or ""
+      trimmed[key] = (trimmed[key] or 0) + goal.points
+    end
+  end
   local kept = {}
   for _, goal in ipairs(ns.db.goals) do
     if not doomed[goal] then table.insert(kept, goal) end
