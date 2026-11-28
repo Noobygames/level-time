@@ -45,3 +45,13 @@ local csv = wow.shownTable():BuildCsv()
 expectTrue("Export ohne Namen", csv:find("Langsam", 1, true) == nil)
 expectTrue("Export ohne Realm", csv:find("Testrealm", 1, true) == nil)
 addon.Set("streamerPrivacy", false)
+
+-- LT-454: Auf Maximalstufe (laufendes Level ohne XP) sinkt die XP/h nicht mit der Spielzeit
+LevelTimerStatsDB.characters["Fertig-Testrealm"] = {
+  name = "Fertig", realm = "Testrealm", currentLevel = { level = 60, seconds = 36000, xp = 0, counters = {} },
+  levelHistory = { [59] = { level = 59, seconds = 3600, xp = 5000, counters = {} } },
+  sessionHistory = {}, killLog = {}, deathLog = {},
+}
+for _, row in ipairs(History.GetCharacterComparison()) do
+  if row.name == "Fertig" then expectNear("XP/h ohne Zeit auf Maximalstufe", row.xpRate, 5000, 0.001) end
+end
