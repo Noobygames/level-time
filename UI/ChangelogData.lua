@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "fix",
+        deDE = "Goals: Farb- und Symbolcodes in importierten Paketnamen, Boss-Namen und Checklisten-Punkten werden entfernt.",
+        enUS = "Goals: colour and icon codes in imported pack names, boss names and checklist items are removed.",
+        frFR = "Goals : les codes de couleur et d’icône dans les noms de packs importés, les noms de boss et les points de liste sont supprimés.",
+        esES = "Goals: se eliminan los códigos de color e icono en nombres de paquetes importados, nombres de jefes y puntos de listas." },
       { kind = "change",
         deDE = "Tooltip „x-mal getötet“: Die Zählung lädt nicht mehr in jeder Sitzung das ganze Journal-Archiv (kein Hänger beim ersten Gegner-Tooltip).",
         enUS = "Tooltip \"killed x times\": the count no longer loads the whole journal archive every session (no hitch on the first enemy tooltip).",

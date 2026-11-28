@@ -17,6 +17,9 @@ expect("Checkliste", list.kind, "checklist")
 expect("drei Punkte (leere fallen weg)", #list.params.items, 3)
 expect("Ziel = Punkte", list.target, 3)
 expect("Titel", Goals.Title(list), string.format(L.SG_GOAL_CHECKLIST, 3))
+local codedList = Goals.Create("checklist", { text = "|cffff0000Rot|r; Zwei" })
+expect("Punkt ohne Farbcodes (LT-467)", codedList.params.items[1].text, "cffff0000Rotr")
+Goals.Cancel(codedList.id)
 expect("leere Liste", select(2, Goals.Create("checklist", { text = " ; " })), L.SG_ERR_CHECKLIST)
 
 -- Teilziel: Kills, hängt an der Liste und hat keine eigene Karte

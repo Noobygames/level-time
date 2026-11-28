@@ -107,7 +107,7 @@ Goals.RegisterKind("checklist", {
   prepare = function(params)
     local items = {}
     for part in ((params.text or "") .. SEPARATOR):gmatch("(.-)" .. SEPARATOR) do
-      local text = strtrim(part)
+      local text = strtrim((part:gsub("|", "")))  -- keine Formatcodes, wie Kinds.CleanText
       if text ~= "" then table.insert(items, { text = text, done = false }) end
     end
     params.items, params.text = items, nil

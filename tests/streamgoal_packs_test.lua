@@ -51,6 +51,17 @@ expect("Unsinn wird abgelehnt", select(2, Packs.Import("LT1:goals:quatsch")), L.
 local name = Packs.Import(text)
 expect("Name aus dem Text", name, "Wolfstag")
 
+-- LT-467: Farb- und Symbolcodes in Paketname, Boss-Name und Checkliste fallen beim Einlesen weg
+local coded = Packs.Encode("|TInterface/Icons/x:16|tBunt", {
+  { kind = "dungeon", params = { boss = "|cffff0000Edwin|r", mode = "boss" }, target = 1 },
+  { kind = "checklist", params = { text = "|TInterface/Icons/x:16|tEins;Zwei" } },
+})
+expect("Paketname ohne Codes", Packs.Import(coded), "TInterface/Icons/x:16tBunt")
+local codedGoals = StreamGoalDB.packs["TInterface/Icons/x:16tBunt"].goals
+expect("Boss ohne Codes", codedGoals[1].params.boss, "cffff0000Edwinr")
+expect("Checkliste ohne Codes", codedGoals[2].params.text:find("|", 1, true), nil)
+Packs.Delete("TInterface/Icons/x:16tBunt")
+
 -- LT-459: ein zweiter Import überschreibt nicht, zu viele Ziele und zu viele Pakete werden gemeldet
 expect("gleicher Name: freier Name", Packs.Import(text), "Wolfstag 2")
 Packs.Delete("Wolfstag 2")

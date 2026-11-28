@@ -180,6 +180,19 @@ function Packs.Export(key)
   return Packs.Encode(Packs.Label(key), entries)
 end
 
+-- Fremder Text darf keine Formatcodes (|T Symbol, |c Farbe, |H Link) in Karten und Chat schmuggeln
+local function noCodes(text)
+  return (text:gsub("|", ""))
+end
+
+local function flatWithoutCodes(values)
+  local copy = Goals.CopyFlat(type(values) == "table" and values)
+  for key, value in pairs(copy) do
+    if type(value) == "string" then copy[key] = noCodes(value) end
+  end
+  return copy
+end
+
 -- Eingelesenes prüfen: nur bekannte Arten, flache Eingaben, Zahl oder nichts als Ziel, höchstens limit Einträge
 local function sanitize(data, limit)
   if type(data) ~= "table" or type(data.goals) ~= "table" then return nil end
@@ -189,11 +202,11 @@ local function sanitize(data, limit)
     if entry == nil then break end
     if type(entry) ~= "table" or type(entry.kind) ~= "string" or not Goals.GetKind(entry.kind) then return nil end
     if entry.target ~= nil and type(entry.target) ~= "number" then return nil end
-    table.insert(entries, { kind = entry.kind, params = Goals.CopyFlat(type(entry.params) == "table" and entry.params),
-      target = entry.target, extras = Goals.CopyFlat(type(entry.extras) == "table" and entry.extras) })
+    table.insert(entries, { kind = entry.kind, params = flatWithoutCodes(entry.params), target = entry.target,
+      extras = flatWithoutCodes(entry.extras) })
   end
   if #entries == 0 then return nil end
-  local name = type(data.name) == "string" and strtrim(data.name) or ""
+  local name = type(data.name) == "string" and strtrim(noCodes(data.name)) or ""
   return entries, name, data.own == true
 end
 
