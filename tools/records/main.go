@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -30,6 +31,9 @@ func run(out, baseURL string) error {
 	all, err := fetcher.FetchAll()
 	if err != nil {
 		return err
+	}
+	if !HasRecords(all) {
+		return errors.New("kein Bracket hat eine Bestzeit: Datei bleibt unverändert")
 	}
 	file, err := os.Create(out)
 	if err != nil {

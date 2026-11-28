@@ -3,6 +3,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -63,6 +65,24 @@ func TestEmptyBoardIsSkipped(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "label =") {
 		t.Errorf("leere Leaderboards dürfen nicht erscheinen:\n%s", out.String())
+	}
+}
+
+// Antwortet speedrun.com nur mit leeren Listen, bleibt die vorhandene Datei unverändert
+func TestEmptyAnswerKeepsFile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"data":{"runs":[],"players":{"data":[]}}}`))
+	}))
+	defer server.Close()
+	path := filepath.Join(t.TempDir(), "records.lua")
+	if err := os.WriteFile(path, []byte("alt"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(path, server.URL); err == nil {
+		t.Error("leere Antwort: kein Fehler")
+	}
+	if content, _ := os.ReadFile(path); string(content) != "alt" {
+		t.Errorf("Datei überschrieben: %q", content)
 	}
 }
 
