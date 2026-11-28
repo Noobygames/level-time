@@ -11,6 +11,11 @@
 --   GroupChat.Sanitize(text)  Links unverändert und unteilbar, sonst Farbcodes weg, freie | verdoppelt, auf MAX_TEXT an Teilgrenzen gekappt
 --   GroupChat.Preview(text)   Vorschau aus den Einstellungen: nur lokal in den eigenen Chat mit Kennzeichnung, nie gesendet
 --   GroupChat.MAX_TEXT        so viele Bytes darf text haben (Chat-Grenze 255 Bytes samt Präfix, Links zählen voll)
+--   GroupChat.AddonApi()      C_ChatInfo, wenn der Client Addon-Nachrichten senden kann, sonst nil
+--   GroupChat.NewAddonQueue(prefix, maxSize, debugArea)  gedrosseltes Senden von Addon-Nachrichten (der Aufrufer ruft
+--                             Flush im Takt über ns.Every): Push(message, chatType, target) hängt an (voll: die
+--                             älteste fällt weg), Flush(chatType) sendet die älteste (chatType für Einträge ohne
+--                             eigenen Kanal; nichts bei Chat-Sperre), Last(), Size(), Clear()
 --   GroupChat.IsOwnSender(sender)  true, wenn eine Addon-Nachricht vom eigenen Charakter stammt
 -- C_ChatInfo.SendChatMessage ersetzt seit 11.2 die globale Funktion; ältere Clients haben nur diese.
 local _, ns = ...
@@ -46,6 +51,40 @@ end
 function GroupChat.Locked()
   return C_ChatInfo ~= nil and C_ChatInfo.InChatMessagingLockdown ~= nil
     and C_ChatInfo.InChatMessagingLockdown() == true
+end
+
+function GroupChat.AddonApi()
+  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
+end
+
+function GroupChat.NewAddonQueue(prefix, maxSize, debugArea)
+  local entries = {}
+  local queue = {}
+
+  function queue.Push(message, chatType, target)
+    if #entries >= maxSize then table.remove(entries, 1) end
+    table.insert(entries, { message = message, chatType = chatType, target = target })
+  end
+
+  -- Text der zuletzt angehängten Nachricht (zum Überspringen von Wiederholungen)
+  function queue.Last()
+    local entry = entries[#entries]
+    return entry and entry.message
+  end
+
+  function queue.Size() return #entries end
+
+  function queue.Clear() entries = {} end
+
+  function queue.Flush(chatType)
+    local api = GroupChat.AddonApi()
+    if not api or #entries == 0 or GroupChat.Locked() then return end
+    local entry = table.remove(entries, 1)
+    ns.Debug(debugArea, "send %s to %s %s", entry.message, entry.chatType or chatType, entry.target or "")
+    api.SendAddonMessage(prefix, entry.message, entry.chatType or chatType, entry.target)
+  end
+
+  return queue
 end
 
 function GroupChat.Send(text, chatType)

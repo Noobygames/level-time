@@ -29,7 +29,7 @@ local PartyQuestSync = {
 }
 ns.PartyQuestSync = PartyQuestSync
 
-local queue = {}
+local queue = ns.GroupChat.NewAddonQueue(PartyQuestSync.PREFIX, PartyQuestSync.MAX_QUEUE, "questsync")
 local peers = {}         -- [playerName][questID] = { ready = bool, objectives = { [idx] = { have = n, need = m } }, updated = GetTime() }
 local lastRequest = 0
 local lastAnswer = 0     -- Antwort auf "Q" (voller Snapshot) höchstens einmal je REQUEST_COOLDOWN
@@ -38,10 +38,6 @@ local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 local function enabled()
   return ns.db and ns.db.partyQuestSync == true
-end
-
-local function chatInfo()
-  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
 end
 
 local function readable(value)
@@ -62,19 +58,13 @@ local function partyChannel()
 end
 
 local function enqueue(message)
-  if #queue >= PartyQuestSync.MAX_QUEUE then table.remove(queue, 1) end
-  if queue[#queue] == message then return end
-  table.insert(queue, message)
+  if queue.Last() ~= message then queue.Push(message) end
 end
 
+-- Der Kanal steht erst beim Senden fest; ohne Gruppe bleibt die Nachricht liegen
 local function flush()
-  local api = chatInfo()
-  if not api or #queue == 0 or ns.GroupChat.Locked() then return end
   local channel = partyChannel()
-  if not channel then return end
-  local message = table.remove(queue, 1)
-  ns.Debug("questsync", "send %s to %s", message, channel)
-  api.SendAddonMessage(PartyQuestSync.PREFIX, message, channel)
+  if channel then queue.Flush(channel) end
 end
 
 ---------------------------------------------------------------------------
@@ -266,7 +256,7 @@ function PartyQuestSync.GetPeerCount()
 end
 
 function PartyQuestSync.GetQueueLength()
-  return #queue
+  return queue.Size()
 end
 
 function PartyQuestSync.PeerProgress(questID)
@@ -349,7 +339,7 @@ end
 ---------------------------------------------------------------------------
 
 ns.OnLogin(function()
-  local api = chatInfo()
+  local api = ns.GroupChat.AddonApi()
   if api and api.RegisterAddonMessagePrefix then
     api.RegisterAddonMessagePrefix(PartyQuestSync.PREFIX)
   end
@@ -361,7 +351,7 @@ ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
   if not enabled() then return end
   if not IsInGroup or not IsInGroup() then
     peers = {}
-    queue = {}
+    queue.Clear()
     return
   end
   -- Wer die Gruppe verlassen hat, fliegt aus der Liste (nur mit den Gruppen-APIs des Clients)
@@ -375,7 +365,7 @@ end)
 
 ns.RegisterEvent("GROUP_LEFT", function()
   peers = {}
-  queue = {}
+  queue.Clear()
 end)
 
 local function onQuestRemoved(questID)
@@ -443,6 +433,6 @@ ns.RegisterApply(function(db)
     end
   else
     peers = {}
-    queue = {}
+    queue.Clear()
   end
 end)

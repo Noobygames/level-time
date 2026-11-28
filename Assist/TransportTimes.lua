@@ -95,7 +95,7 @@ local function isCoarseMap(info)
   if ns.IsSecret(mapType) or type(mapType) ~= "number" then return false end
   return mapType < MAP_TYPE_ZONE
 end
-local queue = {}
+local queue = ns.GroupChat.NewAddonQueue(Transports.PREFIX, Transports.MAX_QUEUE, "transport")
 
 ---------------------------------------------------------------------------
 -- Speicher
@@ -534,18 +534,11 @@ end)
 ---------------------------------------------------------------------------
 -- Teilen
 ---------------------------------------------------------------------------
-local function chatInfo()
-  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
-end
-
 local function clean(name)
   return type(name) == "string" and #name > 0 and #name <= Transports.MAX_NAME and not name:find("[:%c|]")
 end
 
-local function enqueue(message, chatType)
-  if #queue >= Transports.MAX_QUEUE then table.remove(queue, 1) end
-  table.insert(queue, { message = message, chatType = chatType })
-end
+local enqueue, flush = queue.Push, queue.Flush
 
 -- Nachricht "P:<von>:<nach>:<Serverzeit>:<Periode oder 0>"
 local function messageFor(route)
@@ -553,7 +546,7 @@ local function messageFor(route)
   return string.format("P:%s:%s:%d:%d", route.from, route.to, route.syncAt, route.period or 0)
 end
 
-function Transports.QueueLength() return #queue end
+function Transports.QueueLength() return queue.Size() end
 
 local function shareEnabled()
   return ns.db ~= nil and ns.db.transportShare == true and Transports.IsEnabled()
@@ -584,13 +577,6 @@ function Transports.ShareAll(chatType)
   return count
 end
 
-local function flush()
-  local api = chatInfo()
-  if not api or #queue == 0 or ns.GroupChat.Locked() then return end
-  local entry = table.remove(queue, 1)
-  ns.Debug("transport", "send %s to %s", entry.message, entry.chatType)
-  api.SendAddonMessage(Transports.PREFIX, entry.message, entry.chatType)
-end
 
 -- Fremde Phase prüfen und übernehmen. Gibt true zurück, wenn die Strecke geändert wurde.
 function Transports.Receive(body)
@@ -639,7 +625,7 @@ local function currentGroupSize()
 end
 
 ns.OnLogin(function()
-  local api = chatInfo()
+  local api = ns.GroupChat.AddonApi()
   if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(Transports.PREFIX) end
   groupSize = currentGroupSize()
   Transports.ShareAll(ns.GroupChat.PartyChannel())

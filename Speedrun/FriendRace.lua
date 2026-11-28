@@ -30,7 +30,7 @@ local FriendRace = {
 ns.FriendRace = FriendRace
 
 local WHISPER = "WHISPER"
-local queue = {}
+local queue = ns.GroupChat.NewAddonQueue(FriendRace.PREFIX, FriendRace.MAX_QUEUE, "friendrace")
 local peers = {}         -- Absender, die in dieser Sitzung gefragt haben (bekommen Level-Ups)
 local lastRequest = {}   -- Ziel -> GetTime() der letzten Anfrage
 local lastAnswer = {}    -- Absender -> GetTime() der letzten Antwort
@@ -45,22 +45,7 @@ local function enabled()
   return ns.db and ns.db.friendRace == true
 end
 
-local function chatInfo()
-  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
-end
-
-local function enqueue(message, chatType, target)
-  if #queue >= FriendRace.MAX_QUEUE then table.remove(queue, 1) end
-  table.insert(queue, { message = message, chatType = chatType, target = target })
-end
-
-local function flush()
-  local api = chatInfo()
-  if not api or #queue == 0 or ns.GroupChat.Locked() then return end
-  local entry = table.remove(queue, 1)
-  ns.Debug("friendrace", "send %s to %s %s", entry.message, entry.chatType, entry.target)
-  api.SendAddonMessage(FriendRace.PREFIX, entry.message, entry.chatType, entry.target)
-end
+local enqueue, flush = queue.Push, queue.Flush
 
 ---------------------------------------------------------------------------
 -- Senden
@@ -219,7 +204,7 @@ end)
 -- Auslöser und Abfragen
 ---------------------------------------------------------------------------
 ns.OnLogin(function()
-  local api = chatInfo()
+  local api = ns.GroupChat.AddonApi()
   if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(FriendRace.PREFIX) end
 end)
 
