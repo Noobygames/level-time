@@ -78,3 +78,15 @@ SlashCmdList.STREAMGOAL("deadline " .. timed.id .. " 1m")
 wow.advance(61)
 wow.update(1)
 expect("Frist gehalten = erreicht", timed.status, Goals.DONE)
+
+-- LT-472: Rüstung angelegt und in der Schonfrist neu geladen: die wartende Prüfung ist weg, der Login holt sie nach
+for _, open in ipairs(Goals.Active()) do Goals.Cancel(open.id) end
+wow.state.equipped = {}
+SlashCmdList.STREAMGOAL("add rule naked")
+local reloaded = Goals.Active()[1]
+expect("Nackt-Ziel läuft", reloaded.status, Goals.ACTIVE)
+wow.state.equipped = { [1] = "Helm" }
+wow.logout()
+wow.login()
+wow.runTimers()
+expect("nach /reload mit Rüstung: gescheitert", Goals.Get(reloaded.id).status, Goals.FAILED)

@@ -123,13 +123,19 @@ LT.RunCategory.OnOutsideHelp(function() Rules.Break("nohelp") end)
 
 -- Nackt: nach einer Änderung die Schonfrist abwarten, dann prüfen (ein Rüstungsteil kurz anprobieren ist erlaubt)
 local nakedCheckPending = false
-LT.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function()
+local function checkNakedSoon()
   if nakedCheckPending or not ns.db or not rulesActive("naked") or not Rules.WearsArmor() then return end
   nakedCheckPending = true
   C_Timer.After(NAKED_GRACE_SECONDS, function()
     nakedCheckPending = false
     if Rules.WearsArmor() then Rules.Break("naked") end
   end)
+end
+LT.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", checkNakedSoon)
+-- /reload oder Relog in der Schonfrist verliert die wartende Prüfung: beim Login einmal nachholen
+LT.OnLogin(function()
+  nakedCheckPending = false
+  checkNakedSoon()
 end)
 
 -- Heiltränke: nur angemeldet, solange eine solche Regel läuft
