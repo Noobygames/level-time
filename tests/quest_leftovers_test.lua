@@ -92,6 +92,15 @@ StaticPopupDialogs[wow.popup.name].OnAccept(nil, confirmed)
 expect("Fackel gelöscht", wow.state.bags[0][1], nil)
 expect("markierter Gegenstand bleibt", wow.state.bags[0][4].itemID, 8000)
 
+-- LT-439: Funktion aus -> die Markierung wirkt nicht, der Schrottverkauf lässt den Gegenstand liegen
+addon.Set("questLeftovers", false)
+addon.Set("autoSellJunk", true)
+wow.fire("MERCHANT_SHOW")
+wow.runTimers()
+expect("Funktion aus: markierter Gegenstand bleibt", wow.state.bags[0][4].itemID, 8000)
+wow.fire("MERCHANT_CLOSED")
+addon.Set("questLeftovers", true)
+
 -- Schrottverkauf nimmt markierte Gegenstände mit
 addon.Set("autoSellJunk", true)
 wow.fire("MERCHANT_SHOW")

@@ -51,8 +51,9 @@ local function junkMarks()
   return ns.character.junkMarks
 end
 
+-- Markierungen wirken nur, solange die Funktion an ist (sonst ließen sie sich auch nicht mehr entfernen)
 function QuestLeftovers.IsMarked(itemID)
-  return ns.character ~= nil and junkMarks()[itemID] == true
+  return ns.character ~= nil and ns.db.questLeftovers == true and junkMarks()[itemID] == true
 end
 
 -- Markierung eines Taschenplatzes umschalten; true = jetzt markiert, nil ohne lesbaren Gegenstand
