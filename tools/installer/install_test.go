@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -202,6 +203,35 @@ func TestParseSelection(t *testing.T) {
 		}
 		if !tt.wantErr && !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("%q: got %v, want %v", tt.input, got, tt.want)
+		}
+	}
+}
+
+func TestYesWithoutInstallationNeedsFlavors(t *testing.T) {
+	plans := []*Plan{{Flavor: Flavor{Name: "_retail_"}}, {Flavor: Flavor{Name: "_ptr_"}}}
+	w := &wizard{out: io.Discard, opts: options{yes: true}}
+	if _, err := w.chooseFlavors(plans); err == nil {
+		t.Error("-yes ohne Installation: kein Fehler")
+	}
+	w.opts.flavors = "_retail_"
+	if got, err := w.chooseFlavors(plans); err != nil || len(got) != 1 || got[0] != plans[0] {
+		t.Errorf("-yes -flavors _retail_: %v, %v", got, err)
+	}
+}
+
+func TestFlavorWanted(t *testing.T) {
+	cases := []struct {
+		list, name string
+		want       bool
+	}{
+		{"", "_retail_", true},
+		{"classic", "_classic_era_", false},
+		{"classic_era", "_classic_", false},
+		{"_retail_, classic_era", "_classic_era_", true},
+	}
+	for _, c := range cases {
+		if got := flavorWanted(c.list, c.name); got != c.want {
+			t.Errorf("flavorWanted(%q, %q) = %v", c.list, c.name, got)
 		}
 	}
 }

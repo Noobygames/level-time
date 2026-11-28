@@ -18,6 +18,20 @@ func (f Flavor) AddOnsDir() string {
 	return filepath.Join(f.Dir, "Interface", "AddOns")
 }
 
+// flavorWanted: steht die Spielversion in der kommagetrennten Liste (-flavors)? Ganzer Name, mit oder ohne "_";
+// ein Teilstring-Vergleich träfe mit "classic" auch "_classic_era_". Leere Liste = alle.
+func flavorWanted(list, name string) bool {
+	if list == "" {
+		return true
+	}
+	for _, token := range strings.Split(list, ",") {
+		if strings.EqualFold(strings.Trim(strings.TrimSpace(token), "_"), strings.Trim(name, "_")) {
+			return true
+		}
+	}
+	return false
+}
+
 func isFlavorDirName(name string) bool {
 	return len(name) > 2 && strings.HasPrefix(name, "_") && strings.HasSuffix(name, "_")
 }
