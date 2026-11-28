@@ -29,6 +29,13 @@ local Profiles = ns.ProfileStore.New({
 })
 ns.Profiles = Profiles
 
+-- Umbenannter Charakter behält sein gewähltes Profil (läuft beim Laden der Daten, vor LoadForCharacter)
+ns.Database.OnCharacterRenamed(function(oldKey, newKey)
+  local assignments = LevelTimerDB and LevelTimerDB.characterProfiles
+  if type(assignments) ~= "table" or assignments[newKey] ~= nil then return end
+  assignments[newKey], assignments[oldKey] = assignments[oldKey], nil
+end)
+
 -- Login: Profil des Charakters laden (vor dem ersten ApplySettings, also vor allen Fenstern)
 ns.OnLogin(Profiles.LoadForCharacter)
 

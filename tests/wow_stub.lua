@@ -394,6 +394,11 @@ function wow.advance(seconds)
 end
 
 function wow.login(options)
+  -- Wie im Client hat jeder Charakter seine eigene GUID: ein anderer Name ohne eigene guid bekommt eine abgeleitete
+  -- (dieselbe GUID unter neuem Namen = umbenannter Charakter, nur mit ausdrücklicher guid)
+  if options and options.name and options.name ~= wow.state.name and options.guid == nil then
+    wow.state.guid = "Player-1-" .. options.name
+  end
   for key, value in pairs(options or {}) do
     wow.state[key] = value
   end

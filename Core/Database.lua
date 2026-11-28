@@ -468,6 +468,31 @@ function Database.OnCharacterReplaced(listener)
   table.insert(replacedListeners, listener)
 end
 
+-- Umbenannter Charakter (gleiche GUID, neuer Name, z. B. bezahlte Umbenennung): der Eintrag zieht unter den neuen
+-- Schlüssel um, statt als zweiter Charakter liegen zu bleiben. Zuhörer (JournalArchive.lua, Profiles.lua) ziehen um,
+-- was sie unter dem alten Schlüssel speichern: listener(oldKey, newKey)
+local renamedListeners = {}
+local renamedFrom
+
+function Database.OnCharacterRenamed(listener)
+  table.insert(renamedListeners, listener)
+end
+
+-- Alter Schlüssel, wenn der eingeloggte Charakter bei diesem Login umgezogen ist (für Addons mit eigenen Daten je
+-- Charakter); sonst nil
+function Database.RenamedFrom()
+  return renamedFrom
+end
+
+-- Schlüssel des einzigen Eintrags mit dieser GUID; nil, wenn keiner oder mehrere passen
+local function keyOfGuid(stats, guid)
+  local found, count = nil, 0
+  for key, data in pairs(stats.characters) do
+    if type(data) == "table" and data.guid == guid then found, count = key, count + 1 end
+  end
+  return count == 1 and found or nil
+end
+
 -- GUID des Spielers; nil, wenn unbekannt oder geheim
 local function playerGuid()
   local guid = UnitGUID("player")
@@ -562,6 +587,24 @@ local function loadCharacter(stats)
   end
 
   setAsideSplitEntry(stats, name, key, guid)
+
+  -- Kein Eintrag unter dem Schlüssel, aber genau einer mit derselben GUID: umbenannt. Ohne Realm vom Client
+  -- (WoW Forever) behält der Eintrag seinen gespeicherten Realm
+  renamedFrom = nil
+  local oldKey = stats.characters[key] == nil and guid and keyOfGuid(stats, guid) or nil
+  if oldKey then
+    local moved = stats.characters[oldKey]
+    local movedRealm = realm == "" and type(moved.realm) == "string" and moved.realm or realm
+    local newKey = Database.CharacterKey(name, movedRealm)
+    if stats.characters[newKey] == nil then
+      key, realm, renamedFrom = newKey, movedRealm, oldKey
+      stats.characters[oldKey], stats.characters[key] = nil, moved
+      ns.Debug("core", "character renamed: %s moved to %s", oldKey, key)
+      for _, listener in ipairs(renamedListeners) do
+        ns.SafeCall(listener, oldKey, key)
+      end
+    end
+  end
 
   local data = stats.characters[key]
   local inherited

@@ -145,6 +145,15 @@ end
 
 ns.Database.OnCharacterDeleted(deleteCharacter)
 ns.Database.OnCharacterReplaced(function(_, characterKey) deleteCharacter(characterKey) end)
+-- Umbenannter Charakter: sein Archiv zieht mit unter den neuen Schlüssel
+ns.Database.OnCharacterRenamed(function(oldKey, newKey)
+  if not Archive.Load() then return end
+  local characters = db().characters
+  if not characters[oldKey] or characters[newKey] then return end
+  characters[newKey], characters[oldKey] = characters[oldKey], nil
+  dictionaries[oldKey] = nil
+  changed()
+end)
 
 local function inboxFull(character)
   for logName in pairs(Journal.LOGS) do

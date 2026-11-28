@@ -88,6 +88,7 @@ end
 local function forgetCharacterKeys() characterKeys = {} end
 ns.Database.OnCharacterDeleted(forgetCharacterKeys)
 ns.Database.OnCharacterReplaced(forgetCharacterKeys)
+ns.Database.OnCharacterRenamed(forgetCharacterKeys)
 
 -- Anzeigename "Name - Realm". Mit Streamer-Datenschutz (Einstellung streamerPrivacy) ohne Realm,
 -- andere Charaktere nur als "Charakter N" (N = Platz in GetCharacterKeys), gegen Stream-Sniping.
