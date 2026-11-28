@@ -52,6 +52,21 @@ expect("Status 3: kein Oranger Leuchtrahmen", ThreatDisplay.IsGlowShown(), false
 wow.state.units.target.threatStatus = 2
 wow.state.units.target.threatPercent = 88
 wow.fire("UNIT_THREAT_LIST_UPDATE", "target")
+-- LT-440: fremde Bedrohungs-Ereignisse rechnen nicht alle Plaketten neu, das eigene schon
+do
+  local calls = { all = 0 }
+  local realUpdateAll = addon.ThreatDisplay.UpdateAllNameplates
+  addon.ThreatDisplay.UpdateAllNameplates = function(...)
+    calls.all = calls.all + 1
+    return realUpdateAll(...)
+  end
+  wow.fire("UNIT_THREAT_LIST_UPDATE", "target")
+  wow.fire("UNIT_THREAT_SITUATION_UPDATE", "raid7")
+  expect("fremde Ereignisse: keine Runde über alle Plaketten", calls.all, 0)
+  wow.fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+  expect("eigene Bedrohungslage: alle Plaketten", calls.all, 1)
+  addon.ThreatDisplay.UpdateAllNameplates = realUpdateAll
+end
 expect("Status 2 zeigt 88%", ThreatDisplay.BadgeText(), "88%")
 expect("Status 2 zeigt Leuchtrahmen", ThreatDisplay.IsGlowShown(), true)
 

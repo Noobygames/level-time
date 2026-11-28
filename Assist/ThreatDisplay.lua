@@ -252,16 +252,15 @@ events.Add("PLAYER_TARGET_CHANGED", nil, function()
   ThreatDisplay.UpdateTarget()
 end)
 
+-- Nur neu rechnen, was sich geändert hat: die Bedrohungsliste eines Gegners betrifft seine Plakette (und das Ziel),
+-- nicht alle sichtbaren Plaketten (im Raid: Ereignisse mal Plaketten)
 events.Add("UNIT_THREAT_LIST_UPDATE", nil, function(unit)
   ThreatDisplay.UpdateTarget()
-  if unit and activePlates[unit] then
-    ThreatDisplay.UpdateNameplate(unit)
-  else
-    ThreatDisplay.UpdateAllNameplates()
-  end
+  if unit and activePlates[unit] then ThreatDisplay.UpdateNameplate(unit) end
 end)
 
-events.Add("UNIT_THREAT_SITUATION_UPDATE", nil, function()
+-- Die eigene Bedrohungslage (Aggro bekommen oder verloren) färbt alle Plaketten neu; die der Mitspieler nicht
+events.Add("UNIT_THREAT_SITUATION_UPDATE", "player", function()
   ThreatDisplay.UpdateTarget()
   ThreatDisplay.UpdateAllNameplates()
 end)
