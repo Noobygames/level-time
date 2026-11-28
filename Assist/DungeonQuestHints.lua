@@ -151,9 +151,15 @@ local function zoneName(uiMapID)
   return info and readable(info.name) or ""
 end
 
+local skippedZone = false  -- Zone im Flug oder Kampf betreten: nach der Landung bzw. dem Kampf nachholen
+
 local function onZoneEntered()
   if not (ns.db and ns.character and ns.db.dungeonQuestZoneHint and DungeonQuests.IsAvailable()) then return end
-  if UnitOnTaxi("player") or InCombatLockdown() then return end
+  if UnitOnTaxi("player") or InCombatLockdown() then
+    skippedZone = true
+    return
+  end
+  skippedZone = false
   local zone = currentZone()
   if not zone or shownZones()[zone] then return end
   local entries = DungeonQuestHints.ZoneEntries(zone)
@@ -165,9 +171,12 @@ end
 
 ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", onZoneEntered)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", onZoneEntered)
--- Gelandet bzw. Kampf vorbei: die Zone, in der man jetzt steht, nachholen
-ns.RegisterEvent("PLAYER_CONTROL_GAINED", onZoneEntered)
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", onZoneEntered)
+-- Gelandet bzw. Kampf vorbei: die übersprungene Zone nachholen (sonst nichts: kein Prüfen nach jedem Kampf)
+local function onCatchUp()
+  if skippedZone then onZoneEntered() end
+end
+ns.RegisterEvent("PLAYER_CONTROL_GAINED", onCatchUp)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", onCatchUp)
 
 -- Zeile einer Instanzquest: "Titel", "Titel (Schritt 2/7)", später verfügbare mit "– Ab Level 18"
 local function instanceQuestText(quest)

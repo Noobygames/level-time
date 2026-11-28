@@ -278,3 +278,8 @@ addon.character.dungeonQuestZonesShown.day = "2000-01-01"
 wow.fire("PLAYER_ENTERING_WORLD")
 expectTrue("am nächsten Tag wieder", Hint.IsShown())
 Hint.Hide()
+
+-- Kampfende ohne übersprungene Zone prüft nichts: auch eine noch nicht gezeigte Zone öffnet kein Fenster
+addon.character.dungeonQuestZonesShown = nil
+wow.fire("PLAYER_REGEN_ENABLED")
+expectTrue("Kampfende ohne übersprungene Zone: kein Fenster", not Hint.IsShown())
