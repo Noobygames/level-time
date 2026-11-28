@@ -258,8 +258,10 @@ function Frames.ResetAll()
   ns.ApplySettings()
 end
 
--- Ziehen außerhalb des Edit-Modus nur bei Anzeigen mit dragWhenUnlocked und ohne "locked"
+-- Ziehen außerhalb des Edit-Modus nur bei Anzeigen mit dragWhenUnlocked und ohne "locked"; Anzeigen mit sicheren
+-- Kindern nie im Kampf (StartMoving ist dort gesperrt)
 function Frames.CanDrag(reg)
+  if reg.protected and InCombatLockdown() then return false end
   if ns.EditMode and ns.EditMode.IsActive() then return true end
   return reg.dragWhenUnlocked == true and not (ns.db and ns.db.locked)
 end
@@ -320,6 +322,11 @@ function Frames.Register(config)
       if Frames.CanDrag(reg) then self:StartMoving() end
     end)
     frame:SetScript("OnDragStop", function(self)
+      -- Kampf begann während des Ziehens: Loslassen nach dem Kampf nachholen (PLAYER_REGEN_ENABLED)
+      if reg.protected and InCombatLockdown() then
+        reg.dragStopPending = true
+        return
+      end
       self:StopMovingOrSizing()
       savePosition(reg)
     end)
@@ -340,6 +347,11 @@ end)
 
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   for _, reg in ipairs(order) do
+    if reg.dragStopPending then
+      reg.dragStopPending = false
+      reg.frame:StopMovingOrSizing()
+      savePosition(reg)
+    end
     if reg.pending then
       reg.pending = false
       sync(reg)

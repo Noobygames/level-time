@@ -33,6 +33,7 @@ MoveFrames.MAX_SCALE = 2
 MoveFrames.SCALE_STEP = 0.1
 
 local attached = {}  -- [Name] = true, sobald die Griffe eingehängt sind
+local stopPending = {}  -- [Name] = Fenster, dessen Loslassen im Kampf nicht möglich war (geschützt)
 
 local function inCombat()
   return InCombatLockdown and InCombatLockdown()
@@ -134,6 +135,11 @@ local function attach(name)
   frame:HookScript("OnDragStop", function(self)
     if not dragging then return end
     dragging = false
+    -- Kampf begann während des Ziehens eines geschützten Fensters: nach dem Kampf nachholen
+    if not canScale(self) then
+      stopPending[name] = self
+      return
+    end
     self:StopMovingOrSizing()
     if isEnabled() then ns.SafeCall(save, self, name) end
   end)
@@ -167,4 +173,11 @@ end
 
 ns.RegisterEvent("ADDON_LOADED", attachAll)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", attachAll)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+  for name, frame in pairs(stopPending) do
+    stopPending[name] = nil
+    frame:StopMovingOrSizing()
+    if isEnabled() then ns.SafeCall(save, frame, name) end
+  end
+end)
 ns.RegisterApply(attachAll)

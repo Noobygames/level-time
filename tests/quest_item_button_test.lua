@@ -130,3 +130,19 @@ addon.EditMode.Leave()
 wow.state.combatLockdown = true
 expect("im Kampf kein Edit-Modus", addon.EditMode.Enter(), false)
 wow.state.combatLockdown = false
+
+-- LT-491: im Kampf wird die Leiste nicht gezogen; beginnt der Kampf beim Ziehen, wird das Loslassen nachgeholt
+local barMoves, barStops = 0, 0
+bar.StartMoving = function() barMoves = barMoves + 1 end
+bar.StopMovingOrSizing = function() barStops = barStops + 1 end
+addon.Set("locked", false)
+bar:GetScript("OnDragStart")(bar)
+expect("außerhalb des Kampfes ziehbar", barMoves, 1)
+wow.state.combatLockdown = true
+bar:GetScript("OnDragStart")(bar)
+expect("im Kampf kein Ziehen", barMoves, 1)
+bar:GetScript("OnDragStop")(bar)
+expect("im Kampf kein Loslassen", barStops, 0)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("nach dem Kampf nachgeholt", barStops, 1)
