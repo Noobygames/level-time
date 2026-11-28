@@ -100,8 +100,10 @@ local function onLanded()
   local seconds = GetTime() - flight.startedAt
   local landed = flight
   flight = nil
-  -- Noch nicht abgeflogen (Kontrolle kurz zurück vor dem Start): nichts messen
-  if seconds < MIN_FLIGHT_SECONDS then
+  -- Nie abgehoben (Klick ohne Abflug: zu wenig Gold, eigener Punkt) oder noch nicht abgeflogen (Kontrolle kurz
+  -- zurück vor dem Start): nichts messen
+  if not landed.airborne or seconds < MIN_FLIGHT_SECONDS then
+    ns.Debug("flight", "no flight measured to %s (airborne %s, %s s)", landed.toName, landed.airborne, seconds)
     ns.FlightDisplay.Show(nil)
     return
   end
@@ -118,7 +120,9 @@ if hooksecurefunc and TakeTaxiNode then hooksecurefunc("TakeTaxiNode", onTakeoff
 -- Restzeit nachführen und verpasste Landung erkennen (z.B. Kontrolle schon vorher zurück)
 ns.Every(LANDING_CHECK_SECONDS, function()
   if not flight then return end
-  if GetTime() - flight.startedAt >= MIN_FLIGHT_SECONDS and not UnitOnTaxi("player") then
+  if UnitOnTaxi("player") then
+    flight.airborne = true  -- der Klick auf den Flugpunkt allein ist noch kein Flug (TakeTaxiNode läuft immer)
+  elseif GetTime() - flight.startedAt >= MIN_FLIGHT_SECONDS then
     onLanded()
     return
   end
