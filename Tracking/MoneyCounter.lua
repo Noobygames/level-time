@@ -77,9 +77,11 @@ local function forgetOpen(window)
   return false
 end
 
+-- Ein neu geöffnetes Fenster gilt sofort, auch vor dem gerade geschlossenen
 local function openContext(window)
   forgetOpen(window)
   table.insert(openWindows, window)
+  closedWindow, closedUntil = nil, nil
 end
 
 local function closeContext(window)

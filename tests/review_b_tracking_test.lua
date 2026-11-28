@@ -73,6 +73,12 @@ wow.advance(5)
 money(70)
 expect("danach wieder Post", Stats.Get(Stats.SESSION, Stats.INCOME_MAIL), mailBefore + 70)
 wow.fire("MAIL_CLOSED")
+-- Ein neu geöffnetes Fenster gilt sofort, auch kurz nach dem Schließen des vorigen
+local merchantBefore = Stats.Get(Stats.SESSION, Stats.INCOME_MERCHANT)
+wow.fire("MERCHANT_SHOW")
+money(15)
+expect("neues Fenster vor dem gerade geschlossenen", Stats.Get(Stats.SESSION, Stats.INCOME_MERCHANT), merchantBefore + 15)
+wow.fire("MERCHANT_CLOSED")
 wow.advance(5)
 
 -- 4) Einzelreparatur (Hammer-Cursor) beim Händler
