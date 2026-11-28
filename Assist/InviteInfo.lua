@@ -64,6 +64,7 @@ end
 
 ns.RegisterEvent("PARTY_INVITE_REQUEST", function(name, ...)
   if not ns.db.inviteInfo then return end
-  local text = InviteInfo.Describe(name, (select(6, ...)))
+  -- Die Stelle der GUID wechselt je Client (WoW Forever hat zusätzlich isCrossShard): Social.InviterGUID findet sie
+  local text = InviteInfo.Describe(name, ns.Social.InviterGUID(...))
   if text then ns.Print(text) end
 end)
