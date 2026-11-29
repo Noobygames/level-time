@@ -36,6 +36,17 @@ expect("ohne Wert bleibt", bags[0][3] ~= nil, true)
 expect("gesperrt bleibt", bags[0][4] ~= nil, true)
 expectTrue("Erlös im Chat", wow.printed[#wow.printed]:find(string.format(L.JUNK_SOLD, 2, "55c"), 1, true) ~= nil)
 
+-- LT-511: gezählt wird das erhaltene Gold, nicht der erwartete Erlös (Preis unbekannt, Händler zahlt trotzdem)
+local junkBefore = addon.Stats.Get(addon.Stats.SESSION, addon.Stats.MONEY_JUNK)
+bags[0][1] = { itemID = 1, quality = 0, stackCount = 2, hasNoValue = false, isLocked = false }
+local knownPrice = addon.Items.GetSellPrice
+addon.Items.GetSellPrice = function() return nil end
+wow.fire("MERCHANT_SHOW")
+wow.runTimers()
+addon.Items.GetSellPrice = knownPrice
+expect("erhaltenes Gold gezählt", addon.Stats.Get(addon.Stats.SESSION, addon.Stats.MONEY_JUNK) - junkBefore, 20)
+expectTrue("erhaltenes Gold im Chat", wow.printed[#wow.printed]:find(string.format(L.JUNK_SOLD, 1, "20c"), 1, true) ~= nil)
+
 -- Nichts mehr zu verkaufen: keine Chatzeile
 local printed = #wow.printed
 wow.fire("MERCHANT_SHOW")
