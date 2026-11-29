@@ -21,7 +21,12 @@ local NO_ROLE = "NONE"
 local GROUP_INSTANCES = { party = true, raid = true }
 
 local roster = {}     -- Schlüssel der letzten Gruppenliste -> Name
-local runFinished = false  -- Dungeonsuche hat den Lauf abgeschlossen (LFG_COMPLETION_REWARD): wer jetzt geht, bricht nicht ab
+-- Lauf abgeschlossen (LFG_COMPLETION_REWARD der Dungeonsuche oder Endboss laut InstanceBosses): wer jetzt geht, bricht nicht ab
+local runFinished = false
+-- Schlüssel der Spieler, gegen die eine Abstimmung zum Entfernen lief (LT-552): ihr Gehen ist kein Abbruch.
+-- shortcut: gilt auch nach gescheiterter Abstimmung (Reihenfolge Abstimmungsende/Gruppenliste ist nicht belegt);
+-- ein Kick durch den Anführer ohne Abstimmung ist nicht erkennbar.
+local voteTargets = {}
 local rosterReads, rosterSecret = 0, 0  -- für die Prüfung: Namen der Gruppenliste gelesen / davon geheim
 local listeners = {}
 
@@ -99,7 +104,7 @@ end
 
 local function onRosterUpdate()
   if not ns.db then return end
-  if not (IsInGroup and IsInGroup()) then roster = {}; return end  -- selbst gegangen: niemand ist Abbrecher
+  if not (IsInGroup and IsInGroup()) then roster, voteTargets = {}, {}; return end  -- selbst gegangen: niemand ist Abbrecher
   local current, units, incomplete = readRoster()
   -- Abbrecher gibt es nur im Dungeon/Schlachtzug vor dem Ende des Laufs: nicht im Schlachtfeld, nicht nach dem
   -- letzten Boss
@@ -109,10 +114,15 @@ local function onRosterUpdate()
   for key, name in pairs(roster) do
     if incomplete and not current[key] then
       current[key] = name  -- unvollständige Liste: niemanden als Abbrecher zählen
-    elseif not current[key] and inInstance then
-      local entry = entryFor(name)
-      entry.leaves = (entry.leaves or 0) + 1
-      ns.Debug("lfg", "player left the group in an instance: %s", name)
+    elseif not current[key] then
+      if voteTargets[key] then
+        ns.Debug("lfg", "player was voted out, not a leaver: %s", name)
+      elseif inInstance then
+        local entry = entryFor(name)
+        entry.leaves = (entry.leaves or 0) + 1
+        ns.Debug("lfg", "player left the group in an instance: %s", name)
+      end
+      voteTargets[key] = nil
     end
   end
   for key, name in pairs(current) do
@@ -127,6 +137,15 @@ local function onRosterUpdate()
 end
 ns.RegisterEvent("GROUP_ROSTER_UPDATE", onRosterUpdate)
 ns.RegisterEvent("LFG_COMPLETION_REWARD", function() runFinished = true end)
+-- Selbst gebaute Gruppe: kein LFG_COMPLETION_REWARD, der Endboss schließt den Lauf ab
+ns.InstanceBosses.OnCompleted(function() runFinished = true end)
+-- Abstimmung zum Entfernen (Blizzard LFDFrame.lua): 1. Rückgabe läuft gerade, 4. Name des Ziels
+ns.RegisterEvent("LFG_BOOT_PROPOSAL_UPDATE", function()
+  if not GetLFGBootProposal then return end
+  local inProgress, _, _, target = GetLFGBootProposal()
+  inProgress, target = readable(inProgress), readable(target)
+  if inProgress and type(target) == "string" and target ~= "" then voteTargets[keyOf(target)] = true end
+end)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", onRosterUpdate)  -- Dungeon betreten: gemeinsamen Dungeon merken
 ns.RegisterEvent("PLAYER_ROLES_ASSIGNED", onRosterUpdate)
 

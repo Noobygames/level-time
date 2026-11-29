@@ -59,7 +59,7 @@ read_globals = {
   "GetCurrentKeyBoardFocus", "GetCursorPosition", "GetCVar", "GetCVarBool", "GetDetailedItemLevelInfo",
   "geterrorhandler", "GetFactionInfo", "GetFileIDFromPath", "GetGuildBankWithdrawMoney", "GetGuildInfo",
   "GetInboxHeaderInfo", "GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemDurability",
-  "GetInventoryItemLink", "GetItemCount", "GetItemIcon", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
+  "GetInventoryItemLink", "GetLFGBootProposal", "GetItemCount", "GetItemIcon", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
   "GetLocale", "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GetLootSlotInfo",
   "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetMaxBattlefieldID", "GetMaxPlayerLevel",
   "GetMerchantItemInfo", "GetMerchantItemLink", "GetMerchantNumItems", "GetMinimapZoneText", "GetMirrorTimerInfo",
