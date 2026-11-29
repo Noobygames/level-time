@@ -39,6 +39,8 @@ GROUPS = {'LEVELS': 'HISTORY_GROUP_LEVELS', 'SESSIONS': 'HISTORY_GROUP_SESSIONS'
 # Registrierungsreihenfolge = Reihenfolge der Unterreiter
 found = [(m.start(), GROUPS[m.group(2)], m.group(1), m.group(3)) for m in re.finditer(r'^addTable\("(\w+)", (\w+), (\w+)', src['UI/HistoryTables.lua'], re.M)]
 found += [(m.start(), 'HISTORY_GROUP_JOURNAL', m.group(1), m.group(2)) for m in re.finditer(r'^addJournalTable\("(\w+)", (\w+)', src['UI/HistoryTables.lua'], re.M)]
+# Eigene Ansichten (z. B. Instanzen mit Zeilenklick): TableView.Create({ tab = ..., group = ..., columns = ...
+found += [(m.start(), GROUPS[m.group(2)], m.group(1), m.group(3)) for m in re.finditer(r'^\s*tab = "(\w+)", group = (\w+), columns = (\w+)', src['UI/HistoryTables.lua'], re.M)]
 views += [v[1:] for v in sorted(found)]
 for f, group in [('UI/QuestViews.lua', 'HISTORY_GROUP_ANALYSIS'), ('Speedrun/SpeedrunViews.lua', 'HISTORY_GROUP_SPEEDRUN')]:
     for m in re.finditer(r'tab = "(\w+)",\s*\n\s*group = GROUP,(?:\s*\n[^\n]*?)*?\s*columns = ([\w.]+)', src[f]):
