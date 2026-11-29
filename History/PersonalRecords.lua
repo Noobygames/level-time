@@ -143,7 +143,8 @@ Experience.OnGain(function(amount)
 end)
 
 ns.Every(SESSION_CHECK_INTERVAL, function()
-  if ns.Session.GetSeconds() < MIN_SESSION_SECONDS then return end
+  -- Gewertete Zeit (ohne AFK/Leerlauf, wenn eingestellt): 40 Minuten AFK und 2 Minuten Abgaben sind kein Rekord
+  if (Experience.ScopeRateSeconds(Stats.SESSION) or 0) < MIN_SESSION_SECONDS then return end
   PersonalRecords.Offer(PersonalRecords.BEST_SESSION_RATE, Experience.GetRatePerHour(Stats.SESSION))
 end)
 

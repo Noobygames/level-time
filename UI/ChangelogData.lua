@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "fix",
+        deDE = "Persönliche Rekorde: „Beste Session-XP/h“ verlangt jetzt 30 Minuten gewertete Zeit; AFK- und Leerlaufzeit zählen dafür nicht mit, wenn sie aus der Rate herausgerechnet werden.",
+        enUS = "Personal records: \"best session XP/h\" now needs 30 minutes of rated time; AFK and idle time do not count towards it when they are excluded from the rate.",
+        frFR = "Records personnels : « meilleur XP/h de session » exige désormais 30 minutes de temps pris en compte ; le temps ABS et d’inactivité ne compte pas s’il est exclu du taux.",
+        esES = "Récords personales: «mejor XP/h de sesión» exige ahora 30 minutos de tiempo computado; el tiempo ausente e inactivo no cuenta si se excluye de la tasa." },
       { kind = "change",
         deDE = "Split-Liste: Gibt es für deine Klasse keinen Weltrekord, steht an der Zeile jetzt „(alle Klassen)“.",
         enUS = "Split list: when there is no world record for your class, the line now says \"(all classes)\".",
