@@ -40,6 +40,7 @@ local CHECKS = {
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
+  "LT517.xp.levelup_order",
 }
 
 wow.login()

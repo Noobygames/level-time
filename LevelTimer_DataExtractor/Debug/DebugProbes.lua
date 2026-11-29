@@ -674,6 +674,40 @@ probeEvents.Add("UNIT_AURA", "player", function(_, updateInfo)
 end)
 probeEvents.Add("PLAYER_REGEN_ENABLED", nil, function() auraRemovalLogged = false end)
 
+-- LT-517: Kommt PLAYER_XP_UPDATE beim Level-Up vor oder nach PLAYER_LEVEL_UP, und welche Werte liefern UnitLevel/
+-- UnitXP zu beiden Zeitpunkten? Eine Zeile beim Level-Up (mit dem letzten XP-Update davor und dessen Alter) und eine
+-- beim ersten XP-Update danach; Alter 0 = im selben Frame. Nur Rohwerte, keine Vergleiche (XP kann geheim sein).
+local LEVELUP_ORDER = "LT517.xp.levelup_order"
+local lastXpUpdate, levelUpAt, levelUpOrder
+
+local function xpSample()
+  return { level = call("UnitLevel", "player"), xp = call("UnitXP", "player"), xpMax = call("UnitXPMax", "player") }
+end
+
+probeEvents.Add("PLAYER_XP_UPDATE", nil, function()
+  local now = GetTime()
+  lastXpUpdate = { at = now, values = xpSample() }
+  if not levelUpAt then return end
+  levelUpOrder.xpUpdateAfter = { secondsAfter = now - levelUpAt, values = lastXpUpdate.values }
+  levelUpAt = nil
+  write({ area = "event", event = LEVELUP_ORDER, phase = "xpUpdateAfter", extra = levelUpOrder.xpUpdateAfter })
+end)
+
+probeEvents.Add("PLAYER_LEVEL_UP", nil, function(newLevel)
+  levelUpAt = GetTime()
+  levelUpOrder = {
+    newLevel = newLevel, atLevelUp = xpSample(),
+    xpUpdateBefore = lastXpUpdate and { secondsBefore = levelUpAt - lastXpUpdate.at, values = lastXpUpdate.values }
+      or "none",
+  }
+  write({ area = "event", event = LEVELUP_ORDER, phase = "levelUp", extra = levelUpOrder })
+end)
+
+-- Letzter gesehener Level-Up dieser Sitzung (seen = false: seit dem Einschalten des Logs noch keiner)
+DebugLog.AddCheck(LEVELUP_ORDER, function()
+  return levelUpOrder or { seen = false }
+end)
+
 -- Proben an- und abmelden, wenn das Log an- oder ausgeht (auch beim Login, vor der Kopfzeile)
 DebugLog.OnStateChanged(function(enabled)
   if enabled and not probeEvents.IsActive() then

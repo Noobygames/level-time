@@ -41,6 +41,7 @@ local CHECKS = {
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
+  "LT517.xp.levelup_order",
 }
 
 wow.login()
@@ -59,6 +60,15 @@ wow.fire("ADDON_ACTION_BLOCKED", "LevelTimer", "TargetUnit()")
 expectTrue("Taint-Probe", hasLine('"event":"ADDON_ACTION_BLOCKED"') ~= nil and hasLine('"TargetUnit()"') ~= nil)
 addon.Print("Testzeile")
 expectTrue("Chatzeile im Log", hasLine('"area":"print"') ~= nil and hasLine('"msg":"Testzeile"') ~= nil)
+-- LT-517: Reihenfolge von XP-Update und Level-Up als eigene Probe (beim Level-Up und beim ersten XP-Update danach)
+wow.fire("PLAYER_XP_UPDATE", "player")
+wow.fire("PLAYER_LEVEL_UP", 11)
+expectTrue("Level-Up-Probe", hasLine('"event":"LT517.xp.levelup_order"') ~= nil and hasLine('"phase":"levelUp"') ~= nil
+  and hasLine('"secondsBefore":0') ~= nil)
+expect("XP-Update danach noch offen", hasLine('"phase":"xpUpdateAfter"'), nil)
+wow.advance(1)
+wow.fire("PLAYER_XP_UPDATE", "player")
+expectTrue("XP-Update nach dem Level-Up", hasLine('"phase":"xpUpdateAfter"') ~= nil and hasLine('"secondsAfter":1') ~= nil)
 expect("keine Lua-Fehler im Log-Betrieb", #wow.errors, 0)
 
 -- Entscheidungen der Module als Debug-Zeilen: im Kampf zurückgehaltene Einblendung
