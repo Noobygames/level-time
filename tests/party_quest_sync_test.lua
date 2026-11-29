@@ -9,7 +9,7 @@ wow.state.questLog = {
 }
 
 wow.login({ name = "Testchar", realm = "Testrealm", level = 10 })
-expect("Präfix registriert", wow.addonPrefixes[addon.PartyQuestSync.PREFIX], true)
+expect("aus: Präfix nicht registriert (LT-525)", wow.addonPrefixes[addon.PartyQuestSync.PREFIX], nil)
 
 -- Standard: partyQuestSync ist false (sendet nichts, kein Peer-Stand)
 wow.state.inGroup = true
@@ -23,6 +23,7 @@ expect("Standard aus: keine Peers", PartyQuestSync.GetPeerCount(), 0)
 -- Einschalten
 addon.Set("partyQuestSync", true)
 expect("Einstellung aktiv", addon.db.partyQuestSync, true)
+expect("an: Präfix registriert", wow.addonPrefixes[addon.PartyQuestSync.PREFIX], true)
 
 -- Erster Durchlauf initialisiert QuestWatch
 wow.fire("QUEST_LOG_UPDATE")

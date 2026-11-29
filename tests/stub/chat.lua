@@ -53,6 +53,12 @@ ChatFrameUtil = {
     wow.chatFilters[event] = wow.chatFilters[event] or {}
     table.insert(wow.chatFilters[event], filter)
   end,
+  RemoveMessageEventFilter = function(event, filter)
+    local filters = wow.chatFilters[event] or {}
+    for index = #filters, 1, -1 do
+      if filters[index] == filter then table.remove(filters, index) end
+    end
+  end,
 }
 function wow.chatFiltered(event, ...)
   for _, filter in ipairs(wow.chatFilters[event] or {}) do

@@ -57,6 +57,18 @@ function GroupChat.AddonApi()
   return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
 end
 
+-- Präfix für Addon-Nachrichten erst anmelden, wenn die Funktion an ist (isEnabled()); einmal je Sitzung, denn
+-- abmelden kann der Client ein Präfix nicht
+function GroupChat.RegisterPrefix(prefix, isEnabled)
+  local registered = false
+  ns.RegisterApply(function()
+    if registered or not isEnabled() then return end
+    registered = true
+    local api = GroupChat.AddonApi()
+    if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(prefix) end
+  end)
+end
+
 function GroupChat.NewAddonQueue(prefix, maxSize, debugArea)
   local entries = {}
   local queue = {}

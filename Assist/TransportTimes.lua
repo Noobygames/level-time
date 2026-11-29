@@ -622,9 +622,9 @@ local function currentGroupSize()
   return GetNumGroupMembers and GetNumGroupMembers() or 0
 end
 
+ns.GroupChat.RegisterPrefix(Transports.PREFIX, shareEnabled)
+
 ns.OnLogin(function()
-  local api = ns.GroupChat.AddonApi()
-  if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(Transports.PREFIX) end
   groupSize = currentGroupSize()
   Transports.ShareAll(ns.GroupChat.PartyChannel())
   Transports.ShareAll(ns.GroupChat.GuildChannel())

@@ -48,7 +48,9 @@ DRUNK_MESSAGE_ITEM_OTHER1 = "%s scheint vom Genuss von %s beschwipst zu sein."
 local drunk = "Trinker scheint beschwipst zu sein."
 local drunkItem = "Trinker scheint vom Genuss von Zwergenbier beschwipst zu sein."
 expect("aus: Betrunken-Meldung bleibt", wow.chatFiltered("CHAT_MSG_SYSTEM", drunk), false)
+expect("aus: kein Filter am Chat (LT-525)", #(wow.chatFilters["CHAT_MSG_SYSTEM"] or {}), 0)
 addon.Set("filterDrunkSpam", true)
+expect("an: Filter am Chat", #wow.chatFilters["CHAT_MSG_SYSTEM"], 1)
 expect("Betrunken-Meldung weg", wow.chatFiltered("CHAT_MSG_SYSTEM", drunk), true)
 expect("mit Getränk weg", wow.chatFiltered("CHAT_MSG_SYSTEM", drunkItem), true)
 expect("andere Systemmeldung bleibt", wow.chatFiltered("CHAT_MSG_SYSTEM", "Ihr seid jetzt AFK."), false)

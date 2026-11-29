@@ -3,7 +3,7 @@ local FriendRace = addon.FriendRace
 local SplitList = addon.SplitList
 
 wow.login({ name = "Neu", level = 4, playedSeconds = 0 })
-expect("Präfix registriert", wow.addonPrefixes.LevelTimer, true)
+expect("aus: Präfix nicht registriert (LT-525)", wow.addonPrefixes.LevelTimer, nil)
 addon.character.levelHistory[2] = { level = 2, seconds = 100 }
 addon.character.levelHistory[3] = { level = 3, seconds = 200 }
 
@@ -18,6 +18,7 @@ wow.update(5)
 expect("aus: nichts gesendet", #wow.addonMessages, 0)
 
 addon.Set("friendRace", true)
+expect("an: Präfix registriert", wow.addonPrefixes.LevelTimer, true)
 wow.fire("GROUP_ROSTER_UPDATE")
 wow.update(1)
 expect("Anfrage an die Gruppe", wow.addonMessages[1].message .. " " .. wow.addonMessages[1].chatType, "Q PARTY")

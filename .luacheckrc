@@ -37,7 +37,7 @@ read_globals = {
   "C_TooltipInfo",
   "C_UnitAuras", "CancelDuel", "CancelTrade", "CanGuildBankRepair", "CanLootUnit", "CanMerchantRepair",
   "ChangeChatColor", "CharacterMainHandSlot", "CharacterRangedSlot", "CharacterSecondaryHandSlot", "CHAT_FRAMES",
-  "ChatEdit_InsertLink", "ChatFrame_AddMessageEventFilter", "ChatFrame_SendTell", "ChatFrame2", "ChatFrame2Tab", "ChatFrameUtil",
+  "ChatEdit_InsertLink", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "ChatFrame_SendTell", "ChatFrame2", "ChatFrame2Tab", "ChatFrameUtil",
   "ChatTypeInfo", "CheckInteractDistance", "CinematicFrame", "CinematicFrameCloseDialogConfirmButton",
   "ClassTrainerFrame", "ClassTrainerTrainButton", "ClearOverrideBindings", "ClickSendMailItemButton",
   "COMBATLOG_HONORAWARD", "COMBATLOG_HONORGAIN", "COMBATLOG_HONORGAIN_NO_RANK", "COMBATLOG_XPGAIN_FIRSTPERSON",

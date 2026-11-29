@@ -341,12 +341,7 @@ end
 -- Ereignisse & Beobachter
 ---------------------------------------------------------------------------
 
-ns.OnLogin(function()
-  local api = ns.GroupChat.AddonApi()
-  if api and api.RegisterAddonMessagePrefix then
-    api.RegisterAddonMessagePrefix(PartyQuestSync.PREFIX)
-  end
-end)
+ns.GroupChat.RegisterPrefix(PartyQuestSync.PREFIX, enabled)
 
 ns.Every(PartyQuestSync.SEND_INTERVAL, flush, function(db) return db.partyQuestSync == true end)
 

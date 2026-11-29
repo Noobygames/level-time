@@ -203,10 +203,7 @@ end)
 ---------------------------------------------------------------------------
 -- Auslöser und Abfragen
 ---------------------------------------------------------------------------
-ns.OnLogin(function()
-  local api = ns.GroupChat.AddonApi()
-  if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(FriendRace.PREFIX) end
-end)
+ns.GroupChat.RegisterPrefix(FriendRace.PREFIX, enabled)
 
 ns.Every(FriendRace.SEND_INTERVAL, flush)
 

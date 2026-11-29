@@ -77,5 +77,24 @@ local function addFilter(event, filter)
   end
 end
 
-addFilter(SYSTEM_EVENT, systemFilter)
-for _, event in ipairs(ChatFilter.SPELL_LINK_EVENTS) do addFilter(event, spellLinkFilter) end
+local function removeFilter(event, filter)
+  if ChatFrameUtil and ChatFrameUtil.RemoveMessageEventFilter then
+    ChatFrameUtil.RemoveMessageEventFilter(event, filter)
+  elseif ChatFrame_RemoveMessageEventFilter then
+    ChatFrame_RemoveMessageEventFilter(event, filter)
+  end
+end
+
+-- Filter hängen nur am Chat, solange ihre Einstellung an ist
+local installed = {}  -- [filter] = true
+
+local function setFilter(events, filter, on)
+  if (installed[filter] == true) == on then return end
+  installed[filter] = on
+  for _, event in ipairs(events) do (on and addFilter or removeFilter)(event, filter) end
+end
+
+ns.RegisterApply(function(db)
+  setFilter({ SYSTEM_EVENT }, systemFilter, db.filterDrunkSpam == true)
+  setFilter(ChatFilter.SPELL_LINK_EVENTS, spellLinkFilter, db.filterSpellLinks == true)
+end)
