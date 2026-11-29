@@ -122,6 +122,20 @@ LT.OnLogin(function()
     })
     settings.pos, settings.scale = nil, nil
   end
+  -- Umbenannter Charakter (gleiche GUID; Level Time hat seinen Eintrag bei diesem Login umgezogen): Ziele, Punkte
+  -- gekürzter Ziele und gemerkte Questbelohnungen hängen am Schlüssel und ziehen mit
+  local oldKey, newKey = LT.Database.RenamedFrom(), LT.characterKey
+  if oldKey then
+    for _, goal in ipairs(db.goals) do
+      if goal.character == oldKey then goal.character = newKey end
+    end
+    for _, name in ipairs({ "trimmedPoints", "questRewards" }) do
+      local byCharacter = db[name]
+      if byCharacter and byCharacter[oldKey] ~= nil and byCharacter[newKey] == nil then
+        byCharacter[newKey], byCharacter[oldKey] = byCharacter[oldKey], nil
+      end
+    end
+  end
   ns.db = db
 end)
 
