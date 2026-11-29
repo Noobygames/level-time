@@ -8,6 +8,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT474.xp.drop_without_levelup",
   "settings.all", "window.rows.level", "window.rows.session", "window.rows.instance", "window.state", "frames.addon",
   "238.moveFrames.frames", "329.cvars", "95.daily.dst", "90.xp.rates", "118.maxLevel", "194.format.units",
   "145.chatCopy.lines", "157.help", "175.level.records", "280.deaths.recent", "237.alerts.icons",
@@ -69,6 +70,18 @@ expect("XP-Update danach noch offen", hasLine('"phase":"xpUpdateAfter"'), nil)
 wow.advance(1)
 wow.fire("PLAYER_XP_UPDATE", "player")
 expectTrue("XP-Update nach dem Level-Up", hasLine('"phase":"xpUpdateAfter"') ~= nil and hasLine('"secondsAfter":1') ~= nil)
+-- LT-474: XP sinkt ohne Level-Up -> nach dem Zeitfenster als Rückgang gemeldet; mit Level-Up danach nicht
+wow.advance(10)
+local xpBefore = wow.state.xp
+wow.state.xp = 500
+wow.fire("PLAYER_XP_UPDATE", "player")
+wow.state.xp = 100
+wow.fire("PLAYER_XP_UPDATE", "player")
+expect("XP-Rückgang noch im Zeitfenster", hasLine('"event":"LT474.xp.drop_without_levelup"'), nil)
+wow.advance(6)
+wow.fire("PLAYER_XP_UPDATE", "player")
+expectTrue("XP-Rückgang ohne Level-Up gemeldet", hasLine('"event":"LT474.xp.drop_without_levelup"') ~= nil)
+wow.state.xp = xpBefore
 expect("keine Lua-Fehler im Log-Betrieb", #wow.errors, 0)
 
 -- Entscheidungen der Module als Debug-Zeilen: im Kampf zurückgehaltene Einblendung
