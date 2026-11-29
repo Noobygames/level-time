@@ -34,9 +34,9 @@ end
 -- Fortschritt im laufenden Level: XP-Anteil beim eingeloggten Charakter, sonst 0
 local function currentFraction(characterKey)
   if characterKey ~= ns.characterKey then return 0 end
-  local xpMax = UnitXPMax("player")
-  if not xpMax or xpMax <= 0 then return 0 end
-  return math.min(1, UnitXP("player") / xpMax)
+  local xp, xpMax = ns.Readable(UnitXP("player")), ns.Readable(UnitXPMax("player"))
+  if not xp or not xpMax or xpMax <= 0 then return 0 end
+  return math.min(1, xp / xpMax)
 end
 
 -- Punkte { x = /played, y = Level } eines Charakters, älteste zuerst

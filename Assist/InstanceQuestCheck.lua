@@ -85,7 +85,7 @@ end
 
 local function check(waited)
   if not ns.db.instanceQuestCheck or not InstanceQuestCheck.IsAvailable() then return end
-  local mapID = select(8, GetInstanceInfo())  -- 8. Rückgabe: Instanz-Karten-ID
+  local mapID = ns.Readable((select(8, GetInstanceInfo())))  -- 8. Rückgabe: Instanz-Karten-ID
   if not mapID then return end
   if waited ~= true and C_Timer and titlesMissing(mapID) then
     C_Timer.After(TITLE_WAIT_SECONDS, function() ns.SafeCall(check, true) end)

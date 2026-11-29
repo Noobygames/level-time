@@ -16,8 +16,8 @@ ns.Goal = Goal
 
 -- Aktuelles Level plus Anteil der XP darin, z.B. 12.5 = Level 12 halb geschafft
 local function levelProgress()
-  local xpMax = UnitXPMax("player")
-  local fraction = xpMax > 0 and UnitXP("player") / xpMax or 0
+  local xp, xpMax = ns.Readable(UnitXP("player")), ns.Readable(UnitXPMax("player"))  -- Retail: können geheim sein
+  local fraction = xp and xpMax and xpMax > 0 and xp / xpMax or 0
   return ns.level + fraction
 end
 

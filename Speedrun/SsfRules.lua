@@ -52,7 +52,7 @@ function SsfRules.RestedBars(category)
       bars = bars + rested / record.xp
     end
   end
-  local xpMax = UnitXPMax("player")
+  local xpMax = ns.Readable(UnitXPMax("player"))
   if ns.level < category.level and xpMax and xpMax > 0 then
     bars = bars + Stats.Get(Stats.LEVEL, Stats.XP_RESTED) / xpMax
   end
