@@ -207,6 +207,20 @@ local function hasMainHandEnchant()
   return hasMainHand == true or hasMainHand == 1
 end
 
+local MAIN_HAND_SLOT = 16
+local WEAPON_CLASS, FISHING_POLE_SUBCLASS = 2, 20  -- Enum.ItemWeaponSubclass.Fishingpole
+
+-- Trägt die Haupthand etwas, das sich verzaubern oder vergiften lässt? Leer oder Angel: nein; nil = nicht lesbar
+local function hasEnchantableMainHand()
+  local itemID = GetInventoryItemID("player", MAIN_HAND_SLOT)
+  if ns.IsSecret(itemID) then return nil end
+  if not itemID then return false end
+  local getInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  if not getInstant then return true end
+  local classID, subClassID = select(6, getInstant(itemID))
+  return not (classID == WEAPON_CLASS and subClassID == FISHING_POLE_SUBCLASS)
+end
+
 local CHECKS = {
   [BUFF] = function(reminder)
     reminder.memory = reminder.memory or {}
@@ -219,6 +233,8 @@ local CHECKS = {
     return not hasLivingPet()
   end,
   [WEAPON] = function(reminder)
+    local enchantable = hasEnchantableMainHand()
+    if not enchantable then return enchantable end  -- ohne Waffe oder mit Angel fehlt nichts
     local enchanted = hasMainHandEnchant()
     if enchanted == nil then return nil end
     if enchanted then return false end

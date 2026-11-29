@@ -177,15 +177,17 @@ local context = {}
 
 local function readContext()
   context.dead = UnitIsDeadOrGhost("player")
+  context.taxi = UnitOnTaxi("player")
   context.resting = IsResting()
   context.combat = UnitAffectingCombat("player")
   context.instance = IsInInstance()
   context.leveling = ns.Experience.IsLeveling()
 end
 
--- Darf dieser Hinweis gerade kommen? Tot und im Ruhegebiet nie; Kampf, Leveln und Instanzen je nach Hinweis
+-- Darf dieser Hinweis gerade kommen? Tot, im Ruhegebiet und auf dem Flug (dort lässt sich nichts wirken) nie;
+-- Kampf, Leveln und Instanzen je nach Hinweis
 local function allowedNow(reminder)
-  if context.dead or context.resting then return false end
+  if context.dead or context.resting or context.taxi then return false end
   if context.combat and not reminder.inCombat then return false end
   local anyLevel = reminder.anyLevel or (reminder.anyLevelInInstance and context.instance)
   if not anyLevel and not context.leveling then return false end

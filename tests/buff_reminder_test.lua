@@ -35,6 +35,10 @@ wow.state.inCombat = true
 BuffReminder.Check()
 expect("im Kampf still", reminders(), 1)
 wow.state.inCombat = false
+wow.state.onTaxi = true
+BuffReminder.Check()
+expect("auf dem Flug still", reminders(), 1)  -- LT-536
+wow.state.onTaxi = false
 wow.state.resting = true
 BuffReminder.Check()
 expect("im Ruhegebiet still", reminders(), 1)

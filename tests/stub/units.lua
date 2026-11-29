@@ -150,6 +150,11 @@ function IsPlayerSpell(spellId) return (state.knownSpells or {})[spellId] == tru
 function UnitIsDead(unit) return state.units[unit] ~= nil and state.units[unit].dead == true end
 -- Temporäre Waffen-Verzauberung der Haupthand: state.mainHandEnchant = true
 function GetWeaponEnchantInfo() return state.mainHandEnchant == true end
+-- Ausrüstung je Platz: state.equippedIds[slot] = itemID; ohne die Tabelle trägt die Haupthand (16) eine Waffe
+function GetInventoryItemID(_, slot)
+  if state.equippedIds then return state.equippedIds[slot] end
+  return slot == 16 and 25 or nil
+end
 function GetInventoryItemCount(_, slot) return state.inventoryCounts[slot] or 0 end
 function GetInventoryItemTexture(_, slot) return (state.inventoryCounts[slot] or 0) > 0 and "tex" or nil end
 function GetInventoryItemDurability(slot)
