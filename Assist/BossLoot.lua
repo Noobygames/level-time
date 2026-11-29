@@ -279,7 +279,9 @@ end
 
 -- Kompakte Symbolzeile der ersten MAX_LINES Drops, jedes Symbol ein Item-Link (Tooltip über
 -- Widgets.EnableItemLinks am Frame des Texts); kein Laden nötig. nil, wenn aus oder nichts bekannt.
-local unverifiedIcons = {}  -- itemID -> true für Symbole der letzten IconLinks-Zeile mit Stern
+-- itemID -> true für Symbole mit Stern. Je Item geführt und nie geleert: mehrere Zeilen (Tracker, Lauf-Fenster)
+-- stehen gleichzeitig auf dem Bildschirm, die zuletzt gezeichnete darf die anderen nicht vergessen lassen.
+local unverifiedIcons = {}
 
 -- Gehört der Item-Link eines Symbols zu einem unbestätigten Drop (Erklärzeile im Tooltip)?
 function BossLoot.IsUnverifiedLink(link)
@@ -289,14 +291,13 @@ end
 function BossLoot.IconLinks(drops, size)
   if not isEnabled() then return nil end
   local icons = {}
-  unverifiedIcons = {}
   for _, drop in ipairs(drops) do
     if #icons >= BossLoot.MAX_LINES then break end
     local itemID = drop[ITEM_ID]
     local link = exists(itemMixin(itemID)) and Items.IconLink(itemID, drop[QUALITY], size)
-    if link and isUnverified(drop) then
-      unverifiedIcons[itemID] = true
-      link = link .. ns.UnverifiedHint.Mark()
+    if link then
+      unverifiedIcons[itemID] = isUnverified(drop) or nil
+      if unverifiedIcons[itemID] then link = link .. ns.UnverifiedHint.Mark() end
     end
     if link then icons[#icons + 1] = link end
   end
