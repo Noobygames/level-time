@@ -291,4 +291,14 @@ expect("Option ohne ID: SelectOption nicht benutzt", #byId, 0)
 expect("Option ohne ID: über orderIndex", lastAction(), "selectOption 0")
 C_GossipInfo.SelectOption = realSelectOption
 wow.fire("GOSSIP_CLOSED")
+
+-- Unsortierte Optionen: die Ziffer zählt in Blizzards Reihenfolge (aufsteigend nach orderIndex, LT-546)
+wow.state.gossip.options = { { gossipOptionID = 302, orderIndex = 2 }, { gossipOptionID = 300, orderIndex = 0 },
+  { gossipOptionID = 301, orderIndex = 1 } }
+wow.fire("GOSSIP_SHOW")
+expectTrue("unsortiert: Ziffer 1 wählt", DialogKey.PressKey(1))
+expect("unsortiert: Ziffer 1 = erste gezeigte Option", lastAction(), "selectOption 300")
+expectTrue("unsortiert: Ziffer 3 wählt", DialogKey.PressKey(3))
+expect("unsortiert: Ziffer 3 = letzte gezeigte Option", lastAction(), "selectOption 302")
+wow.fire("GOSSIP_CLOSED")
 expect("Fehler?", #wow.errors, 0)

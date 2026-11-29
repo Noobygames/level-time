@@ -96,6 +96,14 @@ local function selectOption(option)
   return false
 end
 
+-- Gesprächsoptionen in der Reihenfolge, in der Blizzard sie zeigt (GossipFrameSharedMixin:HandleShow sortiert
+-- aufsteigend nach orderIndex); GetOptions liefert sie nicht immer so
+local function sortedOptions()
+  local options = C_GossipInfo.GetOptions and C_GossipInfo.GetOptions() or {}
+  table.sort(options, function(left, right) return (left.orderIndex or 0) < (right.orderIndex or 0) end)
+  return options
+end
+
 function DialogKey.PressSpace()
   if isBlocked() then return false end
 
@@ -181,7 +189,7 @@ function DialogKey.PressKey(index)
           return true
         end
       end
-      local options = C_GossipInfo.GetOptions and C_GossipInfo.GetOptions() or {}
+      local options = sortedOptions()
       local numOptions = #options
       if index <= numActive + numAvailable + numOptions then
         local optIndex = index - numActive - numAvailable
