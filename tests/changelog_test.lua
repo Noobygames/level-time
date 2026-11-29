@@ -42,6 +42,17 @@ LevelTimerStatsDB.changelog.seen = "2000-01-01"
 wow.login({ addOnVersion = "v1.2.0" })
 expect("abgeschaltet: kein Fenster", Changelog.IsShown(), false)
 
+-- LT-554: Login nach einem Update mitten im Kampf: das Fenster kommt erst nach dem Kampf
+addon.Set("changelogAutoShow", true)
+LevelTimerStatsDB.changelog.seen = "2000-01-01"
+wow.state.combatLockdown = true
+wow.login({ addOnVersion = "v1.3.0" })
+expect("im Kampf kein Fenster", Changelog.IsShown(), false)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("nach dem Kampf gezeigt", Changelog.IsShown(), true)
+Changelog.HideCheck():GetParent():Hide()
+
 -- Immer abrufbar: letzte 14 Tage, ohne Update in der Zeit wenigstens der neueste Tag
 SlashCmdList.LEVELTIMER("changelog")
 expect("per Befehl gezeigt", Changelog.IsShown(), true)

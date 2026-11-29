@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "fix",
+        deDE = "Änderungsfenster: Nach einem Update öffnet es sich nicht mehr mitten im Kampf, sondern erst danach.",
+        enUS = "Changelog window: after an update it no longer opens in the middle of a fight, only afterwards.",
+        frFR = "Fenêtre des changements : après une mise à jour, elle ne s’ouvre plus en plein combat, mais seulement après.",
+        esES = "Ventana de cambios: tras una actualización ya no se abre en mitad de un combate, sino después." },
       { kind = "change",
         deDE = "Hilfe: /lt help all nennt jetzt auch /lt recap death, max, session und run sowie /lt streamlink.",
         enUS = "Help: /lt help all now also lists /lt recap death, max, session and run as well as /lt streamlink.",

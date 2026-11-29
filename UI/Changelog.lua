@@ -225,7 +225,16 @@ ns.RegisterApply(function()
   if panel:IsShown() then refresh() end
 end)
 
--- Andere Version als beim letzten Start: ungesehene Tage zeigen. Läuft vor Commands.lua, das den ersten Start merkt.
+-- Andere Version als beim letzten Start: ungesehene Tage zeigen, im Kampf erst danach (pendingDays). Läuft vor
+-- Commands.lua, das den ersten Start merkt.
+local pendingDays
+
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+  if not pendingDays then return end
+  Changelog.Show(pendingDays)
+  pendingDays = nil
+end)
+
 ns.OnLogin(function()
   LevelTimerStatsDB.changelog = LevelTimerStatsDB.changelog or {}
   local store = LevelTimerStatsDB.changelog
@@ -233,6 +242,8 @@ ns.OnLogin(function()
   local changed = version ~= store.version
   local unseen = Changelog.DaysAfter(store.seen)
   ns.Debug("changelog", "version %s, last %s, unseen days %s", version, store.version, #unseen)
-  if changed and not ns.Database.IsFirstStart() and ns.db.changelogAutoShow then Changelog.Show(unseen) end
+  if changed and not ns.Database.IsFirstStart() and ns.db.changelogAutoShow then
+    if InCombatLockdown() then pendingDays = unseen else Changelog.Show(unseen) end
+  end
   store.version, store.seen = version, newest or store.seen
 end)
