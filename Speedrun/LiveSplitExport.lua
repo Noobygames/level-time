@@ -22,6 +22,7 @@ local TICKS_PER_SECOND = 10000000  -- .NET: 100 ns je Tick, sieben Nachkommastel
 function LiveSplitExport.TimeSpan(seconds)
   local whole = math.floor(seconds)
   local ticks = math.floor((seconds - whole) * TICKS_PER_SECOND + 0.5)
+  if ticks == TICKS_PER_SECOND then whole, ticks = whole + 1, 0 end  -- knapp unter der vollen Sekunde: Übertrag
   local days = math.floor(whole / SECONDS_PER_DAY)
   local text = string.format("%02d:%02d:%02d.%07d", math.floor(whole / SECONDS_PER_HOUR) % 24,
     math.floor(whole / SECONDS_PER_MINUTE) % 60, whole % 60, ticks)
