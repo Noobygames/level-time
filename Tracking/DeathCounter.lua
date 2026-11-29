@@ -181,6 +181,8 @@ end
 
 ns.RegisterEvent("PLAYER_ALIVE", onPossiblyAlive)
 ns.RegisterEvent("PLAYER_UNGHOST", onPossiblyAlive)
+-- Wiederbelebung im Ladebildschirm (z.B. als Geist in die Instanz gelaufen): die beiden Events können dort fehlen
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", onPossiblyAlive)
 
 -- Spieler-GUID merken. Als Geist eingeloggt: Zeit seit Login weiterzählen (Offline-Zeit zählt nicht)
 ns.OnLogin(function()
