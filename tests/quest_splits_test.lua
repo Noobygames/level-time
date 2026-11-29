@@ -29,7 +29,7 @@ expectTrue("Chatzeile", wow.printed[#wow.printed]:find(addon.Format.SplitDelta(-
 -- Ohne Annahme (vor der Installation angenommen): keine Dauer
 wow.fire("QUEST_TURNED_IN", 7, 50, 0)
 expect("ohne Annahme keine Dauer", addon.character.questLog[#addon.character.questLog].duration, nil)
-expect("nur Quests mit Dauer", #QuestSplits.GetRecords(addon.characterKey), 2)
+expect("nur Quests mit Dauer", #QuestSplits.GetEntries(addon.characterKey), 2)
 
 -- Kompakte Form im Archiv behält die neuen Felder
 local Journal = addon.Journal

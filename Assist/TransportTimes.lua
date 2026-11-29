@@ -546,8 +546,6 @@ local function messageFor(route)
   return string.format("P:%s:%s:%d:%d", route.from, route.to, route.syncAt, route.period or 0)
 end
 
-function Transports.QueueLength() return queue.Size() end
-
 local function shareEnabled()
   return ns.db ~= nil and ns.db.transportShare == true and Transports.IsEnabled()
 end

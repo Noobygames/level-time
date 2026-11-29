@@ -102,9 +102,5 @@ function TrainerCache.Count()
   return count
 end
 
-function TrainerCache.Clear()
-  if LevelTimerStatsDB and LevelTimerStatsDB.trainerCache then LevelTimerStatsDB.trainerCache[classKey()] = nil end
-end
-
 ns.RegisterEvent("TRAINER_SHOW", TrainerCache.Read)
 ns.RegisterEvent("TRAINER_UPDATE", TrainerCache.Read)

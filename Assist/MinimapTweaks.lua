@@ -98,10 +98,6 @@ function MinimapTweaks.CanSquare()
   return Minimap ~= nil and Minimap.SetMaskTexture ~= nil
 end
 
-function MinimapTweaks.IsSquare()
-  return squareActive
-end
-
 local function restoreRound()
   local cluster = MinimapCluster
   if ns.Client.IsForever() and cluster and cluster.UpdateMinimapConfig then

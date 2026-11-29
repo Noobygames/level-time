@@ -91,10 +91,3 @@ function QuestSplits.GetEntries(characterKey)
   cached.count = #journal
   return records
 end
-
--- Dasselbe, neueste zuerst (neue Liste)
-function QuestSplits.GetRecords(characterKey)
-  local entries, records = QuestSplits.GetEntries(characterKey), {}
-  for i = #entries, 1, -1 do records[#records + 1] = entries[i] end
-  return records
-end

@@ -160,10 +160,6 @@ end
 
 local active = Theme.PRESETS.classic
 
-function Theme.Preset()
-  return active
-end
-
 ---------------------------------------------------------------------------
 -- Farben
 ---------------------------------------------------------------------------
@@ -342,12 +338,6 @@ Theme.MIN_READABLE_SIZES = { 0, 8, 9, 10, 11, 12 }
 function Theme.MinReadableScale()
   if readableSize <= 0 or smallestFontSize <= 0 then return nil end
   return math.min(1, readableSize / smallestFontSize)
-end
-
--- Höhe einer Rolle in Punkten (für Zeilenhöhen, die der Schrift folgen sollen)
-function Theme.FontHeight(role)
-  local _, size = fonts[fontName(role)].font:GetFont()
-  return size or 0
 end
 
 ---------------------------------------------------------------------------

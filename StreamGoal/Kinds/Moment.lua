@@ -39,10 +39,6 @@ function Moments.Register(mode, def)
   return true
 end
 
-function Moments.Get(mode)
-  return defs[mode]
-end
-
 -- Läuft ein Ziel dieses Modus?
 function Moments.IsActive(mode)
   return active[mode] == true
