@@ -97,6 +97,17 @@ expect("Plakette Original R wiederhergestellt", orR, 0.8)
 expect("Plakette Original G wiederhergestellt", orG, 0.1)
 expect("Plakette Original B wiederhergestellt", orB, 0.1)
 
+-- LT-509: Farbe im Kampf geändert (angetippt) -> nach dem Kampf rechnet Blizzard sie neu, nicht die gemerkte
+CompactUnitFrame_UpdateHealthColor = function(unitFrame) unitFrame.healthBar:SetStatusBarColor(0.9, 0.9, 0.9) end
+wow.state.inCombat = true
+wow.state.units.nameplate1.combat = true
+wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+wow.state.inCombat = false
+wow.state.units.nameplate1.combat = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("Plakette: Blizzards aktuelle Farbe statt der gemerkten", (plateBar:GetStatusBarColor()), 0.9)
+CompactUnitFrame_UpdateHealthColor = nil
+
 C_NamePlate = origNamePlate
 wow.state.units.target = nil
 wow.state.units.nameplate1 = nil

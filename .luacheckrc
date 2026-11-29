@@ -41,7 +41,7 @@ read_globals = {
   "ChatTypeInfo", "CheckInteractDistance", "CinematicFrame", "CinematicFrameCloseDialogConfirmButton",
   "ClassTrainerFrame", "ClassTrainerTrainButton", "ClearOverrideBindings", "ClickSendMailItemButton",
   "COMBATLOG_HONORAWARD", "COMBATLOG_HONORGAIN", "COMBATLOG_HONORGAIN_NO_RANK", "COMBATLOG_XPGAIN_FIRSTPERSON",
-  "CombatLogGetCurrentEventInfo", "CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot",
+  "CombatLogGetCurrentEventInfo", "CompactUnitFrame_UpdateHealthColor", "CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot",
   "Constants", "ContainerFrameItemButton_OnModifiedClick", "CooldownFrame_Set", "CreateFont", "CreateFrame",
   "CreateVector2D", "date", "debugprofilestop", "debugstack", "DeclineGroup", "DeclineGuild", "DeclineQuest",
   "DEFAULT_CHAT_FRAME", "DELETE_ITEM_CONFIRM_STRING", "DeleteCursorItem", "CursorHasItem", "ClearCursor", "DoEmote", "DressUpFrame",
