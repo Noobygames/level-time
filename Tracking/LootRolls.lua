@@ -505,6 +505,9 @@ end
 
 local function onChat(message)
   if #rolls == 0 then return end  -- häufigster Fall im Schlachtzug: keine Würfe offen
+  -- Zuerst aufräumen: Würfe ohne lesbare Gewinnerzeile (geheime Zeilen) kosteten sonst bei jeder Beutezeile das Parsen
+  prune()
+  if #rolls == 0 then return end
   if ns.IsSecret(message) then
     ns.Debug("lootroll", "secret loot chat line skipped")
     return
@@ -513,7 +516,6 @@ local function onChat(message)
   if not line then return end
   ns.Debug("lootroll", "chat %s: %s %s %s roll %s id %s", line.global, line.player, line.choice, line.item,
     line.roll, line.historyId)
-  prune()
   applyChat(line)
 end
 

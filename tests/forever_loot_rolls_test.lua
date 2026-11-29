@@ -66,3 +66,11 @@ expectTrue("Probe START_LOOT_ROLL mit Link", hasLine('"event":"START_LOOT_ROLL"'
 expectTrue("Probe Historie", hasLine('"event":"LOOT_HISTORY_UPDATE_DROP"') ~= nil)
 expectTrue("geheime Zeile im Log", hasLine("secret loot chat line skipped") ~= nil)
 expect("keine Lua-Fehler", #wow.errors, 0)
+
+-- Wurf ohne lesbare Gewinnerzeile: weit nach Ablauf räumt ihn schon die nächste (auch geheime) Beutezeile ab (LT-520)
+wow.state.lootRolls = { [77] = { link = AXE } }
+wow.fire("START_LOOT_ROLL", 77, 60000)
+wow.advance(200)
+wow.fire("CHAT_MSG_LOOT", wow.SECRET)
+expect("alter Wurf entfernt", LootRolls.Get(77), nil)
+expect("keine Lua-Fehler nach dem Aufräumen", #wow.errors, 0)
