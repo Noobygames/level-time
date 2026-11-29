@@ -148,4 +148,10 @@ X.CheckListData = {
       "Mit laufendem Log (/lt debug log) einen Waffenmeister und danach den eigenen Klassenlehrer öffnen, dann /lte check LT553.trainer.kind.",
       "Erwartung: das Log zeigt je Lehrer trainerType, tradeskill, NPC-GUID und die ersten Zeilen; kein Fehler. Die Auswertung geschieht aus dem Log.",
     } },
+  { id = "LT-556", client = "forever", triggers = { "instance" },
+    title = "Gruppensuche: Systemmeldung beim Entfernen durch den Anführer",
+    steps = {
+      "Mit laufendem Log (/lt debug log) in einer Gruppe: ein Mitglied verlässt sie freiwillig, ein anderes entfernt der Anführer ohne Abstimmung; danach /lte check LT556.lfg.memberRemoved.",
+      "Erwartung: das Log zeigt je Verkleinerung der Gruppe die Systemmeldungen davor und danach; kein Fehler. Die Auswertung geschieht aus dem Log.",
+    } },
 }

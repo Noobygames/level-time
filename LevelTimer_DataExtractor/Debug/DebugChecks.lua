@@ -2103,3 +2103,46 @@ check(TRAINER_KIND, function()
   for index, guid in ipairs(trainersSeen.order) do trainers[index] = trainersSeen[guid] end
   return { seen = #trainers, trainers = trainers }
 end)
+
+-- LT-556 (in einer Gruppe: ein Mitglied geht freiwillig, eines wird vom Anführer entfernt, dann /lt debug check):
+-- welche Systemmeldung sehen die übrigen Mitglieder, und unterscheidet sie einen direkten Kick vom Gehen? Die
+-- GlobalStrings fehlen in Blizzards UI-Quelltext. Je Verkleinerung der Gruppe: Größe vorher/nachher und die
+-- Systemmeldungen bis GROUP_SHRINK_WINDOW Sekunden davor und danach, roh; dazu die Texte der vermuteten Vorlagen.
+local GROUP_SHRINK = "LT556.lfg.memberRemoved"
+local GROUP_SHRINK_WINDOW = 3
+local GROUP_SHRINKS_KEPT = 5
+local SYSTEM_MESSAGES_KEPT = 5
+local groupShrinks = { size = 0, recent = {}, list = {} }
+
+ns.RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+  local now, last = GetTime(), groupShrinks.list[#groupShrinks.list]
+  if last and now - last.at <= GROUP_SHRINK_WINDOW then
+    table.insert(last.after, plain(text))
+    write({ area = "event", event = GROUP_SHRINK, extra = { after = plain(text), from = last.from, to = last.to } })
+    return
+  end
+  table.insert(groupShrinks.recent, { at = now, text = plain(text) })
+  if #groupShrinks.recent > SYSTEM_MESSAGES_KEPT then table.remove(groupShrinks.recent, 1) end
+end)
+
+ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+  local size = call("GetNumGroupMembers")
+  if ns.IsSecret(size) or type(size) ~= "number" then return end
+  local before = groupShrinks.size
+  groupShrinks.size = size
+  if size >= before then return end
+  local now = GetTime()
+  local shrink = { at = now, from = before, to = size, before = {}, after = {} }
+  for _, message in ipairs(groupShrinks.recent) do
+    if now - message.at <= GROUP_SHRINK_WINDOW then table.insert(shrink.before, message.text) end
+  end
+  table.insert(groupShrinks.list, shrink)
+  if #groupShrinks.list > GROUP_SHRINKS_KEPT then table.remove(groupShrinks.list, 1) end
+  write({ area = "event", event = GROUP_SHRINK, extra = shrink })
+end)
+
+check(GROUP_SHRINK, function()
+  return { shrinks = groupShrinks.list, size = groupShrinks.size,
+    templates = { left = plain(_G.ERR_LEFT_GROUP_S), removed = plain(_G.ERR_RAID_MEMBER_REMOVED_S),
+      uninviteYou = plain(_G.ERR_UNINVITE_YOU) } }
+end)

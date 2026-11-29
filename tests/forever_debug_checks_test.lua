@@ -43,6 +43,7 @@ local CHECKS = {
   "LT353.quests.added",
   "LT517.xp.levelup_order",
   "LT553.trainer.kind",
+  "LT556.lfg.memberRemoved",
 }
 
 wow.login()
@@ -99,3 +100,17 @@ expectTrue("Lehrer-Probe im Log", trainerLine ~= nil and trainerLine:find("Stang
   and trainerLine:find('"trainerType":"0"', 1, true) ~= nil)
 wow.state.trainer.services = {}
 expect("Lehrer-Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-556: schrumpft die Gruppe, stehen die Systemmeldungen davor und danach im Log
+wow.state.groupSize = 5
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("CHAT_MSG_SYSTEM", "Thrall wurde aus der Gruppe entfernt.")
+wow.state.groupSize = 4
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("CHAT_MSG_SYSTEM", "Nachricht danach")
+local shrinkLine = hasLine('"event":"LT556.lfg.memberRemoved"')
+expectTrue("Gruppen-Probe: Meldung davor", shrinkLine ~= nil and shrinkLine:find('"from":5', 1, true) ~= nil
+  and shrinkLine:find("Thrall wurde aus der Gruppe entfernt.", 1, true) ~= nil)
+expectTrue("Gruppen-Probe: Meldung danach", hasLine('"after":"Nachricht danach"') ~= nil)
+wow.state.groupSize = nil
+expect("Gruppen-Probe ohne Fehler", #wow.errors, 0)
