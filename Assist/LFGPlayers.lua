@@ -21,6 +21,7 @@ local NO_ROLE = "NONE"
 local GROUP_INSTANCES = { party = true, raid = true }
 
 local roster = {}     -- Schlüssel der letzten Gruppenliste -> Name
+local runFinished = false  -- Dungeonsuche hat den Lauf abgeschlossen (LFG_COMPLETION_REWARD): wer jetzt geht, bricht nicht ab
 local rosterReads, rosterSecret = 0, 0  -- für die Prüfung: Namen der Gruppenliste gelesen / davon geheim
 local listeners = {}
 
@@ -100,7 +101,11 @@ local function onRosterUpdate()
   if not ns.db then return end
   if not (IsInGroup and IsInGroup()) then roster = {}; return end  -- selbst gegangen: niemand ist Abbrecher
   local current, units, incomplete = readRoster()
-  local inInstance = IsInInstance and IsInInstance()
+  -- Abbrecher gibt es nur im Dungeon/Schlachtzug vor dem Ende des Laufs: nicht im Schlachtfeld, nicht nach dem
+  -- letzten Boss
+  local dungeon = currentDungeon()
+  if not dungeon then runFinished = false end
+  local inInstance = dungeon ~= nil and not runFinished
   for key, name in pairs(roster) do
     if incomplete and not current[key] then
       current[key] = name  -- unvollständige Liste: niemanden als Abbrecher zählen
@@ -110,7 +115,6 @@ local function onRosterUpdate()
       ns.Debug("lfg", "player left the group in an instance: %s", name)
     end
   end
-  local dungeon = currentDungeon()
   for key, name in pairs(current) do
     local entry = entryFor(name)
     entry.time = time()
@@ -122,6 +126,7 @@ local function onRosterUpdate()
   changed()
 end
 ns.RegisterEvent("GROUP_ROSTER_UPDATE", onRosterUpdate)
+ns.RegisterEvent("LFG_COMPLETION_REWARD", function() runFinished = true end)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", onRosterUpdate)  -- Dungeon betreten: gemeinsamen Dungeon merken
 ns.RegisterEvent("PLAYER_ROLES_ASSIGNED", onRosterUpdate)
 

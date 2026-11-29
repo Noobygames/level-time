@@ -423,6 +423,25 @@ wow.state.units.party2 = nil
 wow.state.groupSize = 2
 wow.fire("GROUP_ROSTER_UPDATE")
 expect("Mitspieler: Abbrecher in der Instanz", Players.Get("Lunaria").leaves, 1)
+-- LT-512: nach dem Abschluss des Laufs und im Schlachtfeld ist Gehen kein Abbruch
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("LFG_COMPLETION_REWARD")
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: Gehen nach Lauf-Ende ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+wow.state.instance = { name = "Kriegshymnenschlucht", type = "pvp" }
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: Gehen im Schlachtfeld ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+wow.state.instance = { name = "Die Todesminen", type = "party" }
+wow.fire("GROUP_ROSTER_UPDATE")
 -- Ladebildschirm: Name kurz "Unbekannt" -> niemand wird Abbrecher
 UNKNOWNOBJECT = "Unbekannt"
 wow.state.units.party1 = { name = UNKNOWNOBJECT }
