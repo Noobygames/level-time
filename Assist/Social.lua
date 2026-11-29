@@ -170,6 +170,10 @@ local function canInvite()
   return UnitIsGroupLeader("player") or (UnitIsGroupAssistant ~= nil and UnitIsGroupAssistant("player"))
 end
 
+-- Je Absender höchstens eine Einladung in dieser Zeit: wiederholtes Stichwort füllt weder Chat noch Einladungen
+Social.INVITE_THROTTLE_SECONDS = 10
+local lastInviteAt = {}  -- [Absender] = GetTime() der letzten Einladung
+
 local function wantsInvite(text, sender)
   if not ns.db.inviteFromWhisper then return false end
   if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return false end
@@ -178,6 +182,12 @@ local function wantsInvite(text, sender)
     ns.Debug("social", "whisper invite from %s skipped: not leader", sender)
     return false
   end
+  local now, key = GetTime(), tostring(sender)
+  if lastInviteAt[key] and now - lastInviteAt[key] < Social.INVITE_THROTTLE_SECONDS then
+    ns.Debug("social", "whisper invite from %s skipped: throttled", sender)
+    return false
+  end
+  lastInviteAt[key] = now
   return true
 end
 

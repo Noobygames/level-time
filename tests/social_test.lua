@@ -134,6 +134,7 @@ addon.Set("declineGroupInvites", false)
 -- Einladen per Flüster-Stichwort
 ---------------------------------------------------------------------------
 local function whisper(text, sender)
+  wow.advance(addon.Social.INVITE_THROTTLE_SECONDS)  -- Drossel je Absender abgelaufen
   wow.socialActions = {}
   wow.fire("CHAT_MSG_WHISPER", text, sender, "", "", sender, "", 0, 0, "", 0, 1, "Player-1-0004")
 end
@@ -168,10 +169,20 @@ whisper("inv", "Bittsteller")
 expect("Leiter: eingeladen", lastSocial()[1], "invite")
 state.inGroup, state.groupLeader = false, false
 
+-- LT-482: dasselbe Stichwort gleich noch einmal -> keine zweite Einladung, keine zweite Chatzeile
+whisper("inv", "Drängler")
+local printedBefore = #wow.printed
+wow.fire("CHAT_MSG_WHISPER", "inv", "Drängler", "", "", "Drängler", "", 0, 0, "", 0, 1, "Player-1-0005")
+expect("Drossel: nur eine Einladung", #wow.socialActions, 1)
+expect("Drossel: keine zweite Chatzeile", #wow.printed, printedBefore)
+wow.fire("CHAT_MSG_WHISPER", "inv", "Anderer", "", "", "Anderer", "", 0, 0, "", 0, 1, "Player-1-0006")
+expect("Drossel gilt je Absender", #wow.socialActions, 2)
+
 -- Battle.net-Flüstern: Spielkonto im selben Spiel einladen
 state.bnetAccounts[42] = { gameAccountInfo = { gameAccountID = 4242, isOnline = true, clientProgram = "WoW" } }
 state.bnetAccounts[43] = { gameAccountInfo = { gameAccountID = 4343, isOnline = true, clientProgram = "App" } }
 local function bnetWhisper(text, accountID)
+  wow.advance(addon.Social.INVITE_THROTTLE_SECONDS)
   wow.socialActions = {}
   wow.fire("CHAT_MSG_BN_WHISPER", text, "Kumpel", "", "", "", "", 0, 0, "", 0, 1, "", accountID)
 end
