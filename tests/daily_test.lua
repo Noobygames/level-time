@@ -60,3 +60,14 @@ end
 expect("29.03. dabei", seen["29.03."], true)
 local weeks = Analysis.PlayTimePerWeek(addon.characterKey)
 expect("Woche vor der Umstellung beginnt Montag", weeks[7].label, "23.03.")
+
+-- LT-531: Systemuhr um zwei Tage vorgestellt -> nur die wirklich vergangene Zeit wird gebucht
+local function bookedSeconds()
+  local total = 0
+  for _, day in pairs(addon.Daily.GetStats(addon.characterKey)) do total = total + day.seconds end
+  return total
+end
+local bookedBefore = bookedSeconds()
+wow.advance(60)
+wow.state.clock = wow.state.clock + 2 * 86400
+expect("Uhrsprung zählt nicht als Spielzeit", bookedSeconds() - bookedBefore, 60)

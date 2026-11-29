@@ -7,6 +7,8 @@ local Daily = {}
 ns.Daily = Daily
 
 local bookedUntil  -- time() bis zu dem die Spielzeit verbucht ist (nil = nicht eingeloggt)
+local bookedAt     -- GetTime() derselben Verbuchung: die Systemuhr kann verstellt werden, GetTime nicht
+local CLOCK_JUMP_TOLERANCE = 5  -- Sekunden, die time() und GetTime zwischen zwei Verbuchungen auseinanderlaufen dürfen
 
 -- Mitternacht des Tages, in dem timestamp liegt
 function Daily.StartOfDay(timestamp)
@@ -45,6 +47,10 @@ function Daily.BookPlayTime()
   if not bookedUntil then return end
   local now = time()
   local from = bookedUntil
+  -- Systemuhr vorgestellt: nur die wirklich vergangene Zeit buchen, nicht den Sprung
+  local elapsed = GetTime() - bookedAt
+  if now - from > elapsed + CLOCK_JUMP_TOLERANCE then from = now - math.floor(elapsed) end
+  bookedAt = GetTime()
   while from < now do
     local untilTime = math.min(now, Daily.AddDays(from, 1))
     if untilTime <= from then break end  -- Schutz: nie auf der Stelle treten
@@ -82,7 +88,7 @@ ns.Stats.OnIncrement(function(counter, amount)
 end)
 
 ns.OnLogin(function()
-  bookedUntil = time()
+  bookedUntil, bookedAt = time(), GetTime()
 end)
 
 ns.OnLogout(Daily.BookPlayTime)
