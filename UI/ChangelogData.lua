@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "change",
+        deDE = "Split-Liste: Gibt es für deine Klasse keinen Weltrekord, steht an der Zeile jetzt „(alle Klassen)“.",
+        enUS = "Split list: when there is no world record for your class, the line now says \"(all classes)\".",
+        frFR = "Liste des splits : s’il n’existe pas de record du monde pour votre classe, la ligne indique désormais « (toutes classes) ».",
+        esES = "Lista de parciales: si no hay récord mundial para tu clase, la línea indica ahora «(todas las clases)»." },
       { kind = "fix",
         deDE = "Split-Liste: Die PB-Zeile der Prognose beachtet jetzt „PB nur gegen dieselbe Klasse“ wie der Rest der Liste.",
         enUS = "Split list: the forecast's PB line now respects \"PB only against the same class\" like the rest of the list.",

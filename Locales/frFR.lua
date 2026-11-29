@@ -2609,4 +2609,5 @@ ns.locales.frFR = {
   AUTO_ACCEPT_LOOT_CONFIRMED = "Confirmation de butin acceptée automatiquement.",
   AUTO_ACCEPT_RELEASED = "Esprit libéré dans le champ de bataille.",
   AUTO_ACCEPT_RESURRECTED = "Résurrection de %s acceptée.",
+  WORLD_RECORD_ROW_OVERALL = "Record du monde %s (toutes classes)",
 }

@@ -2609,4 +2609,5 @@ ns.locales.deDE = {
   AUTO_ACCEPT_LOOT_CONFIRMED = "Beute-Bestätigung automatisch beantwortet.",
   AUTO_ACCEPT_RELEASED = "Geist im Schlachtfeld freigelassen.",
   AUTO_ACCEPT_RESURRECTED = "Wiederbelebung von %s angenommen.",
+  WORLD_RECORD_ROW_OVERALL = "Weltrekord %s (alle Klassen)",
 }

@@ -2609,4 +2609,5 @@ ns.locales.enUS = {
   AUTO_ACCEPT_LOOT_CONFIRMED = "Answered the loot confirmation automatically.",
   AUTO_ACCEPT_RELEASED = "Released the spirit in the battleground.",
   AUTO_ACCEPT_RESURRECTED = "Accepted the resurrection from %s.",
+  WORLD_RECORD_ROW_OVERALL = "World record %s (all classes)",
 }
