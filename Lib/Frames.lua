@@ -145,8 +145,15 @@ end
 ---------------------------------------------------------------------------
 -- Anwenden
 ---------------------------------------------------------------------------
+-- Ankerabstände zählen in der Skalierung des Rahmens. Die Standardposition ist für die Standardgröße gedacht: ohne
+-- gespeicherte Position wird ihr Abstand umgerechnet, sonst spränge eine nie verschobene Anzeige mit dem Größenregler
+-- (Level-Up-Fenster bei 200 % von 150 auf 300 px über der Mitte).
 local function placeAt(reg)
   local point, relPoint, x, y = Frames.GetPosition(reg.id)
+  if not hasPosition(entryOf(reg)) then
+    local factor = (reg.defaultScale or 1) / reg.frame:GetScale()
+    x, y = x * factor, y * factor
+  end
   reg.frame:ClearAllPoints()
   reg.frame:SetPoint(point, UIParent, relPoint, x, y)
 end
@@ -182,8 +189,8 @@ local function rescale(reg, scale)
     frame:SetScale(scale)
     if hasPosition(entry) then
       entry.x, entry.y = entry.x * old / scale, entry.y * old / scale
-      placeAt(reg)
     end
+    placeAt(reg)
   end
   if reg.onScale then reg.onScale(scale) end
 end
