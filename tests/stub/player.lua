@@ -17,6 +17,11 @@ end
 function GetTrainerServiceLevelReq(index) return state.trainer.services[index].reqLevel end
 function GetTrainerServiceIcon(index) return state.trainer.services[index].texture end
 function IsTradeskillTrainer() return state.trainer.tradeskill or false end
+-- Art des Lehrers (Forever: state.trainer.type) und Tierfähigkeit je Zeile (Era: service.petSpell)
+Enum = Enum or {}
+Enum.TrainerType = { General = 0, TalentsObsolete = 1, Tradeskills = 2, Pet = 3 }
+C_Trainer = { GetTrainerType = function() return state.trainer.type or Enum.TrainerType.General end }
+function IsTrainerServiceLearnSpell(index) return true, state.trainer.services[index].petSpell == true end
 -- Kosten je Zeile (service.cost); gekaufte Zeilen in wow.trained (Nummer)
 wow.trained = {}
 function GetTrainerServiceCost(index) return state.trainer.services[index].cost or 0 end

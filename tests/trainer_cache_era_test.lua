@@ -19,6 +19,12 @@ expect("Rang", entry.rank, "Rang 2")
 expect("Level", entry.level, 12)
 expect("Symbol", entry.icon, "Interface\\Icons\\Ability_Rogue_Ambush")
 
+-- Tierlehrer (Jäger): Tierfähigkeiten sind keine Klassenfähigkeiten (LT-521)
+wow.state.trainer.services = { { name = "Knurren", serviceType = "available", texture = "x", reqLevel = 10, subText = "Rang 2",
+  petSpell = true } }
+wow.fire("TRAINER_SHOW")
+expect("Era: Tierfähigkeit ignoriert", Cache.Count(), 2)
+
 -- Retail: keine Lehrerliste
 wow.state.interface = 120105
 expect("Retail: nicht verfügbar", Cache.IsAvailable(), false)

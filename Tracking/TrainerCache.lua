@@ -13,6 +13,7 @@ local TrainerCache = {}
 ns.TrainerCache = TrainerCache
 
 local HEADER = "header"
+local PET_TRAINER = Enum and Enum.TrainerType and Enum.TrainerType.Pet  -- nur Forever
 
 function TrainerCache.IsAvailable()
   return not ns.Client.IsRetail()
@@ -28,6 +29,17 @@ function TrainerCache.ServiceType(index)
   return (select(3, GetTrainerServiceInfo(index)))
 end
 
+-- Tierlehrer (Jäger): seine Dienste sind Tierfähigkeiten, keine Klassenfähigkeiten. Forever kennt die Art des Lehrers
+-- (C_Trainer.GetTrainerType), Era nur je Zeile (IsTrainerServiceLearnSpell -> isLearnSpell, isPetLearnSpell).
+local function isPetTrainer()
+  local trainerType = PET_TRAINER and C_Trainer and C_Trainer.GetTrainerType and C_Trainer.GetTrainerType()
+  return trainerType ~= nil and not ns.IsSecret(trainerType) and trainerType == PET_TRAINER
+end
+
+local function isPetService(index)
+  return IsTrainerServiceLearnSpell ~= nil and select(2, IsTrainerServiceLearnSpell(index)) == true
+end
+
 -- Eine Zeile der Lehrerliste als { name, rank, level, icon }; nil für Überschriften und Unbrauchbares
 local function readService(index)
   local name, rank, serviceType, level, icon
@@ -39,16 +51,18 @@ local function readService(index)
     name, rank, serviceType = GetTrainerServiceInfo(index)
     level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(index)
     icon = GetTrainerServiceIcon and GetTrainerServiceIcon(index)
+    if isPetService(index) then return nil end
   end
   if serviceType == HEADER or type(name) ~= "string" or name == "" then return nil end
   if type(level) ~= "number" or level < 1 then return nil end
   return { name = name, rank = rank or "", level = level, icon = icon }
 end
 
--- Liste des offenen Lehrers einlesen und zur gemerkten Liste der Klasse hinzufügen (Berufslehrer ignorieren)
+-- Liste des offenen Lehrers einlesen und zur gemerkten Liste der Klasse hinzufügen (Berufs- und Tierlehrer ignorieren)
 function TrainerCache.Read()
   if not TrainerCache.IsAvailable() or not LevelTimerStatsDB or not GetNumTrainerServices then return end
   if IsTradeskillTrainer and IsTradeskillTrainer() then return end
+  if isPetTrainer() then return end
   local class = classKey()
   if not class then return end
   local cache = LevelTimerStatsDB.trainerCache or {}
