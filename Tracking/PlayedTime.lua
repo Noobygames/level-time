@@ -59,13 +59,22 @@ local function muteChat()
   end
 end
 
+-- /played des Spielers oder eines anderen Addons während unserer Abfrage: die Chatfenster hören sofort wieder zu,
+-- sonst bliebe dessen Antwort unsichtbar (unsere eigene kann dann einmal mit im Chat stehen)
+local ownRequest = false
+hooksecurefunc("RequestTimePlayed", function()
+  if not ownRequest then unmuteChat() end
+end)
+
 local answerListeners = {}  -- Rückrufe einzelner Abfragen (z.B. /lt sync), einmalig bei der nächsten Antwort
 
 -- /played beim Server abfragen, ohne dass die Antwort im Chat erscheint; onAnswer(total, thisLevel) optional
 function PlayedTime.Sync(onAnswer)
   if type(onAnswer) == "function" then table.insert(answerListeners, onAnswer) end
   muteChat()
+  ownRequest = true
   RequestTimePlayed()
+  ownRequest = false
   C_Timer.After(REQUEST_TIMEOUT, unmuteChat)
 end
 
