@@ -163,7 +163,10 @@ addToggles({
   toggle("HINTS_COLLECT_TOGGLE", "hintsCollect"),
   toggle("HINTS_AUTOCLOSE_TOGGLE", "hintsAutoClose"),
 })
-addButton("HINTS_RESTORE", function() ns.Hints.ClearHidden() end, {
+addButton("HINTS_RESTORE", function()
+  ns.Hints.ClearHidden()
+  ns.ApplySettings()  -- Zahl im Knopf neu
+end, {
   text = function() return string.format(L.HINTS_RESTORE, ns.Hints.HiddenCount()) end,
   enabled = function() return ns.Hints.HiddenCount() > 0 end,
 })

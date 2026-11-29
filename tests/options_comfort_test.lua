@@ -60,5 +60,22 @@ expect("Stichwort übernommen", addon.db.inviteKeyword, "einladen")
 keywordBox:SetText("verworfen")
 keywordBox._scripts.OnEscapePressed(keywordBox)
 expect("Esc verwirft", keywordBox:GetText(), "einladen")
+-- Ohne "Einladen per Flüstern" ist das Stichwort ausgegraut (LT-539)
+expectTrue("Stichwort ohne Flüster-Einladung ausgegraut", keywordBox:GetAlpha() < 1)
+addon.Set("inviteFromWhisper", true)
+expect("mit Flüster-Einladung bedienbar", keywordBox:GetAlpha(), 1)
+-- "Ausgeblendete Hinweise wiederherstellen (n)": nach dem Klick steht die Zahl neu im Knopf
+addon.Hints.HideKey("a")
+addon.Hints.HideKey("b")
+addon.ShowOptionsPage("OPTIONS_PAGE_REMINDERS")  -- nur sichtbare Seiten werden aufgefrischt
+local function restoreText()
+  for _, entry in ipairs(addon.OptionsWindow.Search(L.HINTS_RESTORE)) do
+    if entry.tipKey == "HINTS_RESTORE_TIP" then return entry.left:GetText() end
+  end
+end
+expect("Knopf mit Zahl 2", restoreText(), string.format(L.HINTS_RESTORE, 2))
+expect("Knopf geklickt", wow.clickOption("HINTS_RESTORE"), true)
+expect("Hinweise wiederhergestellt", addon.Hints.HiddenCount(), 0)
+expect("Knopf zeigt die neue Zahl", restoreText(), string.format(L.HINTS_RESTORE, 0))
 LevelTimerOptions:Hide()
 expect("keine Fehler", #wow.errors, 0)

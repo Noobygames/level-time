@@ -6,6 +6,7 @@ local O = ns.OptionsCore
 local addPage, finishPage, finishSubPages = O.addPage, O.finishPage, O.finishSubPages
 local addSection, addSlider, addToggles, addChooser, addButton = O.addSection, O.addSlider, O.addToggles, O.addChooser, O.addButton
 local addSubPage, toggle, localized, advanced, requires = O.addSubPage, O.toggle, O.localized, O.advanced, O.requires
+local requiresAll = O.requiresAll
 local addFrameScaleSlider, percent = O.addFrameScaleSlider, O.percent
 
 local REPORT_LOOT_MAX = 10  -- höchstens so viele Gegenstände im Instanzbericht
@@ -25,12 +26,15 @@ if ns.DungeonQuests.IsAvailable() then
     toggle("DUNGEON_QUEST_TRIVIAL_TRACKING_TOGGLE", "dungeonQuestTrivialTracking", ns.TrivialChainGivers.CanTrack),
     requires(toggle("DUNGEON_QUEST_MINIMAP_TOGGLE", "dungeonQuestMinimap", ns.DungeonQuestMinimap.IsAvailable),
       "dungeonQuestGivers"),
-    advanced(requires(toggle("DUNGEON_QUEST_MINIMAP_EDGE_TOGGLE", "dungeonQuestMinimapEdge",
-      ns.DungeonQuestMinimap.IsAvailable), "dungeonQuestMinimap")),
+    advanced(requiresAll(toggle("DUNGEON_QUEST_MINIMAP_EDGE_TOGGLE", "dungeonQuestMinimapEdge",
+      ns.DungeonQuestMinimap.IsAvailable), "dungeonQuestGivers", "dungeonQuestMinimap")),
     toggle("DUNGEON_QUEST_TAGS_TOGGLE", "dungeonQuestTags", ns.DungeonQuestTags.IsAvailable),
   })
   addButton("DUNGEON_QUEST_HINT_SHOW", function() ns.DungeonQuestHints.Show() end)
-  addButton("DUNGEON_QUEST_HINT_RESTORE", function() ns.DungeonQuestHints.ClearHidden() end, {
+  addButton("DUNGEON_QUEST_HINT_RESTORE", function()
+    ns.DungeonQuestHints.ClearHidden()
+    ns.ApplySettings()  -- Zahl im Knopf neu
+  end, {
     text = function() return string.format(L.DUNGEON_QUEST_HINT_RESTORE, ns.DungeonQuestHints.HiddenCount()) end,
     enabled = function() return ns.DungeonQuestHints.HiddenCount() > 0 end,
   })
@@ -77,7 +81,7 @@ addToggles({
   requires(toggle("INSTANCE_REPORT_LOOT_TOGGLE", "instanceReportLoot"), "announceInstanceReport"),
   toggle("ANNOUNCE_INSTANCE_RESET", "announceInstanceReset"),
 })
-addChooser(requires({
+addChooser(requiresAll({
   label = "INSTANCE_REPORT_LOOT_QUALITY",
   advanced = true,
   setting = "instanceReportLootQuality",
@@ -85,8 +89,8 @@ addChooser(requires({
     { value = 3, name = localized("INSTANCE_REPORT_LOOT_RARE") },
     { value = 4, name = localized("INSTANCE_REPORT_LOOT_EPIC") },
   },
-}, "instanceReportLoot"))
-addSlider(requires({
+}, "announceInstanceReport", "instanceReportLoot"))
+addSlider(requiresAll({
   label = "INSTANCE_REPORT_LOOT_MAX",
   advanced = true,
   setting = "instanceReportLootMax",
@@ -96,7 +100,7 @@ addSlider(requires({
   get = function(db) return db.instanceReportLootMax end,
   set = function(value) ns.SetDeferred("instanceReportLootMax", value) end,
   format = function(value) return tostring(value) end,
-}, "instanceReportLoot"))
+}, "announceInstanceReport", "instanceReportLoot"))
 addButton("INSTANCE_REPORT_TEST", function()
   ns.InstanceReport.Preview()
   ns.InstanceResetAnnounce.Preview()

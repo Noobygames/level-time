@@ -852,7 +852,7 @@ function OptionsBuilder.New(options)
   end
 
   -- Eingabefeld hinter einer Beschriftung: input = { label = Locale-Key, get(db) -> Text, set(Text), width optional,
-  -- setting/advanced optional }; übernommen mit Enter oder beim Verlassen des Felds, Esc verwirft; Tooltip aus <label>_TIP
+  -- setting/advanced/enabled optional }; übernommen mit Enter oder beim Verlassen des Felds, Esc verwirft; Tooltip aus <label>_TIP
   function builder.AddTextInput(input)
     beginItem(input)
     local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -878,6 +878,7 @@ function OptionsBuilder.New(options)
       setMeasuredText(label, "SetText", L[input.label])
       current = input.get(db) or ""
       if not box:HasFocus() then box:SetText(current) end
+      applyEnabled(input.enabled, db, label, box)
     end)
     endItem()
   end
