@@ -2601,4 +2601,5 @@ ns.locales.esES = {
   AUTO_ACCEPT_RELEASED = "Espíritu liberado en el campo de batalla.",
   AUTO_ACCEPT_RESURRECTED = "Resurrección de %s aceptada.",
   WORLD_RECORD_ROW_OVERALL = "Récord mundial %s (todas las clases)",
+  TARGET_RANGE_DISTANCE = "%s m",
 }

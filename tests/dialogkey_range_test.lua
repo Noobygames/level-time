@@ -222,6 +222,10 @@ wow.state.targetInteractDistance = { [3] = false, [2] = false, [1] = false }
 expect("Estimate 28+ m", TargetRange.Estimate("target"), "28+ m")
 TargetRange.Update()
 expect("text 28+ m", TargetRange.Text(), "28+ m")
+-- LT-507: Einheit kommt aus der Sprache (englisch Yards)
+addon.Set("language", "enUS")
+expect("Estimate in yards", TargetRange.Estimate("target"), "28+ yd")
+addon.Set("language", "deDE")
 
 -- Totes Ziel: Estimate nil und Frame versteckt
 wow.state.units.target.dead = true

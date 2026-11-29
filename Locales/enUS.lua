@@ -1786,7 +1786,7 @@ ns.locales.enUS = {
   COMFORT_DIALOG_KEYS = "Dialog key shortcuts",
   COMFORT_DIALOG_KEYS_TIP = "Press Space during quests and gossip to continue, accept, or complete; press 1-9 to choose options and rewards.",
   COMFORT_TARGET_RANGE = "Target range display",
-  COMFORT_TARGET_RANGE_TIP = "Displays a compact distance indicator in meters on the target frame.",
+  COMFORT_TARGET_RANGE_TIP = "Displays a compact distance indicator in yards on the target frame.",
   ANNOUNCE_INSTANCE_RESET = "Announce instance reset",
   ANNOUNCE_INSTANCE_RESET_TIP = "Automatically announces instance resets in group chat including current hourly lockout.",
   INSTANCE_RESET_ANNOUNCEMENT = "Instances reset (%d/%d free this hour)",
@@ -2601,4 +2601,5 @@ ns.locales.enUS = {
   AUTO_ACCEPT_RELEASED = "Released the spirit in the battleground.",
   AUTO_ACCEPT_RESURRECTED = "Accepted the resurrection from %s.",
   WORLD_RECORD_ROW_OVERALL = "World record %s (all classes)",
+  TARGET_RANGE_DISTANCE = "%s yd",
 }

@@ -1,5 +1,6 @@
--- Reichweiten-Anzeige am Zielrahmen (Roadmap 447): Kompakte Entfernungsanzeige in Metern
--- (0-10 m, 10-11 m, 11-28 m, 28+ m) am Zielrahmen. Gedrosselt über ns.Every(0.25) nur bei vorhandenem Ziel.
+-- Reichweiten-Anzeige am Zielrahmen (Roadmap 447): Kompakte Entfernungsanzeige (0-10, 10-11, 11-28, 28+) am
+-- Zielrahmen; die Schwellen von CheckInteractDistance sind Yards, die Einheit kommt aus L.TARGET_RANGE_DISTANCE
+-- (englisch "yd", sonst "m" wie im Spiel). Gedrosselt über ns.Every(0.25) nur bei vorhandenem Ziel.
 -- Nutzt CheckInteractDistance mit Schutz vor geheimen Werten (ns.IsSecret); in der Kampfsperre ausgeblendet.
 local _, ns = ...
 
@@ -27,15 +28,9 @@ function TargetRange.Estimate(unit)
   local dead = UnitIsDeadOrGhost(unit)
   if not ns.IsSecret(dead) and dead == true then return nil end
 
-  if checkDistance(unit, 3) then
-    return "0-10 m"
-  elseif checkDistance(unit, 2) then
-    return "10-11 m"
-  elseif checkDistance(unit, 1) then
-    return "11-28 m"
-  else
-    return "28+ m"
-  end
+  local band = checkDistance(unit, 3) and "0-10" or checkDistance(unit, 2) and "10-11"
+    or checkDistance(unit, 1) and "11-28" or "28+"
+  return string.format(ns.L.TARGET_RANGE_DISTANCE, band)
 end
 
 local frame = CreateFrame("Frame", ns.GlobalName("TargetRange"), UIParent)
