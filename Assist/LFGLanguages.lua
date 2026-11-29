@@ -94,6 +94,18 @@ ns.OnLogin(function()
   db.lfgAllLanguages = nil
 end)
 
+-- Vor LT-538 lag die Sicherung in jedem Profil; die erste gefundene wird accountweit, die Kopien verschwinden
+ns.OnLogin(function()
+  local db = ns.db
+  if type(db.profiles) ~= "table" then return end
+  for _, settings in pairs(db.profiles) do
+    if type(settings) == "table" and settings.lfgLanguageBackup ~= nil then
+      if not db.lfgLanguageBackup then db.lfgLanguageBackup = settings.lfgLanguageBackup end
+      settings.lfgLanguageBackup = nil
+    end
+  end
+end)
+
 -- Filter an die Auswahl angleichen (bei jedem Apply; ändert nichts, wenn er schon stimmt). Ohne Auswahl
 -- (abgeschaltet oder Profil ohne Auswahl) bekommt Blizzard seinen gemerkten Filter zurück.
 ns.RegisterApply(function(db)

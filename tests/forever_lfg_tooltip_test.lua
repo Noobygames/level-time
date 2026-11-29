@@ -155,6 +155,14 @@ addon.Profiles.Switch("Default")
 expect("und zurück", keys(languages().filter), "frFR")
 addon.Profiles.Delete("Sprachen")
 
+-- LT-559: Sicherung aus einer alten Profilkopie wird beim Login accountweit und beim Abschalten zurückgegeben
+addon.db.profiles.Alt = { lfgLanguageBackup = { enUS = true } }
+wow.login()
+expect("alte Sicherung zurückgegeben", keys(languages().filter), "enUS")
+expect("Kopie im Profil entfernt", addon.db.profiles.Alt.lfgLanguageBackup, nil)
+expect("Sicherung verbraucht (alt)", addon.db.lfgLanguageBackup, false)
+addon.db.profiles.Alt = nil
+
 -- Migration: alter Schalter "alle Sprachen" wählt alle verfügbaren Sprachen
 addon.db.lfgAllLanguages = true
 wow.login()
