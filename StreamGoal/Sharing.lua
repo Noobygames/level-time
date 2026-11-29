@@ -24,14 +24,15 @@ end
 
 -- Text einlesen; Rückgabe: Meldung, true bei Erfolg (Form wie Export.ShowImport sie erwartet)
 function Sharing.Import(text)
-  local entries, name, own = Packs.Decode(text, Library.MAX_ENTRIES)
+  -- Einmal dekodieren, mit der größeren der beiden Grenzen; die Ziel-Module prüfen ihre eigene
+  local entries, name, own = Packs.Decode(text, math.max(Library.MAX_ENTRIES, Packs.MAX_GOALS + 1))
   if not entries then return L.SG_ERR_IMPORT, false end
   if own or isOwnName(name) then
-    local added, err = Library.Import(text)
+    local added, err = Library.Import(text, entries)
     if not added then return err, false end
     return string.format(L.SG_CHAT_OWN_IMPORTED, added), true
   end
-  local packName, err = Packs.Import(text)
+  local packName, err = Packs.Import(text, entries, name)
   if not packName then return err, false end
   return string.format(L.SG_CHAT_PACK_IMPORTED, packName), true
 end

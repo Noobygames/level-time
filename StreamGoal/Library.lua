@@ -118,9 +118,10 @@ function Library.Export()
   return Packs.Encode(L.SG_OWN_GOALS, entries, true)
 end
 
--- Text einlesen; jeder Eintrag wird wie von Hand geprüft. Rückgabe: Anzahl übernommen, oder nil und Fehlertext
-function Library.Import(text)
-  local entries = Packs.Decode(text, Library.MAX_ENTRIES)
+-- Text einlesen; jeder Eintrag wird wie von Hand geprüft. Rückgabe: Anzahl übernommen, oder nil und Fehlertext.
+-- entries: schon dekodierte Einträge desselben Texts (Sharing.Import), sonst wird hier dekodiert
+function Library.Import(text, entries)
+  entries = entries or Packs.Decode(text, Library.MAX_ENTRIES)
   if not entries then return nil, L.SG_ERR_IMPORT end
   local added, firstError = 0, nil
   for _, input in ipairs(entries) do

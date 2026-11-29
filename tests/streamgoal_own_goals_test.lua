@@ -83,10 +83,15 @@ expect("Paket-Format", text:sub(1, 9), "LT1:goals")
 expect("Kennung eigene Ziele", select(3, streamGoal.Packs.Decode(text, Library.MAX_ENTRIES)), true)
 expect("Unsinn abgelehnt", select(2, Library.Import("quatsch")), L.SG_ERR_IMPORT)
 expect("Unsinn im gemeinsamen Import", select(2, Sharing.Import("quatsch")), false)
+-- LT-477: der gemeinsame Import dekodiert den Text nur einmal
+local decodes, decode = { count = 0 }, streamGoal.Packs.Decode
+streamGoal.Packs.Decode = function(...) decodes.count = decodes.count + 1; return decode(...) end
 expect("schon vorhanden: nichts neu", Sharing.Import(text), string.format(L.SG_CHAT_OWN_IMPORTED, 0))
 local packText = streamGoal.Packs.Export("hardcore")
 expect("Paket-Text bleibt ein Paket", Sharing.Import(packText),
   string.format(L.SG_CHAT_PACK_IMPORTED, L.SG_PACK_HARDCORE))
+expect("zwei Importe, zweimal dekodiert", decodes.count, 2)
+streamGoal.Packs.Decode = decode
 expectTrue("als Paket gespeichert", StreamGoalDB.packs[L.SG_PACK_HARDCORE] ~= nil)
 expect("Paket-Text als eigene Ziele (Bibliothek direkt)", Library.Import(packText), 3)
 expect("fünf eigene Ziele", #Library.Entries(), 5)

@@ -14,6 +14,7 @@ ns.Packs = Packs
 Packs.SERIAL_KIND = "goals"
 Packs.MAX_NAME_LENGTH = 30
 local MAX_PACK_GOALS = Goals.MAX_ACTIVE
+Packs.MAX_GOALS = MAX_PACK_GOALS
 Packs.MAX_PACKS = 50  -- eigene Pakete; Importe sollen die gespeicherten Daten nicht unbegrenzt füllen
 
 -- Fertige Pakete; target(level) = Ziel abhängig vom aktuellen Level
@@ -230,9 +231,10 @@ local function freeName(name)
 end
 
 -- Text einlesen und als eigenes Paket speichern (Name aus dem Text, sonst "Import"); Rückgabe: Name oder nil, Fehler.
--- Ein Paket mit zu vielen Zielen wird abgelehnt statt still gekürzt.
-function Packs.Import(text)
-  local entries, name = Packs.Decode(text, MAX_PACK_GOALS + 1)
+-- Ein Paket mit zu vielen Zielen wird abgelehnt statt still gekürzt. entries, name: schon dekodiert (Sharing.Import),
+-- sonst wird hier dekodiert.
+function Packs.Import(text, entries, name)
+  if not entries then entries, name = Packs.Decode(text, MAX_PACK_GOALS + 1) end
   if not entries then return nil, L.SG_ERR_IMPORT end
   if #entries > MAX_PACK_GOALS then return nil, string.format(L.SG_ERR_PACK_MANY, MAX_PACK_GOALS) end
   if fullError() then return nil, fullError() end
