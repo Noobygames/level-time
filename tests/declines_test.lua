@@ -19,6 +19,17 @@ expect("Handel abgelehnt", wow.declined[#wow.declined], "CancelTrade")
 expectTrue("Handelsdialog zu", hidden("TRADE"))
 expect("Chatzeile", wow.printed[#wow.printed]:find(string.format(L.DECLINED_TRADE, "Fremder"), 1, true) ~= nil, true)
 
+-- LT-515: derselbe Spieler fragt gleich noch einmal -> wieder abgelehnt, aber keine zweite Chatzeile
+local declinedBefore, printedBefore = #wow.declined, #wow.printed
+wow.fire("TRADE_REQUEST", "Fremder")
+expect("zweite Anfrage abgelehnt", #wow.declined, declinedBefore + 1)
+expect("keine zweite Chatzeile", #wow.printed, printedBefore)
+wow.fire("TRADE_REQUEST", "Anderer")
+expect("anderer Spieler: eigene Chatzeile", #wow.printed, printedBefore + 1)
+wow.advance(addon.Declines.CHAT_THROTTLE_SECONDS)
+wow.fire("TRADE_REQUEST", "Fremder")
+expect("nach der Drossel wieder eine Chatzeile", #wow.printed, printedBefore + 2)
+
 -- Gruppeneinladung
 addon.Set("declineGroupInvites", true)
 wow.fire("PARTY_INVITE_REQUEST", "Einlader")

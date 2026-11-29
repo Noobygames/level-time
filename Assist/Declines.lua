@@ -44,6 +44,18 @@ Declines.KINDS = {
     popup = "DUEL_TO_THE_DEATH_REQUESTED", message = "DECLINED_DUEL" },
 }
 
+-- Abgelehnt wird jede Anfrage, die Chatzeile kommt je Spieler und Art höchstens einmal in dieser Zeit
+Declines.CHAT_THROTTLE_SECONDS = 30
+local lastLineAt = {}  -- [Chatzeile .. Name] = GetTime() der letzten Zeile
+
+local function printDeclined(message, name)
+  local shown = not ns.IsSecret(name) and name or L.UNKNOWN_NAME
+  local key, now = message .. tostring(shown), GetTime()
+  if lastLineAt[key] and now - lastLineAt[key] < Declines.CHAT_THROTTLE_SECONDS then return end
+  lastLineAt[key] = now
+  ns.Print(string.format(L[message], shown))
+end
+
 for _, kind in ipairs(Declines.KINDS) do
   ns.RegisterEvent(kind.event, function(name, ...)
     if not ns.db or not ns.db[kind.setting] then return end
@@ -52,6 +64,6 @@ for _, kind in ipairs(Declines.KINDS) do
     kind.decline()
     StaticPopup_Hide(kind.popup)
     if kind.hide then kind.hide() end
-    ns.Print(string.format(L[kind.message], name or L.UNKNOWN_NAME))
+    printDeclined(kind.message, name)
   end)
 end
