@@ -12,7 +12,7 @@ RUN       := go -C $(INSTALLER) run . -src "$(CURDIR)" -version "$(VERSION)"
 # Zusätzliche Flags, z.B. make install ARGS="-flavors retail -wow 'D:/Games/World of Warcraft'"
 ARGS ?=
 
-.PHONY: install update dry-run debuglog checkresultsextract extract-check package artwork records flights locale mechanics test test-addon test-fast test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site vet lint api-docs
+.PHONY: install update dry-run debuglog checkresults extract extract-check package artwork records flights locale mechanics test test-addon test-fast test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site vet lint api-docs
 
 # Interaktiver Wizard: Flavors wählen, Plan ansehen, bestätigen
 install:
