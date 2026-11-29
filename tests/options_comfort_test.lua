@@ -79,3 +79,11 @@ expect("Hinweise wiederhergestellt", addon.Hints.HiddenCount(), 0)
 expect("Knopf zeigt die neue Zahl", restoreText(), string.format(L.HINTS_RESTORE, 0))
 LevelTimerOptions:Hide()
 expect("keine Fehler", #wow.errors, 0)
+
+-- Deckkraft beim Ausblenden: bedienbar, sobald Hauptfenster oder Split-Liste eine Sichtbarkeitsregel haben (LT-539)
+local Visibility = addon.DisplayVisibility
+expect("ohne Regel: nichts wird abgeblendet", Visibility.AnyRule(addon.db), false)
+addon.Set("splitListVisibility", Visibility.IN_COMBAT)
+expect("Regel nur an der Split-Liste zählt", Visibility.AnyRule(addon.db), true)
+addon.Set("splitListVisibility", Visibility.ALWAYS)
+expect("keine Fehler am Ende", #wow.errors, 0)

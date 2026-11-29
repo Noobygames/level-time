@@ -145,12 +145,17 @@ ns.OnLevelStarted(function()
   if events.IsActive() then updateAll() end
 end)
 
+-- Hat irgendeine Anzeige eine Sichtbarkeitsregel? Nur dann wird abgeblendet (auch für den Regler fadeAlpha)
+function DisplayVisibility.AnyRule(db)
+  for _, controller in ipairs(controllers) do
+    if db[controller.setting] ~= DisplayVisibility.ALWAYS then return true end
+  end
+  return false
+end
+
 -- Ereignisse an- oder abmelden; die Anzeigen rufen in ihrem eigenen Apply noch einmal Update auf
 function DisplayVisibility.Apply(db)
-  local needed = false
-  for _, controller in ipairs(controllers) do
-    if db[controller.setting] ~= DisplayVisibility.ALWAYS then needed = true end
-  end
+  local needed = DisplayVisibility.AnyRule(db)
   if needed and not events.IsActive() then readState() end
   events.SetActive(needed)
   updateAll()
