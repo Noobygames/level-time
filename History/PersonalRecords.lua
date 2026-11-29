@@ -113,6 +113,20 @@ local function forgetCharacter(characterKey)
   end
 end
 
+-- Vor LT-529 zählte für die Session-XP/h die ganze Session statt der gewerteten Zeit: ein Rekord aus wenigen
+-- gewerteten Minuten konnte stehen bleiben. Er wird einmal verworfen, die nächste Session ab 30 Minuten setzt ihn neu.
+local RECORDS_VERSION = 1
+
+ns.OnLogin(function()
+  if (LevelTimerStatsDB.personalRecordsVersion or 0) >= RECORDS_VERSION then return end
+  local records = store()
+  if records[PersonalRecords.BEST_SESSION_RATE] then
+    ns.Debug("records", "%s reset (stored before rated time)", PersonalRecords.BEST_SESSION_RATE)
+    records[PersonalRecords.BEST_SESSION_RATE] = nil
+  end
+  LevelTimerStatsDB.personalRecordsVersion = RECORDS_VERSION
+end)
+
 ns.Database.OnCharacterDeleted(forgetCharacter)
 ns.Database.OnCharacterReplaced(function(_, characterKey) forgetCharacter(characterKey) end)
 

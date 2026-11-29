@@ -25,4 +25,14 @@ expect("kein Rekord aus zwei gewerteten Minuten", Records.Get(Records.BEST_SESSI
 addon.Set("xpRateWithoutAfk", false)
 wow.update(61)
 expectTrue("volle Zeit: Rekord gespeichert", Records.Get(Records.BEST_SESSION_RATE) ~= nil)
+
+-- LT-555: ein vor LT-529 gespeicherter Rekord wird beim Login einmal verworfen, andere Arten bleiben
+addon.PersonalRecords.Offer(Records.BIGGEST_GAIN, 5000)
+LevelTimerStatsDB.personalRecordsVersion = nil
+wow.login()
+expect("alter Session-Rekord verworfen", Records.Get(Records.BEST_SESSION_RATE), nil)
+expect("größter Gewinn bleibt", Records.Get(Records.BIGGEST_GAIN).value, 5000)
+Records.Offer(Records.BEST_SESSION_RATE, 1234)
+wow.login()
+expect("nur einmal", Records.Get(Records.BEST_SESSION_RATE).value, 1234)
 expect("keine Lua-Fehler", #wow.errors, 0)
