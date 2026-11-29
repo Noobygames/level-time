@@ -39,8 +39,8 @@ ns.Splits = Splits
 ---------------------------------------------------------------------------
 local Runs = ns.Runs
 
--- Andere Charaktere; sameClass = nur die der Klasse des eingeloggten Charakters
-local function otherCharacters(sameClass)
+-- Andere Charaktere; sameClass = nur die der Klasse des eingeloggten Charakters (auch BracketForecast.lua)
+function Splits.OtherCharacters(sameClass)
   local keys = {}
   for _, key in ipairs(History.GetCharacterKeys()) do
     local character = History.GetCharacter(key)
@@ -73,7 +73,7 @@ end
 -- Zeiten des anderen Charakters mit der kleinsten Summe über die Level from..to (nur wer alle hat); nil ohne Treffer
 local function fastestRun(from, to)
   local bestTimes, bestSum
-  for _, key in ipairs(otherCharacters(ns.db.pbSameClass)) do
+  for _, key in ipairs(Splits.OtherCharacters(ns.db.pbSameClass)) do
     local times = Runs.LevelTimes(key)
     local sum = Runs.SumOfLevels(times, from, to)
     if sum and (not bestSum or sum < bestSum) then bestTimes, bestSum = times, sum end

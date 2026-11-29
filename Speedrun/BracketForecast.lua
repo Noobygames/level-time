@@ -1,7 +1,8 @@
 -- Prognose für den nächsten Speedrun-Abschnitt (1-10, 1-20, 1-60 aus WorldRecords.lua): voraussichtliche
 -- /played-Zeit beim Erreichen seines Levels (laufende /played-Zeit plus Forecast.SecondsToLevel) und der
 -- Abstand zu drei Vergleichen:
---   PB             schnellster anderer eigener Charakter bis zu diesem Level (/played beim Erreichen)
+--   PB             schnellster anderer eigener Charakter bis zu diesem Level (/played beim Erreichen); mit
+--                  pbSameClass wie in der Split-Liste nur Charaktere der eigenen Klasse
 --   Summe der Bestzeiten  je Level die schnellste Zeit über alle eigenen Charaktere (ohne Teil-Level);
 --                  nur wenn jedes Level von 1 bis zum Abschnitt eine Zeit hat
 --   Rekord         speedrun.com-Rekord des Abschnitts (WorldRecords.RecordFor)
@@ -30,11 +31,14 @@ end
 
 -- PB und Summe der Bestzeiten je Abschnitts-Level, solange Runs.GetAll dieselbe Liste liefert (sie wird neu gebaut,
 -- sobald sich Level-Zeiten oder Charaktere ändern können, Runs.lua); die Split-Liste fragt zweimal je Sekunde
-local memo = {}  -- { runs, personalBest = { [level] = Sekunden oder false }, sumOfBest = { ... } }
+local memo = {}  -- { runs, sameClass, personalBest = { [level] = Sekunden oder false }, sumOfBest = { ... } }
 
 local function cached(kind, level, compute)
   local runs = Runs.GetAll()
-  if memo.runs ~= runs then memo = { runs = runs, personalBest = {}, sumOfBest = {} } end
+  local sameClass = ns.db.pbSameClass
+  if memo.runs ~= runs or memo.sameClass ~= sameClass then
+    memo = { runs = runs, sameClass = sameClass, personalBest = {}, sumOfBest = {} }
+  end
   local value = memo[kind][level]
   if value == nil then
     value = compute(runs, level) or false
@@ -46,11 +50,9 @@ end
 -- Schnellste /played-Zeit anderer eigener Charaktere beim Erreichen von level
 local function personalBest(_, level)
   local best
-  for _, key in ipairs(History.GetCharacterKeys()) do
-    if key ~= ns.characterKey then
-      local played = playedWhenReached(History.GetCharacter(key), level)
-      if played and (not best or played < best) then best = played end
-    end
+  for _, key in ipairs(ns.Splits.OtherCharacters(ns.db.pbSameClass)) do
+    local played = playedWhenReached(History.GetCharacter(key), level)
+    if played and (not best or played < best) then best = played end
   end
   return best
 end
