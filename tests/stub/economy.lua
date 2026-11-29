@@ -96,6 +96,13 @@ local function serverMoneyUpdate(delta)
   end)
 end
 
+-- Bank: Ein- und Auszahlungen an Kontobank (C_Bank) und Gildenbank bewegen das Gold des Charakters
+C_Bank = {
+  DepositMoney = function(_, amount) serverMoneyUpdate(-amount) end,
+  WithdrawMoney = function(_, amount) serverMoneyUpdate(amount) end,
+}
+function DepositGuildBankMoney(amount) serverMoneyUpdate(-amount) end
+function WithdrawGuildBankMoney(amount) serverMoneyUpdate(amount) end
 -- Händler; RepairAllItems bucht die Kosten ab (mit PLAYER_MONEY) und merkt sich die Reparatur in wow.repairs
 wow.repairs = {}
 -- Waren des Händlers: state.merchant.items = { Item-ID, ... } (Links wie im Client)

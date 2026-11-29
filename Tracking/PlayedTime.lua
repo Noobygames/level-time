@@ -18,7 +18,7 @@ local function sinceSync()
   return GetTime() - syncedAt
 end
 
--- Sekunden auf aktuellem Level oder nil, solange der Server noch nicht geantwortet hat
+-- Sekunden auf aktuellem Level; vor der ersten Antwort des Servers der gesicherte Stand (siehe OnLogin) oder nil
 function PlayedTime.GetLevelSeconds()
   if not levelSeconds then return nil end
   return levelSeconds + sinceSync()
@@ -59,13 +59,22 @@ local function muteChat()
   end
 end
 
+-- /played des Spielers oder eines anderen Addons während unserer Abfrage: die Chatfenster hören sofort wieder zu,
+-- sonst bliebe dessen Antwort unsichtbar (unsere eigene kann dann einmal mit im Chat stehen)
+local ownRequest = false
+hooksecurefunc("RequestTimePlayed", function()
+  if not ownRequest then unmuteChat() end
+end)
+
 local answerListeners = {}  -- Rückrufe einzelner Abfragen (z.B. /lt sync), einmalig bei der nächsten Antwort
 
 -- /played beim Server abfragen, ohne dass die Antwort im Chat erscheint; onAnswer(total, thisLevel) optional
 function PlayedTime.Sync(onAnswer)
   if type(onAnswer) == "function" then table.insert(answerListeners, onAnswer) end
   muteChat()
+  ownRequest = true
   RequestTimePlayed()
+  ownRequest = false
   C_Timer.After(REQUEST_TIMEOUT, unmuteChat)
 end
 
@@ -91,6 +100,11 @@ ns.OnLevelStarted(function()
   C_Timer.After(LEVEL_UP_SYNC_DELAY, PlayedTime.Sync)
 end)
 
+-- Bis zur ersten Antwort gilt der beim Logout gesicherte Stand des Levels plus die Zeit seit dem Login: ein Level-Up
+-- kurz nach Login oder /reload hätte sonst keine Zeit. nil, wenn das Level ohne Addon gewechselt hat (Stats.lua)
 ns.OnLogin(function()
+  totalSeconds = nil
+  levelSeconds = ns.character.currentLevel.seconds
+  syncedAt = GetTime()
   C_Timer.After(LOGIN_SYNC_DELAY, PlayedTime.Sync)
 end)

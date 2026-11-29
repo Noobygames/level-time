@@ -412,7 +412,7 @@ end
 
 -- Gruppen-Einheit mit diesem Kurznamen (für das Porträt) oder nil
 local function unitOfName(name)
-  local short = name:match("^[^-]+") or name
+  local short = Format.NameWithoutRealm(name)
   local units = { "player" }
   for number = 1, math.max(GetNumGroupMembers and GetNumGroupMembers() or 0, 5) do
     units[#units + 1] = (IsInRaid and IsInRaid()) and ("raid" .. number) or ("party" .. number)
@@ -538,7 +538,7 @@ refresh = function()
     fillTiles(record, records, index)
     height = fillAwards(record, loot)
   elseif state.tab == TAB_LOOT then
-    lootText:SetText(ns.InstanceRunWindow.LootLines(loot, state.characterKey:match("^([^-]+)")))
+    lootText:SetText(ns.InstanceRunWindow.LootLines(loot, Format.NameWithoutRealm(state.characterKey)))
     height = lootText:GetStringHeight() or 0
   elseif state.tab == TAB_GROUP then
     height = fillGroup(record)

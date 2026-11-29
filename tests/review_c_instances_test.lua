@@ -28,6 +28,18 @@ expectTrue("Abstecher: erster Teil zurückgeführt", run().seconds >= 300)
 expect("Abstecher: nur Shadowfang im Journal", #addon.character.instanceLog, 1)
 expect("Abstecher: Shadowfang beendet", addon.character.instanceLog[1].name, "Burg Shadowfang")
 
+-- LT-469: nach zwei anderen Instanzen zurück in dieselbe Kopie: der alte Lauf geht weiter (A, B, C, A)
+enter("Burg Shadowfang", 1)
+wow.advance(60)
+enter("Die Todesminen", 1)
+wow.advance(60)
+enter("Die Höhlen des Wehklagens", 1)
+expectTrue("A, B, C, A: Höhlen zurückgeführt", run().seconds >= 300)
+local names = {}
+for _, entry in ipairs(addon.character.instanceLog) do names[#names + 1] = entry.name end
+expect("A, B, C, A: Höhlen nicht doppelt im Journal", table.concat(names, ", "),
+  "Burg Shadowfang, Die Todesminen")
+
 -- Schwierigkeit 0 beim Betreten, später die echte: der Lauf übernimmt sie
 enter(nil)
 enter("Burg Shadowfang", 0)

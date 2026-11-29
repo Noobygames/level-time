@@ -39,6 +39,20 @@ func TestLoadAndRender(t *testing.T) {
 	}
 }
 
+// Windows-Zeilenenden und Umbrüche aus dem Recherche-JSON dürfen die Datei nicht unladbar machen
+func TestRenderEscapesLineBreaks(t *testing.T) {
+	e := entry{instance: "Inst\nx"}
+	e.NpcID, e.Name = 1, "Boss\r\nprint(1)"
+	e.Mechanics = []mechanic{{SpellID: 2, Type: "avoid", De: "a\r\nb", En: "c"}}
+	out := render([]entry{e})
+	if strings.Contains(out, "\r") {
+		t.Errorf("Wagenrücklauf in der Ausgabe:\n%q", out)
+	}
+	if !strings.Contains(out, "-- Boss print(1) (Inst x)\n") || !strings.Contains(out, `"a\nb"`) {
+		t.Errorf("Umbrüche nicht entschärft:\n%s", out)
+	}
+}
+
 // Versions-Kennung (LT-56): classic -> "c", forever -> "f", beide bestätigt -> "v", beide unbestätigt ohne Kennung;
 // die Zauberprüfung meldet nur Zeilen, die auch auf Forever gelten.
 func TestVersionsAndSpellCheck(t *testing.T) {

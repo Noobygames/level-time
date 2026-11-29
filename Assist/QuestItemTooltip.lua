@@ -28,10 +28,7 @@ local DONE_COLOR = ns.Theme.COLORS.muted
 local turnedIn = {}       -- [questID] = true, in dieser Session abgegeben
 local objectiveTexts      -- offene Sammelziele { name, title, objective }; nil = neu lesen
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function progressText(title, objective)
   if objective.have and objective.need then

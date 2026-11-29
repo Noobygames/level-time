@@ -10,7 +10,6 @@ local _, ns = ...
 local LT = ns.LT
 local Goals = ns.Goals
 local Pool = ns.Pool
-local Library = ns.Library
 local L = ns.L
 
 local Bingo = {}
@@ -214,23 +213,3 @@ Goals.OnChange(function(event, goal)
     Goals.Changed(board)
   end
 end)
-
----------------------------------------------------------------------------
--- Eigene Texte (Befehle /sg bingo text|texts|clear): freie Texte unter den Vorlagen (Library.lua)
----------------------------------------------------------------------------
-function Bingo.AddText(text)
-  local _, err = Library.AddText(text)
-  return err
-end
-
--- Texte der eigenen freien Ziele
-function Bingo.Texts()
-  local texts = {}
-  for _, entry in ipairs(Library.Texts()) do table.insert(texts, entry.params.text) end
-  return texts
-end
-
--- Rückgabe: Anzahl gelöschter Texte
-function Bingo.ClearTexts()
-  return Library.RemoveTexts()
-end

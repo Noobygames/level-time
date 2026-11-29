@@ -24,10 +24,7 @@ local accepted = {}  -- angenommene Quests, die beim nächsten Einlesen gemeldet
 local seen = false   -- erster Durchlauf seit Login/Einschalten erledigt
 local dirty = true
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function QuestWatch.Subscribe(subscriber)
   table.insert(subscribers, subscriber)

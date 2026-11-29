@@ -145,8 +145,15 @@ end
 ---------------------------------------------------------------------------
 -- Anwenden
 ---------------------------------------------------------------------------
+-- Ankerabstände zählen in der Skalierung des Rahmens. Die Standardposition ist für die Standardgröße gedacht: ohne
+-- gespeicherte Position wird ihr Abstand umgerechnet, sonst spränge eine nie verschobene Anzeige mit dem Größenregler
+-- (Level-Up-Fenster bei 200 % von 150 auf 300 px über der Mitte).
 local function placeAt(reg)
   local point, relPoint, x, y = Frames.GetPosition(reg.id)
+  if not hasPosition(entryOf(reg)) then
+    local factor = (reg.defaultScale or 1) / reg.frame:GetScale()
+    x, y = x * factor, y * factor
+  end
   reg.frame:ClearAllPoints()
   reg.frame:SetPoint(point, UIParent, relPoint, x, y)
 end
@@ -182,8 +189,8 @@ local function rescale(reg, scale)
     frame:SetScale(scale)
     if hasPosition(entry) then
       entry.x, entry.y = entry.x * old / scale, entry.y * old / scale
-      placeAt(reg)
     end
+    placeAt(reg)
   end
   if reg.onScale then reg.onScale(scale) end
 end
@@ -258,8 +265,10 @@ function Frames.ResetAll()
   ns.ApplySettings()
 end
 
--- Ziehen außerhalb des Edit-Modus nur bei Anzeigen mit dragWhenUnlocked und ohne "locked"
+-- Ziehen außerhalb des Edit-Modus nur bei Anzeigen mit dragWhenUnlocked und ohne "locked"; Anzeigen mit sicheren
+-- Kindern nie im Kampf (StartMoving ist dort gesperrt)
 function Frames.CanDrag(reg)
+  if reg.protected and InCombatLockdown() then return false end
   if ns.EditMode and ns.EditMode.IsActive() then return true end
   return reg.dragWhenUnlocked == true and not (ns.db and ns.db.locked)
 end
@@ -320,6 +329,11 @@ function Frames.Register(config)
       if Frames.CanDrag(reg) then self:StartMoving() end
     end)
     frame:SetScript("OnDragStop", function(self)
+      -- Kampf begann während des Ziehens: Loslassen nach dem Kampf nachholen (PLAYER_REGEN_ENABLED)
+      if reg.protected and InCombatLockdown() then
+        reg.dragStopPending = true
+        return
+      end
       self:StopMovingOrSizing()
       savePosition(reg)
     end)
@@ -340,6 +354,11 @@ end)
 
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   for _, reg in ipairs(order) do
+    if reg.dragStopPending then
+      reg.dragStopPending = false
+      reg.frame:StopMovingOrSizing()
+      savePosition(reg)
+    end
     if reg.pending then
       reg.pending = false
       sync(reg)

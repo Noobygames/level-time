@@ -93,7 +93,7 @@ end
 -- nach denselben Regeln wie die Live-Werte. Einträge ohne AFK-Zähler (Zonen) zählen die volle Zeit.
 -- Summen (History.Summarize) bringen ratedXp/ratedAfkSeconds/ratedIdleSeconds mit: nur Einträge mit bekannter Dauer.
 function Experience.RecordRate(record)
-  return Experience.CalculateRate(record.ratedXp or record.xp, Experience.RecordRateSeconds(record))
+  return Experience.CalculateRate(record.ratedXp or record.xp, record.xpRateSeconds or Experience.RecordRateSeconds(record))
 end
 
 -- Spielzeit des Bereichs für Raten (ohne AFK/Leerlauf, wenn eingestellt)

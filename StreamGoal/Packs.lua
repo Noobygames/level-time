@@ -14,6 +14,8 @@ ns.Packs = Packs
 Packs.SERIAL_KIND = "goals"
 Packs.MAX_NAME_LENGTH = 30
 local MAX_PACK_GOALS = Goals.MAX_ACTIVE
+Packs.MAX_GOALS = MAX_PACK_GOALS
+Packs.MAX_PACKS = 50  -- eigene Pakete; Importe sollen die gespeicherten Daten nicht unbegrenzt füllen
 
 -- Fertige Pakete; target(level) = Ziel abhängig vom aktuellen Level
 Packs.BUILTIN = {
@@ -138,6 +140,13 @@ local function activeEntries()
   return entries
 end
 
+-- Fehlertext, wenn für ein neues eigenes Paket kein Platz mehr ist; sonst nil
+local function fullError()
+  local count = 0
+  for _ in pairs(ns.db.packs) do count = count + 1 end
+  if count >= Packs.MAX_PACKS then return string.format(L.SG_ERR_PACK_FULL, Packs.MAX_PACKS) end
+end
+
 -- Laufende Ziele als eigenes Paket speichern (überschreibt ein gleichnamiges); Rückgabe: Fehlertext oder nil
 function Packs.Save(name)
   name = strtrim(name or "")
@@ -146,6 +155,7 @@ function Packs.Save(name)
   end
   local entries = activeEntries()
   if #entries == 0 then return L.SG_ERR_PACK_EMPTY end
+  if not ns.db.packs[name] and fullError() then return fullError() end
   ns.db.packs[name] = { goals = entries, savedAt = time() }
   return nil
 end
@@ -171,6 +181,19 @@ function Packs.Export(key)
   return Packs.Encode(Packs.Label(key), entries)
 end
 
+-- Fremder Text darf keine Formatcodes (|T Symbol, |c Farbe, |H Link) in Karten und Chat schmuggeln
+local function noCodes(text)
+  return (text:gsub("|", ""))
+end
+
+local function flatWithoutCodes(values)
+  local copy = Goals.CopyFlat(type(values) == "table" and values)
+  for key, value in pairs(copy) do
+    if type(value) == "string" then copy[key] = noCodes(value) end
+  end
+  return copy
+end
+
 -- Eingelesenes prüfen: nur bekannte Arten, flache Eingaben, Zahl oder nichts als Ziel, höchstens limit Einträge
 local function sanitize(data, limit)
   if type(data) ~= "table" or type(data.goals) ~= "table" then return nil end
@@ -179,12 +202,15 @@ local function sanitize(data, limit)
     local entry = data.goals[index]
     if entry == nil then break end
     if type(entry) ~= "table" or type(entry.kind) ~= "string" or not Goals.GetKind(entry.kind) then return nil end
-    if entry.target ~= nil and type(entry.target) ~= "number" then return nil end
-    table.insert(entries, { kind = entry.kind, params = Goals.CopyFlat(type(entry.params) == "table" and entry.params),
-      target = entry.target, extras = Goals.CopyFlat(type(entry.extras) == "table" and entry.extras) })
+    local target = entry.target
+    if target ~= nil and type(target) ~= "number" then return nil end
+    -- endlich und über 0 (NaN ist sich selbst ungleich): sonst scheitern Titel und Fortschritt erst beim Anzeigen
+    if target and (target ~= target or target == math.huge or target <= 0) then return nil end
+    table.insert(entries, { kind = entry.kind, params = flatWithoutCodes(entry.params), target = entry.target,
+      extras = flatWithoutCodes(entry.extras) })
   end
   if #entries == 0 then return nil end
-  local name = type(data.name) == "string" and strtrim(data.name) or ""
+  local name = type(data.name) == "string" and strtrim(noCodes(data.name)) or ""
   return entries, name, data.own == true
 end
 
@@ -194,13 +220,28 @@ function Packs.Decode(text, limit)
   return sanitize(LT.Serializer.Decode(Packs.SERIAL_KIND, strtrim(text or "")), limit or MAX_PACK_GOALS)
 end
 
--- Text einlesen und als eigenes Paket speichern (Name aus dem Text, sonst "Import"); Rückgabe: Name oder nil, Fehler
-function Packs.Import(text)
-  local entries, name = Packs.Decode(text)
+-- Freier Name für ein eingelesenes Paket: ein vorhandenes wird nicht überschrieben ("Name 2", "Name 3", ...)
+local function freeName(name)
+  local free, number = name, 1
+  while ns.db.packs[free] do
+    number = number + 1
+    free = name .. " " .. number
+  end
+  return free
+end
+
+-- Text einlesen und als eigenes Paket speichern (Name aus dem Text, sonst "Import"); Rückgabe: Name oder nil, Fehler.
+-- Ein Paket mit zu vielen Zielen wird abgelehnt statt still gekürzt. entries, name: schon dekodiert (Sharing.Import),
+-- sonst wird hier dekodiert.
+function Packs.Import(text, entries, name)
+  if not entries then entries, name = Packs.Decode(text, MAX_PACK_GOALS + 1) end
   if not entries then return nil, L.SG_ERR_IMPORT end
+  if #entries > MAX_PACK_GOALS then return nil, string.format(L.SG_ERR_PACK_MANY, MAX_PACK_GOALS) end
+  if fullError() then return nil, fullError() end
   if name == "" or builtin(name) or ns.Kinds.TextLength(name) > Packs.MAX_NAME_LENGTH then
     name = L.SG_PACK_IMPORTED
   end
+  name = freeName(name)
   ns.db.packs[name] = { goals = entries, savedAt = time() }
   return name
 end

@@ -11,10 +11,7 @@ local _, ns = ...
 local QuestLog = {}
 ns.QuestLog = QuestLog
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function useInfoApi()
   return C_QuestLog ~= nil and C_QuestLog.GetInfo ~= nil and C_QuestLog.GetNumQuestLogEntries ~= nil

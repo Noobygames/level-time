@@ -541,12 +541,15 @@ function EditMode.Enter()
   ns.Debug("edit", "enter")
   for _, reg in ipairs(Frames.All()) do
     if reg.preview then reg.preview(true) end
-    local overlay = overlays[reg.id] or createOverlay(reg)
-    -- Über der Anzeige und ihren Kindern (z.B. Fähigkeiten-Symbole im Level-Up-Fenster, gleiche Schicht), sonst fangen
-    -- die die Maus ab und die Anzeige lässt sich nicht ziehen
-    overlay:SetFrameLevel(math.min(reg.frame:GetFrameLevel() + OVERLAY_LEVEL_ABOVE, MAX_FRAME_LEVEL))
-    paintOverlay(overlay)
-    overlay:Show()
+    -- Geschlossenes Fenster ohne Vorschau (Gruppensuche): kein leerer Rahmen über anderen Anzeigen
+    if reg.preview or reg.frame:IsShown() then
+      local overlay = overlays[reg.id] or createOverlay(reg)
+      -- Über der Anzeige und ihren Kindern (z.B. Fähigkeiten-Symbole im Level-Up-Fenster, gleiche Schicht), sonst
+      -- fangen die die Maus ab und die Anzeige lässt sich nicht ziehen
+      overlay:SetFrameLevel(math.min(reg.frame:GetFrameLevel() + OVERLAY_LEVEL_ABOVE, MAX_FRAME_LEVEL))
+      paintOverlay(overlay)
+      overlay:Show()
+    end
   end
   layoutToolbar()
   toolbar:Show()

@@ -290,6 +290,10 @@ func Collect(root string, info io.Writer) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Falscher -wow-Pfad: sonst würden die Flugzeiten mit einer leeren Tabelle überschrieben
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("keine %s unter %s gefunden (Pfad zur WoW-Installation prüfen)", savedVarsFile, root)
+	}
 	for _, path := range paths {
 		content, err := os.ReadFile(path)
 		if err != nil {

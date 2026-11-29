@@ -29,7 +29,7 @@ local PartyQuestSync = {
 }
 ns.PartyQuestSync = PartyQuestSync
 
-local queue = {}
+local queue = ns.GroupChat.NewAddonQueue(PartyQuestSync.PREFIX, PartyQuestSync.MAX_QUEUE, "questsync")
 local peers = {}         -- [playerName][questID] = { ready = bool, objectives = { [idx] = { have = n, need = m } }, updated = GetTime() }
 local lastRequest = 0
 local lastAnswer = 0     -- Antwort auf "Q" (voller Snapshot) höchstens einmal je REQUEST_COOLDOWN
@@ -40,17 +40,16 @@ local function enabled()
   return ns.db and ns.db.partyQuestSync == true
 end
 
-local function chatInfo()
-  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
-end
-
 local function readable(value)
   return type(value) == "string" and not ns.IsSecret(value) and value or nil
 end
 
-local function shortName(sender)
+-- Name wie in der Gruppenliste (Ambiguate "none"): ohne Realm auf dem eigenen Realm, sonst "Name-Realm". So erkennen
+-- UnitInParty/UnitInRaid auch Mitspieler anderer Realms, und gleiche Namen zweier Realms fallen nicht zusammen.
+local function peerName(sender)
   if type(sender) ~= "string" then return "" end
-  return sender:match("^([^-]+)") or sender
+  if Ambiguate then return Ambiguate(sender, "none") end
+  return ns.Format.NameWithoutRealm(sender)
 end
 
 local function partyChannel()
@@ -62,19 +61,13 @@ local function partyChannel()
 end
 
 local function enqueue(message)
-  if #queue >= PartyQuestSync.MAX_QUEUE then table.remove(queue, 1) end
-  if queue[#queue] == message then return end
-  table.insert(queue, message)
+  if queue.Last() ~= message then queue.Push(message) end
 end
 
+-- Der Kanal steht erst beim Senden fest; ohne Gruppe bleibt die Nachricht liegen
 local function flush()
-  local api = chatInfo()
-  if not api or #queue == 0 or ns.GroupChat.Locked() then return end
   local channel = partyChannel()
-  if not channel then return end
-  local message = table.remove(queue, 1)
-  ns.Debug("questsync", "send %s to %s", message, channel)
-  api.SendAddonMessage(PartyQuestSync.PREFIX, message, channel)
+  if channel then queue.Flush(channel) end
 end
 
 ---------------------------------------------------------------------------
@@ -166,7 +159,7 @@ local function peerRecord(playerName, qid)
 end
 
 local function handleSnapshot(sender, body)
-  local playerName = shortName(sender)
+  local playerName = peerName(sender)
   local now = GetTime()
   for questChunk in body:gmatch("([^;]+)") do
     local qid, rest = questChunk:match("^(%d+):?(.*)$")
@@ -210,7 +203,7 @@ local HANDLERS = {
     if not qid then return end
     qid, idx, have, need = tonumber(qid), tonumber(idx), tonumber(have), tonumber(need)
     if idx > PartyQuestSync.MAX_OBJECTIVES then return end
-    local record = peerRecord(shortName(sender), qid)
+    local record = peerRecord(peerName(sender), qid)
     if not record then return end
     record.updated = GetTime()
     record.objectives[idx] = { have = have, need = need }
@@ -218,7 +211,7 @@ local HANDLERS = {
   C = function(sender, body)
     local qid = tonumber(body:match("^(%d+)$"))
     if not qid then return end
-    local record = peerRecord(shortName(sender), qid)
+    local record = peerRecord(peerName(sender), qid)
     if not record then return end
     record.ready = true
     record.updated = GetTime()
@@ -226,7 +219,7 @@ local HANDLERS = {
   R = function(sender, body)
     local qid = tonumber(body:match("^(%d+)$"))
     if not qid then return end
-    local playerName = shortName(sender)
+    local playerName = peerName(sender)
     if peers[playerName] then
       peers[playerName][qid] = nil
     end
@@ -266,7 +259,7 @@ function PartyQuestSync.GetPeerCount()
 end
 
 function PartyQuestSync.GetQueueLength()
-  return #queue
+  return queue.Size()
 end
 
 function PartyQuestSync.PeerProgress(questID)
@@ -348,12 +341,7 @@ end
 -- Ereignisse & Beobachter
 ---------------------------------------------------------------------------
 
-ns.OnLogin(function()
-  local api = chatInfo()
-  if api and api.RegisterAddonMessagePrefix then
-    api.RegisterAddonMessagePrefix(PartyQuestSync.PREFIX)
-  end
-end)
+ns.GroupChat.RegisterPrefix(PartyQuestSync.PREFIX, enabled)
 
 ns.Every(PartyQuestSync.SEND_INTERVAL, flush, function(db) return db.partyQuestSync == true end)
 
@@ -361,7 +349,7 @@ ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
   if not enabled() then return end
   if not IsInGroup or not IsInGroup() then
     peers = {}
-    queue = {}
+    queue.Clear()
     return
   end
   -- Wer die Gruppe verlassen hat, fliegt aus der Liste (nur mit den Gruppen-APIs des Clients)
@@ -375,7 +363,7 @@ end)
 
 ns.RegisterEvent("GROUP_LEFT", function()
   peers = {}
-  queue = {}
+  queue.Clear()
 end)
 
 local function onQuestRemoved(questID)
@@ -443,6 +431,6 @@ ns.RegisterApply(function(db)
     end
   else
     peers = {}
-    queue = {}
+    queue.Clear()
   end
 end)

@@ -20,10 +20,12 @@ func WritePackage(addons []*Addon, zipPath string) error {
 	if err := os.MkdirAll(filepath.Dir(zipPath), 0o755); err != nil {
 		return err
 	}
-	out, err := os.Create(zipPath)
+	// Erst temporär schreiben: ein Fehler lässt keine abgeschnittene ZIP unter dem Endnamen liegen
+	out, err := os.CreateTemp(filepath.Dir(zipPath), ".package-*")
 	if err != nil {
 		return err
 	}
+	defer os.Remove(out.Name())
 	defer out.Close()
 
 	archive := zip.NewWriter(out)
@@ -36,7 +38,10 @@ func WritePackage(addons []*Addon, zipPath string) error {
 	if err := archive.Close(); err != nil {
 		return err
 	}
-	return out.Close()
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Rename(out.Name(), zipPath)
 }
 
 func addToPackage(archive *zip.Writer, a *Addon, builtAt time.Time) error {

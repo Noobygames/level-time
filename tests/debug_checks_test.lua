@@ -8,6 +8,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT474.xp.drop_without_levelup",
   "settings.all", "window.rows.level", "window.rows.session", "window.rows.instance", "window.state", "frames.addon",
   "238.moveFrames.frames", "329.cvars", "95.daily.dst", "90.xp.rates", "118.maxLevel", "194.format.units",
   "145.chatCopy.lines", "157.help", "175.level.records", "280.deaths.recent", "237.alerts.icons",
@@ -18,7 +19,8 @@ local CHECKS = {
   "286.bracketForecast", "287.ssf", "288.customSplits", "290.runs", "293.friendRace", "246.battleground",
   "329.social.target", "329.chat.windows", "329.chat.colors", "329.classColors", "329.characterFrame", "329.minimap",
   "357.theme", "358.frames.positions", "359.editMode",
-  "364.lootRoll.api", "365.blizzardXpBar", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
+  "364.lootRoll.api", "365.blizzardXpBar", "LT483.xpBar.afterLogin",
+  "LT436.friendRace.whisperOffline", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
   "360.window.layout", "360.xpTooltip", "362.visibility", "371.blizzardFrames", "403.blizzardSettings", "361.readability",
   "443.threat", "445.qol", "450.mail", "453.partyQuestSync", "451.minimapBar.buttons", "character.guid", "452.swing.combatlog",
   "487.spellHistory.rank", "479.lootSparkles.skinning",
@@ -40,6 +42,10 @@ local CHECKS = {
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
+  "LT517.xp.levelup_order",
+  "LT553.trainer.kind",
+  "LT556.lfg.memberRemoved",
+  "LT554.changelog.loginCombat",
 }
 
 wow.login()
@@ -58,6 +64,27 @@ wow.fire("ADDON_ACTION_BLOCKED", "LevelTimer", "TargetUnit()")
 expectTrue("Taint-Probe", hasLine('"event":"ADDON_ACTION_BLOCKED"') ~= nil and hasLine('"TargetUnit()"') ~= nil)
 addon.Print("Testzeile")
 expectTrue("Chatzeile im Log", hasLine('"area":"print"') ~= nil and hasLine('"msg":"Testzeile"') ~= nil)
+-- LT-517: Reihenfolge von XP-Update und Level-Up als eigene Probe (beim Level-Up und beim ersten XP-Update danach)
+wow.fire("PLAYER_XP_UPDATE", "player")
+wow.fire("PLAYER_LEVEL_UP", 11)
+expectTrue("Level-Up-Probe", hasLine('"event":"LT517.xp.levelup_order"') ~= nil and hasLine('"phase":"levelUp"') ~= nil
+  and hasLine('"secondsBefore":0') ~= nil)
+expect("XP-Update danach noch offen", hasLine('"phase":"xpUpdateAfter"'), nil)
+wow.advance(1)
+wow.fire("PLAYER_XP_UPDATE", "player")
+expectTrue("XP-Update nach dem Level-Up", hasLine('"phase":"xpUpdateAfter"') ~= nil and hasLine('"secondsAfter":1') ~= nil)
+-- LT-474: XP sinkt ohne Level-Up -> nach dem Zeitfenster als Rückgang gemeldet; mit Level-Up danach nicht
+wow.advance(10)
+local xpBefore = wow.state.xp
+wow.state.xp = 500
+wow.fire("PLAYER_XP_UPDATE", "player")
+wow.state.xp = 100
+wow.fire("PLAYER_XP_UPDATE", "player")
+expect("XP-Rückgang noch im Zeitfenster", hasLine('"event":"LT474.xp.drop_without_levelup"'), nil)
+wow.advance(6)
+wow.fire("PLAYER_XP_UPDATE", "player")
+expectTrue("XP-Rückgang ohne Level-Up gemeldet", hasLine('"event":"LT474.xp.drop_without_levelup"') ~= nil)
+wow.state.xp = xpBefore
 expect("keine Lua-Fehler im Log-Betrieb", #wow.errors, 0)
 
 -- Entscheidungen der Module als Debug-Zeilen: im Kampf zurückgehaltene Einblendung

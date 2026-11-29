@@ -19,10 +19,7 @@ ns.InviteInfo = InviteInfo
 
 local LEVEL_UNITS = { "target", "focus", "mouseover" }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Level des Spielers mit dieser GUID, wenn er gerade als Einheit greifbar ist
 local function levelOf(guid)
@@ -64,6 +61,7 @@ end
 
 ns.RegisterEvent("PARTY_INVITE_REQUEST", function(name, ...)
   if not ns.db.inviteInfo then return end
-  local text = InviteInfo.Describe(name, (select(6, ...)))
+  -- Die Stelle der GUID wechselt je Client (WoW Forever hat zusätzlich isCrossShard): Social.InviterGUID findet sie
+  local text = InviteInfo.Describe(name, ns.Social.InviterGUID(...))
   if text then ns.Print(text) end
 end)

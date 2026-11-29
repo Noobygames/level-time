@@ -81,11 +81,12 @@ function GearWarnings.ShowsAmmoOptions()
   return GearWarnings.HasAmmo() and select(2, UnitClass("player")) == HUNTER
 end
 
--- WoW Forever sagt selbst, ob der Charakter Munition nutzt (UnitUsesAmmo, wie Blizzards Munitionsplatz
--- im Charakterfenster); sonst alle Jäger
+-- Nur Jäger (andere Klassen mit Bogen oder Gewehr sehen die Einstellung nicht und bekämen die Warnung über ein
+-- geteiltes Profil). WoW Forever sagt dazu selbst, ob der Charakter Munition nutzt (UnitUsesAmmo, wie Blizzards
+-- Munitionsplatz im Charakterfenster).
 local function usesAmmo()
-  if UnitUsesAmmo then return UnitUsesAmmo("player") end
-  return select(2, UnitClass("player")) == HUNTER
+  if select(2, UnitClass("player")) ~= HUNTER then return false end
+  return not UnitUsesAmmo or UnitUsesAmmo("player") == true
 end
 
 -- Schuss im Munitionsplatz; nil, wenn der Charakter keine Munition nutzt
@@ -128,7 +129,13 @@ end
 -- Je Hinweis: Einstellung, Prüfung (true = warnen), Text, detail() (optional, Zusatz hinter dem Text); active = Zustand bei der letzten
 -- Prüfung;
 -- repeatMinutes() (optional) wiederholt den Hinweis in diesem Abstand, solange der Zustand anhält (0 = nie);
--- available() (optional) = Hinweis passt zu Client und Klasse (Testen-Knopf)
+-- available() (optional) = Hinweis passt zu Client und Klasse (Testen-Knopf);
+-- quietAfter (optional) = anderer Hinweis: war der bei der letzten Prüfung aktiv, beginnt dieser still (von "fast
+-- leer" auf "knapp" kommt man nur durch Nachkaufen, dann ist die Warnung überflüssig; die Wiederholung bleibt)
+local AMMO_CRITICAL = { setting = "warnAmmo", message = "WARN_AMMO_CRITICAL", title = "NOTICE_AMMO", icon = "ammo",
+  isDue = isAmmoCritical, detail = ammoDetail, repeatMinutes = function() return ns.db.ammoRepeat end,
+  available = GearWarnings.ShowsAmmoOptions }
+-- Reihenfolge: "knapp" steht vor "fast leer", damit quietAfter dessen Zustand der letzten Prüfung sieht
 local WARNINGS = {
   { setting = "warnBagsFull", message = "WARN_BAGS_FULL", title = "NOTICE_BAGS", icon = "bags",
     isDue = function() return ns.Bags.GetFreeSlots() < BAGS_LOW end, detail = bagsDetail },
@@ -136,10 +143,8 @@ local WARNINGS = {
     isDue = function() return GearWarnings.GetLowestDurability() < DURABILITY_LOW end },
   { setting = "warnAmmo", message = "WARN_AMMO", title = "NOTICE_AMMO", icon = "ammo", isDue = isAmmoLow,
     detail = ammoDetail, repeatMinutes = function() return ns.db.ammoRepeat end,
-    available = GearWarnings.ShowsAmmoOptions },
-  { setting = "warnAmmo", message = "WARN_AMMO_CRITICAL", title = "NOTICE_AMMO", icon = "ammo", isDue = isAmmoCritical,
-    detail = ammoDetail, repeatMinutes = function() return ns.db.ammoRepeat end,
-    available = GearWarnings.ShowsAmmoOptions },
+    available = GearWarnings.ShowsAmmoOptions, quietAfter = AMMO_CRITICAL },
+  AMMO_CRITICAL,
   { setting = "warnReagents", message = "WARN_REAGENTS", title = "NOTICE_REAGENTS", icon = "reagents",
     isDue = function() return #ns.Reagents.Low() > 0 end, detail = function() return ns.Reagents.LowText() end,
     available = function() return ns.Reagents.IsAvailable() end },
@@ -172,7 +177,10 @@ function GearWarnings.Check()
     local interval = warning.repeatMinutes and warning.repeatMinutes() or 0
     local repeating = due and warning.active and interval > 0
       and GetTime() - warning.lastShown >= interval * SECONDS_PER_MINUTE
-    if (due and not warning.active) or repeating then
+    if due and not warning.active and warning.quietAfter and warning.quietAfter.active then
+      ns.Debug("warnings", "%s skipped: follows %s", warning.message, warning.quietAfter.message)
+      warning.lastShown = GetTime()
+    elseif (due and not warning.active) or repeating then
       ns.Debug("warnings", "%s", warning.message)
       warning.lastShown = GetTime()
       notify(warning)

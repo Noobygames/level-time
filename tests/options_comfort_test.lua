@@ -60,5 +60,30 @@ expect("Stichwort übernommen", addon.db.inviteKeyword, "einladen")
 keywordBox:SetText("verworfen")
 keywordBox._scripts.OnEscapePressed(keywordBox)
 expect("Esc verwirft", keywordBox:GetText(), "einladen")
+-- Ohne "Einladen per Flüstern" ist das Stichwort ausgegraut (LT-539)
+expectTrue("Stichwort ohne Flüster-Einladung ausgegraut", keywordBox:GetAlpha() < 1)
+addon.Set("inviteFromWhisper", true)
+expect("mit Flüster-Einladung bedienbar", keywordBox:GetAlpha(), 1)
+-- "Ausgeblendete Hinweise wiederherstellen (n)": nach dem Klick steht die Zahl neu im Knopf
+addon.Hints.HideKey("a")
+addon.Hints.HideKey("b")
+addon.ShowOptionsPage("OPTIONS_PAGE_REMINDERS")  -- nur sichtbare Seiten werden aufgefrischt
+local function restoreText()
+  for _, entry in ipairs(addon.OptionsWindow.Search(L.HINTS_RESTORE)) do
+    if entry.tipKey == "HINTS_RESTORE_TIP" then return entry.left:GetText() end
+  end
+end
+expect("Knopf mit Zahl 2", restoreText(), string.format(L.HINTS_RESTORE, 2))
+expect("Knopf geklickt", wow.clickOption("HINTS_RESTORE"), true)
+expect("Hinweise wiederhergestellt", addon.Hints.HiddenCount(), 0)
+expect("Knopf zeigt die neue Zahl", restoreText(), string.format(L.HINTS_RESTORE, 0))
 LevelTimerOptions:Hide()
 expect("keine Fehler", #wow.errors, 0)
+
+-- Deckkraft beim Ausblenden: bedienbar, sobald Hauptfenster oder Split-Liste eine Sichtbarkeitsregel haben (LT-539)
+local Visibility = addon.DisplayVisibility
+expect("ohne Regel: nichts wird abgeblendet", Visibility.AnyRule(addon.db), false)
+addon.Set("splitListVisibility", Visibility.IN_COMBAT)
+expect("Regel nur an der Split-Liste zählt", Visibility.AnyRule(addon.db), true)
+addon.Set("splitListVisibility", Visibility.ALWAYS)
+expect("keine Fehler am Ende", #wow.errors, 0)

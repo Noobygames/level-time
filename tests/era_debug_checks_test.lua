@@ -6,6 +6,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT474.xp.drop_without_levelup",
   "settings.all", "window.rows.level", "window.rows.session", "window.rows.instance", "window.state", "frames.addon",
   "238.moveFrames.frames", "329.cvars", "95.daily.dst", "90.xp.rates", "118.maxLevel", "194.format.units",
   "145.chatCopy.lines", "157.help", "175.level.records", "280.deaths.recent", "237.alerts.icons",
@@ -16,7 +17,8 @@ local CHECKS = {
   "286.bracketForecast", "287.ssf", "288.customSplits", "290.runs", "293.friendRace", "246.battleground",
   "329.social.target", "329.chat.windows", "329.chat.colors", "329.classColors", "329.characterFrame", "329.minimap",
   "357.theme", "358.frames.positions", "359.editMode",
-  "364.lootRoll.api", "365.blizzardXpBar", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
+  "364.lootRoll.api", "365.blizzardXpBar", "LT483.xpBar.afterLogin",
+  "LT436.friendRace.whisperOffline", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
   "360.window.layout", "360.xpTooltip", "362.visibility", "371.blizzardFrames", "403.blizzardSettings", "361.readability",
   "443.threat", "445.qol", "450.mail", "453.partyQuestSync", "451.minimapBar.buttons", "character.guid", "452.swing.combatlog",
   "487.spellHistory.rank", "479.lootSparkles.skinning",
@@ -38,6 +40,10 @@ local CHECKS = {
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
+  "LT517.xp.levelup_order",
+  "LT553.trainer.kind",
+  "LT556.lfg.memberRemoved",
+  "LT554.changelog.loginCombat",
 }
 
 wow.login()

@@ -64,3 +64,11 @@ wow.logout()
 wow.login({ level = 40 })
 local saved = LevelTimerStatsDB.characters[addon.characterKey].goal
 expectTrue("Login: Ziel erreicht", saved ~= nil and saved.reached == true)
+
+-- LT-534: geheime XP-Werte (Retail) -> kein Fehler, das Level zählt ohne Anteil
+local xp, xpMax = wow.state.xp, wow.state.xpMax
+wow.state.xp, wow.state.xpMax = wow.SECRET, wow.SECRET
+expectTrue("geheime XP: Ziel setzen ohne Fehler", pcall(addon.Goal.Set, 50))
+expectTrue("geheime XP: Fortschritt ohne Fehler", pcall(addon.Goal.GetProgress))
+expectTrue("geheime XP: Verlaufskurve ohne Fehler", pcall(addon.ProgressCurve.CharacterPoints, addon.characterKey))
+wow.state.xp, wow.state.xpMax = xp, xpMax

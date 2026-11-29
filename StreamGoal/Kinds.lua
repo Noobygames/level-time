@@ -61,12 +61,22 @@ local SOURCE_LABELS = { any = "SG_FORM_SOURCE_ANY", pve = "SG_FORM_SOURCE_PVE", 
 ---------------------------------------------------------------------------
 -- Gemeinsame Helfer der Zielarten
 ---------------------------------------------------------------------------
+-- Obergrenze für Zielwerte: weit über jedem echten Ziel, schließt unendlich (1e999) aus
+local MAX_AMOUNT = 1e12
+
 function Kinds.ValidAmount(target)
-  if type(target) ~= "number" or target < 1 or target ~= math.floor(target) then
+  if type(target) ~= "number" or target < 1 or target > MAX_AMOUNT or target ~= math.floor(target) then
     return L.SG_ERR_AMOUNT
   end
 end
 local validAmount = Kinds.ValidAmount
+
+-- Ziel-Level: ganze, endliche Zahl über dem aktuellen Level
+function Kinds.ValidLevel(target)
+  if validAmount(target) or target <= LT.level then
+    return string.format(L.SG_ERR_LEVEL, LT.level)
+  end
+end
 
 -- Titel mit Anzahl in Einzahl oder Mehrzahl: bei count == 1 der Text <key>_ONE ("%d Gebiet entdecken"), sonst <key>
 -- ("%d Gebiete entdecken"); weitere Werte nach count. Ziele sind nie 0, daher reicht "1 = Einzahl" in allen vier
@@ -98,10 +108,11 @@ function Kinds.CleanText(text, emptyError)
   return text
 end
 
--- Enthält name den gesuchten Teil (ohne Groß-/Kleinschreibung)? Ohne Suchtext passt alles.
+-- Enthält name den gesuchten Teil (ohne Groß-/Kleinschreibung)? Ohne Suchtext passt alles; ein Suchtext, der kein
+-- Text ist (kaputtes geteiltes Paket), passt auf nichts.
 function Kinds.Matches(name, wanted)
-  if not wanted then return true end
-  if type(name) ~= "string" or LT.IsSecret(name) then return false end
+  if wanted == nil then return true end
+  if type(wanted) ~= "string" or type(name) ~= "string" or LT.IsSecret(name) then return false end
   return name:lower():find(wanted:lower(), 1, true) ~= nil
 end
 
@@ -166,11 +177,7 @@ Goals.RegisterKind("level", {
   form = { amount = "SG_FORM_TARGET_LEVEL", amountDefault = function() return LT.level + 1 end },
   editable = { "amount" },
   parse = function(args) return {}, tonumber(args[1]) end,
-  validate = function(_, target)
-    if type(target) ~= "number" or target <= LT.level then
-      return string.format(L.SG_ERR_LEVEL, LT.level)
-    end
-  end,
+  validate = function(_, target) return Kinds.ValidLevel(target) end,
   initial = function() return LT.level end,
   -- XP im laufenden Level, nur für den eigenen Charakter (andere haben keinen Live-Wert)
   partial = function(goal)
@@ -259,7 +266,10 @@ Goals.RegisterKind("bgwin", {
     return { battleground = name ~= "" and name or nil }, tonumber(args[1]) or Kinds.DEFAULT_AMOUNT
   end,
   prepare = function(_, target) return target or Kinds.DEFAULT_AMOUNT end,
-  validate = function(_, target) return validAmount(target) end,
+  validate = function(params, target)
+    if params.battleground ~= nil and type(params.battleground) ~= "string" then return L.SG_ERR_IMPORT end
+    return validAmount(target)
+  end,
   title = function(goal)
     local name = goal.params.battleground
     if name then return string.format(L.SG_GOAL_BGWIN_NAMED, name, goal.target) end

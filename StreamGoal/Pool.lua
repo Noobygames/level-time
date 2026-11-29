@@ -134,8 +134,11 @@ function Pool.Title(item)
   local def = Goals.GetKind(item.kind)
   local preview = { kind = item.kind, params = Goals.CopyFlat(item.params), target = item.target or 1, progress = 0,
     start = 0 }
-  if def.prepare then preview.target = def.prepare(preview.params, preview.target) or preview.target end
-  local ok, title = pcall(def.title, preview)
+  -- prepare und title geschützt: ein eingelesener Eintrag mit falschem Typ (Text = true) bricht sonst den Tooltip ab
+  local ok, title = pcall(function()
+    if def.prepare then preview.target = def.prepare(preview.params, preview.target) or preview.target end
+    return def.title(preview)
+  end)
   return ok and title or L[def.label]
 end
 

@@ -71,3 +71,31 @@ expect("Geheime Nachricht ignoriert", itemGoal.progress, 2)
 streamGoal.SetSetting("partySync", false)
 wow.fire("CHAT_MSG_ADDON", "StreamGoal", "S:explore:3:", "PARTY", "Gefährte")
 expect("Bei ausgeschaltetem partySync kein neues Ziel", #Goals.Active(), activeCount)
+
+-- LT-430: nur bewusst geteilte Ziele tauschen Fortschritt aus; Fremde füllen die Plätze nicht
+streamGoal.SetSetting("partySync", true)
+SlashCmdList.STREAMGOAL("add kills 7")
+local privateGoal = Goals.Active()[#Goals.Active()]
+expect("privates Ziel angelegt", privateGoal.target, 7)
+expectTrue("privates Ziel nicht geteilt", not privateGoal.shared)
+local privateKey = PartySync.SharedKey(privateGoal.kind, privateGoal.target, privateGoal.params)
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "P:" .. privateKey .. ":3", "PARTY", "Gefährte")
+expect("fremder Fortschritt auf ungeteiltem Ziel ignoriert", privateGoal.progress, 0)
+-- fremdes S: mit gleichem Schlüssel macht das eigene Ziel nicht zum Gruppenziel
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "S:" .. privateKey, "PARTY", "Gefährte")
+expectTrue("eigenes Ziel bleibt ungeteilt", not privateGoal.shared)
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "P:" .. privateKey .. ":3", "PARTY", "Gefährte")
+expect("S: dann P: zählt das eigene Ziel nicht hoch", privateGoal.progress, 0)
+-- lokaler Fortschritt eines ungeteilten Ziels wird nicht gemeldet
+PartySync.Flush()
+local sentBefore = #wow.addonMessages
+Goals.Add("kills", function(g) return g.id == privateGoal.id end, 1)
+PartySync.Flush()
+expect("ungeteiltes Ziel meldet keinen Fortschritt", #wow.addonMessages, sentBefore)
+-- Drossel je Absender: das nächste neue Ziel erst nach SHARE_COOLDOWN
+local countBefore = #Goals.Active()
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "S:explore:3:", "PARTY", "Gefährte")
+expect("zweites Ziel desselben Absenders gedrosselt", #Goals.Active(), countBefore)
+wow.advance(PartySync.SHARE_COOLDOWN + 1)
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "S:explore:3:", "PARTY", "Gefährte")
+expect("nach der Wartezeit angenommen", #Goals.Active(), countBefore + 1)

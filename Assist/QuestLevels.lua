@@ -14,10 +14,7 @@ ns.QuestLevels = QuestLevels
 
 local PREFIX_PATTERN = "^%[%d+%+?%] "  -- schon ergänzt (Blizzard hat den Text nicht neu gesetzt)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- "[12] " bzw. "[12+] "; nil ohne lesbares Level
 function QuestLevels.Tag(level, group)

@@ -243,6 +243,11 @@ func (w *wizard) chooseFlavors(plans []*Plan) ([]*Plan, error) {
 		}
 	}
 	if len(defaults) == 0 {
+		// Ohne Rückfrage nur aktualisieren, wo das Addon schon liegt: sonst landete es in PTR, Beta und jedem
+		// ähnlich benannten Ordner
+		if w.opts.yes && w.opts.flavors == "" {
+			return nil, errors.New("Addon ist in keiner Spielversion installiert, bitte -flavors angeben (z.B. -flavors _retail_)")
+		}
 		for i := range plans {
 			defaults = append(defaults, i)
 		}

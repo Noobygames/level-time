@@ -18,10 +18,7 @@ local NPC_UNIT = "npc"
 
 local revision = 0
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function store()
   LevelTimerStatsDB.questNpcs = LevelTimerStatsDB.questNpcs or {}

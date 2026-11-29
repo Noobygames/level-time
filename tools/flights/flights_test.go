@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"io"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,6 +96,24 @@ func TestFitLikeAddon(t *testing.T) {
 	}
 	if Fit(nil) != nil {
 		t.Error("ohne Punkte kein Faktor")
+	}
+}
+
+func TestCollectFailsWithoutSavedVariables(t *testing.T) {
+	if _, err := Collect(t.TempDir(), io.Discard); err == nil {
+		t.Error("leerer WoW-Ordner: kein Fehler")
+	}
+}
+
+func TestLatestBuildsRejectsOddVersion(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"wow":[{"version":"1.2.3 ]] os.exit()","created_at":"2026-01-01"}]}`))
+	}))
+	defer server.Close()
+	client := newWagoClient()
+	client.base = server.URL
+	if _, err := client.LatestBuilds(); err == nil {
+		t.Error("Buildnummer mit Fremdzeichen: kein Fehler")
 	}
 }
 

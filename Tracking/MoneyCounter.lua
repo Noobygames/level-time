@@ -1,6 +1,7 @@
 -- Geld: Einnahmen und Ausgaben nach Art (Roadmap 276 für die Einnahmen).
 -- Beide werden über das gerade offene Fenster zugeordnet (WINDOWS: Händler, Flugmeister, Lehrer, Beute, Quest-Abgabe,
--- Post, Auktionshaus, Handel); eine Reparatur erkennt der Hook auf RepairAllItems (unser Merchant.lua und Blizzards
+-- Post, Auktionshaus, Handel; sind mehrere offen, gilt das zuletzt geöffnete, das noch offen ist); eine Reparatur
+-- erkennt der Hook auf RepairAllItems (unser Merchant.lua und Blizzards
 -- Button). Kommt binnen REPAIR_GRACE Sekunden keine Abbuchung (z.B. zu wenig Gold), verfällt die Merke, damit spätere
 -- Ausgaben nicht als Reparatur zählen. Der Flug wird erst nach dem Schließen der Karte bezahlt, daher gilt die Art
 -- noch CLOSE_GRACE Sekunden nach dem Schließen; ebenso kommt Quest-Gold nach QUEST_TURNED_IN.
@@ -8,6 +9,9 @@
 -- Einnahme ohne Fenster wird daher erst nach MONEY_MESSAGE_WAIT eingeordnet (Beute, wenn die Meldung in der Nähe lag,
 -- sonst Sonstiges). Erlöse aus dem Auktionshaus kommen per Post und zählen als Post.
 -- MONEY_EARNED bleibt die Summe aller Einnahmen. Einnahmen werden nicht mit Ausgaben verrechnet.
+-- Bank: nur echte Ein- und Auszahlungen (Hooks auf C_Bank.DepositMoney/WithdrawMoney und
+-- Deposit/WithdrawGuildBankMoney, Goldänderung binnen TRANSFER_GRACE) sind Umlagerungen, weder Einnahme noch Ausgabe;
+-- ein gekauftes Bankfach ist eine Ausgabe (Sonstiges).
 -- Außerdem: character.money = aktuelles Gold (Login, jede Änderung), für "Gold aller Charaktere" (History/Money.lua).
 local _, ns = ...
 
@@ -38,6 +42,7 @@ local Stats = ns.Stats
 
 local CLOSE_GRACE = 2          -- Sekunden, die eine Art nach dem Schließen ihres Fensters noch gilt
 local REPAIR_GRACE = 3         -- Sekunden, in denen die Abbuchung einer Reparatur erwartet wird
+local TRANSFER_GRACE = 3       -- Sekunden, in denen die Goldänderung einer Ein-/Auszahlung an der Bank erwartet wird
 local MONEY_MESSAGE_WAIT = 1   -- Sekunden Abstand zwischen CHAT_MSG_MONEY und der Einnahme, die als Beute gelten
 
 -- Fenster: Ereignisse zum Öffnen/Schließen, Zähler für Ausgaben und Einnahmen darin (nil = Sonstiges)
@@ -50,29 +55,43 @@ local WINDOWS = {
   { open = "MAIL_SHOW", close = "MAIL_CLOSED", income = Stats.INCOME_MAIL },
   { open = "AUCTION_HOUSE_SHOW", close = "AUCTION_HOUSE_CLOSED", income = Stats.INCOME_AUCTION },
   { open = "TRADE_SHOW", close = "TRADE_CLOSED", income = Stats.INCOME_TRADE },
-  -- Bank, Kriegsmeute- und Gildenbank: Goldbewegungen sind nur Umlagerungen, weder Einnahme noch Ausgabe
-  { open = "BANKFRAME_OPENED", close = "BANKFRAME_CLOSED", transfer = true },
-  { open = "GUILDBANKFRAME_OPENED", close = "GUILDBANKFRAME_CLOSED", transfer = true },
 }
 local QUEST_WINDOW = WINDOWS[5]
 
 local lastMoney
-local context        -- Eintrag aus WINDOWS des offenen Fensters
-local contextUntil   -- GetTime(), bis zu der context nach dem Schließen gilt; nil = offen
+local openWindows = {}  -- offene Fenster (Einträge aus WINDOWS) in der Reihenfolge des Öffnens, das neueste zuletzt
+local closedWindow   -- zuletzt geschlossenes Fenster; gilt noch bis closedUntil (GetTime())
+local closedUntil
 local repairUntil    -- GetTime(), bis zu der eine Abbuchung als Reparatur gilt; nil = keine erwartet
+local transferUntil  -- GetTime(), bis zu der eine Goldänderung als Ein-/Auszahlung an der Bank gilt; nil = keine
 local lastMoneyMessageAt  -- GetTime() der letzten CHAT_MSG_MONEY
 
+-- true, wenn das Fenster als offen gemerkt war
+local function forgetOpen(window)
+  for index, open in ipairs(openWindows) do
+    if open == window then
+      table.remove(openWindows, index)
+      return true
+    end
+  end
+  return false
+end
+
+-- Ein neu geöffnetes Fenster gilt sofort, auch vor dem gerade geschlossenen
 local function openContext(window)
-  context, contextUntil = window, nil
+  forgetOpen(window)
+  table.insert(openWindows, window)
+  closedWindow, closedUntil = nil, nil
 end
 
 local function closeContext(window)
-  if context == window then contextUntil = GetTime() + CLOSE_GRACE end
+  if forgetOpen(window) then closedWindow, closedUntil = window, GetTime() + CLOSE_GRACE end
 end
 
+-- Das gerade geschlossene Fenster (Flug und Quest-Gold kommen danach), sonst das neueste noch offene
 local function currentContext()
-  if context and (not contextUntil or GetTime() <= contextUntil) then return context end
-  return nil
+  if closedWindow and GetTime() <= closedUntil then return closedWindow end
+  return openWindows[#openWindows]
 end
 
 local function spendingKind()
@@ -136,13 +155,15 @@ end)
 ns.OnLogin(function()
   lastMoney = GetMoney()
   ns.character.money = lastMoney
-  context, contextUntil, repairUntil, lastMoneyMessageAt = nil, nil, nil, nil
+  openWindows, closedWindow, closedUntil = {}, nil, nil
+  repairUntil, transferUntil, lastMoneyMessageAt = nil, nil, nil
 end)
 
 ns.RegisterEvent("PLAYER_MONEY", function()
   local current = GetMoney()
-  local window = currentContext()
-  if lastMoney and window and window.transfer then
+  local transfer = transferUntil ~= nil and GetTime() <= transferUntil
+  transferUntil = nil
+  if lastMoney and transfer then
     ns.Debug("money", "bank transfer %s ignored", current - lastMoney)
   elseif lastMoney and current > lastMoney then
     bookIncome(current - lastMoney)
@@ -160,6 +181,17 @@ hooksecurefunc("RepairAllItems", function(useGuildBank)
   if not useGuildBank then repairUntil = GetTime() + REPAIR_GRACE end
 end)
 
+-- Ein- und Auszahlungen an Konto-/Kriegsmeutebank (C_Bank, nicht in Classic Era) und Gildenbank
+local function expectTransfer()
+  transferUntil = GetTime() + TRANSFER_GRACE
+end
+for _, name in ipairs({ "DepositGuildBankMoney", "WithdrawGuildBankMoney" }) do
+  if type(_G[name]) == "function" then hooksecurefunc(name, expectTransfer) end
+end
+for _, name in ipairs({ "DepositMoney", "WithdrawMoney" }) do
+  if C_Bank and C_Bank[name] then hooksecurefunc(C_Bank, name, expectTransfer) end
+end
+
 for _, window in ipairs(WINDOWS) do
   ns.RegisterEvent(window.open, function() openContext(window) end)
   ns.RegisterEvent(window.close, function() closeContext(window) end)
@@ -167,7 +199,7 @@ end
 
 -- Quest-Gold kommt mit der Abgabe, auch ohne offenes Belohnungsfenster (automatische Abgaben)
 ns.RegisterEvent("QUEST_TURNED_IN", function()
-  context, contextUntil = QUEST_WINDOW, GetTime() + CLOSE_GRACE
+  closedWindow, closedUntil = QUEST_WINDOW, GetTime() + CLOSE_GRACE
 end)
 
 ns.RegisterEvent("CHAT_MSG_MONEY", function()

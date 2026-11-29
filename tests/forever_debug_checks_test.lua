@@ -6,6 +6,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT474.xp.drop_without_levelup",
   "settings.all", "window.rows.level", "window.rows.session", "window.rows.instance", "window.state", "frames.addon",
   "238.moveFrames.frames", "329.cvars", "95.daily.dst", "90.xp.rates", "118.maxLevel", "194.format.units",
   "145.chatCopy.lines", "157.help", "175.level.records", "280.deaths.recent", "237.alerts.icons",
@@ -16,7 +17,8 @@ local CHECKS = {
   "286.bracketForecast", "287.ssf", "288.customSplits", "290.runs", "293.friendRace", "246.battleground",
   "329.social.target", "329.chat.windows", "329.chat.colors", "329.classColors", "329.characterFrame", "329.minimap",
   "357.theme", "358.frames.positions", "359.editMode",
-  "364.lootRoll.api", "365.blizzardXpBar", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
+  "364.lootRoll.api", "365.blizzardXpBar", "LT483.xpBar.afterLogin",
+  "LT436.friendRace.whisperOffline", "258.flight.estimates", "440.transport.state", "LT388.graphics.cvars",
   "360.window.layout", "360.xpTooltip", "362.visibility", "371.blizzardFrames", "403.blizzardSettings", "361.readability",
   "430.sleep.state",
   "443.threat", "445.qol", "450.mail", "453.partyQuestSync", "451.minimapBar.buttons", "character.guid", "452.swing.combatlog",
@@ -39,6 +41,10 @@ local CHECKS = {
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
+  "LT517.xp.levelup_order",
+  "LT553.trainer.kind",
+  "LT556.lfg.memberRemoved",
+  "LT554.changelog.loginCombat",
 }
 
 wow.login()
@@ -86,3 +92,36 @@ wow.runTimers()
 expect("Probe: dritte Suche aus dem Timer", #wow.lfgCalls, 3)
 expectTrue("Probe im Log", hasLine('"area":"lfg.searchProbe"') ~= nil)
 expect("Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-553: geöffneter Lehrer schreibt Art und Zeilen roh mit (Waffenmeister von Klassenlehrern unterscheiden)
+wow.state.trainer.services = { { name = "Stangenwaffen", serviceType = "available", texture = "x", reqLevel = 20, subText = "" } }
+wow.fire("TRAINER_SHOW")
+local trainerLine = hasLine('"event":"LT553.trainer.kind"')
+expectTrue("Lehrer-Probe im Log", trainerLine ~= nil and trainerLine:find("Stangenwaffen", 1, true) ~= nil
+  and trainerLine:find('"trainerType":"0"', 1, true) ~= nil)
+wow.state.trainer.services = {}
+expect("Lehrer-Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-556: schrumpft die Gruppe, stehen die Systemmeldungen davor und danach im Log
+wow.state.groupSize = 5
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("CHAT_MSG_SYSTEM", "Thrall wurde aus der Gruppe entfernt.")
+wow.state.groupSize = 4
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("CHAT_MSG_SYSTEM", "Nachricht danach")
+local shrinkLine = hasLine('"event":"LT556.lfg.memberRemoved"')
+expectTrue("Gruppen-Probe: Meldung davor", shrinkLine ~= nil and shrinkLine:find('"from":5', 1, true) ~= nil
+  and shrinkLine:find("Thrall wurde aus der Gruppe entfernt.", 1, true) ~= nil)
+expectTrue("Gruppen-Probe: Meldung danach", hasLine('"after":"Nachricht danach"') ~= nil)
+wow.state.groupSize = nil
+expect("Gruppen-Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-554: Kampfzustand beim Login und Abstand bis PLAYER_REGEN_DISABLED stehen im Log
+wow.state.combatLockdown = true
+wow.login()
+wow.state.combatLockdown = false
+expectTrue("Login-Probe: Sperre beim Login", hasLine('"event":"LT554.changelog.loginCombat"') ~= nil
+  and hasLine('"lockdown":"true"') ~= nil)
+wow.fire("PLAYER_REGEN_DISABLED")
+expectTrue("Login-Probe: Abstand zum Kampfbeginn", hasLine('"regenDisabledAfter":0') ~= nil)
+expect("Login-Probe ohne Fehler", #wow.errors, 0)

@@ -167,8 +167,13 @@ function Goals.Check(kind, params, target)
   local def = kinds[kind]
   if not def or not Goals.IsAvailable(kind) then return string.format(L.SG_ERR_UNKNOWN_KIND, tostring(kind)) end
   local copy = Goals.CopyFlat(params)
-  if def.prepare then target = def.prepare(copy, target) end
-  return def.validate(copy, target)
+  -- geschützt: Eingaben mit falschem Typ (eingelesenes Paket) sind ein Fehlertext, kein Lua-Fehler
+  local ok, err = pcall(function()
+    if def.prepare then target = def.prepare(copy, target) end
+    return def.validate(copy, target)
+  end)
+  if not ok then return L.SG_ERR_IMPORT end
+  return err
 end
 
 -- Neues Ziel für den eingeloggten Charakter; extras optional (Goals.RegisterExtra), parent optional: Feld eines
@@ -360,13 +365,23 @@ function Goals.IsManual(goal)
   return kinds[goal.kind].manual == true
 end
 
--- Älteste abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt
+-- Älteste abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt. Ihre Punkte bleiben je Charakter in
+-- StreamGoalDB.trimmedPoints (Rewards.TotalPoints), damit der Punktestand nie sinkt
 local function trimHistory()
   local history = Goals.History()
   local excess = #history - Goals.MAX_HISTORY
   if excess <= 0 then return end
   local doomed = {}
-  for i = 0, excess - 1 do doomed[history[#history - i]] = true end
+  ns.db.trimmedPoints = ns.db.trimmedPoints or {}
+  local trimmed = ns.db.trimmedPoints
+  for i = 0, excess - 1 do
+    local goal = history[#history - i]
+    doomed[goal] = true
+    if goal.status == Goals.DONE and goal.points then
+      local key = goal.character or ""
+      trimmed[key] = (trimmed[key] or 0) + goal.points
+    end
+  end
   local kept = {}
   for _, goal in ipairs(ns.db.goals) do
     if not doomed[goal] then table.insert(kept, goal) end
@@ -406,10 +421,11 @@ end
 -- Fortschritt buchen und bei Erreichen des Ziels abschließen
 local function advance(goal, progress)
   if progress == goal.progress then return end
+  -- erst begrenzen: Zuhörer (Gruppen-Sync, Tracker) bekommen den wirklich gezählten Schritt, nicht den ganzen Stapel
+  progress = math.min(progress, goal.target)
   local delta = progress - goal.progress
   goal.progress = progress
   if progress >= goal.target then
-    goal.progress = goal.target
     finish(goal, Goals.DONE, delta)
   else
     notify("progress", goal, delta)

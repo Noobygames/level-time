@@ -181,6 +181,7 @@ end
 ns.OnLogin(function()
   if ns.character.currentLevel.level ~= ns.level then
     startLevel(ns.level)
+    ns.character.currentLevel.seconds = nil  -- unbekannt, bis der Server /played beantwortet
   end
 end)
 

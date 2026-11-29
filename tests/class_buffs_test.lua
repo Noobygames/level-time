@@ -95,6 +95,16 @@ expect("ohne Gift", ClassBuffs.IsMissing(poisons), true)
 wow.state.mainHandEnchant = true
 expect("Gift auf der Waffe", ClassBuffs.IsMissing(poisons), false)
 wow.state.mainHandEnchant = false
+-- Ohne Haupthand oder mit Angel gibt es nichts zu vergiften (LT-536)
+wow.state.equippedIds = {}
+expect("leere Haupthand: fehlt nichts", ClassBuffs.IsMissing(poisons), false)
+wow.state.equippedIds = { [16] = 6256 }
+wow.state.itemIcons[6256] = "angel"
+wow.state.itemClasses = { [6256] = { 2, 20 } }
+expect("Angel: fehlt nichts", ClassBuffs.IsMissing(poisons), false)
+wow.state.itemClasses = { [6256] = { 2, 15 } }
+expect("Dolch: Gift fehlt", ClassBuffs.IsMissing(poisons), true)
+wow.state.equippedIds, wow.state.itemClasses = nil, nil
 
 -- Gesperrte Buff-Liste (Retail/Forever im Kampf): einzeln per Spell-ID, soweit nicht geheim
 wow.state.class = "MAGE"

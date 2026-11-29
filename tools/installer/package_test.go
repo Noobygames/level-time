@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"io"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -48,5 +49,19 @@ func TestWritePackage(t *testing.T) {
 	}
 	if !strings.Contains(contents["LevelTimer/LevelTimer.toc"], "## Version: v2") {
 		t.Errorf("Version nicht eingesetzt: %q", contents["LevelTimer/LevelTimer.toc"])
+	}
+}
+
+func TestFailedPackageLeavesNoZip(t *testing.T) {
+	a, _ := setup(t)
+	if err := os.Remove(filepath.Join(a.Dir, a.Files[len(a.Files)-1])); err != nil {
+		t.Fatal(err)
+	}
+	zipPath := filepath.Join(t.TempDir(), "LevelTimer.zip")
+	if err := WritePackage([]*Addon{a}, zipPath); err == nil {
+		t.Fatal("WritePackage ohne Quelldatei muss scheitern")
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(zipPath)); len(entries) != 0 {
+		t.Errorf("Reste im Zielordner: %v", entries)
 	}
 }

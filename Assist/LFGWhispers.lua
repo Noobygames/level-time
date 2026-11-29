@@ -16,7 +16,7 @@ local listeners = {}
 local seen = 0        -- Zähler für die Prüfung: wie viele Flüster-Ereignisse kamen an, wie viele mit lesbarem Namen
 local readable = 0
 
-local function normalize(name) return (name:match("^[^-]+") or name):lower() end
+local function normalize(name) return ns.Format.NameWithoutRealm(name):lower() end
 
 -- Vom Flüstern-Knopf gerufen: ab jetzt zählt dieser Spieler zum Verlauf
 function LFGWhispers.Contact(name)

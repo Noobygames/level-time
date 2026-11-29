@@ -26,10 +26,7 @@ local DANGEROUS = { elite = true, worldboss = true }
 local announced = {}  -- [Name] = true in dieser Session
 local announcedElite = {}
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Name eines lebenden seltenen Nicht-Spielers, sonst nil
 function RareAlert.RareName(unit)
@@ -58,7 +55,7 @@ local function checkElite(unit)
   announcedElite[name] = true
   ns.Debug("alert", "dangerous elite: %s (%s)", name, unit)
   ns.Alerts.Raise("eliteSpotted", name)
-  if FlashClientIcon then FlashClientIcon() end
+  if ns.db.alertRareFlash and FlashClientIcon then FlashClientIcon() end
 end
 
 function RareAlert.Check(unit)

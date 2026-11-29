@@ -95,7 +95,7 @@ local function isCoarseMap(info)
   if ns.IsSecret(mapType) or type(mapType) ~= "number" then return false end
   return mapType < MAP_TYPE_ZONE
 end
-local queue = {}
+local queue = ns.GroupChat.NewAddonQueue(Transports.PREFIX, Transports.MAX_QUEUE, "transport")
 
 ---------------------------------------------------------------------------
 -- Speicher
@@ -534,26 +534,17 @@ end)
 ---------------------------------------------------------------------------
 -- Teilen
 ---------------------------------------------------------------------------
-local function chatInfo()
-  return C_ChatInfo and C_ChatInfo.SendAddonMessage and C_ChatInfo or nil
-end
-
 local function clean(name)
   return type(name) == "string" and #name > 0 and #name <= Transports.MAX_NAME and not name:find("[:%c|]")
 end
 
-local function enqueue(message, chatType)
-  if #queue >= Transports.MAX_QUEUE then table.remove(queue, 1) end
-  table.insert(queue, { message = message, chatType = chatType })
-end
+local enqueue, flush = queue.Push, queue.Flush
 
 -- Nachricht "P:<von>:<nach>:<Serverzeit>:<Periode oder 0>"
 local function messageFor(route)
   if not (route.syncAt and clean(route.from) and clean(route.to)) then return nil end
   return string.format("P:%s:%s:%d:%d", route.from, route.to, route.syncAt, route.period or 0)
 end
-
-function Transports.QueueLength() return #queue end
 
 local function shareEnabled()
   return ns.db ~= nil and ns.db.transportShare == true and Transports.IsEnabled()
@@ -584,13 +575,6 @@ function Transports.ShareAll(chatType)
   return count
 end
 
-local function flush()
-  local api = chatInfo()
-  if not api or #queue == 0 or ns.GroupChat.Locked() then return end
-  local entry = table.remove(queue, 1)
-  ns.Debug("transport", "send %s to %s", entry.message, entry.chatType)
-  api.SendAddonMessage(Transports.PREFIX, entry.message, entry.chatType)
-end
 
 -- Fremde Phase prüfen und übernehmen. Gibt true zurück, wenn die Strecke geändert wurde.
 function Transports.Receive(body)
@@ -610,6 +594,9 @@ function Transports.Receive(body)
     data.routes[key] = route
   end
   if route.syncAt and route.syncAt >= syncAt then return false end
+  -- Eine eigene, frische Messung (sharedAt = nil) bleibt: sonst könnte jedes Gruppen- oder Gildenmitglied den Timer
+  -- verstellen, und der falsche Wert ginge über ShareAll weiter
+  if route.syncAt and not route.sharedAt and route.syncAt >= now - Transports.SHARE_MAX_AGE then return false end
   route.syncAt, route.sharedAt = syncAt, now
   -- Eine eigene Periode bleibt; eine fremde füllt nur die Lücke
   if not route.period and period ~= 0 then route.period = period end
@@ -635,9 +622,9 @@ local function currentGroupSize()
   return GetNumGroupMembers and GetNumGroupMembers() or 0
 end
 
+ns.GroupChat.RegisterPrefix(Transports.PREFIX, shareEnabled)
+
 ns.OnLogin(function()
-  local api = chatInfo()
-  if api and api.RegisterAddonMessagePrefix then api.RegisterAddonMessagePrefix(Transports.PREFIX) end
   groupSize = currentGroupSize()
   Transports.ShareAll(ns.GroupChat.PartyChannel())
   Transports.ShareAll(ns.GroupChat.GuildChannel())

@@ -86,7 +86,7 @@ func runCheckResults(o options, out, info io.Writer) error {
 	}
 	found := 0
 	for _, f := range flavors {
-		if o.flavors != "" && !strings.Contains(o.flavors, strings.Trim(f.Name, "_")) {
+		if !flavorWanted(o.flavors, f.Name) {
 			continue
 		}
 		paths, _ := filepath.Glob(filepath.Join(f.Dir, "WTF", "Account", "*", "SavedVariables", savedVarsFile))

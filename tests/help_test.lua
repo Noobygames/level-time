@@ -35,7 +35,8 @@ for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
   for _, command in ipairs({ "runs", "changelog" }) do
     expectTrue(language .. ": kurze Hilfe nennt " .. command, texts.HELP:find(command, 1, true) ~= nil)
   end
-  for _, command in ipairs({ "runs import", "report", "resetinstance", "transport master", "link", "changelog" }) do
+  for _, command in ipairs({ "runs import", "report", "resetinstance", "transport master", "link", "changelog",
+    "recap [death/max/session/run]", "streamlink" }) do  -- LT-543
     expectTrue(language .. ": help all nennt " .. command, texts.HELP_ALL:find(command, 1, true) ~= nil)
   end
   local dungeonLine = texts.HELP_ALL:match("\n([^\n]*resetinstance[^\n]*)")

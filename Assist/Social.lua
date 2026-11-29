@@ -69,7 +69,7 @@ end)
 ns.RegisterEvent("QUEST_ACCEPT_CONFIRM", function(name)
   if ns.IsSecret(name) or not Social.DeclinesSharedQuest(name) then return end
   ns.Debug("social", "declining escort from %s", name)
-  StaticPopup_Hide(QUEST_ACCEPT_POPUP)
+  ns.NowAndNextFrame(function() StaticPopup_Hide(QUEST_ACCEPT_POPUP) end)
   ns.Print(string.format(L.DECLINED_SHARED_QUEST, name or L.UNKNOWN_NAME))
 end)
 
@@ -149,7 +149,7 @@ ns.RegisterEvent("PARTY_INVITE_REQUEST", function(name, isTank, isHealer, isDama
   end
   ns.Debug("social", "accepting invite from %s", name)
   AcceptGroup()
-  closeInvitePopup()
+  ns.NowAndNextFrame(closeInvitePopup)
   ns.Print(string.format(L.ACCEPTED_GROUP_INVITE, name))
 end)
 
@@ -170,6 +170,10 @@ local function canInvite()
   return UnitIsGroupLeader("player") or (UnitIsGroupAssistant ~= nil and UnitIsGroupAssistant("player"))
 end
 
+-- Je Absender höchstens eine Einladung in dieser Zeit: wiederholtes Stichwort füllt weder Chat noch Einladungen
+Social.INVITE_THROTTLE_SECONDS = 10
+local lastInviteAt = {}  -- [Absender] = GetTime() der letzten Einladung
+
 local function wantsInvite(text, sender)
   if not ns.db.inviteFromWhisper then return false end
   if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return false end
@@ -178,6 +182,12 @@ local function wantsInvite(text, sender)
     ns.Debug("social", "whisper invite from %s skipped: not leader", sender)
     return false
   end
+  local now, key = GetTime(), tostring(sender)
+  if lastInviteAt[key] and now - lastInviteAt[key] < Social.INVITE_THROTTLE_SECONDS then
+    ns.Debug("social", "whisper invite from %s skipped: throttled", sender)
+    return false
+  end
+  lastInviteAt[key] = now
   return true
 end
 

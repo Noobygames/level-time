@@ -423,6 +423,52 @@ wow.state.units.party2 = nil
 wow.state.groupSize = 2
 wow.fire("GROUP_ROSTER_UPDATE")
 expect("Mitspieler: Abbrecher in der Instanz", Players.Get("Lunaria").leaves, 1)
+-- LT-512: nach dem Abschluss des Laufs und im Schlachtfeld ist Gehen kein Abbruch
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.fire("LFG_COMPLETION_REWARD")
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: Gehen nach Lauf-Ende ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+wow.state.instance = { name = "Kriegshymnenschlucht", type = "pvp" }
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: Gehen im Schlachtfeld ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+wow.state.instance = { name = "Die Todesminen", type = "party" }
+wow.fire("GROUP_ROSTER_UPDATE")
+-- LT-552: wer per Abstimmung entfernt wird, ist kein Abbrecher
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("GROUP_ROSTER_UPDATE")
+wow.state.lfgBoot = { true, false, false, "Lunaria-Realm" }
+wow.fire("LFG_BOOT_PROPOSAL_UPDATE")
+wow.state.lfgBoot = nil
+wow.fire("LFG_BOOT_PROPOSAL_UPDATE")
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: per Abstimmung entfernt ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+-- LT-552: selbst gebaute Gruppe, der Endboss schließt den Lauf ab (kein LFG_COMPLETION_REWARD)
+wow.state.instance = { name = "Die Todesminen", type = "party", difficulty = 1, mapID = 36, maxPlayers = 5 }
+wow.state.units.party2 = { name = "Lunaria" }
+wow.state.groupSize = 3
+wow.fire("PLAYER_ENTERING_WORLD")
+local deadminesBosses = addon.InstanceBosses.List(36, 1)
+wow.fire("ENCOUNTER_END", addon.InstanceBosses.EndBoss(deadminesBosses), "x", 1, 5, 1)
+wow.state.units.party2 = nil
+wow.state.groupSize = 2
+wow.fire("GROUP_ROSTER_UPDATE")
+expect("Mitspieler: Gehen nach dem Endboss ist kein Abbruch", Players.Get("Lunaria").leaves, 1)
+wow.state.instance = nil
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.state.instance = { name = "Die Todesminen", type = "party" }
+wow.fire("GROUP_ROSTER_UPDATE")
 -- Ladebildschirm: Name kurz "Unbekannt" -> niemand wird Abbrecher
 UNKNOWNOBJECT = "Unbekannt"
 wow.state.units.party1 = { name = UNKNOWNOBJECT }
@@ -477,5 +523,15 @@ LFGWindow.SetTab(1)
 expect("Seitenfenster nur im Reiter Suchen", parts.detail:IsShown(), false)
 click(parts.backButton)
 expect("Zurück öffnet die Suche", LFGWindow.State().tab, 2)
+
+-- LT-541: Edit-Modus zeigt nur für das offene Fenster einen Rahmen (es hat keine Vorschau)
+LFGWindow.Hide()
+addon.EditMode.Enter()
+expect("geschlossen: kein Rahmen im Edit-Modus", LevelTimerEdit_lfgWindow, nil)
+addon.EditMode.Leave()
+LFGWindow.Show()
+addon.EditMode.Enter()
+expectTrue("offen: Rahmen im Edit-Modus", LevelTimerEdit_lfgWindow ~= nil and LevelTimerEdit_lfgWindow:IsShown())
+addon.EditMode.Leave()
 
 expect("keine Lua-Fehler", #wow.errors, 0)

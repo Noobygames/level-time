@@ -17,6 +17,23 @@ local function openTaxiMap()
   wow.fire("TAXIMAP_OPENED", 1)
 end
 
+-- LT-489: Klick auf einen Flugpunkt ohne Abflug (zu wenig Gold): keine Messung, die Anzeige verschwindet
+local function clickWithoutTakeoff()
+  openTaxiMap()
+  local saved = 0
+  local realRecord = addon.FlightTimes.Record
+  addon.FlightTimes.Record = function(...)
+    saved = saved + 1
+    return realRecord(...)
+  end
+  TakeTaxiNode(2)
+  wow.advance(6)
+  wow.update(1)
+  wow.fire("PLAYER_CONTROL_GAINED")
+  addon.FlightTimes.Record = realRecord
+  expect("Klick ohne Abflug: keine Flugzeit gespeichert", saved, 0)
+end
+
 local function fly(seconds)
   openTaxiMap()
   TakeTaxiNode(2)
@@ -30,6 +47,7 @@ end
 
 wow.login({ level = 20 })
 addon.Set("flightTimer", true)
+clickWithoutTakeoff()
 
 -- Erster Flug: gemessen, Karte "wird gemessen"
 openTaxiMap()

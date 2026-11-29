@@ -50,7 +50,7 @@ function GroupJoinStats.CheckGroup()
   if now - lastJoinTime < GroupJoinStats.COOLDOWN then return false end
   lastJoinTime = now
 
-  local channel = GroupChat.PartyChannel()
+  local channel = GroupChat.PremadeChannel()
   if channel and not GroupChat.Locked() then
     GroupChat.Send(GroupJoinStats.Text(), channel)
     return true

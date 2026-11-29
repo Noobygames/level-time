@@ -1,6 +1,9 @@
 package main
 
 import (
+	"errors"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -206,6 +209,35 @@ func TestParseSelection(t *testing.T) {
 	}
 }
 
+func TestYesWithoutInstallationNeedsFlavors(t *testing.T) {
+	plans := []*Plan{{Flavor: Flavor{Name: "_retail_"}}, {Flavor: Flavor{Name: "_ptr_"}}}
+	w := &wizard{out: io.Discard, opts: options{yes: true}}
+	if _, err := w.chooseFlavors(plans); err == nil {
+		t.Error("-yes ohne Installation: kein Fehler")
+	}
+	w.opts.flavors = "_retail_"
+	if got, err := w.chooseFlavors(plans); err != nil || len(got) != 1 || got[0] != plans[0] {
+		t.Errorf("-yes -flavors _retail_: %v, %v", got, err)
+	}
+}
+
+func TestFlavorWanted(t *testing.T) {
+	cases := []struct {
+		list, name string
+		want       bool
+	}{
+		{"", "_retail_", true},
+		{"classic", "_classic_era_", false},
+		{"classic_era", "_classic_", false},
+		{"_retail_, classic_era", "_classic_era_", true},
+	}
+	for _, c := range cases {
+		if got := flavorWanted(c.list, c.name); got != c.want {
+			t.Errorf("flavorWanted(%q, %q) = %v", c.list, c.name, got)
+		}
+	}
+}
+
 func TestNormalizeRoot(t *testing.T) {
 	root := filepath.Join("D:", "Games", "World of Warcraft")
 	if got := NormalizeRoot(filepath.Join(root, "_retail_")); got != root {
@@ -271,5 +303,53 @@ func TestMediaFilesAreInstalledWithoutTocEntry(t *testing.T) {
 	}
 	if got := readFile(t, filepath.Join(p.Target, "Media", "Icon.tga")); got != "icon" {
 		t.Errorf("Icon.tga = %q", got)
+	}
+}
+
+func TestMediaKeepsOnlyClientFormats(t *testing.T) {
+	a, _ := setup(t)
+	writeFile(t, filepath.Join(a.Dir, "Media", "Icon.TGA"), "icon")
+	writeFile(t, filepath.Join(a.Dir, "Media", "Icon.psd"), "roh")
+	a, err := LoadAddon(a.Dir, "v2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range a.Files {
+		if strings.HasSuffix(f, ".psd") {
+			t.Errorf("Rohdatei im Addon: %v", a.Files)
+		}
+	}
+	if a.Files[len(a.Files)-1] != "Media/Icon.TGA" {
+		t.Errorf("Files = %v", a.Files)
+	}
+}
+
+func TestAbortedCopyLeavesNoToc(t *testing.T) {
+	a, f := setup(t)
+	p, err := BuildPlan(a, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(a.Dir, a.Files[len(a.Files)-1])); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Apply(a); err == nil {
+		t.Fatal("Apply ohne Quelldatei muss scheitern")
+	}
+	if _, err := os.Stat(filepath.Join(p.Target, a.Files[0])); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf(".toc vor den übrigen Dateien geschrieben: %v", err)
+	}
+}
+
+func TestTargetLinkedToSourceIsRefused(t *testing.T) {
+	a, f := setup(t)
+	if err := os.MkdirAll(f.AddOnsDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(a.Dir, filepath.Join(f.AddOnsDir(), a.Name)); err != nil {
+		t.Skip("keine Symlinks:", err)
+	}
+	if _, err := BuildPlan(a, f); err == nil {
+		t.Error("Ziel = Quellordner muss abgelehnt werden")
 	}
 }

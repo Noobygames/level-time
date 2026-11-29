@@ -32,6 +32,7 @@ local IGNORED_NAMES = {
   ["MiniMapBattlefieldFrame"] = true,
   ["MiniMapWorldMapButton"] = true,
   ["MiniMapLFGFrame"] = true,
+  ["LFGMinimapFrame"] = true,  -- Classic Era (Blizzard_GroupFinder/Classic/LFGFrame_Minimap.xml)
   ["MiniMapInstanceDifficulty"] = true,
   ["GuildInstanceDifficulty"] = true,
   ["MiniMapChallengeMode"] = true,

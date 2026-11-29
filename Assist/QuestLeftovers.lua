@@ -13,7 +13,9 @@
 -- Eigene Müll-Markierung: Alt+Rechtsklick auf einen Taschenplatz (Bags.OnModifiedClick, nur Classic-Clients) merkt den
 -- Gegenstand in character.junkMarks[itemID]; markierte zählen wie Questreste und verkauft der Schrottverkauf mit.
 -- Löschen nur per Klick: Knopf am Händlerfenster, Bestätigung per Dialog; gelöscht werden nur Reste ohne Verkaufswert
--- (Bags.Pickup + DeleteCursorItem), alles andere bleibt Verkaufsvorschlag.
+-- (Bags.Pickup + DeleteCursorItem), alles andere bleibt Verkaufsvorschlag. Die Rückfrage trägt ihre Plätze mit:
+-- gelöscht wird nur, was sie genannt hat und was direkt vor dem Löschen noch unverändert löschbar ist. Unbekannter
+-- Preis (Item nicht geladen) gilt nicht als wertlos; was eine offene Quest inzwischen braucht, bleibt.
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -34,10 +36,7 @@ local dirty = true
 -- Quellen von QuestItem.Candidates, deren Gegenstand sicher zur Quest gehört
 local OWNED_SOURCES = { special = true, handed = true, questInfo = true }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function leftovers()
   ns.character.questLeftovers = ns.character.questLeftovers or {}
@@ -49,8 +48,9 @@ local function junkMarks()
   return ns.character.junkMarks
 end
 
+-- Markierungen wirken nur, solange die Funktion an ist (sonst ließen sie sich auch nicht mehr entfernen)
 function QuestLeftovers.IsMarked(itemID)
-  return ns.character ~= nil and junkMarks()[itemID] == true
+  return ns.character ~= nil and ns.db.questLeftovers == true and junkMarks()[itemID] == true
 end
 
 -- Markierung eines Taschenplatzes umschalten; true = jetzt markiert, nil ohne lesbaren Gegenstand
@@ -164,33 +164,53 @@ function QuestLeftovers.BagsHint()
   return text and string.format(L.QUEST_LEFTOVERS_SHORT, text) or nil
 end
 
--- Plätze mit Resten ohne Verkaufswert (die übrigen kann der Händler kaufen): Liste { bag, slot, itemID }
+-- Platz darf gelöscht werden: Rest oder markiert, nicht gesperrt, sicher ohne Verkaufswert, von keiner offenen Quest
+-- gebraucht
+local function isDeletable(itemID, info)
+  if not itemID or not (leftovers()[itemID] or junkMarks()[itemID]) or info.isLocked then return false end
+  if ns.QuestMobs.ForItem(itemID) then return false end
+  return info.hasNoValue == true or ns.Items.GetSellPrice(itemID) == 0
+end
+
+-- Plätze mit Resten ohne Verkaufswert (die übrigen kann der Händler kaufen): Liste { bag, slot, itemID, count }
 function QuestLeftovers.Deletable()
-  local list, marks = leftovers(), junkMarks()
   local slots = {}
   ns.Bags.ForEachItem(function(bag, slot, info)
     local itemID = readable(info.itemID)
-    if not itemID or not (list[itemID] or marks[itemID]) or info.isLocked then return end
-    if info.hasNoValue or (ns.Items.GetSellPrice(itemID) or 0) == 0 then
-      table.insert(slots, { bag = bag, slot = slot, itemID = itemID })
+    if isDeletable(itemID, info) then
+      table.insert(slots, { bag = bag, slot = slot, itemID = itemID, count = readable(info.stackCount) or 1 })
     end
   end)
   return slots
 end
 
--- Nur nach Klick und Bestätigung (DeleteCursorItem braucht eine Spieleraktion)
-function QuestLeftovers.DeleteAll()
-  local slots = QuestLeftovers.Deletable()
-  for _, entry in ipairs(slots) do
-    ns.Bags.Pickup(entry.bag, entry.slot)
-    DeleteCursorItem()
-    ns.Debug("quests", "deleted leftover %s from %s/%s", entry.itemID, entry.bag, entry.slot)
+-- Platz ist noch genau der bestätigte Gegenstand (gleiche ID und Stückzahl, weiter löschbar)
+local function stillConfirmed(entry)
+  local info = C_Container.GetContainerItemInfo(entry.bag, entry.slot)
+  local itemID = info and readable(info.itemID)
+  return itemID == entry.itemID and (readable(info.stackCount) or 1) == entry.count and isDeletable(itemID, info)
+end
+
+-- Nur nach Klick und Bestätigung (DeleteCursorItem braucht eine Spieleraktion); slots = die Plätze der Rückfrage.
+-- Gibt die Zahl der gelöschten Plätze zurück.
+function QuestLeftovers.DeleteAll(slots)
+  local deleted = 0
+  for _, entry in ipairs(slots or {}) do
+    if stillConfirmed(entry) then
+      if CursorHasItem() then ClearCursor() end
+      ns.Bags.Pickup(entry.bag, entry.slot)
+      if CursorHasItem() then
+        DeleteCursorItem()
+        deleted = deleted + 1
+        ns.Debug("quests", "deleted leftover %s from %s/%s", entry.itemID, entry.bag, entry.slot)
+      end
+    end
   end
-  return #slots
+  return deleted
 end
 
 local showDeletePopup = ns.Widgets.ConfirmPopup("LEVELTIMER_DELETE_LEFTOVERS", "QUEST_LEFTOVERS_DELETE_CONFIRM",
-  function() QuestLeftovers.DeleteAll() end)
+  function(slots) QuestLeftovers.DeleteAll(slots) end)
 
 function QuestLeftovers.ConfirmDelete()
   local slots = QuestLeftovers.Deletable()
@@ -202,7 +222,7 @@ function QuestLeftovers.ConfirmDelete()
       table.insert(names, ns.Items.GetName(entry.itemID) or tostring(entry.itemID))
     end
   end
-  showDeletePopup(table.concat(names, ", "))
+  showDeletePopup(table.concat(names, ", "), slots)
 end
 
 -- Knopf am Händlerfenster, nur wenn es etwas zu löschen gibt

@@ -18,10 +18,7 @@ local CHAT_EVENTS = {
 
 local lastLine, lastLineAt
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Karte und Position (0..1) des Spielers; nil in Instanzen oder ohne C_Map
 function DeathPlace.Position()

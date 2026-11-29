@@ -69,7 +69,7 @@ local refresh            -- unten definiert
 local function selectView(entry, view)
   selectedEntry = entry
   entry.selected = view
-  ns.Set("historyTab", view.tab)  -- beim nächsten Öffnen wieder da
+  ns.db.historyTab = view.tab  -- beim nächsten Öffnen wieder da; nur gemerkt, kein Apply aller Module nötig
   refresh()
 end
 

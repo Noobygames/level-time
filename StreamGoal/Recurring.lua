@@ -99,15 +99,21 @@ Goals.OnChange(function(event, goal)
   ns.Debug("recurring", "#%s done, streak %s", goal.id, recur.streak)
 end)
 
--- Nachfolger im neuen Zeitraum; Serie bleibt, wenn der Vorgänger im direkt vorigen Zeitraum erreicht wurde
+-- Nachfolger im neuen Zeitraum; Serie bleibt, wenn der Vorgänger im direkt vorigen Zeitraum erreicht wurde.
+-- renewed erst nach dem Anlegen: scheitert es (alle Plätze belegt, Bestand schon erreicht), versucht es der nächste
+-- Recurring.Check wieder
 local function renew(goal, currentKey)
   local recur = goal.recur
-  recur.renewed = true
   local source = goal.source
-  if not source then return end
+  if not source then
+    recur.renewed = true  -- ohne Vorlage gibt es nie einen Nachfolger
+    return
+  end
   local keepStreak = goal.status == Goals.DONE and recur.key == previousKey(recur.period)
   local next = Goals.Create(goal.kind, Goals.CopyFlat(source.params), source.target, Goals.CopyFlat(source.extras))
-  if not next or not next.recur then return end
+  if not next then return end
+  recur.renewed = true
+  if not next.recur then return end
   next.recur.key = currentKey
   next.recur.streak = keepStreak and recur.streak or 0
   next.recur.best = recur.best or 0

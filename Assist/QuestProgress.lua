@@ -22,7 +22,7 @@ local QuestProgress = {}
 ns.QuestProgress = QuestProgress
 
 local function announce(text)
-  local chatType = GroupChat.PartyChannel()
+  local chatType = GroupChat.PremadeChannel()
   if not chatType then return end
   if GroupChat.Locked() then
     ns.Debug("announce", "quest progress skipped (chat lockdown): %s", text)

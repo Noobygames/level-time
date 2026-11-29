@@ -77,6 +77,12 @@ local function firstWorthTaking(quests)
   end
 end
 
+-- Volles Questlog: Annehmen scheitert, und das automatische Öffnen der Quest versperrte Händler- und Flugoption
+local function logFull()
+  local max = ns.QuestLog.MaxQuests()
+  return max ~= nil and ns.QuestLog.QuestCount() >= max
+end
+
 local function isShared()
   return UnitExists("questnpc") and UnitIsPlayer("questnpc")
 end
@@ -97,6 +103,10 @@ ns.RegisterEvent("QUEST_DETAIL", function()
   local shared = isShared()
   if not Comfort.IsActive(shared and "autoAcceptShared" or "autoAcceptQuests") then return end
   if shared and isDeclinedShare() then return end
+  if logFull() then
+    ns.Debug("quests", "quest log full, not accepting")
+    return
+  end
   if QuestFlagsPVP and QuestFlagsPVP() then return end
   if isBlockedDialog() then return end
   if isTrivialDetail() then
@@ -116,7 +126,7 @@ ns.RegisterEvent("QUEST_ACCEPT_CONFIRM", function(name)
   if not Comfort.IsActive("autoAcceptShared") or ns.Social.DeclinesSharedQuest(name) then return end
   ns.Debug("quests", "confirming shared quest")
   ConfirmAcceptQuest()
-  StaticPopup_Hide(QUEST_ACCEPT_POPUP)
+  ns.NowAndNextFrame(function() StaticPopup_Hide(QUEST_ACCEPT_POPUP) end)
 end)
 
 local function firstComplete(quests)
@@ -159,7 +169,9 @@ local lastSkipped  -- { id, at } der zuletzt automatisch gewählten Option
 
 -- Die einzige Gesprächsoption, wenn es sonst nichts zu tun gibt (z.B. Flugmeister, Händler).
 -- Als Geist nie: der Geistheiler hat genau eine Option ("Wiederbeleben"), die Wiederbelebungsschwäche kostet.
+-- In Instanzen nie: die einzige Option wirkt dort oft sofort (Teleport, Eskorte, Boss-Start).
 local function onlyOption()
+  if IsInInstance() then return nil end
   if UnitIsDeadOrGhost("player") then
     ns.Debug("quests", "gossip: ghost, no option skipped")
     return nil
@@ -192,7 +204,7 @@ function QuestAutomation.HandleGossip()
       return true
     end
   end
-  if Comfort.IsActive("autoAcceptQuests") then
+  if Comfort.IsActive("autoAcceptQuests") and not logFull() then
     local quest = firstWorthTaking(C_GossipInfo.GetAvailableQuests())
     if quest then
       ns.Debug("quests", "gossip: opening quest %s", quest.questID)
@@ -226,7 +238,7 @@ function QuestAutomation.HandleGreeting()
       end
     end
   end
-  if Comfort.IsActive("autoAcceptQuests") then
+  if Comfort.IsActive("autoAcceptQuests") and not logFull() then
     for index = 1, GetNumAvailableQuests() do
       -- 3. Rückgabe in allen Clients: isRepeatable (2. ist in Classic isDaily, sonst frequency)
       local isTrivial, _, isRepeatable = GetAvailableQuestInfo(index)

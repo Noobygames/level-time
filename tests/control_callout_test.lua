@@ -68,3 +68,19 @@ wow.advance(5)
 cc({ sleep })
 expect("DD: nichts", #wow.sentChat, 5)
 expect("keine Fehler", #wow.errors, 0)
+
+-- LT-496 (wieder als Heiler): im Kontrollverlust gestorben: kein "wieder frei"
+wow.state.role = "HEALER"
+addon.Set("announceControlLoss", false)
+cc({ sleep })
+local sentBeforeFree = #wow.sentChat
+free()
+expect("lebend: wieder frei", #wow.sentChat, sentBeforeFree + 1)
+cc({ sleep })
+wow.state.dead = true
+local sentBeforeDeath = #wow.sentChat
+free()
+expect("tot: kein wieder frei", #wow.sentChat, sentBeforeDeath)
+wow.state.dead = false
+addon.Set("announceControlLoss", true)
+expect("weiter keine Fehler", #wow.errors, 0)

@@ -26,12 +26,15 @@ function InstanceQuestCheck.IsAvailable()
   return ns.DungeonQuests.IsAvailable()
 end
 
--- Verfügbare Dungeonquests der Instanz, die nicht im Log sind (Einträge wie DungeonQuests.OwnQuests)
+-- Verfügbare Dungeonquests der Instanz, die nicht im Log sind (Einträge wie DungeonQuests.OwnQuests); ohne Dungeons
+-- und Quests, deren Hinweise der Spieler ausgeblendet hat (DungeonQuestHints.lua)
 function InstanceQuestCheck.Missing(mapID)
   local level = UnitLevel("player") or 0
   local missing = {}
+  local Hints = ns.DungeonQuestHints
+  if Hints.IsHidden(mapID) then return missing end
   for _, quest in ipairs(ns.DungeonQuests.OwnQuests(mapID)) do
-    if not quest.inLog and level >= quest.minLevel
+    if not quest.inLog and level >= quest.minLevel and not Hints.IsQuestHidden(quest.questID)
       and ns.DungeonQuests.PrerequisitesMet(quest.pre, quest.preAny, quest.excl) then
       table.insert(missing, quest)
     end
@@ -82,7 +85,7 @@ end
 
 local function check(waited)
   if not ns.db.instanceQuestCheck or not InstanceQuestCheck.IsAvailable() then return end
-  local mapID = select(8, GetInstanceInfo())  -- 8. Rückgabe: Instanz-Karten-ID
+  local mapID = ns.Readable((select(8, GetInstanceInfo())))  -- 8. Rückgabe: Instanz-Karten-ID
   if not mapID then return end
   if waited ~= true and C_Timer and titlesMissing(mapID) then
     C_Timer.After(TITLE_WAIT_SECONDS, function() ns.SafeCall(check, true) end)

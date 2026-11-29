@@ -39,7 +39,16 @@ expectTrue("aus", not Hint.IsShown())
 
 -- Sturmwind: zwei Angebote, Titel mit Zonenname, Zeile mit Instanz, Geber und Ort
 addon.Set("dungeonQuestZoneHint", true)
+-- LT-492: im Flug und im Kampf kein Fenster; die Zone gilt nicht als gezeigt und kommt nach der Landung
+wow.state.onTaxi = true
 wow.fire("ZONE_CHANGED_NEW_AREA")
+expectTrue("im Flug kein Fenster", not Hint.IsShown())
+wow.state.onTaxi = false
+wow.state.combatLockdown = true
+wow.fire("PLAYER_CONTROL_GAINED")
+expectTrue("im Kampf kein Fenster", not Hint.IsShown())
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
 expectTrue("Sturmwind: Fenster", Hint.IsShown())
 local entries = Hints.ZoneEntries(1453)
 expectTrue("mindestens 167 und 168", #entries >= 2)
@@ -259,3 +268,18 @@ expect("ohne Ort: Zeile entfernt", firstEntries[firstRows[1]] and firstEntries[f
 Hints.ClearHidden()
 addon.Dropdown.Open = openMenu
 Hint.Hide()
+
+-- LT-492: nach /reload nicht erneut (gezeigte Zonen je Charakter und Tag), am nächsten Tag wieder
+wow.logout()
+wow.login({ level = 15 })
+wow.fire("PLAYER_ENTERING_WORLD")
+expectTrue("nach /reload nicht erneut", not Hint.IsShown())
+addon.character.dungeonQuestZonesShown.day = "2000-01-01"
+wow.fire("PLAYER_ENTERING_WORLD")
+expectTrue("am nächsten Tag wieder", Hint.IsShown())
+Hint.Hide()
+
+-- Kampfende ohne übersprungene Zone prüft nichts: auch eine noch nicht gezeigte Zone öffnet kein Fenster
+addon.character.dungeonQuestZonesShown = nil
+wow.fire("PLAYER_REGEN_ENABLED")
+expectTrue("Kampfende ohne übersprungene Zone: kein Fenster", not Hint.IsShown())

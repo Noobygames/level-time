@@ -28,10 +28,7 @@ local ROLE_NEEDS = { TANK = 1, HEALER = 1, DAMAGER = 3 }  -- Standardbesetzung e
 
 local PLAYSTYLE_NONE = 0  -- Enum.LFGEntryGeneralPlaystyle.None: kein Spielstil gewählt
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function lfg() return C_LFGList end
 

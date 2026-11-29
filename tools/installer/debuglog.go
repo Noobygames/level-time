@@ -122,7 +122,7 @@ func runDebugLog(o options, out, info io.Writer) error {
 		return nil
 	}
 	for _, log := range logs {
-		if o.flavors != "" && !strings.Contains(o.flavors, strings.Trim(log.Flavor, "_")) {
+		if !flavorWanted(o.flavors, log.Flavor) {
 			continue
 		}
 		lines := log.Lines

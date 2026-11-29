@@ -62,15 +62,44 @@ expectTrue("Alt+Rechtsklick markiert", QuestLeftovers.IsMarked(8000))
 expect("markiert zählt als Rest", #QuestLeftovers.InBags(), 2)
 
 -- Löschen: nur Reste ohne Verkaufswert, erst nach Bestätigung
+expect("unbekannter Preis: nicht löschbar", #QuestLeftovers.Deletable(), 0)
+wow.state.sellPrices[5000] = 0
 local deletable = QuestLeftovers.Deletable()
 expect("nur ohne Verkaufswert löschbar", #deletable, 1)
 expect("das ist die Fackel", deletable[1].itemID, 5000)
 QuestLeftovers.ConfirmDelete()
 expect("Rückfrage", wow.popup and wow.popup.name, "LEVELTIMER_DELETE_LEFTOVERS")
 expect("noch da vor der Bestätigung", wow.state.bags[0][1] ~= nil, true)
-StaticPopupDialogs[wow.popup.name].OnAccept(nil, wow.popup.data)
+-- Tasche ändert sich zwischen Rückfrage und "Ja": der Platz hält etwas anderes, ein neuer wertloser Rest kam dazu
+local torch, confirmed = wow.state.bags[0][1], wow.popup.data
+addon.character.junkMarks[9000] = true
+wow.state.sellPrices[9000] = 0
+wow.state.bags[0][1] = { itemID = 9000, stackCount = 1 }
+wow.state.bags[0][5] = torch
+StaticPopupDialogs[wow.popup.name].OnAccept(nil, confirmed)
+expect("anderer Gegenstand am bestätigten Platz bleibt", wow.state.bags[0][1].itemID, 9000)
+expect("nicht bestätigter Platz bleibt", wow.state.bags[0][5], torch)
+wow.state.bags[0][1], wow.state.bags[0][5] = torch, nil
+addon.character.junkMarks[9000] = nil
+-- Eine offene Quest braucht den Gegenstand inzwischen
+LevelTimerStatsDB.questMobs[71][1].items[5000] = 2
+wow.fire("QUEST_LOG_UPDATE")
+StaticPopupDialogs[wow.popup.name].OnAccept(nil, confirmed)
+expect("von offener Quest gebraucht: bleibt", wow.state.bags[0][1], torch)
+LevelTimerStatsDB.questMobs[71][1].items[5000] = nil
+wow.fire("QUEST_LOG_UPDATE")
+StaticPopupDialogs[wow.popup.name].OnAccept(nil, confirmed)
 expect("Fackel gelöscht", wow.state.bags[0][1], nil)
 expect("markierter Gegenstand bleibt", wow.state.bags[0][4].itemID, 8000)
+
+-- LT-439: Funktion aus -> die Markierung wirkt nicht, der Schrottverkauf lässt den Gegenstand liegen
+addon.Set("questLeftovers", false)
+addon.Set("autoSellJunk", true)
+wow.fire("MERCHANT_SHOW")
+wow.runTimers()
+expect("Funktion aus: markierter Gegenstand bleibt", wow.state.bags[0][4].itemID, 8000)
+wow.fire("MERCHANT_CLOSED")
+addon.Set("questLeftovers", true)
 
 -- Schrottverkauf nimmt markierte Gegenstände mit
 addon.Set("autoSellJunk", true)

@@ -88,22 +88,43 @@ local function junkValue()
   return total
 end
 
--- Alle grauen Gegenstände mit Verkaufswert verkaufen; Anzahl und erwarteter Erlös im Chat
+-- Laufender Schrottverkauf: { count, lastMoney, earned }. Gezählt wird das wirklich gutgeschriebene Gold (jede
+-- Zunahme bis JUNK_SETTLE_DELAY), nicht der erwartete Erlös: ein abgelehnter Verkauf, ein vorher geschlossenes
+-- Fenster oder ein unbekannter Preis verfälschen so nichts. Abbuchungen (Reparatur) dazwischen zählen nicht mit.
+local junkSale
+
+ns.RegisterEvent("PLAYER_MONEY", function()
+  if not junkSale then return end
+  local money = GetMoney()
+  if money > junkSale.lastMoney then junkSale.earned = junkSale.earned + money - junkSale.lastMoney end
+  junkSale.lastMoney = money
+end)
+
+local function finishJunkSale(sale)
+  if junkSale == sale then junkSale = nil end
+  ns.Debug("merchant", "junk sale settled: %s items, earned %s", sale.count, sale.earned)
+  if sale.earned <= 0 then return end
+  ns.Stats.Increment(ns.Stats.MONEY_JUNK, sale.earned)
+  ns.Print(string.format(L.JUNK_SOLD, sale.count, Format.Money(sale.earned)))
+end
+
+-- Alle grauen Gegenstände mit Verkaufswert verkaufen; Anzahl und erhaltener Erlös im Chat, sobald er gutgeschrieben ist
 function Merchant.SellJunk()
   if not Comfort.IsActive("autoSellJunk") then return end
-  local count, total = 0, 0
+  local sale = { count = 0, lastMoney = GetMoney(), earned = 0 }
+  junkSale = sale
   ns.Bags.ForEachItem(function(bag, slot, info)
     if isJunk(info) then
-      count = count + 1
-      total = total + sellPrice(info)
+      sale.count = sale.count + 1
       C_Container.UseContainerItem(bag, slot)
     end
   end)
-  ns.Debug("merchant", "sold %s junk items for %s", count, total)
-  if count > 0 then
-    ns.Stats.Increment(ns.Stats.MONEY_JUNK, total)
-    ns.Print(string.format(L.JUNK_SOLD, count, Format.Money(total)))
+  ns.Debug("merchant", "selling %s junk items", sale.count)
+  if sale.count == 0 then
+    junkSale = nil
+    return
   end
+  C_Timer.After(JUNK_SETTLE_DELAY, function() finishJunkSale(sale) end)
 end
 
 -- Reicht das Gold erst mit dem Schrotterlös, zuerst verkaufen und nach der Gutschrift reparieren.

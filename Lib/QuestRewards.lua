@@ -25,10 +25,7 @@ local SLOTS = {
   INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
 }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function itemInfoInstant(item)
   local fn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
@@ -74,15 +71,21 @@ function QuestRewards.Choice(index, fromLog)
   return { link = readable(link), usable = readable(usable) }
 end
 
--- Höchster Händlerpreis unter den Wahlen 1..count; nil, solange ein Wert unbekannt ist
+-- Höchster Händlerpreis unter den Wahlen 1..count; nil, solange ein Wert unbekannt ist oder keine Wahl klar am
+-- meisten wert ist (Gleichstand an der Spitze, alles wertlos): dann wählt der Spieler selbst
 function QuestRewards.MostValuable(count, fromLog)
-  local best, bestValue
+  local best, bestValue, tied
   for index = 1, count do
     local link = QuestRewards.Choice(index, fromLog).link
     local value = link and ns.Items.GetSellPrice(link)
     if type(value) ~= "number" then return nil end
-    if not bestValue or value > bestValue then best, bestValue = index, value end
+    if not bestValue or value > bestValue then
+      best, bestValue, tied = index, value, false
+    elseif value == bestValue then
+      tied = true
+    end
   end
+  if tied or bestValue == 0 then return nil end
   return best, bestValue
 end
 

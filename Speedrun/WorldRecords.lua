@@ -68,12 +68,14 @@ function WorldRecords.GetBracketLabels()
   return labels
 end
 
--- Rekord eines Abschnitts für den gewählten Vergleich; ohne Klassenrekord der Gesamtrekord
+-- Rekord eines Abschnitts für den gewählten Vergleich; ohne Klassenrekord der Gesamtrekord, dann zweiter Wert true
+-- (die Zeile sagt es dazu, sonst gälte der Gesamtrekord still als Klassenrekord)
 function WorldRecords.RecordFor(bracket)
   if ns.db.worldRecordScope == WorldRecords.CLASS then
-    return bracket.classes[ns.character.class] or bracket.best
+    local classRecord = bracket.classes[ns.character.class]
+    return classRecord or bracket.best, classRecord == nil
   end
-  return bracket.best
+  return bracket.best, false
 end
 
 -- /played beim Erreichen des Levels; nil, solange es nicht erreicht oder nicht bekannt ist
@@ -82,13 +84,13 @@ local function playedWhenReached(level)
   return record and record.totalPlayed
 end
 
--- Je Abschnitt: { label, level, record, ownSeconds, delta, reached }.
+-- Je Abschnitt: { label, level, record, overallFallback, ownSeconds, delta, reached }.
 -- Erreicht: eigene /played-Zeit beim Erreichen. Noch nicht erreicht: laufende /played-Zeit,
 -- eine negative Abweichung heißt dann "noch im Rennen".
 function WorldRecords.GetComparisons()
   local result = {}
   for _, bracket in ipairs(data().brackets) do
-    local record = WorldRecords.RecordFor(bracket)
+    local record, overallFallback = WorldRecords.RecordFor(bracket)
     local reached = ns.level >= bracket.level
     local own
     if reached then
@@ -100,6 +102,7 @@ function WorldRecords.GetComparisons()
       label = bracket.label,
       level = bracket.level,
       record = record,
+      overallFallback = overallFallback,
       ownSeconds = own,
       delta = own and own - record.seconds or nil,
       reached = reached,

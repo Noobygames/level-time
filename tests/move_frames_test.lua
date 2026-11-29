@@ -48,6 +48,20 @@ wow.state.combatLockdown = false
 character._scripts.OnDragStop(character)
 expect("kein Ziehen: nichts gespeichert", LevelTimerDB.movedFrames, nil)
 
+-- LT-491: Kampf beginnt während des Ziehens eines geschützten Fensters: Loslassen und Speichern nach dem Kampf
+character.IsProtected = function() return true end
+moved, stopped = 0, 0
+character._scripts.OnDragStart(character)
+wow.state.combatLockdown = true
+character._scripts.OnDragStop(character)
+expect("geschützt im Kampf: kein Loslassen", stopped, 0)
+expect("noch nichts gespeichert", LevelTimerDB.movedFrames, nil)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("nach dem Kampf losgelassen", stopped, 1)
+expectTrue("und gespeichert", LevelTimerDB.movedFrames.CharacterFrame ~= nil)
+character.IsProtected = nil
+
 -- Später geladene Blizzard-Fenster kommen über ADDON_LOADED dazu
 local talents = blizzardFrame("PlayerTalentFrame")
 wow.fire("ADDON_LOADED", "Blizzard_TalentUI")

@@ -44,10 +44,7 @@ local function anyEnabled()
   return false
 end
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Text eines Knopfs oder einer Schrift durch alle eingeschalteten Ergänzer; true, wenn geändert
 local function decorateWidget(widget, quest)

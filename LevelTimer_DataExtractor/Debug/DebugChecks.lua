@@ -813,7 +813,10 @@ check("359.editMode", function()
 end)
 
 -- 365: Blizzards Erfahrungs- und Rufleiste: gefundene Behälter und Leisten mit Zustand (Alpha, Maus, Rahmen)
-check("365.blizzardXpBar", function()
+-- LT-483: derselbe Zustand kurz nach Login oder /reload (afterLogin, automatisch gemerkt) und jetzt: kommt die
+-- ausgeblendete Leiste nach dem Neuladen zurück, und sind die Trennstriche (Forever, dividers) mit ausgeblendet?
+local XP_BAR_LOGIN_SECONDS = 5
+local function blizzardXpBarState()
   local HideFrames = ns.HideFrames
   local function bars(kind)
     local list = {}
@@ -830,6 +833,7 @@ check("365.blizzardXpBar", function()
     local art = HideFrames.ContainerArt(container)
     state.name, state.shownBar, state.art = frameName(container), HideFrames.ShownBarIndex(container), #art
     state.artAlpha = art[1] and method(art[1], "GetAlpha")
+    state.dividers, state.dividerAlpha = #art - 1, art[2] and method(art[2], "GetAlpha")
     table.insert(containers, state)
   end
   return { hideXp = ns.db.hideBlizzardXpBar, hideRep = ns.db.hideBlizzardRepBar,
@@ -837,6 +841,33 @@ check("365.blizzardXpBar", function()
     reputationIndex = HideFrames.BarIndex("reputation"), containers = containers, xp = bars("experience"),
     rep = bars("reputation"), legacyXp = frameState(_G.MainMenuExpBar),
     maxLevelBar = frameState(_G.MainMenuBarMaxLevelBar), combat = call("InCombatLockdown") }
+end
+check("365.blizzardXpBar", blizzardXpBarState)
+
+local xpBarAfterLogin = false
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  if xpBarAfterLogin or not (C_Timer and C_Timer.After) then return end
+  xpBarAfterLogin = { pending = true }
+  C_Timer.After(XP_BAR_LOGIN_SECONDS, function() xpBarAfterLogin = safe(blizzardXpBarState) end)
+end)
+check("LT483.xpBar.afterLogin", function()
+  return { afterLogin = xpBarAfterLogin, now = blizzardXpBarState() }
+end)
+
+-- LT-436: Das Freunde-Rennen flüstert Level-Ups an Spieler, die in dieser Sitzung gefragt haben. Sind sie inzwischen
+-- offline, meldet der Client dann "Spieler nicht gefunden" im Chat? Zählt diese Systemmeldungen seit dem Login.
+local PLAYER_NOT_FOUND = _G.ERR_CHAT_PLAYER_NOT_FOUND_S
+local playerNotFoundPattern = type(PLAYER_NOT_FOUND) == "string"
+  and ("^" .. PLAYER_NOT_FOUND:gsub("%p", "%%%0"):gsub("%%%%s", "(.+)") .. "$") or nil
+local playerNotFound = { count = 0, last = false }
+ns.RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+  if not playerNotFoundPattern or type(text) ~= "string" or ns.IsSecret(text) then return end
+  local name = text:match(playerNotFoundPattern)
+  if name then playerNotFound.count, playerNotFound.last = playerNotFound.count + 1, name end
+end)
+check("LT436.friendRace.whisperOffline", function()
+  return { friendRace = ns.db.friendRace, patternKnown = playerNotFoundPattern ~= nil,
+    notFound = playerNotFound.count, last = playerNotFound.last }
 end)
 
 -- 258/370: Flugzeiten-Schätzung: eigene Strecken, Faktoren und Messungen je Karte, mitgelieferte Faktoren; dazu was
@@ -1236,10 +1267,7 @@ end)
 ---------------------------------------------------------------------------
 -- Prüfungen einzelner Module (lagen früher in den Modulen selbst; lesen nur deren öffentliche Funktionen)
 ---------------------------------------------------------------------------
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Erster Rückgabewert von api(path)(...), geschützt; Fehler, geheime oder fehlende Werte = nil
 local function read(path, ...)
@@ -2032,4 +2060,116 @@ check("LT278.spells.casts", function()
   return { unitCasts = status.unitCasts, castEvents = status.castEvents, spellIDReadable = status.spellIDReadable,
     spellIDSecret = status.spellIDSecret, secretGuids = status.secretGuids, npcsWithSpells = npcs,
     sample = sample or "none" }
+end)
+
+-- LT-553 (Waffenmeister und Klassenlehrer je einmal öffnen, dann /lt debug check): woran unterscheidet sich ein
+-- Waffenmeister vom Klassenlehrer? Blizzards Quelltext beantwortet das nicht (Blizzard_TrainerUI prüft nur
+-- Enum.TrainerType.Pet). Je Lehrer (NPC) roh: Art, Berufslehrer-Kennzeichen und die ersten Zeilen mit allen Rückgaben
+-- von GetTrainerServiceInfo, Fertigkeitslinie und -anforderung. Mit laufendem Log zusätzlich eine Zeile je Lehrer.
+local TRAINER_KIND = "LT553.trainer.kind"
+local TRAINER_ROWS = 5      -- so viele Zeilen je Lehrer
+local TRAINERS_KEPT = 6     -- so viele Lehrer merkt sich die Prüfung
+local trainersSeen = { order = {} }
+
+local function trainerRow(index)
+  local name, second, third, fourth, fifth, sixth = call("GetTrainerServiceInfo", index)
+  local learnSpell, petSpell = call("IsTrainerServiceLearnSpell", index)
+  local skill, skillRank, hasSkillReq = call("GetTrainerServiceSkillReq", index)
+  return {
+    info = { plain(name), plain(second), plain(third), plain(fourth), plain(fifth), plain(sixth) },
+    skillLine = plain((call("GetTrainerServiceSkillLine", index))),
+    skillReq = { plain(skill), plain(skillRank), plain(hasSkillReq) },
+    learnSpell = plain(learnSpell), petSpell = plain(petSpell),
+  }
+end
+
+local function noteTrainer()
+  local count = call("GetNumTrainerServices")
+  if ns.IsSecret(count) or type(count) ~= "number" or count < 1 then return end
+  local guid = plain((call("UnitGUID", "npc")))
+  if trainersSeen[guid] or #trainersSeen.order >= TRAINERS_KEPT then return end
+  local entry = { guid = guid, npc = plain((call("UnitName", "npc"))), services = count,
+    trainerType = plain((call("C_Trainer.GetTrainerType"))), tradeskill = plain((call("IsTradeskillTrainer"))), rows = {} }
+  for index = 1, math.min(count, TRAINER_ROWS) do entry.rows[index] = trainerRow(index) end
+  trainersSeen[guid] = entry
+  table.insert(trainersSeen.order, guid)
+  write({ area = "event", event = TRAINER_KIND, extra = entry })
+end
+ns.RegisterEvent("TRAINER_SHOW", noteTrainer)
+ns.RegisterEvent("TRAINER_UPDATE", noteTrainer)  -- die Liste ist bei TRAINER_SHOW manchmal noch leer
+
+check(TRAINER_KIND, function()
+  local trainers = {}
+  for index, guid in ipairs(trainersSeen.order) do trainers[index] = trainersSeen[guid] end
+  return { seen = #trainers, trainers = trainers }
+end)
+
+-- LT-556 (in einer Gruppe: ein Mitglied geht freiwillig, eines wird vom Anführer entfernt, dann /lt debug check):
+-- welche Systemmeldung sehen die übrigen Mitglieder, und unterscheidet sie einen direkten Kick vom Gehen? Die
+-- GlobalStrings fehlen in Blizzards UI-Quelltext. Je Verkleinerung der Gruppe: Größe vorher/nachher und die
+-- Systemmeldungen bis GROUP_SHRINK_WINDOW Sekunden davor und danach, roh; dazu die Texte der vermuteten Vorlagen.
+local GROUP_SHRINK = "LT556.lfg.memberRemoved"
+local GROUP_SHRINK_WINDOW = 3
+local GROUP_SHRINKS_KEPT = 5
+local SYSTEM_MESSAGES_KEPT = 5
+local groupShrinks = { size = 0, recent = {}, list = {} }
+
+ns.RegisterEvent("CHAT_MSG_SYSTEM", function(text)
+  local now, last = GetTime(), groupShrinks.list[#groupShrinks.list]
+  if last and now - last.at <= GROUP_SHRINK_WINDOW then
+    table.insert(last.after, plain(text))
+    write({ area = "event", event = GROUP_SHRINK, extra = { after = plain(text), from = last.from, to = last.to } })
+    return
+  end
+  table.insert(groupShrinks.recent, { at = now, text = plain(text) })
+  if #groupShrinks.recent > SYSTEM_MESSAGES_KEPT then table.remove(groupShrinks.recent, 1) end
+end)
+
+ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+  local size = call("GetNumGroupMembers")
+  if ns.IsSecret(size) or type(size) ~= "number" then return end
+  local before = groupShrinks.size
+  groupShrinks.size = size
+  if size >= before then return end
+  local now = GetTime()
+  local shrink = { at = now, from = before, to = size, before = {}, after = {} }
+  for _, message in ipairs(groupShrinks.recent) do
+    if now - message.at <= GROUP_SHRINK_WINDOW then table.insert(shrink.before, message.text) end
+  end
+  table.insert(groupShrinks.list, shrink)
+  if #groupShrinks.list > GROUP_SHRINKS_KEPT then table.remove(groupShrinks.list, 1) end
+  write({ area = "event", event = GROUP_SHRINK, extra = shrink })
+end)
+
+check(GROUP_SHRINK, function()
+  return { shrinks = groupShrinks.list, size = groupShrinks.size,
+    templates = { left = plain(_G.ERR_LEFT_GROUP_S), removed = plain(_G.ERR_RAID_MEMBER_REMOVED_S),
+      uninviteYou = plain(_G.ERR_UNINVITE_YOU) } }
+end)
+
+-- LT-554 (im Kampf ausloggen oder /reload, wieder einloggen, dann /lt debug check): gilt die Kampfsperre schon beim
+-- Login (InCombatLockdown), oder kommt PLAYER_REGEN_DISABLED erst danach? UI/Changelog.lua verschiebt das
+-- Änderungsfenster nur, wenn die Sperre beim Login schon gilt. Laut warcraft.wiki.gg beginnt sie nach
+-- PLAYER_REGEN_DISABLED; ob das Ereignis beim Einloggen im Kampf kommt, sagt keine Quelle.
+local LOGIN_COMBAT = "LT554.changelog.loginCombat"
+local loginCombat = { logins = 0 }
+
+ns.OnLogin(function()
+  loginCombat.logins = loginCombat.logins + 1
+  loginCombat.at, loginCombat.regenDisabledAfter = GetTime(), "none"
+  loginCombat.lockdown = plain((call("InCombatLockdown")))
+  loginCombat.affectingCombat = plain((call("UnitAffectingCombat", "player")))
+  write({ area = "event", event = LOGIN_COMBAT, extra = { lockdown = loginCombat.lockdown,
+    affectingCombat = loginCombat.affectingCombat } })
+end)
+
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+  if not loginCombat.at or loginCombat.regenDisabledAfter ~= "none" then return end
+  loginCombat.regenDisabledAfter = GetTime() - loginCombat.at
+  write({ area = "event", event = LOGIN_COMBAT, extra = { regenDisabledAfter = loginCombat.regenDisabledAfter } })
+end)
+
+check(LOGIN_COMBAT, function()
+  return { logins = loginCombat.logins, lockdown = loginCombat.lockdown, affectingCombat = loginCombat.affectingCombat,
+    regenDisabledAfter = loginCombat.regenDisabledAfter, changelogShown = ns.Changelog.IsShown() }
 end)

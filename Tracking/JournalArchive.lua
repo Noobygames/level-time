@@ -19,6 +19,7 @@ Archive.ADDON = ns.GlobalName("_Archive")
 Archive.INBOX_MAX = 3000    -- so viele Einträge in einem Eingang lösen beim Login das Umziehen aus
 Archive.KEEP_RECENT = 500   -- so viele neueste Einträge bleiben im Eingang
 local SCHEMA_VERSION = 1
+local PENDING_DELETES = "pendingArchiveDeletes"  -- LevelTimerStatsDB[...][characterKey] = true (LT-503)
 local EMPTY = {}
 
 local state = "unloaded"    -- "unloaded" | "loaded" | "unavailable" (Laden schlug in dieser Sitzung fehl)
@@ -76,6 +77,7 @@ local function flushCharacter(characterKey, character)
       local lines = archive.logs[logName]
       for i = 1, count do
         lines[#lines + 1] = codecs[logName].Encode(inbox[i], dict)
+        if logName == "killLog" then ns.MobKills.NoteArchived(character, inbox[i]) end
       end
       dropOldest(inbox, count)
       if #lines > spec.max then dropOldest(lines, #lines - spec.max) end
@@ -118,6 +120,9 @@ function Archive.Load()
   db().characters = db().characters or {}
   state = "loaded"
   ns.Debug("archive", "loaded")
+  -- Löschungen nachholen, die ohne ladbares Archiv offen blieben (vor dem Umziehen neuer Einträge)
+  for characterKey in pairs(LevelTimerStatsDB[PENDING_DELETES] or {}) do db().characters[characterKey] = nil end
+  LevelTimerStatsDB[PENDING_DELETES] = nil
   Archive.FlushAll()
   return true
 end
@@ -136,8 +141,15 @@ function Archive.Entries(characterKey, logName)
   return list, version
 end
 
+-- Archiv nicht ladbar (Addon aus): Löschung in LevelTimerStatsDB merken, das nächste Archive.Load führt sie aus.
+-- Sonst zeigte ein neuer Charakter gleichen Namens später die alten Kills, Tode und Beute.
 local function deleteCharacter(characterKey)
-  if not Archive.Load() or not db().characters[characterKey] then return end
+  if not Archive.Load() then
+    LevelTimerStatsDB[PENDING_DELETES] = LevelTimerStatsDB[PENDING_DELETES] or {}
+    LevelTimerStatsDB[PENDING_DELETES][characterKey] = true
+    return
+  end
+  if not db().characters[characterKey] then return end
   db().characters[characterKey] = nil
   dictionaries[characterKey] = nil
   changed()
@@ -145,6 +157,15 @@ end
 
 ns.Database.OnCharacterDeleted(deleteCharacter)
 ns.Database.OnCharacterReplaced(function(_, characterKey) deleteCharacter(characterKey) end)
+-- Umbenannter Charakter: sein Archiv zieht mit unter den neuen Schlüssel
+ns.Database.OnCharacterRenamed(function(oldKey, newKey)
+  if not Archive.Load() then return end
+  local characters = db().characters
+  if not characters[oldKey] or characters[newKey] then return end
+  characters[newKey], characters[oldKey] = characters[oldKey], nil
+  dictionaries[oldKey] = nil
+  changed()
+end)
 
 local function inboxFull(character)
   for logName in pairs(Journal.LOGS) do

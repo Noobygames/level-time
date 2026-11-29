@@ -43,6 +43,18 @@ local function requires(definition, ...)
   return definition
 end
 
+-- Wie requires, aber alle Einstellungen müssen an sein (Kette: die Unteroption einer Unteroption)
+local function requiresAll(definition, ...)
+  local settings = { ... }
+  definition.enabled = function(db)
+    for _, setting in ipairs(settings) do
+      if not db[setting] then return false end
+    end
+    return true
+  end
+  return definition
+end
+
 local function percent(value)
   return value .. "%"
 end
@@ -126,7 +138,7 @@ ns.OptionsCore = {
   addToggles = addToggles, addButton = addButton, addFooterButton = addFooterButton,
   addChooser = addChooser, addDropdown = builder.AddDropdown, addFramePreview = addFramePreview, addPreviewCycle = addPreviewCycle,
   addHint = addHint, addSubPage = addSubPage, finishSubPages = finishSubPages,
-  toggle = toggle, localized = localized, advanced = advanced, requires = requires,
+  toggle = toggle, localized = localized, advanced = advanced, requires = requires, requiresAll = requiresAll,
   percent = percent, toPercent = toPercent, addOutlineChooser = addOutlineChooser, minimapReset = minimapReset,
   addVisibilityDropdown = addVisibilityDropdown, addFrameScaleSlider = addFrameScaleSlider,
 }

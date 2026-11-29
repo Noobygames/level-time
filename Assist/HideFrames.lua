@@ -18,12 +18,16 @@
 --                        mit zwei Behältern (Main/SecondaryStatusTrackingBarContainer, Systeme von Blizzards Edit Mode);
 --                        jeder Behälter hat je Art eine eigene Leiste in container.bars[StatusTrackingBarInfo.BarsEnum.*].
 --                        Ausgeblendet wird nur per Alpha 0 und Maus aus an der Leiste (samt ExhaustionTick) und am Rahmen
---                        des Behälters (BarFrameTexture, Classic MainMenuBarTextures/StandaloneTextures), solange der
+--                        des Behälters (BarFrameTexture, Classic MainMenuBarTextures/StandaloneTextures; WoW Forever dazu
+--                        die Trennstriche zwischen den Blasen, eigene Rahmen aus HorizontalDividersPool), solange der
 --                        Behälter eine ausgeblendete Art zeigt. Kein Hide/SetParent/Layout-Aufruf: der Behälter bleibt
 --                        für Edit Mode und ManageFramePositions unverändert (die Lücke über der Aktionsleiste bleibt).
 --                        Blizzard setzt Alpha nur am Behälter (Ein-/Ausblend-Animation), nie an Leiste oder Rahmen;
---                        wechselt die gezeigte Art (ApplyPendingBarToShow, hooksecurefunc), wird neu angewendet.
+--                        wechselt die gezeigte Art (ApplyPendingBarToShow) oder legt Blizzard die Trennstriche neu an
+--                        (UpdateDividers), wird neu angewendet (hooksecurefunc).
 --                        Nur außerhalb des Kampfs, im Kampf geändert wird nach PLAYER_REGEN_ENABLED nachgeholt.
+--                        Blizzard wählt die gezeigte Leiste erst bei PLAYER_ENTERING_WORLD (nach dem Login): dort
+--                        wird noch einmal angewendet.
 --                        Ältere Clients ohne Manager: MainMenuExpBar (mit ExhaustionTick) und ReputationWatchBar.
 -- Abgemeldete Ereignisse werden nur wieder angemeldet, wenn sie vorher angemeldet waren (IsEventRegistered).
 local _, ns = ...
@@ -177,11 +181,16 @@ function HideFrames.ShownBarIndex(container)
   return type(index) == "number" and index or nil
 end
 
--- Rahmen-Texturen eines Behälters (Retail/Forever BarFrameTexture, Classic die beiden Textur-Listen)
+-- Rahmen eines Behälters (Retail/Forever BarFrameTexture, Classic die beiden Textur-Listen, WoW Forever dazu die
+-- Trennstriche: StatusTrackingBarContainerMixin:UpdateDividers legt sie als Rahmen aus HorizontalDividersPool an)
 function HideFrames.ContainerArt(container)
   local list = {}
   local frameTexture = child(container, "BarFrameTexture")
   if frameTexture then table.insert(list, frameTexture) end
+  local dividers = child(container, "HorizontalDividersPool")
+  if dividers and type(dividers.EnumerateActive) == "function" then
+    for divider in dividers:EnumerateActive() do table.insert(list, divider) end
+  end
   for _, key in ipairs(ART_LISTS) do
     for _, texture in ipairs(child(container, key) or {}) do
       if type(texture) == "table" then table.insert(list, texture) end
@@ -249,6 +258,11 @@ local function hookContainer(container)
   hooksecurefunc(container, "ApplyPendingBarToShow", function()
     if anyStatusBarHidden(ns.db) or statusPending then HideFrames.ApplyStatusBars() end
   end)
+  -- Layoutwechsel (CheckForLayoutChange) legt die Trennstriche neu an: neue sind sichtbar, wiederverwendete
+  -- tragen noch Alpha 0, darum immer neu anwenden (auch nach dem Abschalten, dann kommen sie zurück)
+  if type(container.UpdateDividers) == "function" then
+    hooksecurefunc(container, "UpdateDividers", HideFrames.ApplyStatusBars)
+  end
 end
 
 function HideFrames.ApplyStatusBars()
@@ -285,6 +299,11 @@ end
 
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   if statusPending then HideFrames.ApplyStatusBars() end
+end)
+
+-- Nach Login und /reload wählt Blizzard die gezeigte Leiste erst jetzt (StatusTrackingManagerMixin:OnEvent)
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  if ns.db and anyStatusBarHidden(ns.db) then HideFrames.ApplyStatusBars() end
 end)
 
 -- WoW Forever: die Leisten stehen im eigenen Blizzard-Addon Blizzard_StatusTrackingBar

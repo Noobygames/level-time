@@ -161,6 +161,8 @@ local function addVisibilitySection()
     get = function(db) return toPercent(db.fadeAlpha) end,
     set = function(value) ns.SetDeferred("fadeAlpha", value / 100) end,
     format = percent,
+    -- ohne Sichtbarkeitsregel (Hauptfenster oder Split-Liste) wird nie abgeblendet
+    enabled = function(db) return ns.DisplayVisibility.AnyRule(db) end,
   })
 end
 

@@ -33,10 +33,7 @@ function RunMeter.IsAvailable()
   return ok and available == true
 end
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Tabelle aus einem Aufruf oder nil (Fehler, geheim, kein Ergebnis)
 local function tableOf(fn, ...)

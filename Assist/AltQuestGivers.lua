@@ -33,10 +33,7 @@ local function bump() stateRevision = stateRevision + 1 end
 ns.RegisterEvent("QUEST_LOG_UPDATE", bump)
 ns.OnLevelStarted(bump)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function completed(questID)
   local isCompleted = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
@@ -79,7 +76,7 @@ local function showTooltip(pin, point)
   GameTooltip:AddLine(point.title or L.UNKNOWN_NAME, 1, 0.82, 0)
   if point.npc then GameTooltip:AddLine(point.npc, 1, 1, 1) end
   -- Charakter-Schlüssel "Name-Realm": Namen enthalten keinen Bindestrich
-  GameTooltip:AddLine(string.format(L.ALT_QUEST_KNOWN_BY, point.by:match("^[^-]+")), 0.7, 0.7, 0.7)
+  GameTooltip:AddLine(string.format(L.ALT_QUEST_KNOWN_BY, ns.Format.NameWithoutRealm(point.by)), 0.7, 0.7, 0.7)
   GameTooltip:Show()
 end
 

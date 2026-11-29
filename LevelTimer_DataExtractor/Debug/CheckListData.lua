@@ -130,10 +130,34 @@ X.CheckListData = {
       "Reagenzientasche ausrüsten (Retail/Forever), Taschen teilweise füllen; Einstellungen > Oberfläche > 'Freie Taschenplätze' an und aus.",
       "Erwartung: an = Rucksack zeigt '(n)' nur für normale Taschen, Reagenzientasche ihre eigene Zahl unten, keine doppelte Zahl; aus = Blizzards Zahl zurück.",
     } },
+  { id = "LT-483", client = "forever", triggers = { "options" },
+    title = "XP-Leiste ausblenden bleibt nach /reload",
+    steps = {
+      "Einstellungen > Oberfläche: 'Blizzard-XP-Leiste ausblenden' an, /reload, zehn Sekunden warten, /lte check LT483.xpBar.afterLogin.",
+      "Erwartung: Leiste, Rahmen und Trennstriche bleiben weg; das Log zeigt alpha 0 in afterLogin und now.",
+    } },
   { id = "LT-421", client = "forever", triggers = { "lfg" },
     title = "Gruppensuche: Reiter Mitspieler neu",
     steps = {
       "Nach einem Dungeon mit Gruppe (am besten mit Rollenabfrage) Gruppensuche > Mitspieler öffnen; Knöpfe + und - klicken, Zeile mit der Maus berühren.",
       "Erwartung: Klassensymbol, Name in Klassenfarbe, Rollensymbol; zweite Zeile 'Dungeon · Zeit'; aktiver Knopf farbig, noch einmal = weg; Tooltip mit Stufe, Klasse, Rolle, Dungeon.",
+    } },
+  { id = "LT-553", client = "all", triggers = { "trainer" },
+    title = "Waffenmeister von Klassenlehrern unterscheiden",
+    steps = {
+      "Mit laufendem Log (/lt debug log) einen Waffenmeister und danach den eigenen Klassenlehrer öffnen, dann /lte check LT553.trainer.kind.",
+      "Erwartung: das Log zeigt je Lehrer trainerType, tradeskill, NPC-GUID und die ersten Zeilen; kein Fehler. Die Auswertung geschieht aus dem Log.",
+    } },
+  { id = "LT-556", client = "forever", triggers = { "instance" },
+    title = "Gruppensuche: Systemmeldung beim Entfernen durch den Anführer",
+    steps = {
+      "Mit laufendem Log (/lt debug log) in einer Gruppe: ein Mitglied verlässt sie freiwillig, ein anderes entfernt der Anführer ohne Abstimmung; danach /lte check LT556.lfg.memberRemoved.",
+      "Erwartung: das Log zeigt je Verkleinerung der Gruppe die Systemmeldungen davor und danach; kein Fehler. Die Auswertung geschieht aus dem Log.",
+    } },
+  { id = "LT-554", client = "all", triggers = { "login" },
+    title = "Änderungsfenster nach einem Update nicht mitten im Kampf",
+    steps = {
+      "Im Kampf /reload oder ausloggen und sofort wieder einloggen (Gegner greift weiter an), danach /lte check LT554.changelog.loginCombat.",
+      "Erwartung: das Log zeigt lockdown und affectingCombat beim Login und nach wie vielen Sekunden PLAYER_REGEN_DISABLED kam. Die Auswertung geschieht aus dem Log.",
     } },
 }

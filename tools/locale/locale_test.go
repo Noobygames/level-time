@@ -74,12 +74,23 @@ func TestParseRejects(t *testing.T) {
 		"fehlende Sprache": `{"K":{"deDE":"a","enUS":"a","frFR":"a"}}`,
 		"Platzhalter":      `{"K":{"deDE":"a %d","enUS":"a %s","frFR":"a %s","esES":"a %s"}}`,
 		"Reihenfolge":      `{"K":{"deDE":"%s %d","enUS":"%d %s","frFR":"%d %s","esES":"%d %s"}}`,
+		"Genauigkeit":      `{"K":{"deDE":"%.1f","enUS":"%.2f","frFR":"%.2f","esES":"%.2f"}}`,
+		"Breite fehlt":     `{"K":{"deDE":"%s","enUS":"%5d","frFR":"%5d","esES":"%5d"}}`,
 		"Schlüssel":        `{"bad key":{"deDE":"a","enUS":"a","frFR":"a","esES":"a"}}`,
 		"unbekannt":        `{"K":{"deDE":"a","enUS":"a","frFR":"a","esES":"a","ruRU":"a"}}`,
 	}
 	for name, input := range cases {
 		if _, err := ParseEntries([]byte(input)); err == nil {
 			t.Errorf("%s: kein Fehler", name)
+		}
+	}
+}
+
+func TestPlaceholders(t *testing.T) {
+	cases := map[string]string{"%s und %d": "sd", "%.1f%% von %5d": ".1f5d", "50%%s": "", "100% sicher": ""}
+	for text, want := range cases {
+		if got := Placeholders(text); got != want {
+			t.Errorf("%q: %q, erwartet %q", text, got, want)
 		}
 	}
 }

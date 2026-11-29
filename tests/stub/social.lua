@@ -39,6 +39,8 @@ C_Club = {
     return club and club.members[memberId]
   end,
 }
+-- Abstimmung zum Entfernen: state.lfgBoot = { inProgress, didVote, myVote, targetName }
+function GetLFGBootProposal() return unpack(state.lfgBoot or { false }) end
 -- Gruppensuche: state.lfgResults[resultID] = { { name = ..., areaName = ... }, ... } (Mitglieder)
 -- Weitere Felder: state.lfgInfo[resultID] (Felder von GetSearchResultInfo), state.lfgActivities[activityID] = { mapID,
 -- maxNumPlayers }, state.lfgEncounters[resultID] = { Bossnamen }, state.lfgMemberCounts[resultID] = { TANK, HEALER, DAMAGER },

@@ -3,6 +3,7 @@ local LiveSplitExport = addon.LiveSplitExport
 
 expect("TimeSpan", LiveSplitExport.TimeSpan(3725.5), "01:02:05.5000000")
 expect("TimeSpan ab einem Tag", LiveSplitExport.TimeSpan(90061), "1.01:01:01.0000000")
+expect("TimeSpan: Übertrag in die volle Sekunde (LT-475)", LiveSplitExport.TimeSpan(59.99999999), "00:01:00.0000000")
 
 wow.login({ name = "Neu", level = 2, playedSeconds = 0 })
 expect("ohne Level nichts", LiveSplitExport.Build(addon.characterKey), nil)
@@ -29,3 +30,10 @@ expectTrue("Bestsegment anderer Charakter",
 local _, opens = xml:gsub("<Segment>", "")
 local _, closes = xml:gsub("</Segment>", "")
 expect("XML geschlossen", opens, closes)
+
+-- LT-475: Sonderzeichen im Segmentnamen werden als XML-Entitäten geschrieben
+local segmentText = addon.L.LIVESPLIT_SEGMENT
+addon.L.LIVESPLIT_SEGMENT = 'A & <B> "%d"'
+expectTrue("XML-Sonderzeichen maskiert", LiveSplitExport.Build(addon.characterKey)
+  :find("<Name>A &amp; &lt;B&gt; &quot;3&quot;</Name>", 1, true) ~= nil)
+addon.L.LIVESPLIT_SEGMENT = segmentText

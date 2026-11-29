@@ -83,6 +83,10 @@ func BuildPlan(a *Addon, f Flavor) (*Plan, error) {
 	case !info.IsDir():
 		return nil, fmt.Errorf("%s ist kein Verzeichnis", target)
 	default:
+		// Symlink/Junction aufs Repo: der Installer würde seine eigenen Quelldateien überschreiben
+		if src, err := os.Stat(a.Dir); err == nil && os.SameFile(info, src) {
+			return nil, fmt.Errorf("%s zeigt auf den Quellordner %s", target, a.Dir)
+		}
 		m, err := readManifest(target)
 		if err != nil {
 			return nil, err
@@ -114,7 +118,10 @@ func BuildPlan(a *Addon, f Flavor) (*Plan, error) {
 }
 
 func (p *Plan) Apply(a *Addon) error {
-	for _, f := range p.Files {
+	// .toc zuletzt: bricht das Kopieren ab, lädt das Spiel weiter die alte Dateiliste statt eines halben Addons
+	files := append([]FileAction{}, p.Files...)
+	sort.SliceStable(files, func(i, j int) bool { return !isToc(files[i].Path) && isToc(files[j].Path) })
+	for _, f := range files {
 		if f.Status == StatusUnchanged {
 			continue
 		}
@@ -197,6 +204,8 @@ func compareFile(want []byte, dst string) (FileStatus, error) {
 
 // writeFileAtomic schreibt erst in eine temporäre Datei und benennt dann um,
 // damit WoW nie eine halb geschriebene Datei liest.
+func isToc(rel string) bool { return strings.HasSuffix(rel, ".toc") }
+
 func writeFileAtomic(dst string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err

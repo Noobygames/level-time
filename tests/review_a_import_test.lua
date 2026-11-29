@@ -6,8 +6,21 @@ local Profiles = addon.Profiles
 local name = Profiles.Import(addon.Serializer.Encode("profile", { name = "Boese", settings = {
   streamBackup = { inviteFromWhisper = true },
   tableColumns = { loot = 5, rolls = { Level = true, Bad = "x", [3] = true }, [7] = {} },
+  blockFriendRequests = true, acceptFriendInvites = true, declineSharedQuests = true, lfgWhisperTemplate = "Kauf Gold",
+  inviteInfo = true,
 } }))
 local imported = LevelTimerDB.profiles[name]
+-- LT-435: nichts aus einem fremden Profil, das auf andere Spieler wirkt
+expect("Freundesanfragen ablehnen nicht importiert", imported.blockFriendRequests, nil)
+expect("Einladungen annehmen nicht importiert", imported.acceptFriendInvites, nil)
+expect("geteilte Quests ablehnen nicht importiert", imported.declineSharedQuests, nil)
+expect("Flüstertext nicht importiert", imported.lfgWhisperTemplate, nil)
+expect("harmlose Einstellung importiert", imported.inviteInfo, true)
+-- Verschachtelte Zahlen: nur endliche Werte
+local nested = addon.Database.SanitizeSettings({ minimap = { hide = true, angle = math.huge } }).minimap
+expect("unendlicher Winkel verworfen", nested.angle, nil)
+expect("Rest der Tabelle bleibt", nested.hide, true)
+expect("endlicher Winkel bleibt", addon.Database.SanitizeSettings({ minimap = { angle = 90 } }).minimap.angle, 90)
 expect("streamBackup nicht importiert", imported.streamBackup, nil)
 expect("tableColumns Zahl verworfen", imported.tableColumns.loot, nil)
 expect("tableColumns Boolean bleibt", imported.tableColumns.rolls.Level, true)

@@ -45,6 +45,9 @@ ns.InstanceCopy = InstanceCopy
 
 local TRACKED_TYPES = { party = true, raid = true, scenario = true }
 local REUSE_SECONDS = 30 * 60   -- so lange nach dem Verlassen gilt die Instanz als dieselbe Kopie
+-- Raids: Pausen am Raidabend dauern länger, die Kopie bleibt dieselbe. Nicht unbegrenzt, sonst hinge der Raid der
+-- nächsten Woche am alten Lauf
+local RAID_REUSE_SECONDS = 4 * 3600
 local RELOAD_SECONDS = 5 * 60   -- so lange nach einem Logout in der Instanz gilt der Wiedereintritt als /reload
 local CONFIRM_SIGHTINGS = 2    -- so viele verschiedene Gegner müssen dieselbe zoneUID zeigen
 -- DifficultyID 0 = keine (warcraft.wiki.gg/wiki/DifficultyID; Blizzards DifficultyUtil.ID kennt keine 0). In einer
@@ -133,8 +136,9 @@ local function visitOf(key, name, difficultyID)
   return all[key]
 end
 
-local function isNewCopy(visit, now)
-  return not visit or visit.completed or (visit.leftAt ~= nil and now - visit.leftAt > REUSE_SECONDS)
+local function isNewCopy(visit, now, instanceType)
+  local reuse = instanceType == "raid" and RAID_REUSE_SECONDS or REUSE_SECONDS
+  return not visit or visit.completed or (visit.leftAt ~= nil and now - visit.leftAt > reuse)
 end
 
 local function stay(key, name, instanceType, enteredAt, guessNew, expectedZoneUID)
@@ -180,7 +184,7 @@ local function enter(key, name, instanceType, difficultyID)
   local reloaded = reloadReturn(key, name)
   local visit = visitOf(key, name, difficultyID)
   local pending = visit and visit.pending
-  local guessNew = not ghost and not reloaded and isNewCopy(visit, now)
+  local guessNew = not ghost and not reloaded and isNewCopy(visit, now, instanceType)
   ns.Debug("instances", "enter %s: visit %s, left %s s ago, zoneUID %s, pending %s, ghost %s", key, visit ~= nil,
     visit and visit.leftAt and (now - visit.leftAt), visit and visit.zoneUID, pending ~= nil, UnitIsDeadOrGhost("player"))
   if pending and not guessNew then

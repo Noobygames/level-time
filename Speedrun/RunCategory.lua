@@ -3,8 +3,9 @@
 --   Solo       Handel, Briefkasten oder Auktionshaus geöffnet (Hilfe von außen, für SSF verboten)
 --   Gruppe     in einer Gruppe gewesen
 --   Geboostet  ein Gruppenmitglied war mindestens BOOST_LEVEL_GAP Level höher
--- character.runCategory; ältere Charaktere (schon Level vor dieser Version) bleiben unbekannt (nil), bis ein
--- Ereignis sie einordnet. Runs.lua gibt die Kategorie an Läufe und Export weiter, die Speedrun-Tabellen zeigen sie
+-- character.runCategory; ältere Charaktere (schon Level vor dieser Version) bleiben unbekannt (nil): was vorher
+-- war, weiß niemand, also ordnet sie nur "Geboostet" ein (schlechter geht es nicht).
+-- Runs.lua gibt die Kategorie an Läufe und Export weiter, die Speedrun-Tabellen zeigen sie
 -- als Spalte (das Suchfeld filtert danach). RunCategory.OnOutsideHelp meldet die Fenster auch dem SSF-Helfer.
 local _, ns = ...
 local L = ns.L
@@ -47,6 +48,7 @@ local function downgrade(category)
   if not ns.character then return end  -- Events vor dem Login
   local current = ns.character.runCategory
   if current and RANK[current] >= RANK[category] then return end
+  if not current and category ~= RunCategory.BOOSTED then return end  -- unbekannt bleibt unbekannt
   ns.Debug("runcategory", "%s -> %s", current, category)
   ns.character.runCategory = category
 end

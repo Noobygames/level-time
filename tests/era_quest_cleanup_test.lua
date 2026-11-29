@@ -22,6 +22,7 @@ wow.state.questLog = {
   { questID = 2, title = "Grenzfall", level = 15 },
   { questID = 3, title = "Uralt", level = 2 },
   { questID = 4, title = "Neu", level = 20 },
+  { questID = 5, title = "Grau und fertig", level = 3, isComplete = 1 },
 }
 
 wow.login({ level = 20 })
@@ -44,7 +45,20 @@ expect("erste abgebrochen", abandoned[1], 1)
 expect("zweite wartet", #abandoned, 1)
 wow.runTimers()
 expect("zweite abgebrochen", abandoned[2], 3)
-expect("Rest bleibt", #wow.state.questLog, 3)
+expect("Rest bleibt (auch die graue, fertige Quest)", #wow.state.questLog, 4)
+
+-- LT-437: Einstellung nach dem "Ja" ausgeschaltet -> die Kette bricht nichts mehr ab
+table.insert(wow.state.questLog, { questID = 6, title = "Auch alt", level = 1 })
+table.insert(wow.state.questLog, { questID = 7, title = "Noch älter", level = 1 })
+QuestCleanup.Confirm()
+addon.Set("questCleanupButton", false)
+StaticPopupDialogs.LEVELTIMER_ABANDON_GRAY_QUESTS.OnAccept(nil, wow.popup.data)
+wow.runTimers()
+expect("ausgeschaltet: nichts abgebrochen", #abandoned, 2)
+addon.Set("questCleanupButton", true)
+table.remove(wow.state.questLog)
+table.remove(wow.state.questLog)
+table.remove(wow.state.questLog)  -- die graue, fertige Quest: weiter unten zählt das Log wie zuvor
 
 -- Questlog fast voll: nach der Annahme, einmal
 addon.Set("warnQuestLogFull", true)

@@ -372,7 +372,10 @@ local function sanitizeValue(key, value)
     local copy = {}
     for innerKey, innerDefault in pairs(default) do
       local inner = value[innerKey]
-      if type(inner) == type(innerDefault) then copy[innerKey] = inner end
+      -- Zahlen nur endlich (inf/nan aus einem Import brächen z. B. die Position des Minimap-Knopfs)
+      if type(inner) == type(innerDefault) and (type(inner) ~= "number" or isFiniteNumber(inner)) then
+        copy[innerKey] = inner
+      end
     end
     return copy
   end
@@ -468,6 +471,31 @@ function Database.OnCharacterReplaced(listener)
   table.insert(replacedListeners, listener)
 end
 
+-- Umbenannter Charakter (gleiche GUID, neuer Name, z. B. bezahlte Umbenennung): der Eintrag zieht unter den neuen
+-- Schlüssel um, statt als zweiter Charakter liegen zu bleiben. Zuhörer (JournalArchive.lua, Profiles.lua) ziehen um,
+-- was sie unter dem alten Schlüssel speichern: listener(oldKey, newKey)
+local renamedListeners = {}
+local renamedFrom
+
+function Database.OnCharacterRenamed(listener)
+  table.insert(renamedListeners, listener)
+end
+
+-- Alter Schlüssel, wenn der eingeloggte Charakter bei diesem Login umgezogen ist (für Addons mit eigenen Daten je
+-- Charakter); sonst nil
+function Database.RenamedFrom()
+  return renamedFrom
+end
+
+-- Schlüssel des einzigen Eintrags mit dieser GUID; nil, wenn keiner oder mehrere passen
+local function keyOfGuid(stats, guid)
+  local found, count = nil, 0
+  for key, data in pairs(stats.characters) do
+    if type(data) == "table" and data.guid == guid then found, count = key, count + 1 end
+  end
+  return count == 1 and found or nil
+end
+
 -- GUID des Spielers; nil, wenn unbekannt oder geheim
 local function playerGuid()
   local guid = UnitGUID("player")
@@ -487,12 +515,19 @@ local function freshCharacterData(old)
   return { cvarOriginals = type(originals) == "table" and originals or nil }
 end
 
--- Migration und Defaults eines Eintrags; false, wenn er defekt ist (Fehler geht an den Fehler-Handler)
+-- Migration und Defaults eines Eintrags: gibt den aktuellen Eintrag zurück, nil, wenn er defekt ist (Fehler geht an
+-- den Fehler-Handler). Migriert wird auf einer Kopie: bricht eine Migration ab, bleibt data unverändert und nichts
+-- läuft beim nächsten Login halb ein zweites Mal (z. B. doppelt gezählte Tageswerte)
 local function upgradeCharacter(data)
-  return xpcall(function()
-    migrate(data, characterMigrations, Database.CHARACTER_SCHEMA_VERSION)
-    applyDefaults(data, CHARACTER_DEFAULTS)
+  local upgraded = data
+  local ok = xpcall(function()
+    if (data.schemaVersion or 1) < Database.CHARACTER_SCHEMA_VERSION then
+      upgraded = Database.CopyValue(data)
+      migrate(upgraded, characterMigrations, Database.CHARACTER_SCHEMA_VERSION)
+    end
+    applyDefaults(upgraded, CHARACTER_DEFAULTS)
   end, geterrorhandler())
+  return ok and upgraded or nil
 end
 
 -- Gespeicherter Realm: Eintrag mit derselben GUID und demselben Namen; sonst (ältere Einträge ohne GUID) der einzige
@@ -556,6 +591,24 @@ local function loadCharacter(stats)
 
   setAsideSplitEntry(stats, name, key, guid)
 
+  -- Kein Eintrag unter dem Schlüssel, aber genau einer mit derselben GUID: umbenannt. Ohne Realm vom Client
+  -- (WoW Forever) behält der Eintrag seinen gespeicherten Realm
+  renamedFrom = nil
+  local oldKey = stats.characters[key] == nil and guid and keyOfGuid(stats, guid) or nil
+  if oldKey then
+    local moved = stats.characters[oldKey]
+    local movedRealm = realm == "" and type(moved.realm) == "string" and moved.realm or realm
+    local newKey = Database.CharacterKey(name, movedRealm)
+    if stats.characters[newKey] == nil then
+      key, realm, renamedFrom = newKey, movedRealm, oldKey
+      stats.characters[oldKey], stats.characters[key] = nil, moved
+      ns.Debug("core", "character renamed: %s moved to %s", oldKey, key)
+      for _, listener in ipairs(renamedListeners) do
+        ns.SafeCall(listener, oldKey, key)
+      end
+    end
+  end
+
   local data = stats.characters[key]
   local inherited
   if data and isReplacedCharacter(data, guid) then
@@ -571,12 +624,16 @@ local function loadCharacter(stats)
   end
   LevelTimerCharDB = nil
 
-  -- Defekter Eintrag darf den Login nicht abbrechen: der Charakter beginnt neu
-  if not upgradeCharacter(data) then
-    data = freshCharacterData(data)
-    stats.characters[key] = data
-    upgradeCharacter(data)
+  -- Defekter Eintrag darf den Login nicht abbrechen: der Charakter beginnt neu, die alten Daten bleiben unter
+  -- LevelTimerStatsDB.brokenCharacters[key] liegen (der erste defekte Stand gewinnt, wie bei splitCharacters)
+  local upgraded = upgradeCharacter(data)
+  if not upgraded then
+    stats.brokenCharacters = stats.brokenCharacters or {}
+    if stats.brokenCharacters[key] == nil then stats.brokenCharacters[key] = data end
+    upgraded = upgradeCharacter(freshCharacterData(data))
   end
+  data = upgraded
+  stats.characters[key] = data
 
   data.guid = guid or data.guid
   data.name, data.realm = name, realm
@@ -610,8 +667,9 @@ function Database.Load()
   -- Auch andere Charaktere auf den aktuellen Stand bringen: die Historie zeigt sie, und Daten aus
   -- älteren Versionen haben sonst Lücken (z.B. fehlende Journale)
   -- Ein defekter Eintrag darf nicht alle Module lahmlegen: Fehler melden, Charakter überspringen
-  for _, data in pairs(LevelTimerStatsDB.characters) do
-    upgradeCharacter(data)
+  local characters = LevelTimerStatsDB.characters
+  for key, data in pairs(characters) do
+    characters[key] = upgradeCharacter(data) or data
   end
   local characterKey, character = loadCharacter(LevelTimerStatsDB)
   return LevelTimerDB, characterKey, character
@@ -631,8 +689,19 @@ end
 
 function Database.DeleteCharacter(characterKey)
   local characters = LevelTimerStatsDB.characters
+  -- Aufgehobener Doppel-Eintrag "Name-" derselben GUID (LT-414) gehört dazu: sonst käme das Angebot zum
+  -- Zusammenführen mit den gelöschten Daten wieder. Sein Archiv räumen die Zuhörer unter seinem alten Schlüssel ab.
+  local guid = type(characters[characterKey]) == "table" and characters[characterKey].guid
+  local splits = LevelTimerStatsDB.splitCharacters
+  local split = guid and splits and splits[guid]
+  if split then
+    splits[guid] = nil
+    local splitKey = Database.CharacterKey(type(split) == "table" and split.name or "?", "")
+    if splitKey ~= characterKey and characters[splitKey] == nil then Database.DeleteCharacter(splitKey) end
+  end
   -- Eingeloggter Charakter beginnt sofort neu (ns.DeleteCharacter) und behält seine CVar-Originale
   characters[characterKey] = characterKey == ns.characterKey and freshCharacterData(characters[characterKey]) or nil
+  if LevelTimerStatsDB.brokenCharacters then LevelTimerStatsDB.brokenCharacters[characterKey] = nil end
   for _, listener in ipairs(deletedListeners) do
     ns.SafeCall(listener, characterKey)
   end

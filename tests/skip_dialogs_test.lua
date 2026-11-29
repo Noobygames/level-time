@@ -13,7 +13,16 @@ expect("aus: Feld leer", StaticPopup1EditBox:GetText(), "")
 addon.Set("easyDelete", true)
 showDelete("DELETE_GOOD_ITEM")
 expect("Wort vorausgefüllt", StaticPopup1EditBox:GetText(), DELETE_ITEM_CONFIRM_STRING)
+-- LT-506: der Dialog erscheint erst nach unserem Handler (Blizzards Handler läuft später): einen Frame danach gefüllt
+StaticPopup1:Hide()
+StaticPopup1EditBox:SetText("")
+wow.fire("DELETE_ITEM_CONFIRM", "Mondsichelstab", 3, 1)
+StaticPopup1.which = "DELETE_GOOD_ITEM"
+StaticPopup1:Show()
+wow.runTimers()
+expect("später Dialog: Wort vorausgefüllt", StaticPopup1EditBox:GetText(), DELETE_ITEM_CONFIRM_STRING)
 showDelete("DELETE_ITEM")
+wow.runTimers()
 expect("einfacher Dialog ohne Feld: nichts", StaticPopup1EditBox:GetText(), "")
 StaticPopup1:Hide()
 

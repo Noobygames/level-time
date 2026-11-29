@@ -69,10 +69,7 @@ local SPELL_DAMAGE_EVENTS = {
   SPELL_PERIODIC_DAMAGE = true,
 }
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 -- Feldreihenfolge von CombatLogGetCurrentEventInfo: 2 = Event, 5 = Verursacher, 8 = Ziel-GUID,
 -- ab 12 je nach Event (Zauber: 12 = ID, 13 = Name; Umgebung: 12 = Art)
@@ -184,6 +181,8 @@ end
 
 ns.RegisterEvent("PLAYER_ALIVE", onPossiblyAlive)
 ns.RegisterEvent("PLAYER_UNGHOST", onPossiblyAlive)
+-- Wiederbelebung im Ladebildschirm (z.B. als Geist in die Instanz gelaufen): die beiden Events können dort fehlen
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", onPossiblyAlive)
 
 -- Spieler-GUID merken. Als Geist eingeloggt: Zeit seit Login weiterzählen (Offline-Zeit zählt nicht)
 ns.OnLogin(function()

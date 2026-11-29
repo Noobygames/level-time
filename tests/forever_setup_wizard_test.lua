@@ -55,6 +55,14 @@ expect("empfohlene Werte gesetzt", LevelTimerDB.graphicsTerrainDistance, addon.F
 ultra:SetChecked(false)
 ultra._scripts.OnClick(ultra)
 expect("Beyond Ultra wieder aus", LevelTimerDB.foreverGraphics, false)
+-- Erneut anhaken mit eigenen Reglern: sie bleiben (LT-542)
+addon.Set("graphicsTerrainDistance", 600)
+ultra:SetChecked(true)
+ultra._scripts.OnClick(ultra)
+expect("Beyond Ultra wieder an", LevelTimerDB.foreverGraphics, true)
+expect("eigener Regler bleibt", LevelTimerDB.graphicsTerrainDistance, 600)
+ultra:SetChecked(false)
+ultra._scripts.OnClick(ultra)
 for _, toggle in ipairs(Wizard.State().toggles) do
   expectTrue("Tooltip " .. toggle.def.label, L[toggle.def.label .. "_TIP"] ~= toggle.def.label .. "_TIP")
 end

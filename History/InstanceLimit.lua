@@ -58,10 +58,12 @@ local function prune(entries, now)
   end
 end
 
--- Einträge seit since (Zeitstempel), älteste zuerst
+-- Einträge seit since (Zeitstempel), älteste zuerst. Ein Eintrag aus der Zukunft (Systemuhr zurückgestellt) gilt
+-- als jetzt entstanden, sonst bliebe er länger als das Zeitfenster gezählt.
 local function entriesSince(since)
-  local result = {}
+  local result, now = {}, time()
   for _, entry in ipairs(realmEntries()) do
+    if entry.time > now then entry.time = now end
     if entry.time > since then table.insert(result, entry) end
   end
   return result

@@ -6,8 +6,9 @@ local Runs = addon.Runs
 wow.login({ name = "Alt", level = 20, playedSeconds = 0 })
 expect("alter Charakter unbekannt", addon.character.runCategory, nil)
 expect("Anzeige unbekannt", RunCategory.Label(nil), "-")
+-- LT-533: frühere Gruppen sind unbekannt, also macht der Briefkasten ihn nicht zu "Solo"
 wow.fire("MAIL_SHOW")
-expect("unbekannt -> Solo", addon.character.runCategory, "solo")
+expect("unbekannt bleibt unbekannt", addon.character.runCategory, nil)
 wow.logout()
 
 -- Neuer Charakter: SSF

@@ -82,10 +82,7 @@ local nextDistanceAt = 0                      -- GetTime(), ab wann der Abstand 
 local inZoneCount = 0                         -- Kandidaten der Zone bei der letzten Wahl
 local shownMobNames                           -- zuletzt gelesene QuestMobs.OpenMobNames()-Liste (Identität)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function inCombat()
   return InCombatLockdown and InCombatLockdown()
@@ -420,8 +417,8 @@ local function create()
     -- Rahmen mit Titel immer sichtbar; am Titel/Rand ziehbar, solange "Anzeigen fixieren" aus ist (nie im Kampf:
     -- protected, die sicheren Knöpfe hängen am Halter)
     clickable = true, dragWhenUnlocked = true, actionsTip = true,
+    -- Zustand immer merken: endet die Vorschau im Kampf, holt Refresh das Ausblenden danach nach
     preview = function(on)
-      if inCombat() then return end
       editing = on
       QuestItem.Refresh()
     end,

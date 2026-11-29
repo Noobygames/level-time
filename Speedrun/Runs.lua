@@ -148,6 +148,7 @@ ns.OnLogin(Runs.Invalidate)
 ns.OnLevelStarted(Runs.Invalidate)  -- nach allen OnLevelCompleted: Level-Historie und Prüfcode stehen schon
 ns.RegisterApply(Runs.Invalidate)
 ns.Database.OnCharacterDeleted(Runs.Invalidate)
+ns.Database.OnCharacterDeleted(function(characterKey) store().runFavorites[characterKey] = nil end)
 ns.Database.OnCharacterReplaced(Runs.Invalidate)
 
 -- Schnellste Zeit je Level über alle eigenen Charaktere (bestTimes: ohne Teil-Level), außer excludeKey (nil =
@@ -216,6 +217,11 @@ local function number(value)
   return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge and value or nil
 end
 
+-- Level von außen (erreichtes Level, Bereich des Prüfcodes): sonst verworfen
+local function validLevel(value)
+  return Runs.IsValidLevel(value) and value or nil
+end
+
 -- Prüfcode von außen: nur Hex-Text (RunCheck.lua), sonst verworfen
 local function checkCode(value)
   return type(value) == "string" and value:match("^%x+$") and value or nil
@@ -241,13 +247,13 @@ local function sanitize(run)
     name = plain(run.name),
     realm = plain(run.realm),
     class = plain(run.class),
-    reachedLevel = number(run.reachedLevel),
+    reachedLevel = validLevel(run.reachedLevel),
     times = times,
     coverage = fraction(run.coverage),
     category = ns.RunCategory.IsValid(run.category) and run.category or nil,
     check = checkCode(run.check),
-    checkFrom = number(run.checkFrom),
-    checkTo = number(run.checkTo),
+    checkFrom = validLevel(run.checkFrom),
+    checkTo = validLevel(run.checkTo),
   }
 end
 

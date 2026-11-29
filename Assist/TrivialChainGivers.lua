@@ -27,9 +27,18 @@ local CHECK_SECONDS = 2
 local NEAR_YARDS = 60
 local BANG_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 
-local owned = false      -- wir haben den Filter eingeschaltet und er steht noch so
 local optedOut = false   -- der Spieler hat ihn ausgeschaltet, solange Geber in der Nähe sind: nicht erneut einschalten
 local hinted = {}        -- ["npcID:questID"] = true (Sitzung)
+
+-- Wir haben den Filter eingeschaltet und er steht noch so. Je Charakter gespeichert (LT-502): nach einem Absturz
+-- ohne Logout gibt ihn der nächste Login frei, statt ihn für immer an zu lassen.
+local function isOwned()
+  return ns.character ~= nil and ns.character.trivialFilterOwned == true
+end
+
+local function setOwned(on)
+  if ns.character then ns.character.trivialFilterOwned = on or nil end
+end
 
 function TrivialChainGivers.IsAvailable()
   return DungeonQuests.IsAvailable()
@@ -80,27 +89,29 @@ end
 -- Filter wieder aus, wenn er noch von uns eingeschaltet ist
 local function release()
   optedOut = false
-  if not owned then return end
-  owned = false
+  if not isOwned() then return end
   if trackingApi() and isTracking() == true then
     ns.Debug("trivialgivers", "restoring the trivial quest filter")
-    setTracking(false)
+    -- nicht geklappt (Filterliste beim Login noch nicht da): gemerkt lassen, die nächste Prüfung versucht es wieder
+    if not setTracking(false) then return end
   else
     ns.Debug("trivialgivers", "filter changed by the player, left alone")
   end
+  setOwned(false)
 end
 
 local function acquire()
   if not trackingApi() then return end
-  if owned then
+  if isOwned() then
     if isTracking() == false then  -- der Spieler hat ihn ausgeschaltet
-      owned, optedOut = false, true
+      setOwned(false)
+      optedOut = true
       ns.Debug("trivialgivers", "player turned the filter off, hands off")
     end
     return
   end
   if optedOut or isTracking() ~= false then return end
-  if setTracking(true) and isTracking() == true then owned = true end
+  if setTracking(true) and isTracking() == true then setOwned(true) end
 end
 
 -- Graue Quest? Wie Blizzards Schwierigkeitsfarbe (DifficultyUtil): Spielerlevel - Questlevel über dem Graubereich

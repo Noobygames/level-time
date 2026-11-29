@@ -67,6 +67,19 @@ addon.Journal.AddInstanceRun({ startedAt = time(), name = "Todesminen", instance
   stats = { xpGained = 9000 } })
 expect("Lauf-Rate", Records.Get(Records.BEST_INSTANCE_RATE).value, 18000)
 
+-- LT-453: Zeit und Level des Laufs, nicht der Buchung; ein Teilstück, das wieder mit dem offenen Lauf
+-- zusammengeführt wird, hält keinen Rekord
+local partStart = time() - 5000
+addon.Journal.AddInstanceRun({ startedAt = partStart, name = "Kloster", instanceType = "party", seconds = 600, level = 8,
+  stats = { xpGained = 9000 } })
+local partRecord = Records.Get(Records.BEST_INSTANCE_RATE)
+expect("Teilstück zunächst Rekord", partRecord.value, 54000)
+expect("Zeit des Laufs", partRecord.at, partStart)
+expect("Level des Laufs", partRecord.level, 8)
+addon.Journal.TakeLastInstanceRun("Kloster")
+expect("Teilstück zusammengeführt: alter Rekord gilt wieder", Records.Get(Records.BEST_INSTANCE_RATE).value, 18000)
+expect("alter Rekord mit seinem Level", Records.Get(Records.BEST_INSTANCE_RATE).level, 10)
+
 -- Schnellstes Level: 500 s statt 600 s
 wow.fire("TIME_PLAYED_MSG", 100000, 500)
 wow.state.xp = 100000

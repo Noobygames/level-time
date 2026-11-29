@@ -12,6 +12,12 @@
 -- (Addon mitten im Level installiert oder eine Lücke); History übernimmt das in den Level-Eintrag. Solche Level
 -- zählen nie als Bestzeit (Runs.LevelTimes mit withoutPartial).
 local _, ns = ...
+
+ns.RegisterDefaults({
+  settings = {
+    coverageNotice = true,  -- Chatzeile beim Login: ohne Addon gespielt bzw. älterer Spielstand
+  },
+})
 local L = ns.L
 
 local Coverage = {}
@@ -51,11 +57,11 @@ local function evaluate(coverage, total, levelSeconds)
   if gap > GAP_SECONDS then
     coverage.untracked = (coverage.untracked or 0) + gap
     coverage.gaps = (coverage.gaps or 0) + 1
-    ns.Print(string.format(L.COVERAGE_GAP, ns.Format.Duration(gap)))
+    if ns.db.coverageNotice then ns.Print(string.format(L.COVERAGE_GAP, ns.Format.Duration(gap))) end
     return math.min(gap, levelSeconds)
   elseif gap < -GAP_SECONDS then
     coverage.rollbacks = (coverage.rollbacks or 0) + 1
-    ns.Print(string.format(L.COVERAGE_ROLLBACK, ns.Format.Duration(-gap)))
+    if ns.db.coverageNotice then ns.Print(string.format(L.COVERAGE_ROLLBACK, ns.Format.Duration(-gap))) end
     return levelSeconds  -- Stand des Levels passt nicht mehr zu dem, was das Addon gesehen hat
   end
   return 0

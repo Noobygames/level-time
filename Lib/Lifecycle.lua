@@ -87,6 +87,12 @@ function ns.IsSecret(value)
   return issecretvalue ~= nil and issecretvalue(value)
 end
 
+-- Wert nur, wenn er lesbar ist: nil bei geheimem Wert (vor jedem Vergleich oder Wahrheitstest von API-Werten)
+function ns.Readable(value)
+  if ns.IsSecret(value) then return nil end
+  return value
+end
+
 -- Ruft fn geschützt auf: ein Fehler landet beim Fehler-Handler des Clients (BugSack, Fehlerfenster),
 -- der Aufrufer läuft weiter. Mit dauerhaftem Log steht der Fehler samt Aufrufstapel auch dort.
 -- Läuft für jedes Event, jeden Listener und jede Aufgabe, daher ohne neue Tabelle oder Closure je Aufruf.
@@ -515,6 +521,14 @@ end
 -- z.B. das Debug-Log). Ausgeschaltete Aufgaben kosten nichts; beim Einschalten beginnt ihr elapsed bei 0. Nur für
 -- Aufgaben, die bei false sowieso sofort zurückkehren würden, damit sich nichts ändert.
 ---------------------------------------------------------------------------
+-- Für Eingriffe in Blizzards Dialoge zum selben Ereignis (StaticPopup zu Einladung, Eskorte, Löschen): die Reihenfolge
+-- der Handler ist nicht dokumentiert. fn läuft sofort und im nächsten Frame noch einmal, falls Blizzards Handler den
+-- Dialog erst nach uns öffnet; fn muss ein zweites Mal ohne Wirkung bleiben.
+function ns.NowAndNextFrame(fn)
+  fn()
+  C_Timer.After(0, function() ns.SafeCall(fn) end)
+end
+
 local repeatingTasks = {}
 local taskFrame = CreateFrame("Frame")
 local loggedIn = false  -- ns.RunLogin lief (Aufgaben warten bis dahin)

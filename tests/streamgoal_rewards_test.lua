@@ -41,3 +41,13 @@ SlashCmdList.STREAMGOAL("points " .. kills.id .. " viele")
 expect("ungültige Punkte", kills.points, 10)
 SlashCmdList.STREAMGOAL("points")
 expect("Summe im Chat", wow.printed[#wow.printed]:find(string.format(L.SG_CHAT_POINTS, 25, 25), 1, true) ~= nil, true)
+
+-- LT-460: fällt ein erreichtes Ziel aus der Historie, bleiben seine Punkte
+Goals.MAX_HISTORY = 1
+wow.advance(10)  -- das abgebrochene Ziel ist eindeutig das neuere, das erreichte fällt weg
+Goals.Cancel(kills.id)
+expect("nur noch ein Ziel in der Historie", #Goals.History(), 1)
+expect("das erreichte Ziel fiel weg", Goals.History()[1], kills)
+expect("Punkte des weggefallenen Ziels gemerkt", StreamGoalDB.trimmedPoints[addon.characterKey], 25)
+expect("Punkte bleiben", Rewards.TotalPoints(), 25)
+expect("auch je Charakter", Rewards.TotalPoints(addon.characterKey), 25)

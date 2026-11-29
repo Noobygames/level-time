@@ -43,13 +43,13 @@ addToggles({
   toggle("INVITE_FROM_WHISPER", "inviteFromWhisper"),
   advanced(toggle("FRIENDLY_COMMUNITIES", "friendlyCommunities", ns.Friends.CanUseCommunities)),
 })
-builder.AddTextInput({
+builder.AddTextInput(requires({
   label = "INVITE_KEYWORD",
   advanced = true,
   setting = "inviteKeyword",
   get = function(db) return db.inviteKeyword end,
   set = function(text) ns.Set("inviteKeyword", strtrim(text)) end,
-})
+}, "inviteFromWhisper"))
 addSubPage("COMFORT_PAGE_CHAT")
 addSection("SECTION_CHAT")
 addToggles({

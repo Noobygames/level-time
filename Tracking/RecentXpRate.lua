@@ -3,7 +3,8 @@
 -- Alle SAMPLE_INTERVAL Sekunden wird gemerkt, wie viel XP seit dem letzten Messpunkt dazukam
 -- (aus dem Session-Zähler xpGained, der auch über Level-Ups weiterzählt). Zuwächse statt Stände,
 -- weil eine neue Session (/lt newsession) den Zähler auf 0 setzt: dann zählt der neue Stand als
--- Zuwachs (erkannt an currentSession.startedAt). Die Rate = Summe der Zuwächse im Fenster / Zeit seit dem ältesten Messpunkt.
+-- Zuwachs (erkannt an der Tabelle currentSession, nicht an startedAt: zwei neue Sessions in derselben Sekunde hätten
+-- denselben Beginn). Die Rate = Summe der Zuwächse im Fenster / Zeit seit dem ältesten Messpunkt.
 -- Nach Login oder /reload beginnt das Fenster neu.
 local _, ns = ...
 
@@ -24,12 +25,12 @@ local SECONDS_PER_HOUR = 3600
 
 local samples = {}  -- { at = GetTime(), gained = XP seit dem vorigen Messpunkt }, älteste zuerst
 local lastXp = 0    -- Session-XP beim letzten Messpunkt
-local lastSession   -- startedAt der Session beim letzten Messpunkt
+local lastSession   -- currentSession beim letzten Messpunkt
 
 -- XP seit dem letzten Messpunkt; in einer neuen Session zählt der Zähler ab 0
 local function gainedSinceSample()
   local xp = Stats.Get(Stats.SESSION, Stats.XP_GAINED)
-  if ns.character.currentSession.startedAt ~= lastSession then return xp, xp end
+  if ns.character.currentSession ~= lastSession then return xp, xp end
   return xp - lastXp, xp
 end
 
@@ -38,7 +39,7 @@ function RecentXpRate.Sample()
   local now = GetTime()
   local gained, xp = gainedSinceSample()
   lastXp = xp
-  lastSession = ns.character.currentSession.startedAt
+  lastSession = ns.character.currentSession
   table.insert(samples, { at = now, gained = gained })
   while now - samples[1].at > RecentXpRate.WINDOW do
     table.remove(samples, 1)
@@ -64,6 +65,6 @@ ns.Every(SAMPLE_INTERVAL, RecentXpRate.Sample)
 ns.OnLogin(function()
   samples = {}
   lastXp = Stats.Get(Stats.SESSION, Stats.XP_GAINED)
-  lastSession = ns.character.currentSession.startedAt
+  lastSession = ns.character.currentSession
   RecentXpRate.Sample()
 end)

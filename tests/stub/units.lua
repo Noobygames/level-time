@@ -77,6 +77,12 @@ function UnitIsPlayer(unit) return unit == "player" or (state.units[unit] and st
 function UnitClassification(unit) return state.units[unit] and state.units[unit].classification or "normal" end
 function GetRealmName() return state.realm end
 -- Wie der Client: Realm ohne Leerzeichen und Bindestriche ("Azjol-Nerub" -> "AzjolNerub")
+-- Ambiguate(name, "none"): Realm weg, wenn es der eigene ist, sonst bleibt "Name-Realm"
+function Ambiguate(name)
+  local short, realm = name:match("^([^-]+)-(.+)$")
+  if short and realm == (state.realm and (state.realm:gsub("[%s%-]", ""))) then return short end
+  return name
+end
 function GetNormalizedRealmName() return state.realm and (state.realm:gsub("[%s%-]", "")) end
 -- classID (3. Rückgabe) wie im Client
 CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8,
@@ -144,6 +150,11 @@ function IsPlayerSpell(spellId) return (state.knownSpells or {})[spellId] == tru
 function UnitIsDead(unit) return state.units[unit] ~= nil and state.units[unit].dead == true end
 -- Temporäre Waffen-Verzauberung der Haupthand: state.mainHandEnchant = true
 function GetWeaponEnchantInfo() return state.mainHandEnchant == true end
+-- Ausrüstung je Platz: state.equippedIds[slot] = itemID; ohne die Tabelle trägt die Haupthand (16) eine Waffe
+function GetInventoryItemID(_, slot)
+  if state.equippedIds then return state.equippedIds[slot] end
+  return slot == 16 and 25 or nil
+end
 function GetInventoryItemCount(_, slot) return state.inventoryCounts[slot] or 0 end
 function GetInventoryItemTexture(_, slot) return (state.inventoryCounts[slot] or 0) > 0 and "tex" or nil end
 function GetInventoryItemDurability(slot)

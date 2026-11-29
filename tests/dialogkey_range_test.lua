@@ -106,13 +106,16 @@ expectTrue("gossip single option: PressSpace true", DialogKey.PressSpace())
 expect("gossip: single option selected", lastAction(), "selectOption 201")
 reset()
 
--- Fall D: PressKey(2) über aktive Quests, verfügbare Quests und Optionen hinweg
-wow.state.gossip.active = { { questID = 101, isComplete = false } }     -- Index 1
-wow.state.gossip.available = { { questID = 102 } }                       -- Index 2
+-- Fall D: Ziffern in der Reihenfolge, die Blizzard zeigt (LT-485): verfügbare Quests, aktive Quests, Optionen
+wow.state.gossip.available = { { questID = 102 } }                       -- Index 1
+wow.state.gossip.active = { { questID = 101, isComplete = false } }     -- Index 2
 wow.state.gossip.options = { { gossipOptionID = 201, orderIndex = 1 } } -- Index 3
 wow.fire("GOSSIP_SHOW")
-expectTrue("PressKey(2) selects available quest", DialogKey.PressKey(2))
-expect("gossip PressKey(2): selectAvailable 102", lastAction(), "selectAvailable 102")
+expectTrue("PressKey(1) selects the top entry", DialogKey.PressKey(1))
+expect("gossip PressKey(1): selectAvailable 102", lastAction(), "selectAvailable 102")
+reset()
+expectTrue("PressKey(2) selects active quest", DialogKey.PressKey(2))
+expect("gossip PressKey(2): selectActive 101", lastAction(), "selectActive 101")
 reset()
 
 expectTrue("PressKey(3) selects gossip option", DialogKey.PressKey(3))
@@ -219,6 +222,10 @@ wow.state.targetInteractDistance = { [3] = false, [2] = false, [1] = false }
 expect("Estimate 28+ m", TargetRange.Estimate("target"), "28+ m")
 TargetRange.Update()
 expect("text 28+ m", TargetRange.Text(), "28+ m")
+-- LT-507: Einheit kommt aus der Sprache (englisch Yards)
+addon.Set("language", "enUS")
+expect("Estimate in yards", TargetRange.Estimate("target"), "28+ yd")
+addon.Set("language", "deDE")
 
 -- Totes Ziel: Estimate nil und Frame versteckt
 wow.state.units.target.dead = true
@@ -248,3 +255,54 @@ expect("after combat: Estimate 0-10 m", TargetRange.Estimate("target"), "0-10 m"
 -- Deaktivieren blendet Frame aus
 addon.Set("showTargetRange", false)
 expect("disabled: frame hidden", TargetRange.Frame():IsShown(), false)
+
+---------------------------------------------------------------------------
+-- 3. LT-432: keine Taste, wo Blizzard nachfragt (PvP-Quest, Goldkosten); Auto-Accept; Option ohne gossipOptionID
+---------------------------------------------------------------------------
+reset()
+wow.state.questPvp = true
+wow.fire("QUEST_DETAIL")
+expect("PvP-Quest: Leertaste tut nichts", DialogKey.PressSpace(), false)
+expect("PvP-Quest: nicht angenommen", lastAction(), nil)
+wow.state.questPvp = false
+wow.state.questAutoAccept = true
+expectTrue("Auto-Accept: Leertaste bestätigt", DialogKey.PressSpace())
+expect("Auto-Accept: nur bestätigt", lastAction(), "acknowledge")
+wow.state.questAutoAccept = false
+reset()
+
+wow.state.questMoney = 500
+wow.state.questChoices = { "Stab" }
+wow.fire("QUEST_COMPLETE")
+expect("Goldkosten: Leertaste tut nichts", DialogKey.PressSpace(), false)
+expect("Goldkosten: Ziffer tut nichts", DialogKey.PressKey(1), false)
+expect("Goldkosten: nichts abgegeben", lastAction(), nil)
+wow.state.questMoney = 0
+expectTrue("ohne Kosten: Ziffer gibt ab", DialogKey.PressKey(1))
+expect("ohne Kosten: Belohnung 1", lastAction(), "reward 1")
+reset()
+
+-- Option ohne gossipOptionID: über orderIndex (SelectOptionByIndex), nie SelectOption mit dem Index
+local byId = {}
+local realSelectOption = C_GossipInfo.SelectOption
+C_GossipInfo.SelectOption = function(optionID) table.insert(byId, optionID) end
+wow.state.gossip.active, wow.state.gossip.available = {}, {}
+wow.state.gossip.options = { { orderIndex = 0 } }
+wow.fire("GOSSIP_SHOW")
+expectTrue("Option ohne ID: Leertaste wählt", DialogKey.PressSpace())
+expectTrue("Option ohne ID: Ziffer wählt", DialogKey.PressKey(1))
+expect("Option ohne ID: SelectOption nicht benutzt", #byId, 0)
+expect("Option ohne ID: über orderIndex", lastAction(), "selectOption 0")
+C_GossipInfo.SelectOption = realSelectOption
+wow.fire("GOSSIP_CLOSED")
+
+-- Unsortierte Optionen: die Ziffer zählt in Blizzards Reihenfolge (aufsteigend nach orderIndex, LT-546)
+wow.state.gossip.options = { { gossipOptionID = 302, orderIndex = 2 }, { gossipOptionID = 300, orderIndex = 0 },
+  { gossipOptionID = 301, orderIndex = 1 } }
+wow.fire("GOSSIP_SHOW")
+expectTrue("unsortiert: Ziffer 1 wählt", DialogKey.PressKey(1))
+expect("unsortiert: Ziffer 1 = erste gezeigte Option", lastAction(), "selectOption 300")
+expectTrue("unsortiert: Ziffer 3 wählt", DialogKey.PressKey(3))
+expect("unsortiert: Ziffer 3 = letzte gezeigte Option", lastAction(), "selectOption 302")
+wow.fire("GOSSIP_CLOSED")
+expect("Fehler?", #wow.errors, 0)

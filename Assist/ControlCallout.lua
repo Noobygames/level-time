@@ -38,10 +38,7 @@ local MIN_SECRET_PRIORITY = 2  -- Forever: priority 1 = Wurzeln (heilen geht), d
 local lastSent
 local controlledSince  -- GetTime(), seit dem ein heilverhindernder Kontrollverlust läuft
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function active()
   return (ns.db.announceControlLoss or ns.db.announceControlOver) and ns.GroupRole.IsHealerInGroupInstance()
@@ -130,7 +127,8 @@ local function onLossOfControlUpdate()
   local seconds = math.floor(GetTime() - controlledSince + 0.5)
   controlledSince = nil
   local chatType = GroupChat.PartyChannel()
-  if not ns.db.announceControlOver or not chatType or GroupChat.Locked() then return end
+  -- Tot endet jeder Kontrollverlust: "wieder frei" wäre falsch
+  if not ns.db.announceControlOver or not chatType or GroupChat.Locked() or UnitIsDeadOrGhost("player") then return end
   ns.Debug("announce", "control over after %s s", seconds)
   GroupChat.Send(string.format(L.CC_ANNOUNCE_OVER, seconds), chatType)
 end

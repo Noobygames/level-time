@@ -34,7 +34,7 @@ local badgeBorder
 local badgeGlow
 local badgeText
 local activePlates = {} -- unit -> plate
-local coloredBars = {}  -- healthBar -> { r, g, b }
+local coloredBars = {}  -- healthBar -> { r, g, b, unitFrame = Blizzards Plaketten-Rahmen oder nil }
 
 local function isReadableNumber(val)
   return type(val) == "number" and not ns.IsSecret(val)
@@ -153,7 +153,7 @@ end
 local function findHealthBar(plate)
   if not plate or type(plate) ~= "table" then return nil end
   local uf = rawget(plate, "UnitFrame") or plate.UnitFrame
-  if uf and uf.healthBar then return uf.healthBar end
+  if uf and uf.healthBar then return uf.healthBar, uf end
   if plate.healthBar then return plate.healthBar end
   return nil
 end
@@ -164,6 +164,11 @@ local function restoreBarColor(bar)
   coloredBars[bar] = nil
   if bar.SetStatusBarColor then
     pcall(bar.SetStatusBarColor, bar, orig[1], orig[2], orig[3])
+  end
+  -- Die gemerkte Farbe kann veraltet sein (Gegner im Kampf angetippt, Reaktion gewechselt): Blizzard rechnet sie neu.
+  -- Geschützt, weil die Funktion in unserem Aufruf geheime Werte vergleichen kann; dann bleibt die gemerkte Farbe.
+  if orig.unitFrame and CompactUnitFrame_UpdateHealthColor then
+    pcall(CompactUnitFrame_UpdateHealthColor, orig.unitFrame)
   end
 end
 
@@ -180,7 +185,7 @@ function ThreatDisplay.UpdateNameplate(unit)
     local ok, p = pcall(C_NamePlate.GetNamePlateForUnit, unit)
     if ok and not ns.IsSecret(p) then plate = p end
   end
-  local bar = findHealthBar(plate)
+  local bar, unitFrame = findHealthBar(plate)
   if not bar then return end
 
   if not ns.db or ns.db.threatShowNumeric ~= true then
@@ -210,7 +215,7 @@ function ThreatDisplay.UpdateNameplate(unit)
         r, g, b = cr, cg, cb
       end
     end
-    coloredBars[bar] = { r, g, b }
+    coloredBars[bar] = { r, g, b, unitFrame = unitFrame }
   end
   if bar.SetStatusBarColor then
     pcall(bar.SetStatusBarColor, bar, color[1], color[2], color[3])
@@ -252,16 +257,15 @@ events.Add("PLAYER_TARGET_CHANGED", nil, function()
   ThreatDisplay.UpdateTarget()
 end)
 
+-- Nur neu rechnen, was sich geändert hat: die Bedrohungsliste eines Gegners betrifft seine Plakette (und das Ziel),
+-- nicht alle sichtbaren Plaketten (im Raid: Ereignisse mal Plaketten)
 events.Add("UNIT_THREAT_LIST_UPDATE", nil, function(unit)
   ThreatDisplay.UpdateTarget()
-  if unit and activePlates[unit] then
-    ThreatDisplay.UpdateNameplate(unit)
-  else
-    ThreatDisplay.UpdateAllNameplates()
-  end
+  if unit and activePlates[unit] then ThreatDisplay.UpdateNameplate(unit) end
 end)
 
-events.Add("UNIT_THREAT_SITUATION_UPDATE", nil, function()
+-- Die eigene Bedrohungslage (Aggro bekommen oder verloren) färbt alle Plaketten neu; die der Mitspieler nicht
+events.Add("UNIT_THREAT_SITUATION_UPDATE", "player", function()
   ThreatDisplay.UpdateTarget()
   ThreatDisplay.UpdateAllNameplates()
 end)

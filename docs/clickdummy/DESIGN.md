@@ -80,6 +80,7 @@ Gilt für jeden neuen oder geänderten Screen im Clickdummy (`docs/clickdummy/pr
 
 - Neue Screens zuerst im Clickdummy mit diesen Tokens, dann im Code.
 - Abweichungen im Clickdummy gelten als Fehler.
+- Einstellungen und Verlauf lesen ihre Reiter, Steuerelemente und Spalten aus `project/options-data.json` und `project/history-data.json`. Nach Änderungen an `UI/Options/*.lua` oder den Verlaufstabellen neu erzeugen (aus dem Repo-Hauptordner): `python docs/clickdummy/gen/options.py . docs/clickdummy/project/options-data.json` und `python docs/clickdummy/gen/history.py . docs/clickdummy/project/history-data.json`.
 
 ## Wiederverwendbare Elemente
 

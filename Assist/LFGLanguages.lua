@@ -1,8 +1,9 @@
 -- Gruppensuche-Sprachen (Einstellung lfgLanguages; nur WoW Forever): setzt Blizzards Sprachfilter
 -- (C_LFGList.SaveLanguageSearchFilter, Tabelle Sprache -> true) auf die gewählten Sprachen. Der Filter gilt
 -- accountweit und auch für Blizzards eigenes Fenster. Beim ersten Eingriff wird der Blizzard-Filter in
--- lfgLanguageBackup gemerkt; Restore() stellt ihn wieder her. lfgLanguages = false: Blizzards Filter bleibt
--- unberührt. API wie in Blizzards LFGList.lua (LFGListSearchPanel_SetupLanguageFilter): GetLanguageSearchFilter,
+-- lfgLanguageBackup gemerkt (accountweit wie der Filter, kein Teil eines Profils); sobald lfgLanguages aus ist
+-- (Restore() oder Wechsel auf ein Profil ohne Auswahl), stellt Apply ihn wieder her. Ohne Sicherung bleibt
+-- Blizzards Filter unberührt. API wie in Blizzards LFGList.lua (LFGListSearchPanel_SetupLanguageFilter): GetLanguageSearchFilter,
 -- GetAvailableLanguageSearchFilter (Liste von Sprachkürzeln).
 local _, ns = ...
 
@@ -78,12 +79,8 @@ end
 -- Blizzards Filter wiederherstellen und die eigene Auswahl verwerfen
 function LFGLanguages.Restore()
   if not LFGLanguages.IsAvailable() then return end
-  local db = ns.db
-  if db.lfgLanguageBackup then C_LFGList.SaveLanguageSearchFilter(db.lfgLanguageBackup) end
-  db.lfgLanguageBackup = false
-  db.lfgLanguages = false
+  ns.db.lfgLanguages = false
   ns.ApplySettings()
-  ns.Debug("lfg", "language filter restored")
 end
 
 -- Alter Schalter "alle Sprachen" wird zur Auswahl aller Sprachen
@@ -97,9 +94,29 @@ ns.OnLogin(function()
   db.lfgAllLanguages = nil
 end)
 
--- Filter an die Auswahl angleichen (bei jedem Apply; ändert nichts, wenn er schon stimmt)
+-- Vor LT-538 lag die Sicherung in jedem Profil; die erste gefundene wird accountweit, die Kopien verschwinden
+ns.OnLogin(function()
+  local db = ns.db
+  if type(db.profiles) ~= "table" then return end
+  for _, settings in pairs(db.profiles) do
+    if type(settings) == "table" and settings.lfgLanguageBackup ~= nil then
+      if not db.lfgLanguageBackup then db.lfgLanguageBackup = settings.lfgLanguageBackup end
+      settings.lfgLanguageBackup = nil
+    end
+  end
+end)
+
+-- Filter an die Auswahl angleichen (bei jedem Apply; ändert nichts, wenn er schon stimmt). Ohne Auswahl
+-- (abgeschaltet oder Profil ohne Auswahl) bekommt Blizzard seinen gemerkten Filter zurück.
 ns.RegisterApply(function(db)
-  if not (LFGLanguages.IsAvailable() and db.lfgLanguages) then return end
+  if not LFGLanguages.IsAvailable() then return end
+  if not db.lfgLanguages then
+    if not db.lfgLanguageBackup then return end
+    C_LFGList.SaveLanguageSearchFilter(db.lfgLanguageBackup)
+    db.lfgLanguageBackup = false
+    ns.Debug("lfg", "language filter restored")
+    return
+  end
   local current, wanted = copy(C_LFGList.GetLanguageSearchFilter()), LFGLanguages.Selected()
   if equal(current, wanted) then return end
   if not db.lfgLanguageBackup then db.lfgLanguageBackup = current end

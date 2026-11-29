@@ -58,6 +58,12 @@ expect("Zeit zu groß", importDecoded({ name = "X", times = { [10] = 1e250 } }),
 local before = #LevelTimerStatsDB.importedRuns
 expect("erreichtes Level unendlich", importDecoded({ name = "Inf", reachedLevel = inf, times = { [10] = 77 } }), 1)
 expect("erreichtes Level verworfen", LevelTimerStatsDB.importedRuns[before + 1].reachedLevel, nil)
+-- LT-457: riesig, negativ oder krumm sind keine Level (erreichtes Level, Bereich des Prüfcodes)
+importDecoded({ name = "Krumm", reachedLevel = 2.5, checkFrom = -3, checkTo = 1e9, check = "ab", times = { [10] = 78 } })
+local odd = LevelTimerStatsDB.importedRuns[before + 2]
+expect("krummes Level verworfen", odd.reachedLevel, nil)
+expect("negativer Prüfbereich verworfen", odd.checkFrom, nil)
+expect("riesiger Prüfbereich verworfen", odd.checkTo, nil)
 
 -- Sicherung aller Läufe enthält eigene und importierte
 local backup = Runs.ExportAll()

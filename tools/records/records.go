@@ -177,6 +177,17 @@ func (f Fetcher) FetchAll() ([]BracketRecords, error) {
 	return result, nil
 }
 
+// HasRecords: hat mindestens ein Bracket eine Bestzeit? Antwortet speedrun.com nur mit leeren Listen, darf die
+// Rekord-Datei nicht mit leeren Rekorden überschrieben werden.
+func HasRecords(all []BracketRecords) bool {
+	for _, records := range all {
+		if records.Best != nil || len(records.Classes) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // luaString setzt einen Text sicher in Anführungszeichen. Lua 5.1 kennt keine \x- oder \u-Escapes,
 // daher Steuerzeichen als \ddd; UTF-8-Zeichen bleiben unverändert.
 func luaString(text string) string {

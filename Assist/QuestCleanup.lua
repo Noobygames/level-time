@@ -36,10 +36,7 @@ local LOG_FRAMES = { "QuestLogFrame", "QuestMapFrame", "WorldMapFrame" }
 local button
 local warned = false
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 function QuestCleanup.IsGray(entry)
   if C_QuestLog and C_QuestLog.IsQuestTrivial then
@@ -53,10 +50,15 @@ function QuestCleanup.IsGray(entry)
   return type(range) == "number" and playerLevel - level > range
 end
 
+-- Aufräumbar: grau und noch nicht abgabebereit (eine fertige Quest gibt man ab, statt sie abzubrechen)
+local function canAbandon(entry)
+  return not entry.ready and QuestCleanup.IsGray(entry)
+end
+
 function QuestCleanup.GrayQuests()
   local list = {}
   for _, entry in ipairs(QuestLog.Entries()) do
-    if QuestCleanup.IsGray(entry) then table.insert(list, entry) end
+    if canAbandon(entry) then table.insert(list, entry) end
   end
   return list
 end
@@ -80,12 +82,14 @@ function QuestCleanup.Abandon(questID)
   return true
 end
 
--- Liste nacheinander abbrechen; jede Quest wird vorher noch einmal geprüft (noch da, noch grau)
+-- Liste nacheinander abbrechen; jede Quest wird vorher noch einmal geprüft (noch da, noch grau, nicht fertig).
+-- Wird die Einstellung zwischendurch ausgeschaltet, endet die Kette
 local function abandonNext(questIDs)
+  if not (ns.db and ns.db.questCleanupButton) then return end
   local questID = table.remove(questIDs, 1)
   if not questID then return end
   local entry = QuestLog.Find(questID)
-  if entry and QuestCleanup.IsGray(entry) then QuestCleanup.Abandon(questID) end
+  if entry and canAbandon(entry) then QuestCleanup.Abandon(questID) end
   if #questIDs > 0 then C_Timer.After(ABANDON_STEP, function() ns.SafeCall(abandonNext, questIDs) end) end
 end
 

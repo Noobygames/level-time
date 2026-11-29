@@ -30,6 +30,14 @@ expect("1-10 erreicht", comparisons[1].reached, true)
 expect("1-10 eigene Zeit beim Erreichen", comparisons[1].ownSeconds, 3000)
 expect("1-10 schneller", comparisons[1].delta, 3000 - 3635)
 expect("1-20 ohne Klassenrekord: gesamt", comparisons[2].record.runner, "Jäger")
+-- Die Zeile sagt dazu, dass es der Rekord aller Klassen ist (LT-528)
+expect("1-10 kein Rückfall", comparisons[1].overallFallback, false)
+expect("1-20 Rückfall gekennzeichnet", comparisons[2].overallFallback, true)
+local fallbackRow
+for _, line in ipairs(addon.SplitList.BuildFooterLines()) do
+  if line[1] == string.format(L.WORLD_RECORD_ROW_OVERALL, "1-20") then fallbackRow = line end
+end
+expectTrue("1-20 Zeile nennt alle Klassen", fallbackRow ~= nil)
 expect("1-20 noch nicht erreicht", comparisons[2].reached, false)
 expect("1-20 laufende /played-Zeit", comparisons[2].ownSeconds, 5000)
 

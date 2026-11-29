@@ -60,6 +60,11 @@ expect("PB Level 10", Splits.GetReference(10), 3400)
 expect("PB Level 11", Splits.GetReference(11), 2000)
 expectNear("PB laufend", Splits.GetCurrentDelta(), 2100 - 2000)
 expectNear("PB gesamt", Splits.GetTotalDelta(), (3000 - 3400) + (2100 - 2000))
+-- LT-470: auf Maximalstufe kein laufender Abstand (die Level-Zeit wächst dort endlos)
+wow.state.maxLevel = addon.level
+expect("Maximalstufe: kein laufender Abstand", Splits.GetCurrentDelta(), nil)
+wow.state.maxLevel = 60
+expectNear("darunter wieder", Splits.GetCurrentDelta(), 2100 - 2000)
 
 SlashCmdList.LEVELTIMER("compare schnell")
 expect("Einstellung Lauf", LevelTimerDB.splitComparison, "run")

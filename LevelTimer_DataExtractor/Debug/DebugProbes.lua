@@ -674,6 +674,80 @@ probeEvents.Add("UNIT_AURA", "player", function(_, updateInfo)
 end)
 probeEvents.Add("PLAYER_REGEN_ENABLED", nil, function() auraRemovalLogged = false end)
 
+-- LT-517: Kommt PLAYER_XP_UPDATE beim Level-Up vor oder nach PLAYER_LEVEL_UP, und welche Werte liefern UnitLevel/
+-- UnitXP zu beiden Zeitpunkten? Eine Zeile beim Level-Up (mit dem letzten XP-Update davor und dessen Alter) und eine
+-- beim ersten XP-Update danach; Alter 0 = im selben Frame. Nur Rohwerte, keine Vergleiche (XP kann geheim sein).
+local LEVELUP_ORDER = "LT517.xp.levelup_order"
+local lastXpUpdate, levelUpAt, levelUpOrder
+
+local function xpSample()
+  return { level = call("UnitLevel", "player"), xp = call("UnitXP", "player"), xpMax = call("UnitXPMax", "player") }
+end
+
+-- LT-474: Sinkt die XP oder ändert sich UnitXPMax, ohne dass ein Level-Up folgt? Tracking/Experience.lua bucht das
+-- als Level-Up. Ein Rückgang zählt erst, wenn XP_DROP_WINDOW Sekunden davor und danach kein PLAYER_LEVEL_UP kam.
+local XP_DROP = "LT474.xp.drop_without_levelup"
+local XP_DROP_WINDOW = 5
+local xpDrops = { confirmed = 0 }
+local lastLevelUpAt
+
+local function confirmXpDrop(now)
+  local pending = xpDrops.pending
+  if not pending or now - pending.at <= XP_DROP_WINDOW then return end
+  xpDrops.pending = nil
+  xpDrops.confirmed, xpDrops.last = xpDrops.confirmed + 1, pending
+  write({ area = "event", event = XP_DROP, extra = pending })
+end
+
+local function plainNumbers(values)
+  for _, key in ipairs({ "level", "xp", "xpMax" }) do
+    if ns.IsSecret(values[key]) or type(values[key]) ~= "number" then return false end
+  end
+  return true
+end
+
+local function noteXpDrop(now, before, after)
+  confirmXpDrop(now)
+  if not (before and plainNumbers(before) and plainNumbers(after)) then return end
+  if after.level ~= before.level or (after.xp >= before.xp and after.xpMax == before.xpMax) then return end
+  if lastLevelUpAt and now - lastLevelUpAt <= XP_DROP_WINDOW then return end
+  xpDrops.pending = { at = now, before = before, after = after }
+end
+
+-- confirmed = Rückgänge ohne Level-Up seit dem Einschalten des Logs (0 = bisher keiner), last = der jüngste
+DebugLog.AddCheck(XP_DROP, function()
+  confirmXpDrop(GetTime())
+  return { confirmed = xpDrops.confirmed, last = xpDrops.last, pending = xpDrops.pending ~= nil }
+end)
+
+probeEvents.Add("PLAYER_XP_UPDATE", nil, function()
+  local now = GetTime()
+  local values = xpSample()
+  noteXpDrop(now, lastXpUpdate and lastXpUpdate.values, values)
+  lastXpUpdate = { at = now, values = values }
+  if not levelUpAt then return end
+  levelUpOrder.xpUpdateAfter = { secondsAfter = now - levelUpAt, values = lastXpUpdate.values }
+  levelUpAt = nil
+  write({ area = "event", event = LEVELUP_ORDER, phase = "xpUpdateAfter", extra = levelUpOrder.xpUpdateAfter })
+end)
+
+probeEvents.Add("PLAYER_LEVEL_UP", nil, function(newLevel)
+  levelUpAt = GetTime()
+  confirmXpDrop(levelUpAt)
+  lastLevelUpAt, xpDrops.pending = levelUpAt, nil  -- LT-474: der Rückgang kurz davor war ein Level-Up
+  levelUpOrder = {
+    newLevel = newLevel, atLevelUp = xpSample(),
+    xpUpdateBefore = lastXpUpdate and { secondsBefore = levelUpAt - lastXpUpdate.at, values = lastXpUpdate.values }
+      or "none",
+  }
+  write({ area = "event", event = LEVELUP_ORDER, phase = "levelUp", extra = levelUpOrder })
+end)
+
+-- Letzter gesehener Level-Up dieser Sitzung (seen = false: seit dem Einschalten des Logs noch keiner)
+DebugLog.AddCheck(LEVELUP_ORDER, function()
+  return levelUpOrder or { seen = false }
+end)
+
 -- Proben an- und abmelden, wenn das Log an- oder ausgeht (auch beim Login, vor der Kopfzeile)
 DebugLog.OnStateChanged(function(enabled)
   if enabled and not probeEvents.IsActive() then

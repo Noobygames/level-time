@@ -145,11 +145,14 @@ function Tooltip.AddGuildRank(tooltip, unit)
   local guildName, rankName = GetGuildInfo(unit)
   if not readable(guildName, rankName) or type(guildName) ~= "string" or guildName == ""
     or type(rankName) ~= "string" or rankName == "" then return false end
+  -- Schon ergänzt (Tooltip neu aufgebaut): die Zeile endet auf unseren Anhang. Nicht nach dem Rang allein suchen,
+  -- der kann im Gildennamen stecken ("Members United", Rang "Member")
+  local suffix = string.format(L.TOOLTIP_GUILD_RANK, "", rankName)
   for index = 2, tooltip:NumLines() or 0 do
     local line = _G["GameTooltipTextLeft" .. index]
     local text = line and line:GetText()
     if readable(text) and type(text) == "string" and text:find(guildName, 1, true) then
-      if text:find(rankName, 1, true) then return false end  -- schon ergänzt (Tooltip neu aufgebaut)
+      if text:sub(-#suffix) == suffix then return false end
       line:SetText(string.format(L.TOOLTIP_GUILD_RANK, text, rankName))
       return true
     end

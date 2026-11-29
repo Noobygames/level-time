@@ -1,6 +1,7 @@
 -- Quest-Splits: jede Quest von der Annahme bis zur Abgabe in /played-Sekunden, Bestzeit je Quest-ID.
 --   Annahme  QUEST_ACCEPTED (Classic: questIndex, questID; Retail/Forever: questID) merkt die /played-Zeit in
---            character.questStarts[questID]
+--            character.questStarts[questID]; ohne bekannte /played-Zeit fällt ein alter Start weg
+--   Abbruch  QUEST_REMOVED vergisst den Start (kommt je nach Client auch bei der Abgabe, davor oder danach)
 --   Abgabe   neuer Journal-Eintrag im questLog (QuestCounter.lua): bekommt duration (Sekunden) und delta
 --            (Abweichung zur bisherigen Bestzeit, nil ohne); Level und XP stehen schon im Eintrag
 --   Bestzeit accountweit LevelTimerStatsDB.questBest[questID] = Sekunden, über alle Charaktere
@@ -27,25 +28,34 @@ function QuestSplits.GetBest(questID)
   return bestTimes()[questID]
 end
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
--- Classic liefert (questIndex, questID), Retail und WoW Forever nur (questID)
+-- Starts eben aus dem Questlog entfernter Quests dieser Session: QUEST_REMOVED kann vor QUEST_TURNED_IN kommen,
+-- die Abgabe findet ihren Start dann hier
+local removedStarts = {}
+
+-- Classic liefert (questIndex, questID), Retail und WoW Forever nur (questID). Ohne bekannte /played-Zeit gibt es
+-- keinen Start: ein alter (abgebrochene Quest) darf nicht stehen bleiben
 ns.RegisterEvent("QUEST_ACCEPTED", function(first, second)
   local questID = readable(second) or readable(first)
   local played = ns.PlayedTime.GetTotalSeconds()
-  if type(questID) ~= "number" or not played then return end
-  ns.character.questStarts[questID] = played
+  if type(questID) ~= "number" then return end
+  ns.character.questStarts[questID], removedStarts[questID] = played, nil
   ns.Debug("quests", "accepted %s at %s", questID, played)
+end)
+
+ns.RegisterEvent("QUEST_REMOVED", function(questID)
+  questID = readable(questID)
+  if type(questID) ~= "number" then return end
+  local starts = ns.character.questStarts
+  removedStarts[questID], starts[questID] = starts[questID], nil
 end)
 
 ns.Journal.OnAdd(function(logName, entry)
   if logName ~= "questLog" or not entry.questID then return end
   local starts = ns.character.questStarts
-  local started, played = starts[entry.questID], ns.PlayedTime.GetTotalSeconds()
-  starts[entry.questID] = nil
+  local started, played = starts[entry.questID] or removedStarts[entry.questID], ns.PlayedTime.GetTotalSeconds()
+  starts[entry.questID], removedStarts[entry.questID] = nil, nil
   if not started or not played or played < started then return end
 
   local best = bestTimes()
@@ -79,12 +89,5 @@ function QuestSplits.GetEntries(characterKey)
     if journal[i].duration then records[#records + 1] = journal[i] end
   end
   cached.count = #journal
-  return records
-end
-
--- Dasselbe, neueste zuerst (neue Liste)
-function QuestSplits.GetRecords(characterKey)
-  local entries, records = QuestSplits.GetEntries(characterKey), {}
-  for i = #entries, 1, -1 do records[#records + 1] = entries[i] end
   return records
 end

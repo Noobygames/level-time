@@ -101,3 +101,17 @@ scan()
 expect("fertig mit Link", sent(string.format(L.QUEST_PROGRESS_COMPLETE, LINK)), 1)
 GetQuestLink = nil
 
+
+-- LT-496: in Zufallsgruppen (Dungeonsuche, Schlachtfeld) und PvP-Instanzen geht nichts an Fremde
+local GroupChat = addon.GroupChat
+wow.state.inGroup = true
+expect("eigene Gruppe: PARTY", GroupChat.PremadeChannel(), "PARTY")
+wow.state.instance = { name = "Kriegshymnenschlucht", type = "pvp" }
+expect("Schlachtfeld: kein Kanal", GroupChat.PremadeChannel(), nil)
+wow.state.instance = nil
+LE_PARTY_CATEGORY_INSTANCE = 2
+local isInGroup = IsInGroup
+IsInGroup = function() return true end
+expect("Zufallsgruppe: Gruppenkanal wäre INSTANCE_CHAT", GroupChat.PartyChannel(), "INSTANCE_CHAT")
+expect("Zufallsgruppe: kein Kanal", GroupChat.PremadeChannel(), nil)
+IsInGroup, LE_PARTY_CATEGORY_INSTANCE = isInGroup, nil

@@ -203,7 +203,12 @@ func tagRank(m mechanic) int {
 }
 
 func luaString(s string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`).Replace(s) + `"`
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", "").Replace(s) + `"`
+}
+
+// luaComment: Text für einen "--"-Kommentar; ein Zeilenumbruch darin machte den Rest der Zeile zu Lua-Code
+func luaComment(s string) string {
+	return strings.NewReplacer("\r", "", "\n", " ").Replace(s)
 }
 
 func render(entries []entry) string {
@@ -226,7 +231,7 @@ ns.Mechanics = {
 	for _, e := range entries {
 		// Bestätigte Zeilen zuerst: der Tooltip zeigt nur die ersten drei
 		sort.SliceStable(e.Mechanics, func(i, j int) bool { return tagRank(e.Mechanics[i]) < tagRank(e.Mechanics[j]) })
-		fmt.Fprintf(&b, "  [%d] = { -- %s (%s)\n", e.NpcID, e.Name, e.instance)
+		fmt.Fprintf(&b, "  [%d] = { -- %s (%s)\n", e.NpcID, luaComment(e.Name), luaComment(e.instance))
 		for _, m := range e.Mechanics {
 			fmt.Fprintf(&b, "    { %d, %q, %s, %s", m.SpellID, m.Type, luaString(m.De), luaString(m.En))
 			if t := tag(m); t != "" {

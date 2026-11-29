@@ -18,10 +18,7 @@ local ARROW_TEXTURE = "Interface\\Minimap\\MinimapArrow"
 local ARROW_SIZE = 56
 local UPDATE_SECONDS = 0.1
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function xy(vector)
   if type(vector) ~= "table" or ns.IsSecret(vector) or not vector.GetXY then return nil end

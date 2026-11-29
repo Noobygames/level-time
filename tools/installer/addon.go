@@ -90,6 +90,9 @@ func autoloadFiles(dir string) []string {
 // Ordner mit Grafiken o.Ä., die nicht in der .toc stehen, aber per Pfad geladen werden
 var assetDirs = []string{"Media"}
 
+// Nur Formate, die der Client lädt: Notizen oder Rohdateien im Ordner gehören nicht ins Addon
+var assetExtensions = map[string]bool{".tga": true, ".blp": true, ".ogg": true, ".mp3": true}
+
 func assetFiles(dir string) ([]string, error) {
 	var files []string
 	for _, assetDir := range assetDirs {
@@ -98,7 +101,7 @@ func assetFiles(dir string) ([]string, error) {
 			if errors.Is(err, fs.ErrNotExist) && p == root {
 				return filepath.SkipDir
 			}
-			if err != nil || d.IsDir() {
+			if err != nil || d.IsDir() || !assetExtensions[strings.ToLower(filepath.Ext(p))] {
 				return err
 			}
 			rel, err := filepath.Rel(dir, p)

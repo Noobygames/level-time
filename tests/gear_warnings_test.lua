@@ -175,6 +175,27 @@ wow.advance(60 * 60)
 GearWarnings.Check()
 expect("nur einmal: keine Wiederholung", count(L.WARN_AMMO_CRITICAL), critical + 2)
 
+-- Kleiner Stapel nachgekauft (von "fast leer" auf "knapp"): keine Warnung direkt nach dem Kauf (LT-535)
+wow.state.inventoryCounts = { [0] = 150 }
+GearWarnings.Check()
+expect("nach dem Kauf nicht knapp gemeldet", count(L.WARN_AMMO), low + 2)
+GearWarnings.Check()
+expect("auch danach still", count(L.WARN_AMMO), low + 2)
+
+-- Nicht-Jäger mit Fernkampfwaffe (geteiltes Profil, Forever meldet Munitionsbedarf): keine Warnung (LT-535)
+wow.state.class = "WARRIOR"
+wow.state.interface = 16001
+UnitUsesAmmo = function() return true end
+wow.state.inventoryCounts = { [0] = 1000 }
+GearWarnings.Check()
+wow.state.inventoryCounts = { [0] = 3 }
+GearWarnings.Check()
+expect("Krieger mit Bogen: nicht knapp", count(L.WARN_AMMO), low + 2)
+expect("Krieger mit Bogen: nicht fast leer", count(L.WARN_AMMO_CRITICAL), critical + 2)
+UnitUsesAmmo = nil
+wow.state.class = "HUNTER"
+wow.state.interface = 11509
+
 -- Schwelle 0: kein "fast leer"
 addon.Set("ammoCritical", 0)
 wow.state.inventoryCounts = { [0] = 1000 }

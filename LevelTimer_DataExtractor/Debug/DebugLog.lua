@@ -194,10 +194,6 @@ function DebugLog.Checks()
   return checks
 end
 
-function DebugLog.CheckCount()
-  return #checks
-end
-
 local function addonVersion()
   local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
   return getMetadata and getMetadata(ns.ADDON_ID, "Version") or "?"

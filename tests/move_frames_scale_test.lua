@@ -41,13 +41,22 @@ character._scripts.OnMouseWheel(character, 1)
 expectNear("ungeschützt im Kampf: ja", character:GetScale(), 1.1)
 wow.state.combatLockdown = false
 
--- Ausgeschaltet: nichts
+-- Ausgeschaltet (LT-502): Größe zurück auf 1, Mausrad wie vorher, gemerkte Größe bleibt; im Kampf erst danach
+wow.state.combatLockdown = true
 addon.Set("moveFrames", false)
+expectNear("aus im Kampf: noch unverändert", character:GetScale(), 1.1)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("aus: Größe zurück", character:GetScale(), 1)
+expect("aus: Mausrad wieder frei", character:IsMouseWheelEnabled(), false)
 character._scripts.OnMouseWheel(character, 1)
-expectNear("aus: nichts", character:GetScale(), 1.1)
+expect("aus: nichts", character:GetScale(), 1)
+expectNear("aus: Größe bleibt gemerkt", LevelTimerDB.movedFrameScales.CharacterFrame, 1.1)
 
--- Zurücksetzen-Knopf: Größe sofort 1
+-- Wieder an: Mausrad und gemerkte Größe zurück; Zurücksetzen-Knopf: Größe sofort 1
 addon.Set("moveFrames", true)
+expect("an: Mausrad", character:IsMouseWheelEnabled(), true)
+expectNear("an: Größe wieder da", character:GetScale(), 1.1)
 wow.state.controlDown = false
 SlashCmdList.LEVELTIMER("config")
 expectTrue("Reiter Komfort", wow.click(L.OPTIONS_TAB_COMFORT))

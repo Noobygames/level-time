@@ -36,10 +36,7 @@ local detailAt            -- GetTime() des Taschenstands von QUEST_DETAIL
 local handover            -- { questID, untilTime } während HANDOVER_SECONDS nach der Annahme
 local lastMatch = {}      -- [questID] = itemID der letzten Zuordnung (Debug nur bei Änderung)
 
-local function readable(value)
-  if ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function startItems()
   ns.character.questStartItems = ns.character.questStartItems or {}
@@ -104,15 +101,19 @@ end
 local function learnHandover()
   if not (handover and before) then return end
   local items
-  for itemId in pairs(bagItemIds()) do
-    if not before[itemId] then
-      items = items or startItems()[handover.questID] or {}
-      if not items[itemId] then
-        items[itemId] = true
-        ns.Debug("questitem", "item %s handed over with quest %s", itemId, handover.questID)
-      end
-    end
-  end
+  ns.Bags.ForEachItem(function(bag, slot, info)
+    local itemId = readable(info.itemID)
+    if type(itemId) ~= "number" or before[itemId] then return end
+    items = items or startItems()[handover.questID] or {}
+    if items[itemId] then return end
+    items[itemId] = true
+    -- LT-504: Quest-Kennzeichen und Klasse mitschreiben; das Log zeigt, ob Belohnungen oder Käufe hier landen und ob
+    -- sich "nur Quest-Gegenstände" als Filter eignet
+    local _, isQuestItem = questInfoOf(bag, slot)
+    local getInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    ns.Debug("questitem", "item %s handed over with quest %s (quest item %s, class %s)", itemId, handover.questID,
+      isQuestItem, getInstant and (select(6, getInstant(itemId))))
+  end)
   if items then startItems()[handover.questID] = items end
 end
 

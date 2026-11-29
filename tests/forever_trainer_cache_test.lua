@@ -33,6 +33,13 @@ wow.fire("TRAINER_SHOW")
 expect("Berufslehrer ignoriert", Cache.Count(), 3)
 wow.state.trainer.tradeskill = false
 
+-- Tierlehrer (Jäger) ebenso: Tierfähigkeiten sind keine Klassenfähigkeiten (LT-521)
+wow.state.trainer.type = Enum.TrainerType.Pet
+wow.state.trainer.services = { { name = "Knurren", serviceType = "available", texture = "x", reqLevel = 10, subText = "Rang 2" } }
+wow.fire("TRAINER_SHOW")
+expect("Tierlehrer ignoriert", Cache.Count(), 3)
+wow.state.trainer.type = nil
+
 -- Level-Up auf 12: Fenster mit zwei Fähigkeiten
 wow.state.healthMax = 1290
 wow.levelUp(12, nil, { health = 90 })

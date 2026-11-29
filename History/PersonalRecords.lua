@@ -1,5 +1,5 @@
 -- Persönliche Rekorde über alle Charaktere (Roadmap 272), in LevelTimerStatsDB.personalRecords[kind] =
--- { value, characterKey, at, level }:
+-- { value, characterKey, at, level, previous }:
 --   bestHour          meiste XP in 60 Minuten einer Session (gleitend über den XP-Verlauf in 5-min-Abschnitten, Session.lua)
 --   bestSessionRate   beste XP/h einer Session ab 30 Minuten Spielzeit
 --   biggestGain       größter einzelner XP-Gewinn
@@ -75,12 +75,16 @@ function PersonalRecords.PreviewAnnouncement()
   notifyRecord(L.RECORD_TITLE, string.format(L.RECORD_BROKEN, L[kind.label], kind.format(120), kind.format(100)))
 end
 
--- Neuen Wert prüfen; true, wenn er den Rekord bricht (dann gespeichert)
-function PersonalRecords.Offer(id, value)
+-- Neuen Wert prüfen; true, wenn er den Rekord bricht (dann gespeichert). at und level = Zeitpunkt und Stufe, zu
+-- denen der Wert gehört (Instanz-Lauf: sein Start); ohne Angabe jetzt. previous = der abgelöste Rekord (eine Stufe
+-- tief), damit Withdraw ihn zurückholen kann
+function PersonalRecords.Offer(id, value, at, level)
   if type(value) ~= "number" or value <= 0 then return false end
   local previous = PersonalRecords.Get(id)
   if previous and value <= previous.value then return false end
-  store()[id] = { value = value, characterKey = ns.characterKey, at = time(), level = ns.level }
+  if previous then previous.previous = nil end
+  store()[id] = { value = value, characterKey = ns.characterKey, at = at or time(), level = level or ns.level,
+    previous = previous }
   local kind = KIND_BY_ID[id]
   ns.Debug("records", "%s: %s (before %s)", id, value, previous and previous.value or "-")
   if previous and not (kind.once and announcedThisSession[id]) then
@@ -89,6 +93,42 @@ function PersonalRecords.Offer(id, value)
   end
   return true
 end
+
+-- Rekord zurücknehmen, wenn er vom eigenen Charakter zum Zeitpunkt at stammt: der abgelöste gilt wieder
+function PersonalRecords.Withdraw(id, at)
+  local record = PersonalRecords.Get(id)
+  if not record or record.characterKey ~= ns.characterKey or record.at ~= at then return end
+  ns.Debug("records", "%s withdrawn: %s", id, record.value)
+  store()[id] = record.previous
+end
+
+-- Gelöschter oder neu erstellter Charakter: seine Rekorde gehen mit, der abgelöste Rekord gilt wieder
+local function forgetCharacter(characterKey)
+  local records = store()
+  for id, record in pairs(records) do
+    if record.characterKey == characterKey then
+      local previous = record.previous
+      records[id] = previous and previous.characterKey ~= characterKey and previous or nil
+    end
+  end
+end
+
+-- Vor LT-529 zählte für die Session-XP/h die ganze Session statt der gewerteten Zeit: ein Rekord aus wenigen
+-- gewerteten Minuten konnte stehen bleiben. Er wird einmal verworfen, die nächste Session ab 30 Minuten setzt ihn neu.
+local RECORDS_VERSION = 1
+
+ns.OnLogin(function()
+  if (LevelTimerStatsDB.personalRecordsVersion or 0) >= RECORDS_VERSION then return end
+  local records = store()
+  if records[PersonalRecords.BEST_SESSION_RATE] then
+    ns.Debug("records", "%s reset (stored before rated time)", PersonalRecords.BEST_SESSION_RATE)
+    records[PersonalRecords.BEST_SESSION_RATE] = nil
+  end
+  LevelTimerStatsDB.personalRecordsVersion = RECORDS_VERSION
+end)
+
+ns.Database.OnCharacterDeleted(forgetCharacter)
+ns.Database.OnCharacterReplaced(function(_, characterKey) forgetCharacter(characterKey) end)
 
 ---------------------------------------------------------------------------
 -- Quellen der Werte
@@ -117,13 +157,21 @@ Experience.OnGain(function(amount)
 end)
 
 ns.Every(SESSION_CHECK_INTERVAL, function()
-  if ns.Session.GetSeconds() < MIN_SESSION_SECONDS then return end
+  -- Gewertete Zeit (ohne AFK/Leerlauf, wenn eingestellt): 40 Minuten AFK und 2 Minuten Abgaben sind kein Rekord
+  if (Experience.ScopeRateSeconds(Stats.SESSION) or 0) < MIN_SESSION_SECONDS then return end
   PersonalRecords.Offer(PersonalRecords.BEST_SESSION_RATE, Experience.GetRatePerHour(Stats.SESSION))
 end)
 
 ns.Journal.OnAdd(function(logName, entry)
   if logName ~= "instanceLog" or (entry.seconds or 0) < MIN_INSTANCE_SECONDS then return end
-  PersonalRecords.Offer(PersonalRecords.BEST_INSTANCE_RATE, Experience.CalculateRate(entry.xp, entry.seconds))
+  PersonalRecords.Offer(PersonalRecords.BEST_INSTANCE_RATE, Experience.CalculateRate(entry.xp, entry.seconds),
+    entry.time, entry.level)
+end)
+
+-- Der Eintrag war nur ein Teil des Laufs (Instances.lua führt ihn mit dem offenen Lauf zusammen): sein Rekord gilt
+-- nicht, der ganze Lauf wird bei seinem Ende neu angeboten
+ns.Journal.OnTake(function(logName, entry)
+  if logName == "instanceLog" then PersonalRecords.Withdraw(PersonalRecords.BEST_INSTANCE_RATE, entry.time) end
 end)
 
 -- Schnellstes Level = Gold-Split (Splits.lua, lädt später, hier erst zur Laufzeit gelesen); mit goldSplitNotice

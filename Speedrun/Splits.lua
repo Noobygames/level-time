@@ -39,8 +39,8 @@ ns.Splits = Splits
 ---------------------------------------------------------------------------
 local Runs = ns.Runs
 
--- Andere Charaktere; sameClass = nur die der Klasse des eingeloggten Charakters
-local function otherCharacters(sameClass)
+-- Andere Charaktere; sameClass = nur die der Klasse des eingeloggten Charakters (auch BracketForecast.lua)
+function Splits.OtherCharacters(sameClass)
   local keys = {}
   for _, key in ipairs(History.GetCharacterKeys()) do
     local character = History.GetCharacter(key)
@@ -73,7 +73,7 @@ end
 -- Zeiten des anderen Charakters mit der kleinsten Summe über die Level from..to (nur wer alle hat); nil ohne Treffer
 local function fastestRun(from, to)
   local bestTimes, bestSum
-  for _, key in ipairs(otherCharacters(ns.db.pbSameClass)) do
+  for _, key in ipairs(Splits.OtherCharacters(ns.db.pbSameClass)) do
     local times = Runs.LevelTimes(key)
     local sum = Runs.SumOfLevels(times, from, to)
     if sum and (not bestSum or sum < bestSum) then bestTimes, bestSum = times, sum end
@@ -159,8 +159,10 @@ function Splits.IsGoldSplit(level)
   return record ~= nil and not record.partial and record.seconds ~= nil and best ~= nil and record.seconds < best
 end
 
--- Abweichung des laufenden Levels zum Vergleich; nil ohne Vergleichswert oder solange /played fehlt
+-- Abweichung des laufenden Levels zum Vergleich; nil ohne Vergleichswert oder solange /played fehlt. Auf Maximalstufe
+-- (oder mit abgeschalteter XP) endet das Level nie: die wachsende Level-Zeit wäre ein endlos wachsender Rückstand.
 function Splits.GetCurrentDelta()
+  if not ns.Experience.IsLeveling() then return nil end
   local reference = Splits.GetReference(ns.level)
   local seconds = Stats.GetSeconds(Stats.LEVEL)
   if not reference or not seconds then return nil end

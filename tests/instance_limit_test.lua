@@ -118,3 +118,8 @@ expectTrue("Abweisung mit Stand", wow.printed[printed + 1]:find("2/5", 1, true) 
 -- Retail erlaubt 10
 wow.state.interface = 120105
 expect("Retail: 10 pro Stunde", InstanceLimit.GetLimit(), 10)
+
+-- LT-531: Systemuhr zurückgestellt -> Einträge aus der Zukunft warten höchstens ein Zeitfenster
+wow.state.interface = 11509
+wow.state.clock = wow.state.clock - 7200
+expect("Uhr zurück: Wartezeit höchstens das Zeitfenster", InstanceLimit.GetSecondsUntilNextFree(), InstanceLimit.WINDOW)

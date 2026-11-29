@@ -65,9 +65,7 @@ Goals.RegisterKind("rule", {
   end,
   validate = function(params, target)
     if not RULE_LABELS[params.rule] then return L.SG_ERR_RULE end
-    if params.level and (type(target) ~= "number" or target <= LT.level) then
-      return string.format(L.SG_ERR_LEVEL, LT.level)
-    end
+    if params.level and Kinds.ValidLevel(target) then return Kinds.ValidLevel(target) end
     if params.rule == "naked" and Rules.WearsArmor() then return L.SG_ERR_NAKED end
   end,
   initial = function(params) return params.level and LT.level or 0 end,
@@ -125,13 +123,19 @@ LT.RunCategory.OnOutsideHelp(function() Rules.Break("nohelp") end)
 
 -- Nackt: nach einer Änderung die Schonfrist abwarten, dann prüfen (ein Rüstungsteil kurz anprobieren ist erlaubt)
 local nakedCheckPending = false
-LT.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function()
+local function checkNakedSoon()
   if nakedCheckPending or not ns.db or not rulesActive("naked") or not Rules.WearsArmor() then return end
   nakedCheckPending = true
   C_Timer.After(NAKED_GRACE_SECONDS, function()
     nakedCheckPending = false
     if Rules.WearsArmor() then Rules.Break("naked") end
   end)
+end
+LT.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", checkNakedSoon)
+-- /reload oder Relog in der Schonfrist verliert die wartende Prüfung: beim Login einmal nachholen
+LT.OnLogin(function()
+  nakedCheckPending = false
+  checkNakedSoon()
 end)
 
 -- Heiltränke: nur angemeldet, solange eine solche Regel läuft

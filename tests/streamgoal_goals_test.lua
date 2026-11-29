@@ -18,6 +18,10 @@ local goal, err = Goals.Create("level", {}, 10)
 expect("aktuelles Level ist kein Ziel", goal, nil)
 expect("Fehlertext Level", err, string.format(L.SG_ERR_LEVEL, 10))
 expect("Anzahl 0", select(1, Goals.Create("kills", { source = "any" }, 0)), nil)
+-- LT-457: unendlich und Kommazahlen sind keine Zielwerte
+expect("Anzahl unendlich", select(1, Goals.Create("kills", { source = "any" }, math.huge)), nil)
+expect("Level unendlich", select(1, Goals.Create("level", {}, math.huge)), nil)
+expect("Level krumm", select(1, Goals.Create("level", {}, 11.5)), nil)
 expect("Item ohne ID", select(1, Goals.Create("item", {}, 1)), nil)
 expect("unbekannte Art", select(1, Goals.Create("fishing", {}, 1)), nil)
 
@@ -157,6 +161,12 @@ wow.state.instance = nil
 ---------------------------------------------------------------------------
 -- Abbrechen, Historie, andere Charaktere
 ---------------------------------------------------------------------------
+-- LT-456: das Ziel eines anderen Charakters bricht /sg cancel nicht ab
+local ownKey = arenaGoal.character
+arenaGoal.character = "Twink-Testrealm"
+SlashCmdList.STREAMGOAL("cancel " .. arenaGoal.id)
+expect("fremdes Ziel bleibt", arenaGoal.status, Goals.ACTIVE)
+arenaGoal.character = ownKey
 SlashCmdList.STREAMGOAL("cancel " .. arenaGoal.id)
 expect("abgebrochen", arenaGoal.status, Goals.CANCELLED)
 local cancelledText = string.format(L.SG_CHAT_CANCELLED, string.format(L.SG_GOAL_BGWIN_ANY_ONE, 1))
@@ -244,7 +254,7 @@ wow.state.battlefieldWinner = 1
 wow.fire("UPDATE_BATTLEFIELD_SCORE")
 local firstActive = Goals.Active()[1]
 expect("Sieg gezählt", firstActive.progress, 1)
-wow.fire("PLAYER_ENTERING_WORLD")  -- /reload im fertigen Schlachtfeld
+wow.fire("PLAYER_ENTERING_WORLD", false, true)  -- /reload im fertigen Schlachtfeld (isReloadingUi)
 wow.fire("UPDATE_BATTLEFIELD_SCORE")
 expect("Reload zählt nicht doppelt", firstActive.progress, 1)
 wow.state.instance = nil
@@ -259,3 +269,37 @@ expect("alte Position umgezogen", StreamGoalDB.settings.frame.x, -12)
 expect("alte Größe umgezogen", StreamGoalDB.settings.frame.scale, 1.25)
 expect("alte Schlüssel weg", StreamGoalDB.settings.pos or StreamGoalDB.settings.scale, nil)
 expect("Tracker in alter Größe", StreamGoalTracker:GetScale(), 1.25)
+
+-- LT-471: ein Stapel über das Ziel hinaus meldet den Zuhörern nur den wirklich gezählten Schritt
+for _, open in ipairs(Goals.Active()) do Goals.Cancel(open.id) end
+SlashCmdList.STREAMGOAL("add kills 20")
+local stackGoal = Goals.Active()[1]
+local steps = {}
+Goals.OnChange(function(event, changed, delta)
+  if changed == stackGoal and delta then steps[#steps + 1] = event .. ":" .. delta end
+end)
+Goals.Add("kills", function(candidate) return candidate == stackGoal end, 19)
+Goals.Add("kills", function(candidate) return candidate == stackGoal end, 20)
+expect("Schritt auf das Ziel begrenzt", table.concat(steps, " "), "progress:19 " .. Goals.DONE .. ":1")
+
+-- LT-473: direkt aus dem fertigen Schlachtfeld ins nächste (Ladebildschirm, kein Reload): der zweite Sieg zählt;
+-- ein /reload im fertigen Schlachtfeld zählt nicht doppelt
+SlashCmdList.STREAMGOAL("add bgwin 3")
+local chain = Goals.Active()[1]
+expect("Sieg-Ziel angelegt", chain.kind, "bgwin")
+wow.state.instance = { name = "Kriegshymnenschlucht", type = "pvp" }
+wow.state.battlefieldWinner = nil
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("erster Sieg", chain.progress, 1)
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Reload im fertigen Spiel zählt nicht doppelt", chain.progress, 1)
+wow.state.battlefieldWinner = nil
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Folge-Schlachtfeld: zweiter Sieg zählt", chain.progress, 2)
+Goals.Cancel(chain.id)
+wow.state.instance = nil

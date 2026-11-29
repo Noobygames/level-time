@@ -132,11 +132,6 @@ function X.SourceKey(guid)
   return (kind == "GameObject" and "object:" or "npc:") .. id
 end
 
--- Zellnummer zurück in Kartenanteile (Mitte der Zelle)
-function X.CellToXY(cell)
-  return (math.floor(cell / GRID) + 0.5) / GRID, (cell % GRID + 0.5) / GRID
-end
-
 -- record.spots[mapID][cell] += 1 an der Spielerposition; in Instanzen ohne Position record.maps[mapID] += 1
 function X.AddSpot(record)
   local mapID, cell = X.Position()

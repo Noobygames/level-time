@@ -148,7 +148,8 @@ function SplitList.BuildFooterLines()
   local WorldRecords = ns.WorldRecords
   for _, comparison in ipairs(WorldRecords.GetComparisons()) do
     if WorldRecords.IsBracketShown(comparison.label) then
-      table.insert(lines, { string.format(L.WORLD_RECORD_ROW, comparison.label),
+      local row = comparison.overallFallback and L.WORLD_RECORD_ROW_OVERALL or L.WORLD_RECORD_ROW
+      table.insert(lines, { string.format(row, comparison.label),
         Format.Duration(comparison.record.seconds), Format.SplitDelta(comparison.delta) })
     end
   end

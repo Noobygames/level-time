@@ -106,6 +106,17 @@ local function allCVarNames()
   return names
 end
 
+-- Hat der Spieler schon eigene Werte eingestellt (ein Regler oder das Nachschärfen weicht vom Standard ab)?
+function ForeverGraphics.IsCustomized()
+  if ns.db[ForeverGraphics.SHARPEN.setting] ~= ForeverGraphics.SHARPEN.default then return true end
+  for _, list in ipairs({ ForeverGraphics.SLIDERS, ForeverGraphics.HDR_SLIDERS }) do
+    for _, slider in ipairs(list) do
+      if ns.db[slider.setting] ~= slider.default then return true end
+    end
+  end
+  return false
+end
+
 -- Alle Regler und das Nachschärfen auf die empfohlenen Werte, Hauptschalter an
 function ForeverGraphics.ApplyRecommended()
   for _, slider in ipairs(ForeverGraphics.SLIDERS) do ns.db[slider.setting] = slider.recommended end

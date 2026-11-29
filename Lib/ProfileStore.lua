@@ -11,7 +11,11 @@ ns.ProfileStore = ProfileStore
 local KIND = "profile"  -- Kennung im Serializer-Text
 -- Verwaltung der Profile selbst, gehört zu keinem Profil
 -- Schalter, die ein importiertes Profil nicht einschalten darf (Datenschutz, Auto-Einladung, Sync mit Fremden)
-local IMPORT_BLOCKED_KEYS = { inviteFromWhisper = true, friendRace = true, partyQuestSync = true, transportShare = true }
+local IMPORT_BLOCKED_KEYS = {
+  inviteFromWhisper = true, friendRace = true, partyQuestSync = true, transportShare = true,
+  -- wirken auf andere Spieler: Anfragen ablehnen/annehmen, Flüstertext an Fremde
+  blockFriendRequests = true, acceptFriendInvites = true, declineSharedQuests = true, lfgWhisperTemplate = true,
+}
 local IMPORT_BLOCKED_PREFIX = "^announce"
 
 local OWN_META_KEYS = { "profiles", "activeProfile", "characterProfiles", "schemaVersion" }
@@ -178,8 +182,14 @@ function ProfileStore.New(host)
 
   function store.Export(name)
     storeActive()
-    local settings = profiles()[name]
-    if not settings then return nil end
+    local stored = profiles()[name]
+    if not stored then return nil end
+    -- Ohne Verwaltungsdaten: ein älteres gespeichertes Profil kann Schlüssel enthalten, die inzwischen keine
+    -- Einstellung mehr sind
+    local settings = {}
+    for key, value in pairs(stored) do
+      if not metaKeys[key] then settings[key] = value end
+    end
     return ns.Serializer.Encode(KIND, { name = name, settings = settings })
   end
 

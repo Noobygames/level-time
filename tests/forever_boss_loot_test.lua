@@ -41,6 +41,12 @@ expect("Hinweiszeile", lines[4], L.FOREVER_UNVERIFIED)
 local icons = BossLoot.IconLinks(drops, 16) or ""
 local _, marks = icons:gsub("%*", "")
 expect("ein Sternchen in der Symbolzeile", marks, 1)
+-- LT-537: die Symbolzeile eines anderen Bosses lässt den Hinweis dieses Bosses nicht verschwinden
+addon.DungeonDB.loot[990004] = { { 101, 3 } }
+BossLoot.IconLinks(BossLoot.Items(990004), 16)
+expect("Hinweis bleibt nach einer anderen Symbolzeile", BossLoot.IsUnverifiedLink("item:100"), true)
+expect("bestätigter Drop ohne Hinweis", BossLoot.IsUnverifiedLink("item:101"), false)
+addon.DungeonDB.loot[990004] = nil
 
 -- nur bestätigte Drops: kein Hinweis
 addon.DungeonDB.loot[990003] = { { 101, 3 } }

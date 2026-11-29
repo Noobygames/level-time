@@ -18,10 +18,7 @@ local PENDING_TITLE_MAX_AGE = 60  -- Sekunden; ein verworfener Dialog soll keine
 local pendingTitle  -- Titel der Quest im offenen Abgabe-Dialog
 local pendingTitleAt
 
-local function readable(value)
-  if value == nil or ns.IsSecret(value) then return nil end
-  return value
-end
+local readable = ns.Readable
 
 local function questName(questID)
   local fresh = pendingTitleAt and GetTime() - pendingTitleAt <= PENDING_TITLE_MAX_AGE

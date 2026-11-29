@@ -85,10 +85,11 @@ function ClassQuests.Text(level)
   return string.format(L.CLASS_QUEST_HINT, level, table.concat(parts, ", "))
 end
 
--- Chatzeile (klickbare Links) und ohne Level-Up-Fenster zusätzlich eine Einblendung
+-- Chatzeile (klickbare Links) und ohne Level-Up-Fenster zusätzlich eine Einblendung; nichts davon, wenn der Spieler
+-- den Hinweis ausgeblendet hat ("nicht mehr zeigen")
 local function remind(level)
   local text = ClassQuests.Text(level)
-  if not text then return end
+  if not text or ns.Hints.IsHidden("classQuest") then return end
   ns.Debug("classquest", "hint for level %s", level)
   ns.Print(text)
   if not ns.db.levelUpWindow then

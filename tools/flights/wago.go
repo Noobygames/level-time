@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"time"
 )
 
@@ -75,6 +76,9 @@ type wagoBuild struct {
 	CreatedAt string `json:"created_at"`
 }
 
+// Die Buildnummer steht roh in Kommentaren der erzeugten Lua-Dateien: nur Ziffern und Punkte zulassen
+var buildVersionPattern = regexp.MustCompile(`^[0-9.]+$`)
+
 // LatestBuilds liefert je Produkt die Version des neuesten Builds.
 func (c *wagoClient) LatestBuilds() (map[string]string, error) {
 	body, err := c.get("/api/builds")
@@ -94,9 +98,13 @@ func (c *wagoClient) LatestBuilds() (map[string]string, error) {
 				newest = build
 			}
 		}
-		if newest.Version != "" {
-			latest[product] = newest.Version
+		if newest.Version == "" {
+			continue
 		}
+		if !buildVersionPattern.MatchString(newest.Version) {
+			return nil, fmt.Errorf("api/builds: ungültige Buildnummer %q für %s", newest.Version, product)
+		}
+		latest[product] = newest.Version
 	}
 	return latest, nil
 }

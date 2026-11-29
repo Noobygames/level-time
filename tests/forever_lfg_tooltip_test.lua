@@ -141,6 +141,28 @@ expect("Standardsprache bleibt im Filter", keys(languages().filter), "enUS")
 addon.LFGLanguages.Restore()
 wow.state.lfgLanguages = { filter = { frFR = true }, available = { "enUS", "deDE", "frFR" }, defaults = {} }
 
+-- LT-538: Wechsel auf ein Profil ohne Auswahl gibt Blizzards Filter zurück (Sicherung gilt accountweit)
+addon.Profiles.SaveAs("Sprachen")
+addon.LFGLanguages.Toggle("deDE", true)
+addon.LFGLanguages.Toggle("frFR", false)
+expect("Profil mit Auswahl setzt den Filter", keys(languages().filter), "deDE")
+addon.Profiles.Switch("Default")
+expect("Profil ohne Auswahl: Blizzard-Filter zurück", keys(languages().filter), "frFR")
+expect("Sicherung verbraucht", addon.db.lfgLanguageBackup, false)
+addon.Profiles.Switch("Sprachen")
+expect("Profil mit Auswahl setzt ihn wieder", keys(languages().filter), "deDE")
+addon.Profiles.Switch("Default")
+expect("und zurück", keys(languages().filter), "frFR")
+addon.Profiles.Delete("Sprachen")
+
+-- LT-559: Sicherung aus einer alten Profilkopie wird beim Login accountweit und beim Abschalten zurückgegeben
+addon.db.profiles.Alt = { lfgLanguageBackup = { enUS = true } }
+wow.login()
+expect("alte Sicherung zurückgegeben", keys(languages().filter), "enUS")
+expect("Kopie im Profil entfernt", addon.db.profiles.Alt.lfgLanguageBackup, nil)
+expect("Sicherung verbraucht (alt)", addon.db.lfgLanguageBackup, false)
+addon.db.profiles.Alt = nil
+
 -- Migration: alter Schalter "alle Sprachen" wählt alle verfügbaren Sprachen
 addon.db.lfgAllLanguages = true
 wow.login()

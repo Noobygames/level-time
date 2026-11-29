@@ -33,6 +33,8 @@ MoveFrames.MAX_SCALE = 2
 MoveFrames.SCALE_STEP = 0.1
 
 local attached = {}  -- [Name] = true, sobald die Griffe eingehängt sind
+local wheelBefore = {}  -- [Name] = Mausrad-Zustand des Fensters vor uns (nur Fenster mit Griffen)
+local stopPending = {}  -- [Name] = Fenster, dessen Loslassen im Kampf nicht möglich war (geschützt)
 
 local function inCombat()
   return InCombatLockdown and InCombatLockdown()
@@ -108,7 +110,7 @@ local function isManagedByClient(name)
 end
 
 -- Die Griffe bleiben auch nach dem Ausschalten am Fenster (Verschieben, Maus, Bildschirmrand); nur das Ziehen
--- und Wiederherstellen prüft die Einstellung.
+-- und Wiederherstellen prüft die Einstellung. Größe und Mausrad gibt release() beim Ausschalten zurück.
 local function attach(name)
   local frame = _G[name]
   if attached[name] or type(frame) ~= "table" or not frame.HookScript then return end
@@ -122,6 +124,7 @@ local function attach(name)
   frame:SetClampedToScreen(true)
   frame:RegisterForDrag("LeftButton")
   -- Mausrad nur am Fenster selbst; Listen darin (Scrollrahmen) liegen darüber und bekommen es weiter zuerst
+  wheelBefore[name] = frame:IsMouseWheelEnabled() and true or false
   frame:EnableMouseWheel(true)
   frame:HookScript("OnMouseWheel", function(self, delta) ns.SafeCall(onMouseWheel, self, name, delta) end)
   frame:HookScript("OnMouseUp", function(self, button) ns.SafeCall(onMouseUp, self, name, button) end)
@@ -134,6 +137,11 @@ local function attach(name)
   frame:HookScript("OnDragStop", function(self)
     if not dragging then return end
     dragging = false
+    -- Kampf begann während des Ziehens eines geschützten Fensters: nach dem Kampf nachholen
+    if not canScale(self) then
+      stopPending[name] = self
+      return
+    end
     self:StopMovingOrSizing()
     if isEnabled() then ns.SafeCall(save, self, name) end
   end)
@@ -145,11 +153,29 @@ local function attach(name)
   ns.Debug("moveframes", "attached to %s", name)
 end
 
+-- Ausgeschaltet (LT-502): skalierte Fenster zurück auf 1 (die gemerkte Größe bleibt für das nächste Einschalten)
+-- und das Mausrad wie vor uns, sonst zoomt es über diesen Fenstern nicht mehr.
+local function release()
+  for name, wheel in pairs(wheelBefore) do
+    local frame = _G[name]
+    if savedScale(name) then frame:SetScale(1) end
+    frame:EnableMouseWheel(wheel)
+  end
+end
+
 -- Im Kampf nicht anfassen; PLAYER_REGEN_ENABLED holt es nach
 local function attachAll()
-  if not isEnabled() or inCombat() then return end
+  if inCombat() then return end
+  if not isEnabled() then return release() end
   for _, name in ipairs(MoveFrames.FRAME_NAMES) do
     ns.SafeCall(attach, name)
+  end
+  -- wieder eingeschaltet: Mausrad und Größe der schon eingehängten Fenster zurückholen
+  for name in pairs(wheelBefore) do
+    local frame = _G[name]
+    frame:EnableMouseWheel(true)
+    local scale = savedScale(name)
+    if scale then frame:SetScale(scale) end
   end
 end
 
@@ -167,4 +193,11 @@ end
 
 ns.RegisterEvent("ADDON_LOADED", attachAll)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", attachAll)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+  for name, frame in pairs(stopPending) do
+    stopPending[name] = nil
+    frame:StopMovingOrSizing()
+    if isEnabled() then ns.SafeCall(save, frame, name) end
+  end
+end)
 ns.RegisterApply(attachAll)
