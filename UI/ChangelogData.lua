@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "fix",
+        deDE = "Hardcore: Die Warnung vor dem Logout in der Wildnis erscheint jetzt auch bei „Spiel beenden“ und /quit.",
+        enUS = "Hardcore: the warning before logging out in the wilderness now also appears for \"Exit Game\" and /quit.",
+        frFR = "Hardcore : l’avertissement avant une déconnexion en pleine nature apparaît aussi avec « Quitter le jeu » et /quit.",
+        esES = "Hardcore: el aviso antes de desconectar en la naturaleza ahora también aparece con «Salir del juego» y /quit." },
       { kind = "change",
         deDE = "Automatische Annahme meldet im Chat, was sie getan hat (Wiederbelebung, Geist freilassen, Beute-Bestätigung); eine Beschwörung ohne lesbaren Beschwörer wird nicht mehr angekündigt.",
         enUS = "Auto-accept now tells you in chat what it did (resurrection, releasing the spirit, loot confirmation); a summon without a readable summoner is no longer announced.",

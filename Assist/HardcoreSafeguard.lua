@@ -104,6 +104,10 @@ end)
 ns.RegisterEvent("PLAYER_CAMPING", function()
   HardcoreSafeguard.WarnWildernessLogout()
 end)
+-- "Spiel beenden" und /quit: derselbe 20-Sekunden-Countdown in der Wildnis
+ns.RegisterEvent("PLAYER_QUITING", function()
+  HardcoreSafeguard.WarnWildernessLogout()
+end)
 
 if type(Logout) == "function" then
   hooksecurefunc("Logout", function()

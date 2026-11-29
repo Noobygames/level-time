@@ -89,6 +89,13 @@ wow.fire("PLAYER_CAMPING")
 expect("auf Taxi: keine Warnung", #wow.printed, 0)
 wow.state.onTaxi = false
 
+-- "Spiel beenden" / /quit (LT-516): warnt wie der Logout
+wow.printed = {}
+wow.advance(10)
+wow.fire("PLAYER_QUITING")
+expectTrue("Spiel beenden in Wildnis: Warnung gedruckt", printedCount(L.WARN_WILDERNESS_LOGOUT_TEXT) > 0)
+wow.advance(10)
+
 -- Als Geist/Tot: keine Warnung
 wow.state.dead = true
 wow.printed = {}
