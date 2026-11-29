@@ -154,4 +154,10 @@ X.CheckListData = {
       "Mit laufendem Log (/lt debug log) in einer Gruppe: ein Mitglied verlässt sie freiwillig, ein anderes entfernt der Anführer ohne Abstimmung; danach /lte check LT556.lfg.memberRemoved.",
       "Erwartung: das Log zeigt je Verkleinerung der Gruppe die Systemmeldungen davor und danach; kein Fehler. Die Auswertung geschieht aus dem Log.",
     } },
+  { id = "LT-554", client = "all", triggers = { "login" },
+    title = "Änderungsfenster nach einem Update nicht mitten im Kampf",
+    steps = {
+      "Im Kampf /reload oder ausloggen und sofort wieder einloggen (Gegner greift weiter an), danach /lte check LT554.changelog.loginCombat.",
+      "Erwartung: das Log zeigt lockdown und affectingCombat beim Login und nach wie vielen Sekunden PLAYER_REGEN_DISABLED kam. Die Auswertung geschieht aus dem Log.",
+    } },
 }

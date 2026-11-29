@@ -2146,3 +2146,30 @@ check(GROUP_SHRINK, function()
     templates = { left = plain(_G.ERR_LEFT_GROUP_S), removed = plain(_G.ERR_RAID_MEMBER_REMOVED_S),
       uninviteYou = plain(_G.ERR_UNINVITE_YOU) } }
 end)
+
+-- LT-554 (im Kampf ausloggen oder /reload, wieder einloggen, dann /lt debug check): gilt die Kampfsperre schon beim
+-- Login (InCombatLockdown), oder kommt PLAYER_REGEN_DISABLED erst danach? UI/Changelog.lua verschiebt das
+-- Änderungsfenster nur, wenn die Sperre beim Login schon gilt. Laut warcraft.wiki.gg beginnt sie nach
+-- PLAYER_REGEN_DISABLED; ob das Ereignis beim Einloggen im Kampf kommt, sagt keine Quelle.
+local LOGIN_COMBAT = "LT554.changelog.loginCombat"
+local loginCombat = { logins = 0 }
+
+ns.OnLogin(function()
+  loginCombat.logins = loginCombat.logins + 1
+  loginCombat.at, loginCombat.regenDisabledAfter = GetTime(), "none"
+  loginCombat.lockdown = plain((call("InCombatLockdown")))
+  loginCombat.affectingCombat = plain((call("UnitAffectingCombat", "player")))
+  write({ area = "event", event = LOGIN_COMBAT, extra = { lockdown = loginCombat.lockdown,
+    affectingCombat = loginCombat.affectingCombat } })
+end)
+
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+  if not loginCombat.at or loginCombat.regenDisabledAfter ~= "none" then return end
+  loginCombat.regenDisabledAfter = GetTime() - loginCombat.at
+  write({ area = "event", event = LOGIN_COMBAT, extra = { regenDisabledAfter = loginCombat.regenDisabledAfter } })
+end)
+
+check(LOGIN_COMBAT, function()
+  return { logins = loginCombat.logins, lockdown = loginCombat.lockdown, affectingCombat = loginCombat.affectingCombat,
+    regenDisabledAfter = loginCombat.regenDisabledAfter, changelogShown = ns.Changelog.IsShown() }
+end)

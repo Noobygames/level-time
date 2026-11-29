@@ -44,6 +44,7 @@ local CHECKS = {
   "LT517.xp.levelup_order",
   "LT553.trainer.kind",
   "LT556.lfg.memberRemoved",
+  "LT554.changelog.loginCombat",
 }
 
 wow.login()
@@ -114,3 +115,13 @@ expectTrue("Gruppen-Probe: Meldung davor", shrinkLine ~= nil and shrinkLine:find
 expectTrue("Gruppen-Probe: Meldung danach", hasLine('"after":"Nachricht danach"') ~= nil)
 wow.state.groupSize = nil
 expect("Gruppen-Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-554: Kampfzustand beim Login und Abstand bis PLAYER_REGEN_DISABLED stehen im Log
+wow.state.combatLockdown = true
+wow.login()
+wow.state.combatLockdown = false
+expectTrue("Login-Probe: Sperre beim Login", hasLine('"event":"LT554.changelog.loginCombat"') ~= nil
+  and hasLine('"lockdown":"true"') ~= nil)
+wow.fire("PLAYER_REGEN_DISABLED")
+expectTrue("Login-Probe: Abstand zum Kampfbeginn", hasLine('"regenDisabledAfter":0') ~= nil)
+expect("Login-Probe ohne Fehler", #wow.errors, 0)
