@@ -146,3 +146,14 @@ expect("im Kampf kein Loslassen", barStops, 0)
 wow.state.combatLockdown = false
 wow.fire("PLAYER_REGEN_ENABLED")
 expect("nach dem Kampf nachgeholt", barStops, 1)
+
+-- LT-541: Vorschau aus den Einstellungen endet im Kampf: die Beispiel-Leiste verschwindet nach dem Kampf
+addon.Set("questItemButton", false)
+expect("ohne Knöpfe keine Leiste", bar:IsShown(), false)
+addon.Frames.Preview("questItem")
+expectTrue("Vorschau zeigt die Leiste", bar:IsShown())
+wow.state.combatLockdown = true
+wow.runTimers()
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("Vorschau nach dem Kampf beendet", bar:IsShown(), false)

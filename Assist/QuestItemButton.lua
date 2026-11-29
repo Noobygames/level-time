@@ -417,8 +417,8 @@ local function create()
     -- Rahmen mit Titel immer sichtbar; am Titel/Rand ziehbar, solange "Anzeigen fixieren" aus ist (nie im Kampf:
     -- protected, die sicheren Knöpfe hängen am Halter)
     clickable = true, dragWhenUnlocked = true, actionsTip = true,
+    -- Zustand immer merken: endet die Vorschau im Kampf, holt Refresh das Ausblenden danach nach
     preview = function(on)
-      if inCombat() then return end
       editing = on
       QuestItem.Refresh()
     end,
