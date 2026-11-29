@@ -23,7 +23,8 @@
 --                        Behälter eine ausgeblendete Art zeigt. Kein Hide/SetParent/Layout-Aufruf: der Behälter bleibt
 --                        für Edit Mode und ManageFramePositions unverändert (die Lücke über der Aktionsleiste bleibt).
 --                        Blizzard setzt Alpha nur am Behälter (Ein-/Ausblend-Animation), nie an Leiste oder Rahmen;
---                        wechselt die gezeigte Art (ApplyPendingBarToShow, hooksecurefunc), wird neu angewendet.
+--                        wechselt die gezeigte Art (ApplyPendingBarToShow) oder legt Blizzard die Trennstriche neu an
+--                        (UpdateDividers), wird neu angewendet (hooksecurefunc).
 --                        Nur außerhalb des Kampfs, im Kampf geändert wird nach PLAYER_REGEN_ENABLED nachgeholt.
 --                        Blizzard wählt die gezeigte Leiste erst bei PLAYER_ENTERING_WORLD (nach dem Login): dort
 --                        wird noch einmal angewendet.
@@ -257,6 +258,11 @@ local function hookContainer(container)
   hooksecurefunc(container, "ApplyPendingBarToShow", function()
     if anyStatusBarHidden(ns.db) or statusPending then HideFrames.ApplyStatusBars() end
   end)
+  -- Layoutwechsel (CheckForLayoutChange) legt die Trennstriche neu an: neue sind sichtbar, wiederverwendete
+  -- tragen noch Alpha 0, darum immer neu anwenden (auch nach dem Abschalten, dann kommen sie zurück)
+  if type(container.UpdateDividers) == "function" then
+    hooksecurefunc(container, "UpdateDividers", HideFrames.ApplyStatusBars)
+  end
 end
 
 function HideFrames.ApplyStatusBars()
