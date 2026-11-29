@@ -2061,3 +2061,45 @@ check("LT278.spells.casts", function()
     spellIDSecret = status.spellIDSecret, secretGuids = status.secretGuids, npcsWithSpells = npcs,
     sample = sample or "none" }
 end)
+
+-- LT-553 (Waffenmeister und Klassenlehrer je einmal öffnen, dann /lt debug check): woran unterscheidet sich ein
+-- Waffenmeister vom Klassenlehrer? Blizzards Quelltext beantwortet das nicht (Blizzard_TrainerUI prüft nur
+-- Enum.TrainerType.Pet). Je Lehrer (NPC) roh: Art, Berufslehrer-Kennzeichen und die ersten Zeilen mit allen Rückgaben
+-- von GetTrainerServiceInfo, Fertigkeitslinie und -anforderung. Mit laufendem Log zusätzlich eine Zeile je Lehrer.
+local TRAINER_KIND = "LT553.trainer.kind"
+local TRAINER_ROWS = 5      -- so viele Zeilen je Lehrer
+local TRAINERS_KEPT = 6     -- so viele Lehrer merkt sich die Prüfung
+local trainersSeen = { order = {} }
+
+local function trainerRow(index)
+  local name, second, third, fourth, fifth, sixth = call("GetTrainerServiceInfo", index)
+  local learnSpell, petSpell = call("IsTrainerServiceLearnSpell", index)
+  local skill, skillRank, hasSkillReq = call("GetTrainerServiceSkillReq", index)
+  return {
+    info = { plain(name), plain(second), plain(third), plain(fourth), plain(fifth), plain(sixth) },
+    skillLine = plain((call("GetTrainerServiceSkillLine", index))),
+    skillReq = { plain(skill), plain(skillRank), plain(hasSkillReq) },
+    learnSpell = plain(learnSpell), petSpell = plain(petSpell),
+  }
+end
+
+local function noteTrainer()
+  local count = call("GetNumTrainerServices")
+  if ns.IsSecret(count) or type(count) ~= "number" or count < 1 then return end
+  local guid = plain((call("UnitGUID", "npc")))
+  if trainersSeen[guid] or #trainersSeen.order >= TRAINERS_KEPT then return end
+  local entry = { guid = guid, npc = plain((call("UnitName", "npc"))), services = count,
+    trainerType = plain((call("C_Trainer.GetTrainerType"))), tradeskill = plain((call("IsTradeskillTrainer"))), rows = {} }
+  for index = 1, math.min(count, TRAINER_ROWS) do entry.rows[index] = trainerRow(index) end
+  trainersSeen[guid] = entry
+  table.insert(trainersSeen.order, guid)
+  write({ area = "event", event = TRAINER_KIND, extra = entry })
+end
+ns.RegisterEvent("TRAINER_SHOW", noteTrainer)
+ns.RegisterEvent("TRAINER_UPDATE", noteTrainer)  -- die Liste ist bei TRAINER_SHOW manchmal noch leer
+
+check(TRAINER_KIND, function()
+  local trainers = {}
+  for index, guid in ipairs(trainersSeen.order) do trainers[index] = trainersSeen[guid] end
+  return { seen = #trainers, trainers = trainers }
+end)

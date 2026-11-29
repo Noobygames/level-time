@@ -42,6 +42,7 @@ local CHECKS = {
   "LT392.lfg.players",
   "LT353.quests.added",
   "LT517.xp.levelup_order",
+  "LT553.trainer.kind",
 }
 
 wow.login()
@@ -89,3 +90,12 @@ wow.runTimers()
 expect("Probe: dritte Suche aus dem Timer", #wow.lfgCalls, 3)
 expectTrue("Probe im Log", hasLine('"area":"lfg.searchProbe"') ~= nil)
 expect("Probe ohne Fehler", #wow.errors, 0)
+
+-- LT-553: geöffneter Lehrer schreibt Art und Zeilen roh mit (Waffenmeister von Klassenlehrern unterscheiden)
+wow.state.trainer.services = { { name = "Stangenwaffen", serviceType = "available", texture = "x", reqLevel = 20, subText = "" } }
+wow.fire("TRAINER_SHOW")
+local trainerLine = hasLine('"event":"LT553.trainer.kind"')
+expectTrue("Lehrer-Probe im Log", trainerLine ~= nil and trainerLine:find("Stangenwaffen", 1, true) ~= nil
+  and trainerLine:find('"trainerType":"0"', 1, true) ~= nil)
+wow.state.trainer.services = {}
+expect("Lehrer-Probe ohne Fehler", #wow.errors, 0)

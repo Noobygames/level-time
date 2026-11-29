@@ -43,6 +43,7 @@ local CHECKS = {
   "LT392.lfg.players",
   "LT353.quests.added",
   "LT517.xp.levelup_order",
+  "LT553.trainer.kind",
 }
 
 wow.login()

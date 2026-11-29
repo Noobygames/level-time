@@ -142,4 +142,10 @@ X.CheckListData = {
       "Nach einem Dungeon mit Gruppe (am besten mit Rollenabfrage) Gruppensuche > Mitspieler öffnen; Knöpfe + und - klicken, Zeile mit der Maus berühren.",
       "Erwartung: Klassensymbol, Name in Klassenfarbe, Rollensymbol; zweite Zeile 'Dungeon · Zeit'; aktiver Knopf farbig, noch einmal = weg; Tooltip mit Stufe, Klasse, Rolle, Dungeon.",
     } },
+  { id = "LT-553", client = "all", triggers = { "trainer" },
+    title = "Waffenmeister von Klassenlehrern unterscheiden",
+    steps = {
+      "Mit laufendem Log (/lt debug log) einen Waffenmeister und danach den eigenen Klassenlehrer öffnen, dann /lte check LT553.trainer.kind.",
+      "Erwartung: das Log zeigt je Lehrer trainerType, tradeskill, NPC-GUID und die ersten Zeilen; kein Fehler. Die Auswertung geschieht aus dem Log.",
+    } },
 }
