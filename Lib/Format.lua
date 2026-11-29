@@ -178,3 +178,8 @@ function Format.ClassName(class)
   local blizzard = ns.SpeaksClientLanguage() and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class]
   return blizzard or ns.L["CLASS_NAME_" .. class]
 end
+
+-- "Name-Realm" -> "Name" (Namen ohne Realm bleiben, wie sie sind)
+function Format.NameWithoutRealm(name)
+  return name:match("^[^-]+") or name
+end

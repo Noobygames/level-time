@@ -30,7 +30,7 @@ local voteTargets = {}
 local rosterReads, rosterSecret = 0, 0  -- für die Prüfung: Namen der Gruppenliste gelesen / davon geheim
 local listeners = {}
 
-local function keyOf(name) return (name:match("^[^-]+") or name):lower() end
+local function keyOf(name) return ns.Format.NameWithoutRealm(name):lower() end
 
 local function players() return ns.db and ns.db.lfgPlayers or {} end
 
@@ -41,7 +41,7 @@ function LFGPlayers.OnChange(fn) table.insert(listeners, fn) end
 local function entryFor(name)
   local all = players()
   local key = keyOf(name)
-  all[key] = all[key] or { name = name:match("^[^-]+") or name, time = time() }
+  all[key] = all[key] or { name = ns.Format.NameWithoutRealm(name), time = time() }
   return all[key]
 end
 

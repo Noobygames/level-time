@@ -44,10 +44,7 @@ function ChatFilter.IsDrunkSpam(message)
   return ChatPatterns.MatchAny(message, drunkPatterns) ~= nil
 end
 
--- Name ohne Realm (Absender kommen als "Name-Realm")
-local function baseName(name)
-  return (name:match("^([^-]+)")) or name
-end
+local baseName = ns.Format.NameWithoutRealm  -- Absender kommen als "Name-Realm"
 
 function ChatFilter.IsSpellLinkSpam(message, sender)
   if not message:find(SPELL_LINK, 1, true) or not UnitAffectingCombat("player") then return false end

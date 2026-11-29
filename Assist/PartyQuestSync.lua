@@ -49,7 +49,7 @@ end
 local function peerName(sender)
   if type(sender) ~= "string" then return "" end
   if Ambiguate then return Ambiguate(sender, "none") end
-  return sender:match("^([^-]+)") or sender
+  return ns.Format.NameWithoutRealm(sender)
 end
 
 local function partyChannel()

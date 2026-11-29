@@ -23,3 +23,7 @@ expect("fr Geld", Format.PlainMoney(23005), "2po 30pa 5pc")
 addon.Set("language", "esES")
 expect("es Geld", Format.PlainMoney(23005), "2o 30p 5c")
 expect("es Minuten", Format.Duration(65), "1m 05s")
+
+-- LT-466: Realm abschneiden
+expect("Name mit Realm", Format.NameWithoutRealm("Brakkus-Dun Morogh"), "Brakkus")
+expect("Name ohne Realm", Format.NameWithoutRealm("Brakkus"), "Brakkus")

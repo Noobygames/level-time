@@ -507,7 +507,7 @@ local function renderDetail(records, index)
     InstanceRuns.BossXp(state.characterKey, record, windowEnd))
   lootTitle:SetPoint("TOPLEFT", tableHeader, "TOPLEFT", 0, -tableHeight - SECTION_GAP)
   lootTitle:SetText(L.DUNGEON_RUNS_LOOT)
-  local ownName = state.characterKey:match("^([^-]+)")
+  local ownName = Format.NameWithoutRealm(state.characterKey)
   lootText:SetText(lootLines(InstanceRuns.Loot(state.characterKey, record, windowEnd), ownName))
   local height = (runName:GetStringHeight() or 0) + TILES_BOTTOM + tableHeight + SECTION_GAP
     + (lootTitle:GetStringHeight() or 0) + 4 + (lootText:GetStringHeight() or 0)
