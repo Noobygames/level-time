@@ -18,6 +18,11 @@ addon.LevelUpWindow.IsShown = function() return true end
 wow.runTimers()
 expect("nicht über dem Level-Up-Fenster", LevelTimerSetup:IsShown(), false)
 addon.LevelUpWindow.IsShown = levelUpShown
+-- Changelog nach einem Update offen: der Assistent wartet, bis es zu ist (LT-542)
+addon.Changelog.ShowRecent()
+wow.runTimers()
+expect("nicht über dem Changelog", LevelTimerSetup:IsShown(), false)
+LevelTimerChangelog:Hide()
 wow.runTimers()
 expect("danach da", LevelTimerSetup:IsShown(), true)
 expect("gemerkt", LevelTimerStatsDB.setupWizardSeen, true)

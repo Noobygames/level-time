@@ -143,11 +143,16 @@ local STEPS = {
       available = available("LootSparkles", "CanSoftTarget") },
   }, preview = { label = "LOOT_SPARKLE_PREVIEW", run = function() ns.LootSparkle.Preview() end,
     available = available("LootSparkles", "CanSoftTarget") } },
-  -- Beyond Ultra: Einschalten setzt die empfohlenen Werte (Standardwerte = Client-Werte, sonst sähe man nichts)
+  -- Beyond Ultra: Einschalten setzt die empfohlenen Werte (Standardwerte = Client-Werte, sonst sähe man nichts);
+  -- wer schon eigene Regler eingestellt hat (Assistent erneut über /lt setup), behält sie
   { id = "graphics", icon = 6196, title = "SETUP_STEP_GRAPHICS", text = "SETUP_STEP_GRAPHICS_TEXT", toggles = {
     { label = "SETUP_GRAPHICS_RECOMMENDED", keys = { "foreverGraphics" }, available = available("ForeverGraphics", "IsAvailable"),
       set = function(on)
-        if on then ns.ForeverGraphics.ApplyRecommended() else ns.Set("foreverGraphics", false) end
+        if on and not ns.ForeverGraphics.IsCustomized() then
+          ns.ForeverGraphics.ApplyRecommended()
+        else
+          ns.Set("foreverGraphics", on)
+        end
       end },
     { label = "GRAPHICS_PAUSE_INSTANCES", keys = { "graphicsPauseInstances" },
       available = available("ForeverGraphics", "IsAvailable") },
@@ -465,11 +470,12 @@ ns.RegisterApply(function()
 end)
 
 ---------------------------------------------------------------------------
--- Einmal für jeden Account, nach dem Login und nur ohne Kampf und Level-Up-Fenster
+-- Einmal für jeden Account, nach dem Login und nur ohne Kampf, Level-Up-Fenster und offenes Changelog (ein Esc
+-- schlösse sonst beide)
 ---------------------------------------------------------------------------
 local function tryAutoShow()
   if panel:IsShown() or LevelTimerStatsDB.setupWizardSeen then return end
-  if InCombatLockdown() or ns.LevelUpWindow.IsShown() then
+  if InCombatLockdown() or ns.LevelUpWindow.IsShown() or ns.Changelog.IsShown() then
     C_Timer.After(RETRY_DELAY, tryAutoShow)
     return
   end
