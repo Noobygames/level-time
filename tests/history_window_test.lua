@@ -59,5 +59,11 @@ expect("Timeline versteckt", tabWithLabel("Verlauf"):IsShown(), false)
 -- Zuletzt gewählter Reiter wird gemerkt (Einstellung historyTab)
 SlashCmdList.LEVELTIMER("history")
 SlashCmdList.LEVELTIMER("history")
+-- LT-543: der Reiterwechsel merkt sich nur den Reiter und löst kein Apply aller Module aus
+local applies = { count = 0 }
+addon.RegisterApply(function() applies.count = applies.count + 1 end)
+applies.count = 0
+LevelTimerDB.historyTab = ""  -- gemerkter Wert ändert sich beim Klick
 expectTrue("Reiter Sessions", wow.click(addon.L.HISTORY_GROUP_SESSIONS))
 expect("Reiter gemerkt", LevelTimerDB.historyTab, "HISTORY_TAB_SESSIONS")
+expect("Reiterwechsel ohne Apply", applies.count, 0)

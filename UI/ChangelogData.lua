@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "change",
+        deDE = "Hilfe: /lt help all nennt jetzt auch /lt recap death, max, session und run sowie /lt streamlink.",
+        enUS = "Help: /lt help all now also lists /lt recap death, max, session and run as well as /lt streamlink.",
+        frFR = "Aide : /lt help all indique désormais aussi /lt recap death, max, session et run ainsi que /lt streamlink.",
+        esES = "Ayuda: /lt help all ahora también muestra /lt recap death, max, session y run, además de /lt streamlink." },
       { kind = "fix",
         deDE = "Edit-Modus: Die Vorschau der Quest-Leiste verschwindet auch, wenn inzwischen ein Kampf begonnen hat; das geschlossene Gruppensuche-Fenster bekommt keinen Rahmen mehr.",
         enUS = "Edit mode: the quest bar preview also disappears when a fight has started in the meantime; the closed group finder window no longer gets a frame.",
