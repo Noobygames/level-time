@@ -35,8 +35,9 @@ end
 local function onSummon()
   if not ns.db.autoAcceptSummon or not C_SummonInfo or ns.InCombat() then return end
   local summoner, area = summonInfo()
-  if ns.IsSecret(summoner) or ns.IsSecret(area) then return end
-  ns.Print(string.format(L.SUMMON_ACCEPT_IN, summoner or L.UNKNOWN_NAME, area or "?", AutoAccept.SUMMON_DELAY))
+  -- ohne lesbaren Beschwörer nimmt der Timer unten nicht an: dann auch nichts ansagen
+  if ns.IsSecret(summoner) or ns.IsSecret(area) or not summoner then return end
+  ns.Print(string.format(L.SUMMON_ACCEPT_IN, summoner, area or "?", AutoAccept.SUMMON_DELAY))
   C_Timer.After(AutoAccept.SUMMON_DELAY, function()
     local nowSummoner, nowArea = summonInfo()
     if nowSummoner ~= summoner or nowArea ~= area or not summoner then return end
@@ -58,6 +59,7 @@ local function onResurrectRequest(name)
   end
   ns.Debug("comfort", "resurrect from %s accepted", name)
   AcceptResurrect()
+  ns.Print(string.format(L.AUTO_ACCEPT_RESURRECTED, name or L.UNKNOWN_NAME))
   for _, popup in ipairs(RESURRECT_POPUPS) do StaticPopup_Hide(popup) end
 end
 
@@ -79,6 +81,7 @@ local function onDead()
     if not stillDead or not Comfort.IsActive("autoReleasePvP") then return end
     ns.Debug("comfort", "released in battleground")
     RepopMe()
+    ns.Print(L.AUTO_ACCEPT_RELEASED)
   end)
 end
 

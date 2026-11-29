@@ -2606,4 +2606,7 @@ ns.locales.deDE = {
   COVERAGE_NOTICE_TOGGLE_TIP = "Meldet beim Login im Chat, wenn seit dem letzten Mal ohne Level Time gespielt wurde oder der Spielstand älter ist. Die Erfassungsquote wird immer berechnet.",
   INSTANCE_COMPLETED_CHAT_TOGGLE = "Chatzeile nach dem Endboss",
   INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Schreibt nach dem Endboss „Dungeon abgeschlossen“ mit Laufzeit und Bossen in den Chat.",
+  AUTO_ACCEPT_LOOT_CONFIRMED = "Beute-Bestätigung automatisch beantwortet.",
+  AUTO_ACCEPT_RELEASED = "Geist im Schlachtfeld freigelassen.",
+  AUTO_ACCEPT_RESURRECTED = "Wiederbelebung von %s angenommen.",
 }

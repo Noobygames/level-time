@@ -45,6 +45,14 @@ wow.state.summon = { summoner = "Anderer", area = "Brachland" }
 wow.runTimers()
 expect("anderer Beschwörer: nicht angenommen", #actions("confirmSummon"), 1)
 
+-- LT-514: ohne lesbaren Beschwörer keine Ansage (angenommen würde ohnehin nicht)
+local printedBefore = #wow.printed
+wow.state.summon = { area = "Brachland" }
+wow.fire("CONFIRM_SUMMON")
+wow.runTimers()
+expect("unbekannter Beschwörer: keine Ansage", #wow.printed, printedBefore)
+wow.state.summon = { summoner = "Anderer", area = "Brachland" }
+
 wow.state.inCombat = true
 wow.fire("CONFIRM_SUMMON")
 wow.runTimers()
@@ -60,6 +68,8 @@ expect("aus: keine Wiederbelebung", #actions("acceptResurrect"), 0)
 addon.Set("autoAcceptResurrect", true)
 wow.fire("RESURRECT_REQUEST", "Heiler")
 expect("angenommen", #actions("acceptResurrect"), 1)
+expectTrue("Wiederbelebung im Chat gemeldet (LT-514)",
+  wow.printed[#wow.printed]:find(string.format(addon.L.AUTO_ACCEPT_RESURRECTED, "Heiler"), 1, true) ~= nil)
 wow.state.units.Heiler.combat = true
 wow.fire("RESURRECT_REQUEST", "Heiler")
 expect("Kampf-Wiederbelebung: nicht", #actions("acceptResurrect"), 1)
@@ -84,6 +94,7 @@ wow.state.selfResurrect = nil
 wow.fire("PLAYER_DEAD")
 wow.runTimers()
 expect("Schlachtfeld: freigelassen", #actions("repop"), 1)
+expectTrue("Freilassen im Chat gemeldet", wow.printed[#wow.printed]:find(addon.L.AUTO_ACCEPT_RELEASED, 1, true) ~= nil)
 wow.state.dead, wow.state.instance = false, nil
 
 ---------------------------------------------------------------------------
@@ -106,6 +117,8 @@ addon.Set("skipLootConfirm", true)
 wow.fire("LOOT_BIND_CONFIRM", 2)
 wow.fire("CONFIRM_LOOT_ROLL", 77, 1)
 expect("seelengebunden bestätigt", actions("confirmBind")[1][2], 2)
+expectTrue("Beute-Bestätigung im Chat gemeldet",
+  wow.printed[#wow.printed]:find(addon.L.AUTO_ACCEPT_LOOT_CONFIRMED, 1, true) ~= nil)
 expect("Würfeln bestätigt", actions("confirmRoll")[1][3], 1)
 
 ---------------------------------------------------------------------------

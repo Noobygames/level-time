@@ -2606,4 +2606,7 @@ ns.locales.frFR = {
   COVERAGE_NOTICE_TOGGLE_TIP = "Signale dans la discussion à la connexion si vous avez joué sans Level Time depuis la dernière fois ou si l'état du jeu est plus ancien. Le taux de couverture est toujours calculé.",
   INSTANCE_COMPLETED_CHAT_TOGGLE = "Ligne de discussion après le boss final",
   INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Écrit « donjon terminé » avec la durée du run et les boss dans la discussion après le boss final.",
+  AUTO_ACCEPT_LOOT_CONFIRMED = "Confirmation de butin acceptée automatiquement.",
+  AUTO_ACCEPT_RELEASED = "Esprit libéré dans le champ de bataille.",
+  AUTO_ACCEPT_RESURRECTED = "Résurrection de %s acceptée.",
 }

@@ -2606,4 +2606,7 @@ ns.locales.enUS = {
   COVERAGE_NOTICE_TOGGLE_TIP = "Reports in chat at login when you played without Level Time since last time or the game state is older. The coverage is always calculated.",
   INSTANCE_COMPLETED_CHAT_TOGGLE = "Chat line after the final boss",
   INSTANCE_COMPLETED_CHAT_TOGGLE_TIP = "Writes \"dungeon completed\" with run time and bosses to chat after the final boss.",
+  AUTO_ACCEPT_LOOT_CONFIRMED = "Answered the loot confirmation automatically.",
+  AUTO_ACCEPT_RELEASED = "Released the spirit in the battleground.",
+  AUTO_ACCEPT_RESURRECTED = "Accepted the resurrection from %s.",
 }

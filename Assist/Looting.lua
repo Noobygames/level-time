@@ -34,12 +34,14 @@ end
 local function confirmRoll(rollID, rollType)
   if not Comfort.IsActive("skipLootConfirm") then return end
   ConfirmLootRoll(rollID, rollType)
+  ns.Print(ns.L.AUTO_ACCEPT_LOOT_CONFIRMED)
   StaticPopup_Hide("CONFIRM_LOOT_ROLL")
 end
 
 local function confirmBind(slot)
   if not Comfort.IsActive("skipLootConfirm") then return end
   ConfirmLootSlot(slot)
+  ns.Print(ns.L.AUTO_ACCEPT_LOOT_CONFIRMED)
   StaticPopup_Hide("LOOT_BIND")
 end
 

@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-11-29",
     entries = {
+      { kind = "change",
+        deDE = "Automatische Annahme meldet im Chat, was sie getan hat (Wiederbelebung, Geist freilassen, Beute-Bestätigung); eine Beschwörung ohne lesbaren Beschwörer wird nicht mehr angekündigt.",
+        enUS = "Auto-accept now tells you in chat what it did (resurrection, releasing the spirit, loot confirmation); a summon without a readable summoner is no longer announced.",
+        frFR = "L’acceptation automatique indique dans le chat ce qu’elle a fait (résurrection, libération de l’esprit, confirmation de butin) ; une invocation sans invocateur lisible n’est plus annoncée.",
+        esES = "La aceptación automática indica en el chat lo que hizo (resurrección, liberar espíritu, confirmación de botín); una invocación sin invocador legible ya no se anuncia." },
       { kind = "fix",
         deDE = "Gruppensuche: Die Marke „hat verlassen“ gibt es nur noch im Dungeon oder Schlachtzug vor dem Abschluss des Laufs, nicht mehr im Schlachtfeld oder nach dem letzten Boss der Dungeonsuche.",
         enUS = "Group finder: the \"left the group\" mark is now only given in a dungeon or raid before the run is finished, no longer in battlegrounds or after the dungeon finder's last boss.",
