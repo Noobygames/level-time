@@ -241,17 +241,17 @@ end
 -- früher eigene Bingo-Texte, heute Text-Vorlagen: "bingo text <Text>", "bingo texts", "bingo clear"
 local function bingo(argument)
   local action, rest = argument:match("^(%S*)%s*(.-)$")
-  local Bingo = ns.Bingo
   action = action:lower()
   if action == "edit" then
     Manager.Toggle("bingo")
   elseif action == "text" then
-    local err = Bingo.AddText(rest)
-    ns.Print(err or string.format(L.SG_CHAT_BINGO_TEXT, #Bingo.Texts()))
+    -- Eigene Texte sind freie Ziele unter den Vorlagen (Library.lua)
+    local _, err = ns.Library.AddText(rest)
+    ns.Print(err or string.format(L.SG_CHAT_BINGO_TEXT, #ns.Library.Texts()))
   elseif action == "texts" then
-    for index, text in ipairs(Bingo.Texts()) do ns.Print(index .. ". " .. text) end
+    for index, entry in ipairs(ns.Library.Texts()) do ns.Print(index .. ". " .. entry.params.text) end
   elseif action == "clear" then
-    ns.Print(string.format(L.SG_CHAT_BINGO_CLEARED, Bingo.ClearTexts()))
+    ns.Print(string.format(L.SG_CHAT_BINGO_CLEARED, ns.Library.RemoveTexts()))
   else
     add("bingo " .. argument)
   end

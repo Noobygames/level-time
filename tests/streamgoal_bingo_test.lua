@@ -65,14 +65,14 @@ expect("keine laufenden Ziele", #Goals.Active(), 0)
 
 -- Eigene Texte per Befehl
 SlashCmdList.STREAMGOAL("bingo clear")
-expect("keine eigenen Texte", #Bingo.Texts(), 0)
+expect("keine eigenen Texte", #streamGoal.Library.Texts(), 0)
 SlashCmdList.STREAMGOAL("bingo text Einen Fisch fangen")
-expect("eigener Text", Bingo.Texts()[1], "Einen Fisch fangen")
+expect("eigener Text", streamGoal.Library.Texts()[1].params.text, "Einen Fisch fangen")
 
 -- Gruppenansage
 StreamGoalDB.settings.bingoAnnounce = true
-Bingo.ClearTexts()
-Bingo.AddText("X")
+streamGoal.Library.RemoveTexts()
+streamGoal.Library.AddText("X")
 wow.state.groupMembers = 2
 SlashCmdList.STREAMGOAL("bingo 3")
 local third = Goals.Active()[1]

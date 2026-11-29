@@ -2,7 +2,6 @@
 -- mitgelieferten Texte ersetzten, sind diese danach im Glücksrad aus. Alte Scheine ohne chosen laufen weiter.
 local Library = streamGoal.Library
 local Wheel = streamGoal.Wheel
-local Bingo = streamGoal.Bingo
 local Goals = streamGoal.Goals
 
 StreamGoalDB = {
@@ -27,7 +26,7 @@ expect("mitgelieferte Texte im Rad aus", Wheel.IsEnabled("p:text1"), false)
 expect("andere Vorgaben an", Wheel.IsEnabled("p:kills10"), true)
 expect("eigene an", Wheel.IsEnabled(streamGoal.Pool.OwnKey(Library.Entries()[1].id)), true)
 expect("Stand des Rads bleibt", StreamGoalDB.wheel.rerollsLeft, 1)
-expect("Befehl zeigt die Texte", Bingo.Texts()[2], "Tanzen")
+expect("Befehl zeigt die Texte", Library.Texts()[2].params.text, "Tanzen")
 
 -- Schein von vorher
 local board = Goals.Get(1)
