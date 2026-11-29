@@ -38,3 +38,11 @@ expect("geheim: unverändert", show("mouseover", "<Die Wächter>"), "<Die Wächt
 guilds.mouseover = { "Die Wächter", "Offizier" }
 addon.Set("tooltipGuildRank", false)
 expect("aus: unverändert", show("mouseover", "<Die Wächter>"), "<Die Wächter>")
+
+-- LT-510: Rang steckt im Gildennamen -> trotzdem ergänzt, ein zweiter Aufbau hängt ihn nicht doppelt an
+addon.Set("tooltipGuildRank", true)
+guilds.mouseover = { "Members United", "Member" }
+expect("Rang im Gildennamen: ergänzt", show("mouseover", "<Members United>"), "<Members United> (Member)")
+tooltipUnit = "mouseover"
+postCalls[Enum.TooltipDataType.Unit](GameTooltip)
+expect("zweiter Aufbau: nicht doppelt", lines[2]:GetText(), "<Members United> (Member)")
