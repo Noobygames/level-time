@@ -23,14 +23,25 @@ function EJ_GetEncounterInfoByIndex(index)
   local boss = ({ { 400, 1000 }, { 500, 2000 } })[index]  -- { journalID, dungeonEncounterID }
   if boss then return "Boss", "", boss[1], 0, "", 63, boss[2], 43 end
 end
-function EJ_GetNumLoot() reads.count = reads.count + 1; return #(loot[current.encounter] or {}) end
+-- LT-558: Klassenfilter des Spielers (hier Klasse 8): das Journal zeigt dann nur einen Teil der Beute
+local classFilter = { classID = 8, specID = 0, resets = 0 }
+function EJ_GetLootFilter() return classFilter.classID, classFilter.specID end
+function EJ_ResetLootFilter() classFilter.classID, classFilter.specID, classFilter.resets = 0, 0, classFilter.resets + 1 end
+function EJ_SetLootFilter(classID, specID) classFilter.classID, classFilter.specID = classID, specID end
+function EJ_GetNumLoot()
+  reads.count = reads.count + 1
+  local count = #(loot[current.encounter] or {})
+  return classFilter.classID > 0 and math.min(count, 1) or count
+end
 EncounterJournal = { instanceID = 99, encounterID = 7, IsShown = function() return false end }
 
 wow.login({ level = 20, xp = 0, xpMax = 100000 })
 
 expectTrue("Journal gilt als Beutequelle", BossLoot.IsAvailable())
 local drops = BossLoot.ForEncounter(43, 2000)
-expect("nur rar und besser", #drops, 3)
+expect("nur rar und besser, trotz Klassenfilter des Spielers", #drops, 3)
+expect("Klassenfilter zum Lesen geleert", classFilter.resets, 1)
+expect("Klassenfilter des Spielers wiederhergestellt", classFilter.classID, 8)
 expect("episch zuerst", drops[1][1], 1)
 expect("Farbcode als Qualität", drops[2][2], 4)
 expect("Rar zuletzt", drops[3][1], 4)

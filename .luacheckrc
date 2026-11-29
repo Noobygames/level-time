@@ -23,6 +23,7 @@ read_globals = {
   "CLASS_ICON_TCOORDS", "SetPortraitTexture",
   "C_EncounterJournal", "EJ_GetCurrentInstance", "EJ_GetCurrentTier", "EJ_GetEncounterInfoByIndex", "EJ_GetInstanceByIndex",
   "EJ_GetNumLoot", "EJ_GetNumTiers", "EJ_SelectEncounter", "EJ_SelectTier",
+  "EJ_GetLootFilter", "EJ_ResetLootFilter", "EJ_SetLootFilter",
   "EJ_SelectInstance", "EncounterJournal",
   "AbandonQuest", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AcknowledgeAutoAcceptQuest", "Ambiguate",
   "ActionButton_UpdateRangeIndicator", "AddonList", "AddonList_Update", "AlertFrame", "Auctionator",

@@ -99,10 +99,22 @@ local function findJournalEncounter(journalInstanceID, encounterID)
   end
 end
 
--- Drops ab rar der gewählten Begegnung (ungeordnet)
+-- Klassen-/Spezialisierungsfilter des Journals, wenn einer gesetzt ist (0 = keiner, wie Blizzards
+-- EncounterJournal_UpdateFilterString); sonst nil
+local function activeClassFilter()
+  if not (EJ_GetLootFilter and EJ_ResetLootFilter and EJ_SetLootFilter) then return nil end
+  local classID, specID = EJ_GetLootFilter()
+  if ns.IsSecret(classID) or ns.IsSecret(specID) or type(classID) ~= "number" or type(specID) ~= "number" then return nil end
+  if classID > 0 or specID > 0 then return classID, specID end
+end
+
+-- Drops ab rar der gewählten Begegnung (ungeordnet), ohne die Filter des Spielers (Platz, Klasse); beide werden
+-- danach wiederhergestellt
 local function readLoot()
   local slotFilter = C_EncounterJournal.GetSlotFilter and C_EncounterJournal.GetSlotFilter()
   if slotFilter ~= nil then C_EncounterJournal.ResetSlotFilter() end
+  local classID, specID = activeClassFilter()
+  if classID then EJ_ResetLootFilter() end
   local drops = {}
   for index = 1, EJ_GetNumLoot() do
     local info = C_EncounterJournal.GetLootInfoByIndex(index)
@@ -110,6 +122,7 @@ local function readLoot()
     local quality = itemID and not ns.IsSecret(itemID) and journalQuality(info)
     if quality and not ns.IsSecret(quality) and quality >= MIN_QUALITY then drops[#drops + 1] = { itemID, quality } end
   end
+  if classID then EJ_SetLootFilter(classID, specID) end
   if slotFilter ~= nil then C_EncounterJournal.SetSlotFilter(slotFilter) end
   return drops
 end
