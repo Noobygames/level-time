@@ -68,12 +68,12 @@ expect("Update-Inhalt", updateMsg.message, "U:100:1:4:8")
 -- Eingehende Peer-Nachrichten von Gruppenmitgliedern empfangen
 wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "U:100:1:3:8", "PARTY", "Thrall-Realm")
 local peers = PartyQuestSync.GetPeers()
-expectTrue("Peer Thrall im Speicher", peers["Thrall"] ~= nil)
+expectTrue("Peer Thrall im Speicher", peers["Thrall-Realm"] ~= nil)
 expect("Peer-Anzahl", PartyQuestSync.GetPeerCount(), 1)
 
 local progress = PartyQuestSync.PeerProgress(100)
 expect("PeerProgress Anzahl", #progress, 1)
-expect("PeerProgress Spieler", progress[1].player, "Thrall")
+expect("PeerProgress Spieler", progress[1].player, "Thrall-Realm")
 expect("PeerProgress Stand", progress[1].summary, "3/8")
 expect("PeerProgress nicht ready", progress[1].ready, false)
 
@@ -100,7 +100,7 @@ expectTrue("Tooltip zeigt Fertig", lines[1]:find(L.PARTY_QUEST_SYNC_READY) ~= ni
 wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "S:200:1=2/5,2=1/1;201:ready", "PARTY", "Jaina-Realm")
 expect("Peer-Anzahl 2", PartyQuestSync.GetPeerCount(), 2)
 local p200 = PartyQuestSync.PeerProgress(200)
-expect("Jaina Quest 200 Fortschritt", p200[1].player, "Jaina")
+expect("Jaina Quest 200 Fortschritt", p200[1].player, "Jaina-Realm")
 expect("Jaina Quest 200 Stand", p200[1].summary, "2/5, 1/1")
 local p201 = PartyQuestSync.PeerProgress(201)
 expect("Jaina Quest 201 Fertig", p201[1].summary, L.PARTY_QUEST_SYNC_READY)
@@ -113,7 +113,7 @@ for qid = 1000, 1000 + PartyQuestSync.MAX_QUESTS_PER_PEER + 5 do
   wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "C:" .. qid, "PARTY", "Jaina-Realm")
 end
 local jainaQuests = 0
-for _ in pairs(PartyQuestSync.GetPeers()["Jaina"]) do jainaQuests = jainaQuests + 1 end
+for _ in pairs(PartyQuestSync.GetPeers()["Jaina-Realm"]) do jainaQuests = jainaQuests + 1 end
 expectTrue("Quests je Peer begrenzt", jainaQuests <= PartyQuestSync.MAX_QUESTS_PER_PEER)
 for qid = 1000, 1000 + PartyQuestSync.MAX_QUESTS_PER_PEER + 5 do
   wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "R:" .. qid, "PARTY", "Jaina-Realm")
@@ -156,6 +156,15 @@ wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "U:100:1:7:8", "PARTY", 
 expect("Keine Lua-Fehler bei SECRET-Werten", #wow.errors, 0)
 
 -- GROUP_LEFT leert den Peer-Cache
+-- LT-508: Mitspieler eines anderen Realms bleibt beim Gruppen-Update (Gruppenliste kennt ihn nur als "Name-Realm"),
+-- wer nicht mehr in der Gruppe ist, fällt heraus; der eigene Realm wird ohne Zusatz geführt
+function UnitInParty(name) return name == "Jaina-Realm" or name == "Nachbar" end
+function UnitInRaid() return false end
+wow.fire("CHAT_MSG_ADDON", addon.PartyQuestSync.PREFIX, "U:100:1:3:8", "PARTY", "Nachbar-Testrealm")
+wow.fire("GROUP_ROSTER_UPDATE")
+expectTrue("anderer Realm bleibt", PartyQuestSync.GetPeers()["Jaina-Realm"] ~= nil)
+expectTrue("eigener Realm ohne Zusatz", PartyQuestSync.GetPeers()["Nachbar"] ~= nil)
+expect("nicht mehr in der Gruppe: entfernt", PartyQuestSync.GetPeers()["Thrall-Realm"], nil)
 expectTrue("Peers vor GROUP_LEFT vorhanden", PartyQuestSync.GetPeerCount() > 0)
 wow.fire("GROUP_LEFT")
 expect("Nach GROUP_LEFT keine Peers", PartyQuestSync.GetPeerCount(), 0)

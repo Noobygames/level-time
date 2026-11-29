@@ -44,8 +44,11 @@ local function readable(value)
   return type(value) == "string" and not ns.IsSecret(value) and value or nil
 end
 
-local function shortName(sender)
+-- Name wie in der Gruppenliste (Ambiguate "none"): ohne Realm auf dem eigenen Realm, sonst "Name-Realm". So erkennen
+-- UnitInParty/UnitInRaid auch Mitspieler anderer Realms, und gleiche Namen zweier Realms fallen nicht zusammen.
+local function peerName(sender)
   if type(sender) ~= "string" then return "" end
+  if Ambiguate then return Ambiguate(sender, "none") end
   return sender:match("^([^-]+)") or sender
 end
 
@@ -156,7 +159,7 @@ local function peerRecord(playerName, qid)
 end
 
 local function handleSnapshot(sender, body)
-  local playerName = shortName(sender)
+  local playerName = peerName(sender)
   local now = GetTime()
   for questChunk in body:gmatch("([^;]+)") do
     local qid, rest = questChunk:match("^(%d+):?(.*)$")
@@ -200,7 +203,7 @@ local HANDLERS = {
     if not qid then return end
     qid, idx, have, need = tonumber(qid), tonumber(idx), tonumber(have), tonumber(need)
     if idx > PartyQuestSync.MAX_OBJECTIVES then return end
-    local record = peerRecord(shortName(sender), qid)
+    local record = peerRecord(peerName(sender), qid)
     if not record then return end
     record.updated = GetTime()
     record.objectives[idx] = { have = have, need = need }
@@ -208,7 +211,7 @@ local HANDLERS = {
   C = function(sender, body)
     local qid = tonumber(body:match("^(%d+)$"))
     if not qid then return end
-    local record = peerRecord(shortName(sender), qid)
+    local record = peerRecord(peerName(sender), qid)
     if not record then return end
     record.ready = true
     record.updated = GetTime()
@@ -216,7 +219,7 @@ local HANDLERS = {
   R = function(sender, body)
     local qid = tonumber(body:match("^(%d+)$"))
     if not qid then return end
-    local playerName = shortName(sender)
+    local playerName = peerName(sender)
     if peers[playerName] then
       peers[playerName][qid] = nil
     end
