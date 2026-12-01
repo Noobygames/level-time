@@ -72,3 +72,34 @@ local titleOnly = CreateFrame("Button")
 addon.Widgets.AttachTooltip(titleOnly, function() return "Titel" end)
 titleOnly._scripts.OnEnter(titleOnly)
 expect("Tooltip nur mit Titel ohne Fehler", #wow.errors, 0)
+
+-- Teilen: Knopf je Gegner postet Name und Mechaniken in den Gruppenchat, Folgezeilen im Sekundentakt
+local L = addon.L
+Guide.ShowMap(36)
+local _, deadmines = Window.Current()
+for pageNo, page in ipairs(deadmines) do
+  if page.units[1].npcID == 639 then Window.ShowPage(pageNo) end
+end
+local boss = deadmines[(Window.Current())].units[1]
+local shareLines = addon.GuideShare.Messages(boss)
+expect("Kopf plus je Mechanik eine Zeile", #shareLines, 1 + #boss.mechanics)
+expect("Kopf nennt den Gegner", shareLines[1], string.format(L.GUIDE_SHARE_HEADER, boss.name))
+expectTrue("Zeile ohne Symbol und Farbe", not shareLines[2]:find("|T", 1, true) and not shareLines[2]:find("**", 1, true))
+expect("Gegner ohne Mechaniken: nichts zu teilen", addon.GuideShare.Messages({ name = "X" }), nil)
+
+wow.sentChat = {}
+expectTrue("Knopf Teilen", wow.click(L.GUIDE_SHARE))
+expect("allein: nichts gesendet", #wow.sentChat, 0)
+expectTrue("allein: Hinweis", wow.printed[#wow.printed]:find(L.GUIDE_SHARE_NO_GROUP, 1, true) ~= nil)
+
+wow.state.inGroup = true
+expectTrue("in der Gruppe teilen", wow.click(L.GUIDE_SHARE))
+expect("erste Zeile sofort", #wow.sentChat, 1)
+expect("an die Gruppe", wow.sentChat[1].chatType, "PARTY")
+expectTrue("mit Präfix und Name", wow.sentChat[1].message:find(boss.name, 1, true) ~= nil)
+for _ = 2, #shareLines do wow.update(1.1) end
+expect("alle Zeilen gesendet", #wow.sentChat, #shareLines)
+wow.update(5)
+expect("danach nichts mehr", #wow.sentChat, #shareLines)
+wow.state.inGroup = false
+expect("Teilen ohne Lua-Fehler", #wow.errors, 0)

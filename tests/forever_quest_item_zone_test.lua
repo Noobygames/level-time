@@ -69,4 +69,17 @@ expect("Westfall-Item", item:GetAttribute("item"), "item:5001")
 wow.state.zone, wow.state.mapID = "Elwynn Forest", 1429
 wow.fire("ZONE_CHANGED")
 expect("zurück in Elwynn", item:GetAttribute("item"), "item:5000")
+
+-- Dungeonquest (DungeonDB: 167 in den Todesminen, Instanz 36): ohne Questkarte, Überschrift kein bekannter Zonenname;
+-- draußen woanders, in der Instanz hier
+table.insert(wow.state.questLog, { title = "Die Todesminen", isHeader = true })
+table.insert(wow.state.questLog, { title = "Die Bruderschaft", questID = 167 })
+wow.fire("QUEST_LOG_UPDATE")
+local _, dungeonSignals = QuestItem.ZoneOf(167)
+expect("Dungeonquest draußen woanders", (QuestItem.ZoneOf(167)), false)
+expect("Instanz-Hinweis", dungeonSignals.instance, false)
+wow.state.instance = { name = "Die Todesminen", type = "party", mapID = 36 }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Dungeonquest in der Instanz hier", (QuestItem.ZoneOf(167)), true)
+wow.state.instance = nil
 expect("Fehler?", #wow.errors, 0)

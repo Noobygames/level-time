@@ -284,29 +284,7 @@ hooksecurefunc(ns.InfoCard, "Show", function()
     url = subject and subject.id and ns.InfoCard.Url(subject.kind, subject.id) or nil } })
 end)
 
--- LT390: Flüstervorlage der Gruppensuche: aktive Vorlage, ausgefüllter Beispieltext für den Spieler, Flüster-API da
-check("LT390.lfg.templates", function()
-  local LFGSearch = ns.LFGSearch
-  local text = LFGSearch.WhisperText({ activityNames = { "Sample Dungeon" }, leaderName = "Leader" })
-  return { template = LFGSearch.WhisperTemplate(), custom = ns.db.lfgWhisperTemplate, sample = text, sampleLength = #text,
-    sendChatMessage = type(C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage), roleApi = type(UnitGroupRolesAssigned),
-    role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player") or nil }
-end)
 
--- LT389: Flüster-Verlauf der Gruppensuche: Einträge, letzte Beispiele und ob Flüster-Ereignisse lesbare Namen liefern
-check("LT389.lfg.whisperLog", function()
-  local LFGWhispers = ns.LFGWhispers
-  if not LFGWhispers then return { available = false } end
-  local entries = LFGWhispers.GetEntries()
-  local last = {}
-  for index = 1, math.min(3, #entries) do
-    local entry = entries[index]
-    last[index] = { name = entry.name, outgoing = entry.outgoing, length = #entry.text }
-  end
-  local stats = LFGWhispers.Stats()
-  return { entries = #entries, max = LFGWhispers.MAX_ENTRIES, last = last, eventsSeen = stats.seen,
-    eventsReadable = stats.readable, contacted = stats.contacted }
-end)
 
 -- LT392: Mitspieler der Gruppensuche: Anzahl bewertet/zuletzt/Abbrecher, Beispiele, ob Gruppenlisten-Namen lesbar sind
 check("LT392.lfg.players", function()

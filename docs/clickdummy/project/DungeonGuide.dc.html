@@ -50,8 +50,12 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
           <sc-for list="{{page.units}}" as="u" hint-placeholder-count="3">
             <div style="display: flex; gap: 16px; align-items: flex-start">
               <span style="flex: none; width: {{u.size}}px; height: {{u.size}}px; background: #0d0d0d; border: 3px solid #b8872b; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px">👤</span>
-              <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0">
-                <span style="font-weight: 700; font-size: 16px; color: #ffd100">{{u.name}}</span>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0">
+                <!-- Name, rechts der Knopf Teilen: postet Name und Mechaniken in den Gruppenchat -->
+                <div style="display: flex; align-items: flex-start; gap: 4px">
+                  <span style="flex: 1; min-width: 0; font-weight: 700; font-size: 16px; color: #ffd100">{{u.name}}</span>
+                  <button type="button" title="Postet die Mechaniken dieses Gegners in den Gruppenchat (eine Zeile je Mechanik, Zauber als Link)." style="flex: none; height: 24px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; font-size: 13px; cursor: pointer">Teilen</button>
+                </div>
                 <span style="color: #8a8a8a; font-size: 14px">{{u.detail}} <span style="color: #40ff40">{{u.killed}}</span></span>
                 <sc-for list="{{u.lines}}" as="l" hint-placeholder-count="2">
                   <span><span style="display: inline-block; width: 14px; height: 14px; background: #555; vertical-align: -2px"></span> <span style="color: {{l.color}}">{{l.kind}}:</span> <span style="color: #ccc">{{l.pre}}<a class="spell" title="Zauber-Tooltip beim Überfahren">{{l.spell}}</a>{{l.post}}</span></span>

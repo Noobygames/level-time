@@ -116,7 +116,7 @@ end
 
 function Mail.TryAttachBagItem(bag, slot)
   if not ns.db or not ns.db.mailAssist then return false end
-  if not (SendMailFrame and SendMailFrame:IsShown()) then return false end
+  if not (SendMailFrame and SendMailFrame:IsVisible()) then return false end
   if not (IsAltKeyDown and IsAltKeyDown()) then return false end
   if not bag or not slot then return false end
   ns.Debug("mail", "attaching bag item %s, %s", bag, slot)
@@ -233,7 +233,7 @@ function Mail.Apply()
     ns.MailAltPanel.Update()
     if isOpening then Mail.StopOpenAll() end
   else
-    if (MailFrame and MailFrame:IsShown()) or (InboxFrame and InboxFrame:IsShown()) or (SendMailFrame and SendMailFrame:IsShown()) then
+    if MailFrame and MailFrame:IsVisible() then
       updateButtons()
     end
   end

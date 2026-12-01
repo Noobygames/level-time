@@ -22,7 +22,9 @@
 --               "/tm [exists,nodead] !8": Totenkopf, ohne ihn wieder abzunehmen (Präfix "!" in SlashCommands.lua aller
 --               Zweige). SetRaidTarget direkt ist in Retail/Forever für Addons gesperrt; der sichere Knopf geht überall.
 --   Zone        Einstellung questButtonsZoneOnly (Standard an): Item und gelernte Zielnamen nur für Quests der
---               aktuellen Zone (QuestLog.ZoneStatus: Questkarte, Questlog-Überschrift, gelernte QuestNpcs-Orte).
+--               aktuellen Zone (QuestLog.ZoneStatus: Questkarte, Questlog-Überschrift, gelernte QuestNpcs-Orte,
+--               Instanz laut DungeonDB: Dungeonquests haben in Forever weder Questkarte noch eine Überschrift, die als
+--               Zone bekannt ist, und gelten nur in ihrer Instanz als "hier").
 --               Unbekannte Zone (Kategorie-Überschrift, fehlende Daten) zählt als "hier", damit nichts zu Unrecht
 --               verschwindet. Sichtbare Questgegner auf Namensplaketten sind ohnehin in der Nähe und bleiben.
 --               Ort und Entscheidungen werden zwischengespeichert und bei Zonenwechsel (ZONE_CHANGED*,
@@ -191,7 +193,8 @@ function QuestItem.ZoneOf(questID)
   local header = headerOf(questID)
   local cached = zoneCache[questID]
   if not (cached and zoneStillValid(cached, questID, header)) then
-    local status, signals = ns.QuestLog.ZoneStatus(questID, header, QuestItem.Here(), learnedMaps(questID))
+    local status, signals = ns.QuestLog.ZoneStatus(questID, header, QuestItem.Here(), learnedMaps(questID),
+      ns.DungeonQuests.Instances(questID))
     local count, last = spotsKey(questID)
     cached = { inZone = status, signals = signals, header = header, questMap = ns.QuestLog.QuestMap(questID),
       spots = count, lastSpot = last }
@@ -200,8 +203,9 @@ function QuestItem.ZoneOf(questID)
     local logged = status == nil and "nil" or status
     if loggedZone[questID] ~= logged then
       loggedZone[questID] = logged
-      ns.Debug("questitem", "quest %s zone %s (map %s, header %s %s, learned %s) player map %s zone %s", questID,
-        status, signals.map, header, signals.header, signals.learned, here.mapID, here.zone)
+      ns.Debug("questitem", "quest %s zone %s (map %s, header %s %s, learned %s, instance %s) player map %s zone %s"
+        .. " instance %s", questID, status, signals.map, header, signals.header, signals.learned, signals.instance,
+        here.mapID, here.zone, here.instance)
     end
   end
   return cached.inZone, cached.signals

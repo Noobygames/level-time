@@ -105,6 +105,46 @@ expect("Leiste: Kurzlabel", short, L.ROW_LEVEL_ETA_SHORT)
 expectTrue("Kurzlabel ist kürzer", #short < #L.ROW_LEVEL_ETA)
 addon.Set("language", "deDE")
 
+-- Feste Breite: 0g und 100g Bilanz ergeben nach einem Neuaufbau dieselbe Breite (Platz nach dem Beispielwert der Zeile);
+-- in der Leiste bleibt die nächste Bezeichnung stehen, ein längerer Wert als das Beispiel vergrößert seinen Platz
+local Stats = addon.Stats
+local function moneyRow()
+  for index, row in ipairs(addon.TimerWindow.Model().rows) do
+    if row.key == "ROW_MONEY" then return elements.rows[index], elements.rows[index + 1], index end
+  end
+end
+local function rebuiltWidth()
+  addon.ApplySettings()
+  wow.update(0.3)
+  return window:GetWidth()
+end
+addon.Set("showIncome", true)  -- Zeilen nach "Gold", damit in der Leiste etwas daran hängt
+for _, id in ipairs({ "bar", "table", "tiles" }) do
+  addon.Set("windowLayout", id)
+  local before = rebuiltWidth()
+  local row, nextRow, rowIndex = moneyRow()
+  local value = id == "tiles" and elements.tiles[rowIndex + 1].value or row.value
+  expectTrue(id .. ": Platz nach Beispiel (breiter als 0g)", Layouts.ValueWidth(value) > value:GetStringWidth())
+  local nextAnchor = id == "bar" and select(4, nextRow.label:GetPoint(1))
+  Stats.Increment(Stats.MONEY_EARNED, 1000000)
+  wow.update(0.3)
+  expect(id .. ": Breite bleibt bei 100g", window:GetWidth(), before)
+  expect(id .. ": Breite bleibt nach Neuaufbau", rebuiltWidth(), before)
+  if id == "bar" then expect("Leiste: nächste Bezeichnung bleibt", select(4, nextRow.label:GetPoint(1)), nextAnchor) end
+  Stats.Increment(Stats.MONEY_EARNED, -1000000)
+end
+addon.Set("windowLayout", "bar")
+rebuiltWidth()
+local _, nextRow, rowIndex = moneyRow()
+local slot = elements.barSlots[rowIndex]
+Stats.Increment(Stats.MONEY_EARNED, 999990000)  -- länger als das Beispiel
+wow.update(0.3)
+expectTrue("Leiste: Platz wächst mit dem Wert", elements.barSlots[rowIndex] > slot)
+expect("Leiste: nächste Bezeichnung rückt nach", select(4, nextRow.label:GetPoint(1)), elements.barSlots[rowIndex] + 14)
+expectTrue("Leiste: Fenster wächst mit", window:GetWidth() >= Layouts.Get("bar").Measure(elements, addon.TimerWindow.Model(), db))
+Stats.Increment(Stats.MONEY_EARNED, -999990000)
+addon.Set("showIncome", false)
+
 -- Text: ohne Grund und Rand, Bezeichnungen abschaltbar; Chroma bleibt
 addon.Set("windowLayout", "text")
 expect("Text: kein Grund", window._backdropColor[4], 0)

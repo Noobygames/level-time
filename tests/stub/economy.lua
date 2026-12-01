@@ -136,6 +136,12 @@ C_Container = {
   GetContainerNumSlots = function(bag) return state.bags[bag] and state.bagSlots or 0 end,
   GetContainerItemInfo = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
   -- Questinfo je Platz: bags[bag][slot].questInfo = { isQuestItem, questID, isActive } (fehlt = kein Quest-Gegenstand)
+  -- Ausrüstungssets je Platz: bags[bag][slot].sets = "Tank, PvP" (fehlt = in keinem Set)
+  GetContainerItemEquipmentSetInfo = function(bag, slot)
+    local info = state.bags[bag] and state.bags[bag][slot]
+    local sets = info and info.sets
+    return sets ~= nil, sets or ""
+  end,
   GetContainerItemQuestInfo = function(bag, slot)
     local info = state.bags[bag] and state.bags[bag][slot]
     return info and info.questInfo or { isQuestItem = false, isActive = false }
@@ -154,6 +160,19 @@ C_Container = {
   end,
   PickupContainerItem = function(bag, slot)
     state.cursorItem = { bag = bag, slot = slot }
+  end,
+}
+
+-- Ausrüstungssets: state.equipmentSets = { { name, icon } } (ID = Index); EQUIPMENT_SETS_CHANGED feuert der Test
+C_EquipmentSet = {
+  GetEquipmentSetIDs = function()
+    local ids = {}
+    for index in ipairs(state.equipmentSets or {}) do ids[index] = index end
+    return ids
+  end,
+  GetEquipmentSetInfo = function(setID)
+    local set = (state.equipmentSets or {})[setID]
+    if set then return set.name, set.icon end
   end,
 }
 -- Rückkauf-Fenster: state.buyback = { itemID, ... } (verkaufte Items, ältestes zuerst); BuybackItem nimmt eins heraus

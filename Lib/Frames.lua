@@ -10,7 +10,8 @@
 --     Goal), onScale(scale) (weitere Rahmen mitskalieren), available() (gibt es die Anzeige in diesem Client),
 --     preview(on) (Beispielinhalt im Edit-Modus), hide() (Anzeige ausschalten), settingsPage (Locale-Key des Reiters oder der Unterseite),
 --     protected (sichere Kinder: nicht im Kampf ändern), clickable (Anzeige nimmt sonst keine Maus: für den Rechtsklick
---     einschalten), rightClickSettings = false (Rechtsklick gehört der Anzeige selbst)
+--     einschalten), rightClickSettings = false (Rechtsklick gehört der Anzeige selbst), shiftRightClick = { run, label }
+--     (Shift+Rechtsklick führt run statt der Einstellungen aus; label = Locale-Key der Zeile im Bedienhinweis)
 --   })
 -- Rechtsklick außerhalb des Edit-Modus öffnet die Unterseite settingsPage (Roadmap 404), außer bei geschützten
 -- Anzeigen (sichere Knöpfe) und rightClickSettings = false; ein zweiter Rechtsklick schließt sie wieder.
@@ -283,6 +284,7 @@ function Frames.ActionsText(id)
   local lines = {}
   if reg.settingsPage and not reg.protected and reg.rightClickSettings ~= false then
     table.insert(lines, L.FRAME_ACTION_SETTINGS)
+    if reg.shiftRightClick then table.insert(lines, L[reg.shiftRightClick.label]) end
   end
   if Frames.CanDrag(reg) then table.insert(lines, L.FRAME_ACTION_DRAG) end
   if reg.resizable then table.insert(lines, L.FRAME_ACTION_RESIZE) end
@@ -319,6 +321,10 @@ function Frames.Register(config)
     if reg.clickable then frame:EnableMouse(true) end
     frame:HookScript("OnMouseUp", function(_, mouseButton)
       if mouseButton ~= "RightButton" or (ns.EditMode and ns.EditMode.IsActive()) then return end
+      if reg.shiftRightClick and IsShiftKeyDown() then
+        reg.shiftRightClick.run()
+        return
+      end
       ns.ToggleOptionsPage(reg.settingsPage)
     end)
   end

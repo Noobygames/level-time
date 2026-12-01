@@ -38,10 +38,10 @@ for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
 expect("erledigt nicht mehr offen", open["LT-321"], nil)
 
 -- Später bleibt offen
-CheckList.Mark("LT-390", "skip", "")
+CheckList.Mark("LT-392", "skip", "")
 open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expectTrue("Später bleibt offen", open["LT-390"])
+expectTrue("Später bleibt offen", open["LT-392"])
 
 -- retry: nachgebesserter Eintrag, älteres "fail" ist wieder offen, neues Ergebnis nicht
 LevelTimerDebugLog.checkResults["LT-388"] = { status = "fail", t = "2026-11-17 16:05:51", note = "" }

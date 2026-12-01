@@ -5,8 +5,7 @@
 -- Sammelziels (QuestLog.Objectives, nicht bei Tötungszielen). Erledigt = C_QuestLog.IsQuestFlaggedCompleted (alle Clients laut
 -- Doku, sonst globales IsQuestFlaggedCompleted) oder in dieser Session abgegeben (QUEST_TURNED_IN; das Flag kommt
 -- verzögert).
--- Anschluss wie Tooltip.lua: TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item) mit dem Tooltip-
--- Datensystem, sonst GameTooltip:HookScript("OnTooltipSetItem"); Gegenstand über tooltip:GetItem().
+-- Anschluss über Lib/ItemTooltip.lua; Gegenstand über tooltip:GetItem().
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -117,17 +116,7 @@ end
 
 local hooked = false
 local function hook()
-  if hooked or not GameTooltip then return end
-  hooked = true
-  local itemType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
-  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and itemType then
-    TooltipDataProcessor.AddTooltipPostCall(itemType, onItemTooltip)
-  else
-    GameTooltip:HookScript("OnTooltipSetItem", function(self)
-      onItemTooltip(self)
-      self:Show()  -- Größe nach der neuen Zeile anpassen
-    end)
-  end
+  if not hooked then hooked = ns.ItemTooltip.OnItem(onItemTooltip) end
 end
 
 ns.RegisterEvent("QUEST_LOG_UPDATE", function() objectiveTexts = nil end)

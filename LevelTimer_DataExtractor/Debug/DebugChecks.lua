@@ -20,11 +20,6 @@ local NAMEPLATES = 40
 local SAMPLE_DURATION = 2 * 86400 + 3 * 3600 + 4 * 60 + 5  -- 2 Tage 3 h 4 min 5 s (Einheiten je Sprache, 194)
 local LONG_DURATION = 123 * 86400 + 4 * 3600                -- über 100 Tage (139)
 local SAMPLE_COPPER = 23005                                  -- 2 Gold 30 Silber 5 Kupfer (194)
-local DST_CHECK_DAYS = { { 2026, 10, 25 }, { 2026, 3, 29 }, { 2027, 3, 28 }, { 2027, 10, 31 } }  -- Zeitumstellung (95)
-local HOURS_PER_DAY_CHECKED = 48
-local SECONDS_PER_HOUR = 3600
-local CUSTOM_SPLIT_BINDING = "LEVELTIMER_CUSTOM_SPLIT"  -- Bindings.xml (288)
-local QUEST_LOG_SAMPLE = 10
 
 ---------------------------------------------------------------------------
 -- Helfer
@@ -96,10 +91,6 @@ end
 -- Wie TimerWindow: XP-Balken nur mit Einstellung und solange der Charakter levelt
 local function xpBarShown()
   return ns.db.showXpBar and ns.Experience.IsLeveling() or false
-end
-
-local function characterKeys()
-  return ns.History.GetCharacterKeys()
 end
 
 ---------------------------------------------------------------------------
@@ -331,53 +322,8 @@ check("329.cvars", function()
     lowLevelRaidOriginal = ns.character and ns.character.lowLevelRaidOriginal }
 end)
 
----------------------------------------------------------------------------
--- Prüfungen je Roadmap-Punkt
----------------------------------------------------------------------------
--- 95: Zeitumstellung. Nächste Mitternacht über den Kalender muss an jedem Tag rund um die Umstellung weiter
--- kommen (sonst hing Daily.BookPlayTime); mit der echten Zeitzone des Clients
-check("95.daily.dst", function()
-  local results = {}
-  for _, day in ipairs(DST_CHECK_DAYS) do
-    local start = time({ year = day[1], month = day[2], day = day[3], hour = 0 })
-    local stuck = 0
-    for hour = 0, HOURS_PER_DAY_CHECKED - 1 do
-      local timestamp = start + hour * SECONDS_PER_HOUR
-      if ns.Daily.AddDays(timestamp, 1) <= timestamp then stuck = stuck + 1 end
-    end
-    results[#results + 1] = { day = ns.Daily.DayKey(start), dayLength = ns.Daily.AddDays(start, 1) - start,
-      stuckHours = stuck }
-  end
-  return results
-end)
 
--- 90/150/151: XP/h des laufenden Levels und der Session in Fenster, Level-Tabelle, Graph und Vergleich
-check("90.xp.rates", function()
-  local key = ns.characterKey
-  local levelRecord = ns.History.GetLevelRecords(key)[1]
-  local sessionRecord = ns.History.GetSessionRecords(key)[1]
-  local chart = ns.Analysis.XpRatePerLevel(key)
-  local compare
-  for _, record in ipairs(ns.History.GetCharacterComparison()) do
-    if record.key == key then compare = record.xpRate end
-  end
-  return {
-    xpRateWithoutAfk = ns.db.xpRateWithoutAfk, idleMinutes = ns.db.idleMinutes,
-    window = { level = ns.Experience.GetRatePerHour(Stats.LEVEL), session = ns.Experience.GetRatePerHour(Stats.SESSION),
-      instance = ns.Experience.GetRatePerHour(Stats.INSTANCE) },
-    xpGained = { level = Stats.GetXp(Stats.LEVEL), session = Stats.GetXp(Stats.SESSION), instance = Stats.GetXp(Stats.INSTANCE) },
-    levelTable = ns.Experience.RecordRate(levelRecord), sessionTable = ns.Experience.RecordRate(sessionRecord),
-    chartCurrent = chart[#chart] and chart[#chart].value, compareOverall = compare,
-  }
-end)
 
--- 118: Levelcap der Erweiterung (Retail): XP-Balken und XP/h nur beim Leveln
-check("118.maxLevel", function()
-  return { level = call("UnitLevel", "player"), xpMax = call("UnitXPMax", "player"),
-    atEffectiveMax = call("GameRulesUtil.IsPlayerAtEffectiveMaxLevel"),
-    maxForExpansion = call("GetMaxLevelForPlayerExpansion"), maxPlayerLevel = call("GetMaxPlayerLevel"),
-    leveling = ns.Experience.IsLeveling(), xpBar = xpBarShown() }
-end)
 
 -- 139/194: Zeit- und Geldtexte in der eingestellten Sprache, auch über 100 Tage
 check("194.format.units", function()
@@ -387,53 +333,12 @@ check("194.format.units", function()
     plainMoney = ns.Format.PlainMoney(SAMPLE_COPPER), levelTime = levelSeconds and ns.Format.Duration(levelSeconds) }
 end)
 
--- 145: Zeilen des ersten Chatfensters, wie das Kopierfenster sie bekommt (älteste zuerst, ohne Farbcodes)
-check("145.chatCopy.lines", function()
-  local lines, hidden = ns.ChatCopy.Lines(_G.ChatFrame1)
-  local colorCodes = 0
-  for _, line in ipairs(lines) do
-    if line:find("|c", 1, true) or line:find("|H", 1, true) then colorCodes = colorCodes + 1 end
-  end
-  return { count = #lines, hidden = hidden, withCodes = colorCodes, first = lines[1], last = lines[#lines] }
-end)
 
--- 157: Hilfe-Zeilen und Willkommenshinweis
-check("157.help", function()
-  local function count(text)
-    local lines = 0
-    for _ in text:gmatch("[^\n]+") do lines = lines + 1 end
-    return lines
-  end
-  return { lines = count(ns.L.HELP), allLines = count(ns.L.HELP_ALL),
-    introShown = LevelTimerStatsDB and LevelTimerStatsDB.introShown }
-end)
 
--- 175: Level-Einträge (XP = Bedarf des alten Levels?) gegen die XP-Tabelle
-check("175.level.records", function()
-  local records = {}
-  for _, record in ipairs(ns.History.GetLevelRecords(ns.characterKey)) do
-    if #records >= RECENT_ENTRIES + 1 then break end
-    records[#records + 1] = { level = record.level, xp = record.xp, seconds = record.seconds, current = record.isCurrent,
-      partial = record.partial, table = record.level and ns.XpTable.XpBetween(record.level, record.level + 1) }
-  end
-  return records
-end)
 
 -- 180/280: letzte Tode mit Ursache, Ort und letzten Worten
 check("280.deaths.recent", function() return recentEntries("deathLog") end)
 
--- 237/244: Symbole der Hinweise; nil = der Client kennt die Textur nicht (grünes Quadrat)
-check("237.alerts.icons", function()
-  local icons = {}
-  for name, icon in pairs(ns.Alerts.ICONS) do
-    if type(icon) == "number" then
-      icons[name] = { spell = icon, texture = call("C_Spell.GetSpellTexture", icon) or call("GetSpellTexture", icon) }
-    else
-      icons[name] = { path = icon, fileId = call("GetFileIDFromPath", icon) }
-    end
-  end
-  return { style = ns.db.alertStyle, icons = icons, fileIdApi = type(api("GetFileIDFromPath")) }
-end)
 
 -- 240: Questziel-Markierung je Namensplakette
 check("240.questMarks.plates", function()
@@ -454,27 +359,7 @@ check("249.trainer.cache", function()
     nextLevel = ns.TrainerCache.ForLevel(ns.level + 1), afterNext = ns.TrainerCache.ForLevel(ns.level + 2) }
 end)
 
--- 253: Erfassungsquote je Charakter
-check("253.coverage", function()
-  local result = {}
-  for _, key in ipairs(characterKeys()) do
-    local fraction = ns.Coverage.Get(key)
-    result[key] = { fraction = fraction, text = ns.Coverage.Text(fraction),
-      partial = ns.History.GetCharacter(key).currentLevel.partial }
-  end
-  return result
-end)
 
--- 259: Quest-Level im Questlog, wie das Präfix aussähe
-check("259.questLevels.log", function()
-  local entries = {}
-  for _, entry in ipairs(ns.QuestLog.Entries()) do
-    if #entries >= QUEST_LOG_SAMPLE then break end
-    entries[#entries + 1] = { id = entry.questID, level = entry.level, group = entry.group, ready = entry.ready,
-      text = ns.QuestLevels.Prefix(entry.title or "", entry.level, entry.group) }
-  end
-  return { enabled = ns.db.questLevels, entries = entries }
-end)
 
 -- 268: Kandidaten für den Quest-Item-Knopf (mit Zone je Quest und Ort des Spielers), Wahl, Zielname
 check("268.questItem.pick", function()
@@ -519,40 +404,10 @@ check("269.mapCoordinates", function()
     mapId = method(map, "GetMapID") }
 end)
 
--- 270: Quest-XP im Questlog (fertig/offen) und was nach der Abgabe noch fehlt
-check("270.questLogXp", function()
-  return { sums = { ns.QuestLogXp.Get() }, missingAfterTurnIn = ns.QuestLogXp.MissingAfterTurnIn() }
-end)
 
--- 271: geschätzte Ruhe-XP je Charakter (Stand beim Logout, Schätzung jetzt)
-check("271.rested.estimate", function()
-  local result = {}
-  for _, key in ipairs(characterKeys()) do
-    result[key] = { estimate = { ns.RestedEstimate.Get(key) }, snapshot = ns.History.GetCharacter(key).restSnapshot }
-  end
-  return result
-end)
 
--- 272: persönliche Rekorde
-check("272.personalRecords", function()
-  local rows = {}
-  for _, row in ipairs(ns.PersonalRecords.GetRows()) do
-    rows[#rows + 1] = { label = row.label, value = row.value, character = row.characterKey, level = row.level, at = row.at }
-  end
-  return rows
-end)
 
--- 274: Kills bis Level-Up für das Ziel (Tooltip-Zeile)
-check("274.tooltip.killsToLevel", function()
-  return { target = Probe.unitInfo("target"), kills = { ns.MobXp.KillsToLevel("target") },
-    line = { ns.Tooltip.KillsLine("target") } }
-end)
 
--- 276: Einnahmen und Ausgaben je Zeitraum, Gold aller Charaktere
-check("276.money.periods", function()
-  return { periods = ns.Money.GetPeriodRecords(ns.characterKey), totalGold = ns.Money.TotalGold(),
-    money = call("GetMoney") }
-end)
 
 -- 277: Spielstunden der Woche (Summe, belegte Kacheln)
 check("277.playHours", function()
@@ -566,8 +421,6 @@ check("277.playHours", function()
   return { total = grid.total, max = grid.maxSeconds, now = ns.PlayHours.Slot(time()), cells = chunked(cells) }
 end)
 
--- 278: Ruf je Fraktion
-check("278.reputation", function() return ns.character.reputationGains end)
 
 -- 279: Linien der Fortschrittskurve (Anzahl Punkte, letzter Punkt)
 check("279.progressCurve", function()
@@ -579,19 +432,6 @@ check("279.progressCurve", function()
   return series
 end)
 
--- 282/92/124: Instanzen: offener Lauf, letzte Läufe, Limits laut Addon
-check("282.instances", function()
-  local run = ns.Instances.GetCurrentRun()
-  return {
-    current = run and { name = run.name, key = run.key, seconds = ns.Instances.GetRunSeconds(run),
-      summary = { ns.Instances.Summarize(run) }, unconfirmed = run.unconfirmed ~= nil },
-    recent = recentEntries("instanceLog"),
-    limit = { hour = ns.InstanceLimit.GetHourCount(), limit = ns.InstanceLimit.GetLimit(),
-      today = ns.InstanceLimit.GetTodayCount(), day = ns.InstanceLimit.GetDayCount(),
-      dailyLimit = ns.InstanceLimit.GetDailyLimit(), nextFree = ns.InstanceLimit.GetSecondsUntilNextFree() },
-    visits = ns.character.instanceVisits,
-  }
-end)
 
 -- 284-289, 293: Zeilen der Split-Liste mit Farbcodes (Gold lila, Toleranz gelb), Fußzeilen, Prognose, SSF
 check("284.splitList.lines", function()
@@ -604,36 +444,10 @@ check("284.splitList.lines", function()
     reference = ns.Splits.GetReferenceName and ns.Splits.GetReferenceName(), tolerance = ns.db.splitTolerancePercent }
 end)
 
-check("286.bracketForecast", function() return ns.BracketForecast.Get() end)
 
-check("287.ssf", function()
-  local category = ns.SsfRules.GetCategory()
-  return { category = category, restedBars = category and ns.SsfRules.RestedBars(category),
-    logouts = ns.SsfRules.GetLogouts(), lines = ns.SsfRules.BuildLines() }
-end)
 
-check("288.customSplits", function()
-  return { splits = ns.CustomSplits.GetAll(), template = ns.CustomSplits.GetTemplate(),
-    binding = { call("GetBindingKey", CUSTOM_SPLIT_BINDING) }, bindingFunction = type(_G.LevelTimer_CustomSplit) }
-end)
 
--- 290/291: Läufe mit Prüfcode-Status, Kategorie und Erfassungsquote
-check("290.runs", function()
-  local runs = {}
-  for _, run in ipairs(ns.Runs.GetAll()) do
-    runs[#runs + 1] = { id = run.id, imported = run.imported, check = ns.RunCheck.Verify(run),
-      category = run.category, coverage = run.coverage, reached = run.reachedLevel }
-  end
-  return chunked(runs)
-end)
 
--- 293: zuletzt gehörter Freund im Rennen
-check("293.friendRace", function()
-  local name, run = ns.FriendRace.Current()
-  local levels = 0
-  for _ in pairs(run and run.times or {}) do levels = levels + 1 end
-  return { friend = name, levels = levels, enabled = ns.db.friendRace }
-end)
 
 -- 246: Schlachtfeld-Sieger (Level Time Goals zählt einen Sieg einmal)
 check("246.battleground", function()
@@ -760,39 +574,7 @@ check("451.minimapBar.buttons", function()
     shown = method(bar, "IsShown"), mouse = method(bar, "IsMouseEnabled") }, buttons = buttons }
 end)
 
--- 481: Ebenen und Anker der gesammelten Knöpfe (feste Ebene wie LibDBIcon, Zusatzanker an der Minimap)
-check("481.minimapBar.layers", function()
-  local bar = ns.MinimapBar and ns.MinimapBar.BarFrame()
-  local buttons = {}
-  for _, button in ipairs(ns.MinimapBar and ns.MinimapBar.Collected() or {}) do
-    local points = {}
-    for i = 1, method(button, "GetNumPoints") or 0 do
-      local ok, point, relativeTo = pcall(button.GetPoint, button, i)
-      points[#points + 1] = ok and { point, frameName(relativeTo) } or "error"
-    end
-    buttons[#buttons + 1] = {
-      name = frameName(button), level = method(button, "GetFrameLevel"), strata = method(button, "GetFrameStrata"),
-      fixedLevel = method(button, "HasFixedFrameLevel"), fixedStrata = method(button, "HasFixedFrameStrata"),
-      aboveBar = bar ~= nil and (method(button, "GetFrameLevel") or 0) > (method(bar, "GetFrameLevel") or 0),
-      parentIsBar = bar ~= nil and method(button, "GetParent") == bar, points = points,
-      dragScript = method(button, "GetScript", "OnDragStart") ~= nil,
-    }
-  end
-  return { barLevel = bar and method(bar, "GetFrameLevel"), barStrata = bar and method(bar, "GetFrameStrata"),
-    buttons = buttons }
-end)
 
--- 357: Theme, Font-Objekte je Rolle (Schrift, Größe, Flags nach dem Anwenden), LibSharedMedia geladen
-check("357.theme", function()
-  local fonts = {}
-  for _, role in ipairs({ "title", "body", "label", "small", "number", "huge" }) do
-    fonts[role] = { method(_G[ns.Theme.Font(role)], "GetFont") }
-  end
-  return { theme = ns.db.theme, accent = ns.db.themeAccent, font = ns.db.themeFont,
-    fontPath = ns.Theme.FontPath(ns.db.themeFont), offset = ns.db.themeFontSize, outline = ns.db.themeOutline,
-    fonts = fonts, fontChoices = #ns.Theme.FontChoices(), accentColor = ns.Theme.Hex("accent"),
-    sharedMedia = (LibStub and LibStub("LibSharedMedia-3.0", true)) ~= nil }
-end)
 
 -- 358: angemeldete Anzeigen: gespeicherter Eintrag gegen Anker und Größe des Rahmens
 check("358.frames.positions", function()
@@ -804,13 +586,6 @@ check("358.frames.positions", function()
   return { locked = ns.db.locked, frames = result }
 end)
 
--- 359: Edit-Modus und Blizzards Bearbeitungsmodus (gibt es ihn, ist er eingehängt)
-check("359.editMode", function()
-  local manager = _G.EditModeManagerFrame
-  return { active = ns.EditMode.IsActive(), grid = ns.db.editGrid, withBlizzard = ns.db.editModeWithBlizzard,
-    blizzard = type(manager) == "table", enter = type(manager) == "table" and type(manager.EnterEditMode) == "function",
-    hooked = ns.EditMode.blizzardHooked == true, combat = call("InCombatLockdown") }
-end)
 
 -- 365: Blizzards Erfahrungs- und Rufleiste: gefundene Behälter und Leisten mit Zustand (Alpha, Maus, Rahmen)
 -- LT-483: derselbe Zustand kurz nach Login oder /reload (afterLogin, automatisch gemerkt) und jetzt: kommt die
@@ -842,7 +617,6 @@ local function blizzardXpBarState()
     rep = bars("reputation"), legacyXp = frameState(_G.MainMenuExpBar),
     maxLevelBar = frameState(_G.MainMenuBarMaxLevelBar), combat = call("InCombatLockdown") }
 end
-check("365.blizzardXpBar", blizzardXpBarState)
 
 local xpBarAfterLogin = false
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
@@ -870,60 +644,7 @@ check("LT436.friendRace.whisperOffline", function()
     notFound = playerNotFound.count, last = playerNotFound.last }
 end)
 
--- 258/370: Flugzeiten-Schätzung: eigene Strecken, Faktoren und Messungen je Karte, mitgelieferte Faktoren; dazu was
--- die Flug-API gerade liefert (bei offener Karte: GetTaxiMapID, ob C_TaxiMap nodeIDs je Slot kennt; offen für Era/TBC)
-check("258.flight.estimates", function()
-  local summary = ns.FlightTimes.Summary()
-  local mapID = call("GetTaxiMapID")
-  local nodes = type(mapID) == "number" and mapID ~= 0 and call("C_TaxiMap.GetAllTaxiNodes", mapID)
-  local first = type(nodes) == "table" and nodes[1]
-  summary.api = { taxiMapID = mapID, numNodes = call("NumTaxiNodes"),
-    taxiMapNodes = type(nodes) == "table" and #nodes or nil,
-    firstNode = type(first) == "table" and { nodeID = first.nodeID, slotIndex = first.slotIndex, name = first.name }
-      or nil,
-    tooltipHook = type(_G.TaxiNodeOnButtonEnter) == "function", flightMapMixin = type(_G.FlightMap_FlightPointPinMixin) }
-  summary.shipped = ns.FlightTimesData ~= nil and ns.FlightTimesData[ns.Client.Flavor()] ~= nil
-  return summary
-end)
 
--- 459: Weltposition der Spielerposition über C_Map.GetWorldPosFromMapPos (Kontinent, x, y) gegen UnitPosition
--- (liefert y, x, Kontinent): zeigt, in welcher Achsen-Reihenfolge der Client die Weltposition liefert
-local function worldPositionProbe(position)
-  if not position then return { position = false } end
-  local probe = { mapID = position.mapID, mapX = position.x, mapY = position.y,
-    api = type(C_Map and C_Map.GetWorldPosFromMapPos), vector = type(_G.CreateVector2D) }
-  if C_Map and C_Map.GetWorldPosFromMapPos and _G.CreateVector2D then
-    local ok, continent, world = pcall(C_Map.GetWorldPosFromMapPos, position.mapID,
-      _G.CreateVector2D(position.x, position.y))
-    probe.ok, probe.continent = ok, ok and continent or tostring(continent)
-    if ok and world and world.GetXY then probe.worldX, probe.worldY = world:GetXY() end
-  end
-  probe.data = { ns.MapCoords.MapToWorldData(position.mapID, position.x, position.y) } -- 461: erzeugte Daten zum Vergleich
-  if _G.UnitPosition then probe.unitPosition = { pcall(_G.UnitPosition, "player") } end
-  return probe
-end
-
--- 440: Schiffe und Zeppeline: Strecken, Phasen, Anleger, Position und Zustand der Fahrt-Erkennung
-check("440.transport.state", function()
-  local data = ns.Transports.Data()
-  local position = ns.Transports.PlayerPosition()
-  local routes, docks = {}, {}
-  for key, route in pairs(data.routes) do
-    routes[key] = { kind = route.kind, syncAt = route.syncAt, period = route.period, rideTime = route.rideTime,
-      samples = #route.samples, sharedAt = route.sharedAt, next = ns.Transports.SecondsToDeparture(route) }
-  end
-  for name, dock in pairs(data.docks) do docks[name] = { mapID = dock.mapID, x = dock.x, y = dock.y, npcIds = dock.npcIds } end
-  local ride = ns.Transports.Ride()
-  return { available = ns.Transports.IsAvailable(), enabled = ns.Transports.IsEnabled(), now = ns.Transports.Now(),
-    routes = routes, docks = docks, position = position, nearestDock = (ns.Transports.NearestDock(position)),
-    ride = ride and { from = ride.from.name, leftAt = ride.leftAt, moving = ride.moving, still = ride.still } or nil,
-    moving = _G.IsPlayerMoving and _G.IsPlayerMoving() or nil,
-    api = { getServerTime = type(_G.GetServerTime), isPlayerMoving = type(_G.IsPlayerMoving),
-      namePlate = type(C_NamePlate and C_NamePlate.GetNamePlateForUnit), mapInfo = type(C_Map and C_Map.GetMapInfo) },
-    unitFrame = Probe.unitInfo("target"), targetTitle = ns.Transports.UnitTitle("target"),
-    targetIsMaster = ns.Transports.IsMasterTitle(ns.Transports.UnitTitle("target")), paths = ns.TransportPaths.Summary(),
-    worldPosition = worldPositionProbe(position) }
-end)
 
 -- 442/LT-388: Grafikdetails und Beyond Ultra (WoW Forever): je CVar aktueller Wert, Client-Standard und gemerktes
 -- Original; exists = false heißt, der Client kennt die CVar nicht (weatherDensity, rippleDetail, sunshafts, HDR*?).
@@ -951,12 +672,15 @@ end
 check("360.window.layout", function()
   local elements, model = ns.TimerWindow.Elements(), ns.TimerWindow.Model()
   local texts = {}
+  local barSlots = ns.TimerWindow.ActiveLayout() == "bar" and elements.barSlots or {}
   for _, fontString in ipairs({ elements.time, elements.big, elements.sub }) do
     if method(fontString, "IsShown") then texts[#texts + 1] = fontStringState(fontString) end
   end
-  for _, row in ipairs(elements.rows) do
+  for index, row in ipairs(elements.rows) do
     if method(row.value, "IsShown") then
-      texts[#texts + 1] = { label = fontStringState(row.label), value = fontStringState(row.value) }
+      -- LT564: reservierte Breite (Beispielwert) und Platz in der Leiste je Wert; Fensterbreite steht in frame
+      texts[#texts + 1] = { label = fontStringState(row.label), value = fontStringState(row.value),
+        reserved = ns.WindowLayouts.ValueWidth(row.value), barSlot = barSlots[index] }
     end
   end
   for _, field in ipairs(elements.fields) do
@@ -970,77 +694,10 @@ check("360.window.layout", function()
     outlined = { method(_G[ns.Theme.Font("small", true)], "GetFont") } }
 end)
 
--- XP-Tooltip (Wunsch zu 360): Zeilen wie beim Überfahren des Balkens und die Rohwerte dahinter
-check("360.xpTooltip", function()
-  return { content = ns.XpTooltip.Build(), xp = call("UnitXP", "player"), xpMax = call("UnitXPMax", "player"),
-    rested = call("GetXPExhaustion"), questReady = ns.QuestLogXp.Get() }
-end)
 
--- 362: Sichtbarkeitsregeln: Einstellung, Zustand der Regeln (Kampf, Instanz, Leveln) und was die Rahmen zeigen
-check("362.visibility", function()
-  return { window = ns.db.windowVisibility, splitList = ns.db.splitListVisibility, fade = ns.db.fadeAlpha,
-    combat = call("UnitAffectingCombat", "player"), lockdown = call("InCombatLockdown"),
-    instance = { call("IsInInstance") }, leveling = ns.Experience.IsLeveling(),
-    mouseOver = method(_G.LevelTimerFrame, "IsMouseOver"),
-    main = frameState(_G.LevelTimerFrame), splits = frameState(_G.LevelTimerSplits) }
-end)
 
--- 371: Blizzard-Oberfläche ausblenden: je Eintrag gefunden?, Frame-Name und Zustand, ausgeblendet (Einstellung) und von
--- uns angewendet, geschützt; dazu die Minimap (ob die Karte selbst Alpha 0 des Rahmens folgt, sieht man nur im Spiel)
-check("371.blizzardFrames", function()
-  local BlizzardHide = ns.BlizzardHide
-  local entries = {}
-  for _, entry in ipairs(BlizzardHide.ENTRIES) do
-    local frames = BlizzardHide.Frames(entry)
-    local first = frames[1]
-    local state = first and frameState(first) or {}
-    state.id, state.supported, state.found = entry.id, BlizzardHide.IsSupported(entry), #frames
-    state.name, state.mouse = first and frameName(first), first and method(first, "IsMouseEnabled")
-    state.protected = first and method(first, "IsProtected")
-    state.hidden, state.applied = BlizzardHide.IsHidden(entry.id), BlizzardHide.IsApplied(entry.id)
-    state.setting, state.markedProtected = entry.setting, entry.protected == true
-    table.insert(entries, state)
-  end
-  return { pending = BlizzardHide.IsPending(), combat = call("InCombatLockdown"),
-    editOverlays = ns.db.editBlizzardFrames, minimapAlpha = method(_G.Minimap, "GetAlpha"),
-    minimapEffectiveAlpha = method(_G.Minimap, "GetEffectiveAlpha"), entries = chunked(entries) }
-end)
 
--- 403: Eintrag im Blizzard-Einstellungsmenü: welche Schnittstelle der Client hat, ob die Kategorie steht (ID), Strata
--- von SettingsPanel gegen unser Fenster (unser DIALOG muss darüber liegen)
-check("403.blizzardSettings", function()
-  local category = ns.BlizzardSettings.category
-  local settings = _G.Settings
-  local hasSettings = type(settings) == "table"
-  return {
-    settings = hasSettings,
-    canvasApi = hasSettings and type(settings.RegisterCanvasLayoutCategory) == "function",
-    legacyApi = type(_G.InterfaceOptions_AddCategory) == "function",
-    registered = category ~= nil,
-    categoryId = type(category) == "table" and method(category, "GetID") or nil,
-    canvasShown = method(ns.BlizzardSettings.canvas, "IsVisible"),
-    panelStrata = method(_G.SettingsPanel, "GetFrameStrata"),
-    optionsStrata = method(_G.LevelTimerOptions, "GetFrameStrata"),
-  }
-end)
 
--- 361: Lesbarkeit und Balken: Untergrenze, kleinste zulässige Größe, effektive kleinste Schrift je Anzeige, gewählte
--- Balkentextur samt Pfad und ob die eigene TGA lädt (GetTexture nach SetTexture), Zahl der LibSharedMedia-Balken
-check("361.readability", function()
-  local Theme = ns.Theme
-  local _, small = method(_G[Theme.Font("small")], "GetFont")
-  local displays = {}
-  for _, reg in ipairs(ns.Frames.All()) do
-    local scale = method(reg.frame, "GetEffectiveScale")
-    table.insert(displays, { id = reg.id, scale = ns.Frames.GetScale(reg.id),
-      effectiveSmall = small and scale and math.floor(small * scale * 10 + 0.5) / 10 })
-  end
-  local fill = ns.TimerWindow.Elements().xpBar.fill
-  return { minFont = ns.db.themeMinFontSize, minScale = Theme.MinReadableScale(), small = small,
-    displays = chunked(displays), bar = ns.db.themeBarTexture, barPath = Theme.BarTexturePath(ns.db.themeBarTexture),
-    xpFillTexture = method(fill, "GetTexture"), barChoices = #Theme.BarTextureChoices(), valueColors = ns.db.valueColors,
-    averageLevelXpRate = ns.Forecast.AverageLevelXpRate() }
-end)
 
 -- 430: Schlafsack-Timer (WoW Forever). Prüfung: Item in der Tasche, Zauber des Items, "Gut erholt" mit allen Feldern
 -- (stapelt er über applications?), Zustand des Timers. Proben, solange ein Startsignal frisch ist oder der Timer
@@ -1100,41 +757,7 @@ if ns.SleepTimer.IsAvailable() then
   DebugLog.OnStateChanged(function(enabled) sleepProbes.SetActive(enabled) end)
 end
 
--- 443: Bedrohungsanzeige (CVar, Blizzards TargetFrame-Anzeige, eigenes Abzeichen LevelTimerTargetThreat, Zielwerte)
-check("443.threat", function()
-  local status, pct, tanking, value = ns.ThreatDisplay.TargetThreat()
-  local badge = ns.ThreatDisplay.BadgeFrame()
-  local modern = _G.TargetFrame and _G.TargetFrame.threatNumericIndicator
-  local classic = _G.TargetFrameNumericalThreat
-  return {
-    setting = ns.db.threatShowNumeric,
-    cvar = call("C_CVar.GetCVar", "threatShowNumeric") or call("GetCVar", "threatShowNumeric"),
-    targetStatus = status,
-    targetPercent = pct,
-    targetTanking = tanking,
-    targetValue = value,
-    badgeShown = badge and badge:IsShown() or false,
-    badgeText = ns.ThreatDisplay.BadgeText(),
-    glowShown = ns.ThreatDisplay.IsGlowShown(),
-    blizzardModernShown = modern and modern.IsShown and modern:IsShown() or false,
-    blizzardClassicShown = classic and classic.IsShown and classic:IsShown() or false,
-  }
-end)
 
--- 445-449: Komfort-Helfer (DialogKey, Abklingzeit-Zahlen, Ziel-Reichweite, Instanz-Reset-Ansage, Hardcore-Schutz)
-check("445.qol", function()
-  return {
-    dialogKeys = ns.db.dialogKeys,
-    dialogOpen = ns.DialogKey and ns.DialogKey.GetDialogOpen() or nil,
-    cooldownNumbers = ns.db.cooldownNumbers,
-    cooldownCVar = call("C_CVar.GetCVar", "countdownForCooldowns") or call("GetCVar", "countdownForCooldowns"),
-    showTargetRange = ns.db.showTargetRange,
-    targetRange = ns.TargetRange and ns.TargetRange.Estimate("target") or nil,
-    announceInstanceReset = ns.db.announceInstanceReset,
-    warnWildernessLogout = ns.db.warnWildernessLogout,
-    warnFalling = ns.db.warnFalling,
-  }
-end)
 
 -- 450: Level Time Post / Postal Light (Mail.lua)
 check("450.mail", function()
@@ -1143,6 +766,9 @@ check("450.mail", function()
     isOpening = ns.Mail and ns.Mail.IsOpening and ns.Mail.IsOpening() or false,
     openAllButtonShown = _G.LevelTimerMailOpenAllButton and _G.LevelTimerMailOpenAllButton:IsShown() or false,
     altPanelShown = ns.MailAltPanel and ns.MailAltPanel.IsShown() or false,
+    -- LT565: nach dem Verlassen der Post ist MailFrame zu; SendMailFrame:IsShown() bleibt evtl. wahr, IsVisible nicht
+    mailFrame = { shown = method(_G.MailFrame, "IsShown"), visible = method(_G.MailFrame, "IsVisible") },
+    sendMailFrame = { shown = method(_G.SendMailFrame, "IsShown"), visible = method(_G.SendMailFrame, "IsVisible") },
     -- 480: UnitName-Rückgaben und gespeicherter Nachname (WoW Forever: Vor- und Nachname)
     unitName = { UnitName("player") },
     surname = ns.character and ns.character.surname,
@@ -1155,15 +781,6 @@ check("450.mail", function()
   }
 end)
 
--- 453: Gruppen-Questabgleich (PartyQuestSync.lua)
-check("453.partyQuestSync", function()
-  local sync = ns.PartyQuestSync
-  return {
-    setting = ns.db.partyQuestSync,
-    peers = sync and sync.GetPeerCount and sync.GetPeerCount() or 0,
-    queued = sync and sync.GetQueueLength and sync.GetQueueLength() or 0,
-  }
-end)
 
 -- Bleibt die GUID nach Fraktionswechsel/Charakter-Umzug gleich? Sonst hält Database.lua den Charakter für neu
 -- erstellt und seine Daten beginnen neu (Prüfung nach so einem Wechsel)
@@ -1209,44 +826,7 @@ check("LT267.combatlog.api", function()
     extractorSpells = X.CombatSpells.Status().api }
 end)
 
--- 486: XP und Geld je Quest im Log (Lib/QuestLog.lua): beachtet GetQuestLogRewardMoney(questID) die ID (Era)?
--- Verschiedene Beträge je Quest = ja; überall der Betrag der zuletzt angesehenen Quest (selectedMoney) = nein
-check("486.questRewards", function()
-  local quests = {}
-  for index, entry in ipairs(ns.QuestLog.Entries()) do
-    if index > RECENT_ENTRIES then break end
-    table.insert(quests, { questID = entry.questID, xp = ns.QuestLog.RewardXp(entry.questID),
-      money = ns.QuestLog.RewardMoney(entry.questID) })
-  end
-  return {
-    setting = ns.db.questLogRewards,
-    quests = quests,
-    selectedMoney = call("GetQuestLogRewardMoney"),
-    classicHook = type(QuestLogTitleButton_OnEnter) == "function",
-    mainlineHook = type(QuestLogQuests_Update) == "function",
-  }
-end)
 
--- 497: Dungeon-Eingänge (DungeonEntrances.lua, WoW Forever): kennt der Client den Atlas "Dungeon", wie viele
--- Eingänge liegen auf der offenen bzw. aktuellen Zonenkarte, offene Dungeonquests je Instanz dort
-check("497.dungeonEntrances", function()
-  local mapID = WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
-    or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
-  local entrances = {}
-  for _, point in ipairs(type(mapID) == "number" and ns.DungeonEntrances.PointsOn(mapID) or {}) do
-    for _, instance in ipairs(point.mapIDs) do
-      table.insert(entrances, { mapID = instance, x = point.x, y = point.y,
-        openQuests = #ns.DungeonQuests.OwnQuests(instance) })
-    end
-  end
-  return {
-    setting = ns.db.dungeonEntrances,
-    available = ns.DungeonEntrances.IsAvailable(),
-    atlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon") ~= nil,
-    mapID = mapID,
-    entrances = entrances,
-  }
-end)
 
 -- 488: Reagenzien (Reagents.lua): Name und Bestand je Item der eigenen Klasse und welche Zauber bekannt sind
 -- (stimmen die Classic-IDs in WoW Forever?)
@@ -1373,22 +953,6 @@ check("493.instances.wing", function()
   }
 end)
 
--- Offene Frage: kommen ENCOUNTER_END bzw. UNIT_DIED bei Dungeon-Bossen je Client, passen Liste und Namen?
-check("483.bosses", function()
-  local InstanceBosses = ns.InstanceBosses
-  local run = ns.Instances.GetCurrentRun()
-  local list = run and InstanceBosses.List(run.mapID, run.difficultyID)
-  local names = {}
-  for index, id in ipairs(list or {}) do names[index] = id .. "=" .. tostring(InstanceBosses.Name(id)) end
-  return {
-    data = ns.BossData and ns.BossData.build or false, locale = GetLocale(),
-    run = run and { name = run.name, mapID = run.mapID, difficultyID = run.difficultyID, bosses = run.bosses,
-      progress = InstanceBosses.ProgressText(run) },
-    list = table.concat(names, ", "), last = InstanceBosses.LastEvent(),
-    -- Tooltip der Historienzeile (484) als Text: Symbolpfad zeigt besiegt/lebt ohne Sichtprüfung
-    tooltip = run and InstanceBosses.TooltipLines(run) or false,
-  }
-end)
 
 -- /lt debug check (vor einem Questgegner mit Ziel): rohe Tooltipzeilen (Typ, Text, completed) und die Deutung
 check("quests.unitTooltip", function()
@@ -1425,16 +989,6 @@ check("quests.learned", function()
     related = C_QuestLog ~= nil and C_QuestLog.UnitIsRelatedToActiveQuest ~= nil }
 end)
 
--- /lt debug check (nach ein paar Zaubern): roher Untertext und gelesener Rang der letzten Zauber
-check("487.spellHistory.rank", function()
-  local getSubtext = api("C_Spell.GetSpellSubtext") or api("GetSpellSubtext")
-  local list = {}
-  for _, entry in ipairs(ns.SpellHistory.Recent()) do
-    local ok, subtext = pcall(getSubtext, entry.spellID)
-    table.insert(list, { spellID = entry.spellID, subtext = ok and readable(subtext) or nil, rank = entry.rank })
-  end
-  return { hasSubtext = type(getSubtext) == "function", spells = list }
-end)
 
 -- Gewählte Buffs bei eingeklappter Buffleiste (Roadmap 500): Einklapp-Zustand je Client, passende Buffs mit
 -- Ladungen und Restzeit, und ob Blizzards Cooldown-Manager in diesem Client verfügbar ist
@@ -1605,15 +1159,12 @@ end)
 ---------------------------------------------------------------------------
 -- LT-72/LT-352 Gruppensuche (WoW Forever): welche Gruppensuche hat der Client, welche Felder liefert C_LFGList wirklich?
 -- Sammelt nebenbei: bei jedem Suchergebnis (Event lfg.results) und beim Überfahren einer Gruppe (lfg.hover) alle
--- Felder der Gruppe und ihrer Mitglieder (Rollen, Klassen für die Filter von LT-352); dazu /lt debug check "LT352.lfg.api".
+-- Felder der Gruppe und ihrer Mitglieder (Rollen, Klassen für die Filter von LT-352).
 ---------------------------------------------------------------------------
 local LFG_SAMPLE_RESULTS = 3   -- so viele Gruppen je Suchergebnis vollständig
 local LFG_SAMPLE_MEMBERS = 5   -- so viele Mitglieder je Gruppe vollständig
 local LFG_UI = { "LFGListUtil_SetSearchEntryTooltip", "LFGBrowseSearchEntryTooltip_UpdateAndShow",
   "LFGListFrame", "LFGBrowseFrame", "LFGParentFrame", "PVEFrame", "GroupFinderFrame", "LFGBrowseSearchEntryTooltip" }
-local LFG_API = { "GetSearchResults", "GetFilteredSearchResults", "GetSearchResultInfo", "GetSearchResultPlayerInfo",
-  "GetSearchResultLeaderInfo", "GetSearchResultMemberInfo", "GetSearchResultMemberCounts",
-  "GetSearchResultEncounterInfo", "GetSearchResultFriends", "GetActivityInfoTable", "GetApplicants" }
 
 -- Alle lesbaren Felder einer Tabelle; Untertabellen nur als Feldliste, geheime Werte als "secret"
 local function fieldsOf(value)
@@ -1653,14 +1204,6 @@ local function lfgResultIDs()
   return type(results) == "table" and not ns.IsSecret(results) and results or {}
 end
 
-check("LT352.lfg.api", function()
-  local ui, functions = {}, {}
-  for _, name in ipairs(LFG_UI) do ui[name] = api(name) ~= nil end
-  for _, name in ipairs(LFG_API) do functions[name] = api("C_LFGList." .. name) ~= nil end
-  local ids = lfgResultIDs()
-  return { forever = ns.Client.IsForever(), ui = ui, api = functions, results = #ids,
-    first = ids[1] and lfgResult(ids[1]) or nil }
-end)
 
 ns.RegisterEvent("LFG_LIST_SEARCH_RESULTS_RECEIVED", function()
   if not DebugLog.IsEnabled() then return end
@@ -1738,71 +1281,8 @@ check("LT271.lfg.languages", function()
     backup = plain(ns.db.lfgLanguageBackup), region = call("GetCurrentRegionName"), canChange = call("LFGListCanChangeLanguages") }
 end)
 
--- LT-272: Eigenes Gruppensuche-Fenster. Welche Funktionen von Blizzards Fenster gibt es, ist es offen, existieren
--- die APIs, die das Fenster braucht, und wie sehen Kategorien/Aktivitäten/Rollen aus?
-check("LT272.lfg.window", function()
-  local functions = {}
-  for _, name in ipairs({ "LFGVanilla_ShowFrame", "LFGVanilla_ToggleFrame", "ToggleGroupFinderFrame", "LFGParentFrame_SearchActiveEntry",
-    "ChatFrame_SendTell", "HideUIPanel" }) do functions[name] = api(name) ~= nil end
-  local apis = {}
-  for _, name in ipairs({ "Search", "GetAvailableCategories", "GetLfgCategoryInfo", "GetAvailableActivities", "GetFilteredSearchResults",
-    "HasActiveEntryInfo", "GetActiveEntryInfo", "CreateListing", "UpdateListing", "RemoveListing", "GetDefaultLanguageSearchFilter" }) do
-    apis[name] = api("C_LFGList." .. name) ~= nil
-  end
-  local categories = {}
-  for _, category in ipairs(ns.LFGSearch.IsAvailable() and ns.LFGSearch.Categories() or {}) do
-    categories[#categories + 1] = category.id .. "=" .. category.name .. "(" .. #ns.LFGSearch.Activities(category.id) .. ")"
-  end
-  local roles = call("C_LFGListRoles.GetRoles")
-  -- LT-305: Blizzard-Optik des Fensters: Vorlagen vorhanden (Titel, Schließen, Menüaufbau), Spielstil- und Voicechat-Werte
-  local panel = ns.LFGWindow and ns.LFGWindow.panel
-  local look = { panelTitle = panel ~= nil and type(panel.SetTitle) == "function",
-    closeButton = panel ~= nil and type(panel.CloseButton) == "table",
-    dropdownMenu = panel ~= nil and ns.LFGWindow.Parts().categoryDropdown ~= nil
-      and type(ns.LFGWindow.Parts().categoryDropdown.SetupMenu) == "function",
-    playstyles = Enum and Enum.LFGEntryGeneralPlaystyle ~= nil, voiceModes = Enum and Enum.LFGEntryVoiceMode ~= nil,
-    playstyleText = GetGeneralPlaystyleString ~= nil }
-  -- LT-309: Einstiege statt Ersetzen (Minikarten-Icon, Knopf an Blizzards Fenster)
-  return { minimapButton = ns.db.lfgMinimapButton == true, look = look,
-    blizzardTab = ns.LFGWindow ~= nil and ns.LFGWindow.blizzardTab ~= nil,
-    functions = functions, api = apis, categories = table.concat(categories, ","),
-    roles = fieldsOf(roles), parentShown = LFGParentFrame and LFGParentFrame:IsShown() or false,
-    windowShown = ns.LFGWindow and ns.LFGWindow.IsShown() or false, chatTell = ChatFrameUtil and ChatFrameUtil.SendTell ~= nil }
-end)
 
--- LT-351: Seitenreiter an Blizzards Gruppensuche. Gibt es Blizzards Vorlage und den Reiter "Wer", ist LFG Forever
--- da, woran hängt unser Reiter, und bleibt Blizzards Fenster nach unseren Klicks ungetaintet (Taint-Quelle leer)?
-check("LT351.lfg.sidetab", function()
-  local tab = ns.LFGWindow and ns.LFGWindow.blizzardTab
-  local anchor = tab and select(2, tab:GetPoint(1))
-  local parent = LFGParentFrame
-  local secure, taintedBy
-  if parent and issecurevariable then secure, taintedBy = issecurevariable(parent, "selectedTab") end
-  return { template = C_XMLUtil ~= nil and C_XMLUtil.GetTemplateInfo ~= nil
-      and C_XMLUtil.GetTemplateInfo("LargeSideTabButtonTemplate") ~= nil,
-    whoTab = parent ~= nil and parent.WhoListingTab ~= nil, lfgForever = _G.LFGForeverBlizzardTab ~= nil,
-    tab = tab ~= nil, anchor = (anchor ~= nil and anchor == _G.LFGForeverBlizzardTab and "LFGForever")
-      or (parent ~= nil and anchor ~= nil and anchor == parent.WhoListingTab and "WhoListingTab") or tostring(anchor),
-    selectedTabSecure = secure, taintedBy = taintedBy, combat = InCombatLockdown(),
-    ownSideTabs = ns.LFGWindow and ns.LFGWindow.sideTabs and #ns.LFGWindow.sideTabs or 0 }
-end)
 
--- LT-352: Filter der eigenen Gruppensuche. Gespeicherte Filter (nach /reload noch da?), Rollenabfrage (Funktion da, als
--- Leiter/Assistent erlaubt?), Tastenbelegung, Klassennamen und Spielstile, die der Client für die Filteransicht liefert
-check("LT352.lfg.filters", function()
-  local classes = {}
-  for _, class in ipairs(ns.LFGFilters.CLASSES) do
-    classes[class] = type(LOCALIZED_CLASS_NAMES_MALE) == "table" and LOCALIZED_CLASS_NAMES_MALE[class] or false
-  end
-  local saved = ns.db.lfgFilters
-  return { saved = type(saved) == "table" and saved or false,
-    active = type(saved) == "table" and ns.LFGFilters.ActiveCount(saved) or 0,
-    rolePoll = api("InitiateRolePoll") ~= nil, inGroup = read("IsInGroup"),
-    leader = read("UnitIsGroupLeader", "player"), assistant = read("UnitIsGroupAssistant", "player"),
-    binding = read("GetBindingKey", "LEVELTIMER_LFG_WINDOW") or false, classes = classes,
-    playstyles = Enum ~= nil and Enum.LFGEntryGeneralPlaystyle ~= nil,
-    activeEntry = ns.LFGSearch.ActiveEntry() ~= nil, windowShown = ns.LFGWindow and ns.LFGWindow.IsShown() or false }
-end)
 
 -- LT-393: Liefert das Dungeonkompendium Bilder für die Guide-Dungeons? found/missing = Guide-Dungeons mit/ohne Bild
 -- (missing mit Namen, höchstens SAMPLE), journal = Kompendium-API vorhanden, total = alle gefundenen Instanzbilder
@@ -1892,33 +1372,7 @@ check("LT408.lfg.realms", function()
     own = GetNormalizedRealmName and GetNormalizedRealmName() or GetRealmName() }
 end)
 
--- LT-413: Forever (Build 71037) liefert einen leeren Realmnamen. Welche Quelle kennt den Realm noch? used = Realm,
--- den Level Time nutzt (Client oder gespeicherter Eintrag mit derselben GUID)
-check("LT413.realm.sources", function()
-  local fullName = api("UnitFullName")
-  local ok, _, fullRealm = false, nil, nil
-  if type(fullName) == "function" then ok, _, fullRealm = pcall(fullName, "player") end
-  return { realmName = read("GetRealmName"), normalized = read("GetNormalizedRealmName"),
-    fullRealm = ok and readable(fullRealm) or nil, realmID = read("GetRealmID"), guid = read("UnitGUID", "player"),
-    used = ns.Database.RealmName(), key = ns.characterKey }
-end)
 
--- LT-335..338: Gruppen-Sync nur mit Gruppe/Gilde/Freunden. Gibt es die Gruppen-APIs (sonst bleiben Abgänger in der
--- Peer-Liste), und erkennt UnitInParty/UnitInRaid die Absender im Format "Name-Realm" (inParty je Peer)?
-local SYNC_PEERS = 5
-check("LT338.sync.groupApi", function()
-  local functions = {}
-  for _, name in ipairs({ "UnitInParty", "UnitInRaid", "IsInGroup", "IsInRaid", "IsInGuild", "C_FriendList.IsFriend" }) do
-    functions[name] = api(name) ~= nil
-  end
-  local peers = {}
-  for name in pairs(ns.PartyQuestSync.GetPeers()) do
-    if #peers >= SYNC_PEERS then break end
-    peers[#peers + 1] = { name = name, inParty = read("UnitInParty", name), inRaid = read("UnitInRaid", name) }
-  end
-  return { functions = functions, inGroup = read("IsInGroup"), inGuild = read("IsInGuild"), setting = ns.db.partyQuestSync,
-    peerCount = ns.PartyQuestSync.GetPeerCount(), queue = ns.PartyQuestSync.GetQueueLength(), peers = peers }
-end)
 
 -- Helfer für die Prüfungen nach Bereich (ChecksUI.lua, ChecksQuests.lua, ChecksRuns.lua, laden danach)
 -- LT-321 (/lt debug check nach einem Forever-Dungeon): welche Quelle hat welchen Boss gezählt (id:Quelle), und kamen
@@ -2172,4 +1626,21 @@ end)
 check(LOGIN_COMBAT, function()
   return { logins = loginCombat.logins, lockdown = loginCombat.lockdown, affectingCombat = loginCombat.affectingCombat,
     regenDisabledAfter = loginCombat.regenDisabledAfter, changelogShown = ns.Changelog.IsShown() }
+end)
+
+-- LT-566 (/lt debug check mit offenen Taschen und mindestens einem Ausrüstungsset, Forever): Format von setList aus
+-- C_Container.GetContainerItemEquipmentSetInfo (Trennzeichen ", " angenommen) gegen die Set-Namen
+check("LT566.bagSets.setList", function()
+  if not ns.BagSetMarks.IsAvailable() then return { available = false } end
+  local names = {}
+  for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs() or {}) do
+    names[#names + 1] = readable(C_EquipmentSet.GetEquipmentSetInfo(setID)) or "?"
+  end
+  local samples = {}
+  ns.Bags.ForEachItem(function(bag, slot)
+    if #samples >= 5 then return end
+    local setList = ns.BagSetMarks.SetsOf(bag, slot)
+    if setList ~= false then samples[#samples + 1] = { bag = bag, slot = slot, setList = setList or "none" } end
+  end)
+  return { available = true, sets = names, gear = samples }
 end)

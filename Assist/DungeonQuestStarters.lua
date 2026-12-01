@@ -1,9 +1,7 @@
 -- Tooltipzeilen an Objekten und Gegenständen, die eine Dungeonquest oder einen Kettenschritt starten (LT-38; unter der
 -- Einstellung dungeonQuestGivers): dieselben Zeilen wie an NPCs ("Dungeonquest: Titel (Instanz)", "Vorquest: ...",
 -- DungeonQuestGivers.AddOfferLines), nur solange der Charakter die Quest jetzt annehmen kann.
--- Gegenstände: Item-ID aus tooltip:GetItem() (Taschen, Beute, Links); Anschluss wie QuestItemTooltip.lua:
--- TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item) mit dem Tooltip-Datensystem, sonst
--- HookScript("OnTooltipSetItem") an GameTooltip und ItemRefTooltip.
+-- Gegenstände: Item-ID aus tooltip:GetItem() (Taschen, Beute, Links); Anschluss über Lib/ItemTooltip.lua.
 -- Objekte der Spielwelt: Welt-Tooltip (Besitzer UIParent, keine Einheit, kein Gegenstand). Objekt-ID aus der GUID von
 -- C_TooltipInfo.GetWorldCursor(), falls der Client sie liefert (nur Forever/Retail; ungeprüft, LT38.tooltip.object),
 -- sonst Titel (GameTooltipTextLeft1) verglichen mit ns.DungeonDB.objectNames.
@@ -113,17 +111,7 @@ local hooked = false
 local function hook()
   if hooked or not GameTooltip then return end
   hooked = true
-  local itemType = Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
-  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and itemType then
-    TooltipDataProcessor.AddTooltipPostCall(itemType, onItemTooltip)
-  else
-    for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
-      tooltip:HookScript("OnTooltipSetItem", function(self)
-        onItemTooltip(self)
-        self:Show()
-      end)
-    end
-  end
+  ns.ItemTooltip.OnItem(onItemTooltip)
   GameTooltip:HookScript("OnShow", function(self)
     resetWorldTooltip()
     refreshWorldTooltip(self)

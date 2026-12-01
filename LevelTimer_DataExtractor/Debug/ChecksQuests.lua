@@ -325,39 +325,7 @@ check("LT287.books.collected", function()
   return { extractorBooks = count, rows = rows, readByPlayer = ns.LibraryBooks and ns.LibraryBooks.Count() }
 end)
 
--- LT-412: Minimap-Filter "Triviale Quests": gibt es die API, welcher Index, lässt sich SetTracking aus Addon-Code rufen
--- (Umschalten und sofort zurück, gesichert mit pcall)
-check("LT412.trivialTracking.api", function()
-  local map = _G.C_Minimap
-  local filterID = _G.Enum and _G.Enum.MinimapTrackingFilter and _G.Enum.MinimapTrackingFilter.TrivialQuests
-  local result = { filterID = filterID, getNum = type(map and map.GetNumTrackingTypes),
-    getFilter = type(map and map.GetTrackingFilter), set = type(map and map.SetTracking),
-    isFilteredOut = type(map and map.IsFilteredOut), settings = settings("dungeonQuestTrivialNearby",
-      "dungeonQuestTrivialTracking") }
-  if not (result.getNum == "function" and result.getFilter == "function" and filterID) then return result end
-  for index = 1, map.GetNumTrackingTypes() do
-    local filter = map.GetTrackingFilter(index)
-    if type(filter) == "table" and filter.filterID == filterID then result.index = index end
-  end
-  if not (result.index and result.set == "function" and result.isFilteredOut == "function") then return result end
-  local before = map.IsFilteredOut(filterID)
-  result.filteredBefore = before
-  result.setOk, result.setError = pcall(map.SetTracking, result.index, before)  -- gefiltert -> einschalten
-  result.filteredAfter = map.IsFilteredOut(filterID)
-  pcall(map.SetTracking, result.index, not before)  -- zurück
-  result.filteredRestored = map.IsFilteredOut(filterID)
-  return result
-end)
 
--- LT-412 (Rest): Geber-Marker und Hinweis für graue Vor-Quests. Zustand des Moduls und der Optionen
-check("LT412.trivialChain.state", function()
-  local module = ns.TrivialChainGivers
-  if not module then return { available = false } end
-  local map, filterID = _G.C_Minimap, _G.Enum and _G.Enum.MinimapTrackingFilter and _G.Enum.MinimapTrackingFilter.TrivialQuests
-  return { available = true, isAvailable = module.IsAvailable(), canTrack = module.CanTrack(),
-    settings = settings("dungeonQuestTrivialNearby", "dungeonQuestTrivialTracking"),
-    filteredOut = map and map.IsFilteredOut and filterID and map.IsFilteredOut(filterID) or nil }
-end)
 
 -- LT-353 (Abgleich 2026-11-21): von Hand ergänzte Dungeon-Quests. Kennt der Client die IDs (Titel in Client-Sprache,
 -- nil = unbekannt oder Titel noch nicht geladen; Check nach einer Weile wiederholen) und stimmt der Name in der DB?

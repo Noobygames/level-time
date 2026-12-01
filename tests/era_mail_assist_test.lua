@@ -75,6 +75,18 @@ SendMailFrame:Show()
 addon.MailAltPanel.Update()
 expectTrue("wieder im Versenden", Panel.IsShown())
 
+-- Post verlassen: Blizzard versteckt nur MailFrame (SendMailFrame:IsShown() bleibt wahr); die danach laufende
+-- Fensteranordnung (UpdateUIPanelPositions -> Update) und Einstellungen dürfen das Fenster nicht zurückholen
+MailFrame:Hide()
+wow.fire("MAIL_CLOSED")
+addon.MailAltPanel.Update()
+addon.ApplySettings()
+expectTrue("Post verlassen: Twink-Fenster zu", not Panel.IsShown())
+expect("Post verlassen: kein Anhängen per Alt-Klick", Mail.TryAttachBagItem(0, 1), false)
+MailFrame:Show()
+addon.MailAltPanel.Update()
+expectTrue("Post wieder offen: Twink-Fenster da", Panel.IsShown())
+
 ---------------------------------------------------------------------------
 -- 5. Alt-Klick zum Anhängen: Mail.TryAttachBagItem(bag, slot)
 ---------------------------------------------------------------------------

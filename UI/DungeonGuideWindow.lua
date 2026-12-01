@@ -2,7 +2,8 @@
 -- "Seitentitel  2/6", vor), darunter die Seite mit Bildlauf: je Gegner ein Block aus Porträt (Lib/CreatureModel.lua,
 -- live gezeichnete Kreatur im Rahmen, ohne NPC-ID der Totenkopf), Name, Level/besiegt und den Mechanik-Zeilen mit Zaubersymbol
 -- (MechanicTips.Lines, Zaubernamen als Links mit Tooltip). Boss-Seiten haben ein großes Porträt, die Trash-Seite ein
--- kleines je Gegner. Fuß: Haken
+-- kleines je Gegner. Rechts neben dem Namen der Knopf "Teilen" (Assist/GuideShare.lua: Mechaniken in den Gruppenchat).
+-- Fuß: Haken
 -- "Nicht mehr automatisch anzeigen" (Einstellung dungeonGuideAuto) und der Verweis auf /lt guide.
 -- Position über Lib/Frames.lua (Edit-Modus mit Beispielseite, ziehbar solange nicht gesperrt).
 --   DungeonGuideWindow.Show(instanceName, pages, mapID), pages wie DungeonGuide.Pages; unter dem Kopf wählt eine Auswahlliste
@@ -28,6 +29,8 @@ local NAV_BUTTON_WIDTH = 28
 local FOOTER_HEIGHT = 28
 local BOSS_PORTRAIT = 96
 local TRASH_PORTRAIT = 48
+local SHARE_HEIGHT = 24
+local SHARE_PADDING = 16  -- Breite des Teilen-Knopfs = Text + das
 local PORTRAIT_GAP = 16
 local PORTRAIT_BORDER = 4  -- Rahmen ragt so weit über das Porträt hinaus
 local BLOCK_GAP = 14
@@ -146,6 +149,10 @@ local function getBlock(index)
   block.text:SetJustifyV("TOP")
   block.text:SetSpacing(LINE_GAP)
   Widgets.EnableItemLinks(block)  -- Zaubernamen in den Mechanik-Zeilen: Tooltip beim Überfahren, Shift-Klick
+  -- Teilen: Mechaniken dieses Gegners in den Gruppenchat (Assist/GuideShare.lua)
+  block.share = Widgets.CreateButton(block, 1, SHARE_HEIGHT, function() ns.GuideShare.Share(block.unit) end)
+  block.share:SetPoint("TOPRIGHT")
+  Widgets.AttachTooltip(block.share, function() return L.GUIDE_SHARE end, function() return L.GUIDE_SHARE_TIP end)
   blocks[index] = block
   return block
 end
@@ -172,9 +179,15 @@ local function fillBlock(block, unit, portraitSize)
   local framedSize = portraitSize + 2 * PORTRAIT_BORDER
   local textX = framedSize + PORTRAIT_GAP
   local textWidth = BODY_WIDTH - textX
+  -- Teilen nur mit Mechaniken und nicht in der Beispielseite des Edit-Modus; der Name endet vor dem Knopf
+  block.unit = unit
+  local canShare = not editing and ns.GuideShare.Messages(unit) ~= nil
+  block.share:SetText(L.GUIDE_SHARE)
+  block.share:SetWidth(block.share:GetTextWidth() + SHARE_PADDING)
+  block.share:SetShown(canShare)
   block.name:ClearAllPoints()
   block.name:SetPoint("TOPLEFT", textX, 0)
-  block.name:SetWidth(textWidth)
+  block.name:SetWidth(canShare and textWidth - block.share:GetWidth() - LINE_GAP or textWidth)
   block.name:SetText(unit.name or "")
   local detail = unitDetail(unit)
   block.detail:ClearAllPoints()

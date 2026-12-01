@@ -40,6 +40,24 @@ LevelTimerOptions:Hide()
 LevelTimerFrame._scripts.OnMouseUp(LevelTimerFrame, "LeftButton")
 expect("Linksklick öffnet nichts", LevelTimerOptions:IsShown(), false)
 
+-- LT-561: Shift+Rechtsklick auf das Hauptfenster startet ohne Rückfrage eine neue Session statt der Einstellungen
+local function printed(text)
+  for _, line in ipairs(wow.printed) do
+    if line:find(text, 1, true) then return true end
+  end
+  return false
+end
+local startedAt = addon.character.currentSession.startedAt
+wow.advance(5)
+wow.state.shiftDown = true
+rightClick(LevelTimerFrame)
+wow.state.shiftDown = false
+expect("Shift: keine Einstellungen", LevelTimerOptions:IsShown(), false)
+expectTrue("Shift: neue Session", addon.character.currentSession.startedAt ~= startedAt)
+expectTrue("Shift: Chatzeile", printed(addon.L.NEW_SESSION_STARTED))
+expectTrue("Bedienhinweis nennt Shift+Rechtsklick",
+  Frames.ActionsText("main"):find(addon.L.FRAME_ACTION_NEW_SESSION, 1, true) ~= nil)
+
 -- Einblendung: kein Mausziel (klickdurchlässig)
 expect("Einblendung nimmt keine Maus", LevelTimerAlert:IsMouseEnabled(), false)
 

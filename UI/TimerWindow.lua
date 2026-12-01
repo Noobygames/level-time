@@ -33,6 +33,7 @@ local UPDATE_INTERVAL = 0.25          -- Sekunden zwischen zwei Anzeige-Updates
 local MIN_DAY_DIGITS = 2
 local SECONDS_PER_DAY = 86400
 local DEFAULT_POSITION = { "TOP", "TOP", 0, -120 }
+local RECENT_LEVELS = 6                -- Level im Tooltip des Level-Reiters (laufendes + 5 abgeschlossene)
 local SETTINGS_PAGE = "OPTIONS_PAGE_WINDOW"  -- Rechtsklick auf Fenster und Reiter (Lib/Frames.lua)
 -- Einstellung "windowBackground": Standard oder einfarbig zum Freistellen in OBS (Chroma-Key, Theme.lua)
 TimerWindow.BACKGROUND_DEFAULT = Theme.BACKGROUND_DEFAULT
@@ -61,12 +62,25 @@ local function createScopeTab(scope, onShiftRightClick)
 end
 
 local levelTab = createScopeTab(Stats.LEVEL)
-local sessionTab = createScopeTab(Stats.SESSION)
+local sessionTab = createScopeTab(Stats.SESSION, function() ns.StartNewSession() end)
 -- Shift+Rechtsklick auf den Instanz-Reiter (oder Button/Befehl): Daten des Laufs zurücksetzen, nach Rückfrage
 local instanceTab = createScopeTab(Stats.INSTANCE, function() ns.Instances.ConfirmReset() end)
 Widgets.AttachTooltip(instanceTab, function() return L.TAB_INSTANCE end, function() return L.TAB_INSTANCE_TIP end)
 
-Widgets.AttachTooltip(levelTab, function() return string.format(L.TAB_LEVEL, ns.level) end, function() return L.TAB_LEVEL_TIP end)
+-- Level-Reiter: dazu Zeit und Gold der letzten Level (laufendes zuerst); die ganze Liste steht im Verlauf
+local function recentLevelsText()
+  local lines = { L.TAB_LEVEL_TIP, "", L.TAB_LEVEL_RECENT }
+  for index, record in ipairs(ns.History.GetLevelRecords(ns.characterKey)) do
+    if index > RECENT_LEVELS then break end
+    local seconds = record.seconds and ns.Format.Duration(record.seconds) or "?"
+    local gold = ns.Format.Gold(record.counters and record.counters[Stats.MONEY_EARNED] or 0)
+    table.insert(lines, string.format(L.TAB_LEVEL_RECENT_LINE, record.level, seconds, gold))
+  end
+  table.insert(lines, L.TAB_LEVEL_RECENT_MORE)
+  return table.concat(lines, "\n")
+end
+Widgets.AttachTooltip(levelTab, function() return string.format(L.TAB_LEVEL, ns.level) end, recentLevelsText)
+TimerWindow.RecentLevelsText = recentLevelsText
 Widgets.AttachTooltip(sessionTab, function() return L.TAB_SESSION end, function() return L.TAB_SESSION_TIP end)
 
 local elements = ns.WindowElements.New(window, { levelTab, sessionTab, instanceTab })
@@ -169,6 +183,8 @@ ns.Frames.Register({
   id = "main", frame = window, label = "EDIT_FRAME_MAIN", default = DEFAULT_POSITION,
   keepTopLeft = true, dragWhenUnlocked = true, settingsPage = SETTINGS_PAGE,
   actionsTip = true, resizable = true,  -- Tooltip über Hintergrund und Zeit: Rechtsklick, Ziehen, Griff, /lt edit (UX W22)
+  -- Shift ist schon die Absicht: neue Session ohne Rückfrage wie /lt newsession
+  shiftRightClick = { run = function() ns.StartNewSession() end, label = "FRAME_ACTION_NEW_SESSION" },
   preview = function(on)
     visibility:SetEditing(on)
   end,

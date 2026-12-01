@@ -24,6 +24,7 @@ addToggles({
   toggle("AUTO_ACCEPT_RESURRECT", "autoAcceptResurrect"),
   advanced(toggle("AUTO_RELEASE_PVP", "autoReleasePvP")),
   toggle("MAIL_ASSIST_TOGGLE", "mailAssist"),
+  toggle("BAG_SET_MARKS_TOGGLE", "bagSetMarks", ns.BagSetMarks.IsAvailable),
 })
 addSubPage("COMFORT_PAGE_SOCIAL")
 addSection("SECTION_DECLINE")

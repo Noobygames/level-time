@@ -1,0 +1,58 @@
+-- Dungeon Guide teilen: der Knopf an einem Boss oder Trash-Gegner (UI/DungeonGuideWindow.lua) postet dessen Mechaniken
+-- in den Gruppenchat (GroupChat.PartyChannel: Gruppe oder Instanz-Chat). Erste Nachricht = Name, danach je Mechanik
+-- eine Zeile "Typ: Text" (MechanicTips.ChatText, Zaubername als Link); die Folgenachrichten gehen über eine
+-- Warteschlange im Abstand von SEND_INTERVAL, damit der Server sie nicht drosselt. Allein oder bei gesperrtem Chat
+-- (GroupChat.Locked, z.B. im Bosskampf) gibt es nur eine Zeile im eigenen Chat.
+--   GuideShare.Messages(unit)  Nachrichten für einen Gegner aus DungeonGuide.Pages (nil ohne Mechaniken)
+--   GuideShare.Share(unit)     senden (bzw. Hinweis im eigenen Chat)
+local _, ns = ...
+local L = ns.L
+local GroupChat = ns.GroupChat
+
+local GuideShare = {}
+ns.GuideShare = GuideShare
+
+local SEND_INTERVAL = 1  -- Sekunden zwischen zwei Folgenachrichten
+
+local queue = {}  -- noch zu sendende Nachrichten, älteste zuerst
+
+function GuideShare.Messages(unit)
+  if not unit.mechanics or #unit.mechanics == 0 then return nil end
+  local messages = { string.format(L.GUIDE_SHARE_HEADER, unit.name or "?") }
+  for _, mechanic in ipairs(unit.mechanics) do
+    messages[#messages + 1] = ns.MechanicTips.ChatText(mechanic)
+  end
+  return messages
+end
+
+function GuideShare.Share(unit)
+  local messages = GuideShare.Messages(unit)
+  if not messages then return end
+  local chatType = GroupChat.PartyChannel()
+  if not chatType then
+    ns.Print(L.GUIDE_SHARE_NO_GROUP)
+    return
+  end
+  if GroupChat.Locked() then
+    ns.Print(L.GUIDE_SHARE_LOCKED)
+    return
+  end
+  ns.Debug("guide", "share %s: %s lines", unit.name, #messages)
+  GroupChat.SendWithLinks(messages[1], chatType)
+  for index = 2, #messages do queue[#queue + 1] = messages[index] end
+  ns.RefreshTasks()
+end
+
+ns.Every(SEND_INTERVAL, function()
+  if #queue == 0 then
+    ns.RefreshTasks()  -- leer: Aufgabe ruht, bis wieder etwas ansteht
+    return
+  end
+  if GroupChat.Locked() then return end
+  local chatType = GroupChat.PartyChannel()
+  if not chatType then
+    queue = {}
+    return
+  end
+  GroupChat.SendWithLinks(table.remove(queue, 1), chatType)
+end, function() return #queue > 0 end)

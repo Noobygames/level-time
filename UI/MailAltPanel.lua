@@ -63,7 +63,8 @@ end
 
 -- Sichtbar nur im Reiter "Post versenden" mit Twinks; Inhalt jedes Mal frisch (neue Twinks, Sprache, Empfänger)
 function MailAltPanel.Update()
-  local sendShown = SendMailFrame and SendMailFrame:IsShown()
+  -- IsVisible: nach dem Schließen der Post bleibt SendMailFrame:IsShown() wahr (nur MailFrame ist versteckt)
+  local sendShown = SendMailFrame and SendMailFrame:IsVisible()
   local covered = GetUIPanel and (GetUIPanel("center") or GetUIPanel("right"))
   local alts = sendShown and not covered and ns.db and ns.db.mailAssist and not closedForSession
     and ns.Mail.GetKnownAlts() or {}

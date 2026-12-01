@@ -66,6 +66,7 @@ function layout.Build(el, model, db)
     local tile = el:Tile(index)
     Theme.ApplyCard(tile.frame)  -- Fläche im Stil des Themes, auch nach einem Wechsel
     tile.data = model.rows[index - 1]  -- Tooltip der Zeile; Kachel 1 (Zeit) hat keinen
+    Layouts.ReserveWidth(tile.value, tile.data)
     tile.frame:Show()
   end
   el:HideTilesFrom(count + 1)
@@ -93,7 +94,7 @@ function layout.Measure(el, model, db)
   local widest = el.tileWidth
   for index = 1, tileCount(model) do
     local tile = el.tiles[index]
-    widest = math.max(widest, tile.value:GetStringWidth() + 2 * Elements.TILE_PADDING,
+    widest = math.max(widest, Layouts.ValueWidth(tile.value) + 2 * Elements.TILE_PADDING,
       tile.label:GetStringWidth() + 2 * Elements.TILE_PADDING)
   end
   if widest > el.tileWidth then

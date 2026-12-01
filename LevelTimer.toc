@@ -42,6 +42,8 @@ Lib\GroupChat.lua
 Lib\GroupRole.lua
 Lib\NamePlates.lua
 Lib\Bags.lua
+Lib\BagButtons.lua
+Lib\ItemTooltip.lua
 Lib\Items.lua
 Lib\QuestLog.lua
 Lib\QuestTooltip.lua
@@ -263,6 +265,7 @@ Assist\LFGSearch.lua
 Assist\QuestTargets.lua
 Assist\DungeonQuestGivers.lua
 Assist\MechanicTips.lua
+Assist\GuideShare.lua
 Assist\DungeonQuestMinimap.lua
 Assist\DungeonQuestStarters.lua
 Assist\TrivialChainGivers.lua
@@ -280,6 +283,7 @@ Assist\QuestLogRewards.lua
 Assist\QuestTextSize.lua
 Assist\QuestBagItems.lua
 Assist\BagItemMarks.lua
+Assist\BagSetMarks.lua
 Assist\QuestItemButton.lua
 Assist\QuestCleanup.lua
 Assist\QuestLeftovers.lua

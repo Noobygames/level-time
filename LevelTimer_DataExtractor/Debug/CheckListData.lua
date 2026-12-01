@@ -34,12 +34,6 @@ X.CheckListData = {
       "Verlauf, Dungeon-Runs, Rückblick, Hinweisfenster und /lt setup öffnen.",
       "Erwartung: jedes Fenster hat ein Symbol vor dem Titel.",
     } },
-  { id = "LT-338", client = "all", triggers = { "anywhere" }, retry = "2026-11-22",
-    title = "Aufräumen: Quest-Sync, Profil-Import und Release-Workflow absichern",
-    steps = {
-      "In einer Gruppe mit einem anderen Level-Time-Spieler (Einstellungen > Quests > 'Gruppen-Questabgleich' an, auch anderer Realm) Quest-Tooltip ansehen; ein Mitspieler verlässt die Gruppe (Gruppe bleibt); /lte check LT338.sync.groupApi.",
-      "Erwartung: Fortschritt des Gegangenen verschwindet aus dem Tooltip, ein Mitspieler vom anderen Realm bleibt drin, solange er in der Gruppe ist.",
-    } },
   { id = "LT-388", client = "forever", triggers = { "options" }, retry = "2026-11-21",
     title = "Beyond Ultra Grafik: Wetter, Wasserwellen, Sonnenstrahlen, HDR, Pause in Instanzen",
     steps = {
@@ -57,12 +51,6 @@ X.CheckListData = {
     steps = {
       "Hinweisfenster für Dungeonquests öffnen (Quests aus mehreren Zonen), 'Alle markieren' klicken; /lte check LT411.dungeonQuests.markAll.",
       "Erwartung: Kartenpunkte für alle Einträge in allen Zonen, die Weltkarte öffnet genau einmal (Elternkarte bei mehreren Zonen).",
-    } },
-  { id = "LT-412", client = "forever", triggers = { "anywhere" },
-    title = "Dungeon-Vorquests: gelbes Ausrufezeichen bei Kettengebern, graue Quests in der Nähe",
-    steps = {
-      "In die Nähe eines Gebers einer Dungeon-Vorquest (auch graue Quest) laufen, Optionen 'Graue Quests in der Nähe' und 'kurz einblenden' einmal an/aus; /lte check LT412.trivialChain.state.",
-      "Erwartung: gelbes Ausrufezeichen über dem Geber, Hinweis zur grauen Quest, Quest lässt sich annehmen; der Minimap-Filter geht danach wieder zurück.",
     } },
   { id = "LT-416", client = "all", triggers = { "combat", "options" },
     title = "Elite-Einblendung, Hinweisfenster unter der Maus, Abklingzeit-Zahlen",
@@ -82,23 +70,11 @@ X.CheckListData = {
       "Einen Forever-5er (z. B. Scharlachrotes Kloster) spielen, Bosse anvisieren, nach jedem Boss die Fortschrittsanzeige prüfen; am Ende /lte check.",
       "Erwartung: Fortschritt zählt jeden Boss genau einmal, Splits sind gefüllt; LT321.bossKills.sources zeigt die zählende Quelle und ob encounterStart/encounterEnd/bossKill > 0 sind.",
     } },
-  { id = "LT-390", client = "forever", triggers = { "lfg", "options" },
-    title = "Gruppensuche: Flüstervorlage",
-    steps = {
-      "Einstellungen > Dungeons > Gruppensuche: Flüstertext ansehen/ändern (Platzhalter {role} {class} {level} {dungeon}); im Gruppensuche-Fenster eine Gruppe wählen und Flüstern klicken.",
-      "Erwartung: genau eine Nachricht mit ersetzten Platzhaltern geht an den Leiter (im Chat sichtbar), nie ohne Klick; leerer Text = Standardtext; ohne gesetzte Rolle bleibt {role} leer.",
-    } },
   { id = "LT-349", client = "all", triggers = { "combat" }, retry = "2026-11-21",
     title = "Wasserschild-Ladungen bei ein- und ausgeklappter Buffleiste",
     steps = {
       "Schamane mit Wasserschild: Buffleiste ausgeklappt ansehen und Tooltip der Option lesen; Leiste einklappen; dann einen Übungsdummy angreifen.",
       "Erwartung: ausgeklappt keine eigene Anzeige (Tooltip sagt warum), eingeklappt Wasserschild mit Ladungen und Restzeit hinter dem letzten Buff, auch im Kampf.",
-    } },
-  { id = "LT-389", client = "forever", triggers = { "lfg" },
-    title = "Gruppensuche: Flüster-Verlauf",
-    steps = {
-      "Gruppensuche öffnen, Gruppe wählen, Flüstern klicken, Antwort des Leiters abwarten (auch realmübergreifend); Reiter Flüstern öffnen, eine Zeile anklicken.",
-      "Erwartung: Reiter zeigt 'An <Leiter>' und 'Von <Leiter>', neueste zuerst; Klick öffnet den Chat an den Leiter; fremde Flüster erscheinen nicht.",
     } },
   { id = "LT-392", client = "forever", triggers = { "lfg", "instance" },
     title = "Gruppensuche: Mitspieler merken, bewerten, Abbrecher",
@@ -159,5 +135,24 @@ X.CheckListData = {
     steps = {
       "Im Kampf /reload oder ausloggen und sofort wieder einloggen (Gegner greift weiter an), danach /lte check LT554.changelog.loginCombat.",
       "Erwartung: das Log zeigt lockdown und affectingCombat beim Login und nach wie vielen Sekunden PLAYER_REGEN_DISABLED kam. Die Auswertung geschieht aus dem Log.",
+    } },
+  { id = "LT-564", client = "all", triggers = { "anywhere" },
+    title = "Hauptfenster mit fester Breite",
+    steps = {
+      "Leisten-Modus, dann Tabelle und Kacheln: Fensterbreite merken, Gold verdienen (0g auf mehrere Gold), danach /lte check 360.window.layout.",
+      "Erwartung: Fenster wird nicht breiter, Einträge der Leiste rücken nicht; im Log ist reserved je Wert mindestens so groß wie die Textbreite.",
+    } },
+  { id = "LT-565", client = "all", triggers = { "anywhere" },
+    title = "„An Twink senden“ schließt mit dem Briefkasten",
+    steps = {
+      "Briefkasten öffnen, Reiter Versenden, weglaufen bzw. Esc; danach /lte check 450.mail.",
+      "Erwartung: Twink-Fenster ist zu (altPanelShown false), sendMailFrame.visible false; Alt-Klick auf Taschen hängt nichts an.",
+    } },
+  { id = "LT-566", client = "forever", triggers = { "anywhere" },
+    title = "Ausrüstungssets in den Taschen markieren",
+    steps = {
+      "Zwei Ausrüstungssets anlegen (ein Teil in beiden, eins in keinem), Taschen öffnen, danach /lte check LT566.bagSets.setList.",
+      "Erwartung: Teil im Set zeigt unten links das Set-Symbol, Teil ohne Set ein gelbes Fragezeichen, Stoff und Tränke nichts.",
+      "Maus über ein Teil im Set: genau eine Zeile „Ausrüstungssets: A, B“, keine zweite von Blizzard. Set speichern: Markierungen folgen sofort.",
     } },
 }

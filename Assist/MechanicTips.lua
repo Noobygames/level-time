@@ -81,6 +81,17 @@ function MechanicTips.LineText(mechanic, linkSpell)
     math.floor(color[2] * 255), math.floor(color[3] * 255), L["MECHANIC_" .. mechanic[KIND]:upper()], text)
 end
 
+-- Chat-Text einer Mechanik (Teilen aus dem Dungeon Guide): "Typ: Text" ohne Symbol und Farbe; der markierte Name wird
+-- der Zauber-Link des Clients (im Chat nur gültige Links), ohne Link bleibt der Name als Text
+function MechanicTips.ChatText(mechanic)
+  local text = ns.Language() == "deDE" and mechanic[TEXT_DE] or mechanic[TEXT_EN]
+  local link = mechanic[SPELL_ID] > 0 and C_Spell.GetSpellLink and C_Spell.GetSpellLink(mechanic[SPELL_ID]) or nil
+  if type(link) == "string" and not ns.IsSecret(link) and link ~= "" then
+    text = text:gsub("%*%*.-%*%*", (link:gsub("%%", "%%%%")), 1)
+  end
+  return L["MECHANIC_" .. mechanic[KIND]:upper()] .. ": " .. ns.Format.StripHighlight(text)
+end
+
 -- Zeilentexte der ersten maxLines Mechaniken (ohne maxLines alle) und ob eine davon für Forever unbestätigt ist
 -- (ohne Kennung, nur im Forever-Client; solche Zeilen tragen das Sternchen). Auch für den Dungeon Guide (linkSpells).
 function MechanicTips.Lines(mechanics, maxLines, linkSpells)

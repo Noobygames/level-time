@@ -8,7 +8,8 @@
 --     Build(el, model, db) -> Höhe: Anker, Schriften, Sichtbarkeit; nur bei geänderter Struktur (Apply, andere
 --       Zeilen, Level-Up), nie je Takt,
 --     Render(el, model, db) -> true, wenn sich ein Text geändert hat (über Elements.SetText),
---     Measure(el, model, db) -> benötigte Breite (das Fenster wächst bis zur nächsten Struktur nur),
+--     Measure(el, model, db) -> benötigte Breite; Werte zählen mindestens mit ihrem Beispiel (Layouts.ValueWidth), damit
+--       die Breite nicht vom aktuellen Wert abhängt; längere Werte lassen das Fenster bis zur nächsten Struktur wachsen,
 --   })
 -- Alle Maße gelten bei Skalierung 1. Diese Datei enthält dazu die Bausteine der Layouts und die Familie der
 -- Zeilen-Layouts (Tabelle, kompakt, nur Text).
@@ -67,6 +68,27 @@ function Layouts.FixTimeWidth(fontString, dayDigits)
   fontString:SetText(string.rep("0", dayDigits) .. WIDEST_TIME_SUFFIX)
   fontString:SetWidth(math.ceil(fontString:GetStringWidth()) + TIME_WIDTH_SLACK)
   ns.Widgets.ForgetText(fontString)  -- der nächste Render setzt die Zeit wieder
+end
+
+-- Platz für den breitesten üblichen Wert der Zeile (row.sample aus StatLines.lua) in der Schrift des Werts; nur im Build.
+-- Gibt die Breite zurück (0 ohne Beispiel).
+local reservedWidths = setmetatable({}, { __mode = "k" })  -- FontString -> Breite
+
+function Layouts.ReserveWidth(fontString, data)
+  local sample = data and data.definition and data.definition.sample
+  local width = 0
+  if sample then
+    fontString:SetText(sample())
+    width = math.ceil(fontString:GetStringWidth())
+    ns.Widgets.ForgetText(fontString)  -- der nächste Render setzt den Wert wieder
+  end
+  reservedWidths[fontString] = width
+  return width
+end
+
+-- Breite eines Werts: mindestens der reservierte Platz, längere Texte zählen voll
+function Layouts.ValueWidth(fontString)
+  return math.max(reservedWidths[fontString] or 0, fontString:GetStringWidth())
 end
 
 -- Drei Reiter um die Mitte (Session), Level links und Instanz rechts davon; gibt die Höhe der Zeile zurück
@@ -159,6 +181,7 @@ function Layouts.Stack(options)
     local labels = labelsShown(db)
     for index in ipairs(model.rows) do
       local row = el:Row(index)
+      Layouts.ReserveWidth(row.value, model.rows[index])
       row.label:ClearAllPoints()
       row.label:SetPoint("TOPLEFT", el.window, "TOPLEFT", Layouts.PADDING_X, -y)
       row.label:SetShown(labels)
@@ -204,7 +227,7 @@ function Layouts.Stack(options)
     for index in ipairs(model.rows) do
       local row = el.rows[index]
       local labelWidth = labels and (row.label:GetStringWidth() + gap) or 0
-      width = math.max(width, labelWidth + row.value:GetStringWidth() + padding)
+      width = math.max(width, labelWidth + Layouts.ValueWidth(row.value) + padding)
     end
     return width
   end

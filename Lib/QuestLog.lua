@@ -241,7 +241,7 @@ local ZONE_TYPE = MAP_TYPE.Zone or 3
 local DUNGEON_TYPE = MAP_TYPE.Dungeon or 4
 local MAX_MAP_DEPTH = 10  -- Schutz gegen Kreise in den Kartendaten
 local ZONE_TEXT_FUNCTIONS = { "GetRealZoneText", "GetZoneText", "GetSubZoneText" }
-local SIGNAL_ORDER = { "map", "header", "learned" }
+local SIGNAL_ORDER = { "map", "header", "learned", "instance" }
 
 local mapInfos = {}  -- [mapID] = { name, mapType, parent } oder false; Kartendaten ändern sich nicht
 local zoneNames      -- Namen aller Zonen und Dungeons, einmal je Sitzung
@@ -307,11 +307,14 @@ local function knownZoneNames(here)
   return zoneNames
 end
 
--- Aufenthaltsort des Spielers: { mapID, zone (ZoneMapOf), names = { [Ortsname] = true } }
+-- Aufenthaltsort des Spielers: { mapID, zone (ZoneMapOf), instance (Instanz-Karten-ID, 8. Rückgabe von
+-- GetInstanceInfo; draußen die Kontinent-ID), names = { [Ortsname] = true } }
 function QuestLog.Here()
   local mapID = C_Map and C_Map.GetBestMapForUnit and readable(C_Map.GetBestMapForUnit("player"))
   if type(mapID) ~= "number" then mapID = nil end
-  local here = { mapID = mapID, zone = QuestLog.ZoneMapOf(mapID), names = {} }
+  local instance = GetInstanceInfo and readable((select(8, GetInstanceInfo())))
+  local here = { mapID = mapID, zone = QuestLog.ZoneMapOf(mapID), names = {},
+    instance = type(instance) == "number" and instance or nil }
   for _, name in ipairs(ZONE_TEXT_FUNCTIONS) do
     local text = _G[name] and readable(_G[name]())
     if type(text) == "string" and text ~= "" then here.names[text] = true end
@@ -351,11 +354,20 @@ local function learnedSignal(learnedMaps, here)
   return signal
 end
 
+-- Dungeonquest (instances = Instanz-Karten-IDs): nur in einer ihrer Instanzen hier; nil ohne Instanzbezug
+local function instanceSignal(instances, here)
+  if not instances then return nil end
+  for _, mapID in ipairs(instances) do
+    if mapID == here.instance then return true end
+  end
+  return false
+end
+
 -- Liegt die Quest in der Zone des Spielers (here = QuestLog.Here())? true/false, nil = unbekannt; dazu die
--- Einzelhinweise { map, header, learned } (je true/false/nil) für Debug-Zeilen
-function QuestLog.ZoneStatus(questID, header, here, learnedMaps)
+-- Einzelhinweise { map, header, learned, instance } (je true/false/nil) für Debug-Zeilen
+function QuestLog.ZoneStatus(questID, header, here, learnedMaps, instances)
   local signals = { map = mapSignal(questID, here), header = headerSignal(header, here),
-    learned = learnedSignal(learnedMaps, here) }
+    learned = learnedSignal(learnedMaps, here), instance = instanceSignal(instances, here) }
   local status
   for _, key in ipairs(SIGNAL_ORDER) do
     if signals[key] == true then return true, signals end

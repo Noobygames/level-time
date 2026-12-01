@@ -2,6 +2,7 @@
 -- TimerWindow zeigt die Zeilen (rows) als Tabelle an, Options baut aus setting/label die Schalter.
 -- Eintrag: setting = Schalter in ns.db (Default in Database.lua), label = Locale-Key des Schalters,
 -- rows = feste Liste von Zeilen mit label (Locale-Key) und value(scope) -> Text für den Bereich.
+-- sample (optional, sonst aus der Wert-Art) = Funktion -> breitester üblicher Wert, für den das Fenster Platz hält.
 -- available (optional) = Funktion; false, wenn der Client den Wert nicht liefern kann (Zeile und
 -- Schalter entfallen dann).
 local _, ns = ...
@@ -23,8 +24,32 @@ local NO_VALUE = Format.NO_VALUE
 -- Tode rot (Theme-Farbe bad), damit sie (z.B. im Stream) auffallen (Einstellung highlightDeaths)
 local PENDING = Format.PENDING  -- noch nicht aussagekräftig (z.B. /played hat noch nicht geantwortet)
 
+-- Breitester üblicher Wert je Art (row.sample, Text im aktuellen Format): das Hauptfenster reserviert dafür Platz,
+-- damit Breite und Info-Leiste nicht mit den Werten springen (0g -> 100g). Freitexte (Ziel, Instanz, Splits) haben keins.
+local SAMPLE_COUNT = 999900                   -- "999.9k"
+local SAMPLE_COPPER = 9999999                 -- 999g 99s 99c
+local SAMPLE_SECONDS = 99 * 3600 + 59 * 60    -- "99h 59m"
+local SAMPLE_PERCENT = "100%"
+local function withPercent(text) return string.format("%s (%s)", text, SAMPLE_PERCENT) end
+local Sample = {
+  count = function() return Format.Number(SAMPLE_COUNT) end,
+  ratio = function() return string.format("%.1f", SAMPLE_COUNT / 1000) end,
+  money = function() return Format.SignedMoney(-SAMPLE_COPPER) end,
+  duration = function() return Format.Duration(SAMPLE_SECONDS) end,
+  percent = function() return SAMPLE_PERCENT end,
+  countShare = function() return withPercent(Format.Number(SAMPLE_COUNT)) end,
+  durationShare = function() return withPercent(Format.Duration(SAMPLE_SECONDS)) end,
+  deaths = function() return string.format(ns.L.DEATHS_WITH_DEAD_TIME, 99, Format.Duration(SAMPLE_SECONDS)) end,
+}
+local samples = {}  -- Wertfunktion -> Beispiel; am Ende in die Zeilen übernommen
+
+local function sampled(sample, value)
+  samples[value] = sample
+  return value
+end
+
 local function counter(name)
-  return function(scope) return tostring(Stats.Get(scope, name)) end
+  return sampled(Sample.count, function(scope) return tostring(Stats.Get(scope, name)) end)
 end
 
 -- Farbe nach Wert (Einstellung valueColors, Roadmap 361): über dem Vergleichswert gut, darunter schlecht, dazwischen
@@ -48,10 +73,10 @@ end
 
 -- Anzahl je Stunde im Bereich (Kills, Gegenstände), über dieselbe Spielzeit wie XP/h (ohne AFK/Leerlauf, wenn eingestellt)
 local function perHour(counterName)
-  return function(scope)
+  return sampled(Sample.count, function(scope)
     local rate = Experience.CountRate(Stats.Get(scope, counterName), Experience.ScopeRateSeconds(scope))
     return rate and Format.Number(rate) or PENDING
-  end
+  end)
 end
 
 -- Unabhängig vom Bereich: Rate der letzten Minuten
@@ -65,33 +90,33 @@ end
 
 -- Unabhängig vom Bereich: Summe bzw. hochgerechnete Rate eines Zählers in den letzten 15 Minuten (RecentCounts.lua)
 local function recentCount(counterName)
-  return function() return Format.Number(ns.RecentCounts.Count(counterName)) end
+  return sampled(Sample.count, function() return Format.Number(ns.RecentCounts.Count(counterName)) end)
 end
 
 local function recentRate(counterName)
-  return function()
+  return sampled(Sample.count, function()
     local rate = ns.RecentCounts.Rate(counterName)
     return rate and Format.Number(rate) or PENDING
-  end
+  end)
 end
 
 -- "~38": Kills bzw. Quests bis zum Level-Up beim Durchschnitt des Levels
 local function countToLevel(xpCounter, countCounter)
-  return function()
+  return sampled(Sample.count, function()
     if not Experience.IsLeveling() then return NO_VALUE end
     local count = Experience.CountToLevel(xpCounter, countCounter)
     return count and ("~" .. count) or NO_VALUE
-  end
+  end)
 end
 
 -- Questlog-XP (QuestLogXp.lua): fertige und offene Quests, und ob die Abgabe für das Level-Up reicht
 
 local function questLogXp(index)
-  return function()
+  return sampled(Sample.count, function()
     if not Experience.IsLeveling() then return NO_VALUE end
     local values = { ns.QuestLogXp.Get() }
     return Format.Number(values[index])
-  end
+  end)
 end
 
 local function questTurnInLevelUp()
@@ -152,20 +177,20 @@ end
 
 -- Anteil einer XP-Quelle (Schlüssel von Experience.GetSources: kills, quests, explore, gather, other)
 local function xpShare(source)
-  return function(scope)
+  return sampled(Sample.percent, function(scope)
     local sources = Experience.GetSources(scope)
     if sources.total <= 0 then return NO_VALUE end
     return Format.Percent(sources[source], sources.total)
-  end
+  end)
 end
 
 -- Anteil der XP an einem Ort (Zähler aus XpSources.lua) an der XP des Bereichs
 local function xpContextShare(counterName)
-  return function(scope)
+  return sampled(Sample.percent, function(scope)
     local total = Stats.GetXp(scope)
     if total <= 0 then return NO_VALUE end
     return Format.Percent(math.min(total, Stats.Get(scope, counterName)), total)
-  end
+  end)
 end
 
 local function restedXp(scope)
@@ -175,11 +200,11 @@ end
 
 -- Zeitaufteilung: "1h 20m (35%)" bezogen auf die Spielzeit des Bereichs
 local function timeShare(getSeconds)
-  return function(scope)
+  return sampled(Sample.durationShare, function(scope)
     local seconds = getSeconds(scope)
     if not seconds then return PENDING end
     return string.format("%s (%s)", Format.Duration(seconds), Format.Percent(seconds, Stats.GetSeconds(scope) or 0))
-  end
+  end)
 end
 
 local function timePart(counterName)
@@ -199,7 +224,7 @@ local function restedLeft()
 end
 
 local function money(counterName)
-  return function(scope) return Format.Money(Stats.Get(scope, counterName)) end
+  return sampled(Sample.money, function(scope) return Format.Money(Stats.Get(scope, counterName)) end)
 end
 
 -- Gold-Bilanz: Einnahmen minus alle Ausgaben; Tooltip nennt beide Summen
@@ -294,6 +319,17 @@ end
 -- Gewonnene XP im Bereich (Level, Session oder Instanz-Lauf), unabhängig von der Rate
 local function xpGained(scope)
   return Format.Number(Stats.GetXp(scope))
+end
+
+for sample, values in pairs({
+  [Sample.count] = { xpRate, recentXpRate, reputationRate, xpGained },
+  [Sample.ratio] = { killsPerDeath },
+  [Sample.money] = { moneyBalance, goldPerHour, farmGoldPerHour },
+  [Sample.duration] = { timeToLevel, timeToMaxLevel, timeWithoutDeath },
+  [Sample.countShare] = { restedXp, restedLeft },
+  [Sample.deaths] = { deaths },
+}) do
+  for _, value in ipairs(values) do sampled(sample, value) end
 end
 
 -- Zeile, deren Wert nicht vom Bereich abhängt (Rate der letzten Minuten, Instanzlimit, Prognosen, ...): sie zeigt ihren
@@ -426,6 +462,10 @@ ns.STAT_LINES = {
     { label = "ROW_GOLD_PER_HOUR", value = goldPerHour },
   } },
 }
+
+for _, stat in ipairs(ns.STAT_LINES) do
+  for _, row in ipairs(stat.rows) do row.sample = row.sample or samples[row.value] end
+end
 
 -- Gruppen für die Einstellungen: nur die Reihenfolge der Abschnitte (weicht von der Reihenfolge der Zeilen ab);
 -- jede Stat-Zeile nennt ihre group. Dass jede group hier steht und jede Gruppe Zeilen hat, prüft

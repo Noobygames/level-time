@@ -243,7 +243,7 @@ end
 
 ns.Bags.OnModifiedClick(function(bag, slot, mouseButton)
   if mouseButton ~= "RightButton" or not (IsAltKeyDown and IsAltKeyDown()) or not ns.db.questLeftovers then return end
-  if SendMailFrame and SendMailFrame:IsShown() then return end  -- Alt-Klick hängt dort an die Post an (Mail.lua)
+  if SendMailFrame and SendMailFrame:IsVisible() then return end  -- Alt-Klick hängt dort an die Post an (Mail.lua)
   QuestLeftovers.ToggleMark(bag, slot)
 end)
 
