@@ -42,6 +42,29 @@ addon.IsSecret = function(value) return value == 12345 end
 expect("geheim: kein Inhalt", addon.XpTooltip.Build(), nil)
 addon.IsSecret = isSecret
 
+-- Blizzards Erfahrungsleiste (WoW Forever: Blizzard_StatusTrackingBar lädt nach dem Login): derselbe Tooltip,
+-- oberhalb verankert, ersetzt Blizzards eigenen
+StatusTrackingBarInfo = { BarsEnum = { None = -1, Reputation = 1, Experience = 4 } }
+local container = CreateFrame("Frame", "MainStatusTrackingBarContainer")
+local blizzardBar = CreateFrame("Frame", nil, container)
+blizzardBar:SetScript("OnEnter", function() GameTooltip:SetText("Blizzard") end)
+container.bars = { [4] = blizzardBar }
+wow.fire("ADDON_LOADED", "Blizzard_StatusTrackingBar")
+wow.fire("ADDON_LOADED", "Blizzard_StatusTrackingBar")  -- zweimal: nur einmal eingehängt
+local shows = 0
+local setOwner = GameTooltip.SetOwner
+GameTooltip.SetOwner = function(self, frame, anchor)
+  shows = shows + 1
+  expect("oberhalb verankert", anchor, "ANCHOR_TOP")
+  return setOwner(self, frame, anchor)
+end
+blizzardBar._scripts.OnEnter(blizzardBar)
+GameTooltip.SetOwner = setOwner
+expect("Blizzard-Leiste: eigener Tooltip", GameTooltip._text, string.format(L.XP_TOOLTIP_TITLE, 20))
+expect("nur einmal aufgebaut", shows, 1)
+blizzardBar._scripts.OnLeave(blizzardBar)
+_G.MainStatusTrackingBarContainer, StatusTrackingBarInfo = nil, nil
+
 wow.levelUp(60)
 wow.update(0.3)
 content = addon.XpTooltip.Build()

@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-01",
     entries = {
+      { kind = "new",
+        deDE = "Erfahrungsleiste: Auch Blizzards eigene XP-Leiste zeigt beim Überfahren den Tooltip von Level Time mit genauen XP, Rest, Erholung und fertigen Quests.",
+        enUS = "Experience bar: Blizzard's own XP bar now also shows the Level Time tooltip on hover with exact XP, remaining XP, rested XP and completed quests.",
+        frFR = "Barre d'expérience : la barre d'XP de Blizzard affiche aussi au survol l'infobulle de Level Time avec l'XP exacte, le reste, l'XP de repos et les quêtes terminées.",
+        esES = "Barra de experiencia: la barra de PX de Blizzard también muestra al pasar el ratón la descripción de Level Time con los PX exactos, los restantes, los de descanso y las misiones completadas." },
       { kind = "fix",
         deDE = "Ziele & Items: Gegenstände und Ziele von Dungeonquests erscheinen nur noch im jeweiligen Dungeon, nicht mehr in anderen Gebieten.",
         enUS = "Targets & items: items and targets of dungeon quests now only appear inside that dungeon, no longer in other zones.",

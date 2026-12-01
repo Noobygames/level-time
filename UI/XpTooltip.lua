@@ -1,6 +1,9 @@
 -- Tooltip des XP-Balkens (alle Layouts mit Balken): genaue XP, Rest bis zum Level-Up, Erholungs-XP absolut und als
 -- Anteil am Level, wie viel vom Rest die Erholung abdeckt, dazu die XP der abgabebereiten Quests (QuestLogXp.lua).
 -- Aktualisiert wird nur, solange die Maus darauf steht, und nur bei PLAYER_XP_UPDATE/UPDATE_EXHAUSTION.
+-- Derselbe Tooltip ersetzt den von Blizzards Erfahrungsleiste (ExpBarMixin:OnEnter, alle Clients; die Leisten liefert
+-- HideFrames.StatusBars). Der Hook läuft nach Blizzards OnEnter, SetOwner ersetzt dessen Tooltip. WoW Forever lädt
+-- die Leisten im Blizzard-Addon Blizzard_StatusTrackingBar, daher auch bei dessen ADDON_LOADED.
 local _, ns = ...
 local L = ns.L
 local Format = ns.Format
@@ -44,7 +47,9 @@ function XpTooltip.Build()
   return { title = title, lines = lines }
 end
 
-local owner  -- Frame, über dem der Tooltip gerade steht
+local owner, ownerAnchor  -- Frame, über dem der Tooltip gerade steht, und dessen Ankerpunkt
+local BLIZZARD_ANCHOR = "ANCHOR_TOP"  -- Blizzards Leiste sitzt am unteren Bildschirmrand
+local attached = {}  -- [frame] = true, schon eingehängt
 
 local function show()
   local content = owner and XpTooltip.Build()
@@ -52,7 +57,7 @@ local function show()
     GameTooltip:Hide()
     return
   end
-  GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
+  GameTooltip:SetOwner(owner, ownerAnchor)
   GameTooltip:SetText(content.title, ns.Theme.RGB("accent"))
   for _, line in ipairs(content.lines) do GameTooltip:AddLine(line, MUTED[1], MUTED[2], MUTED[3]) end
   GameTooltip:Show()
@@ -63,10 +68,12 @@ local events = ns.NewEventGroup()
 events.Add("PLAYER_XP_UPDATE", nil, show)
 events.Add("UPDATE_EXHAUSTION", nil, show)
 
--- Tooltip über frame (Mausfläche über dem Balken) anzeigen
-function XpTooltip.Attach(frame)
+-- Tooltip über frame (Mausfläche über dem Balken) anzeigen; anchor optional (Standard unterhalb)
+function XpTooltip.Attach(frame, anchor)
+  if attached[frame] then return end
+  attached[frame] = true
   frame:HookScript("OnEnter", function(self)
-    owner = self
+    owner, ownerAnchor = self, anchor or "ANCHOR_BOTTOM"
     events.SetActive(true)
     show()
   end)
@@ -76,3 +83,13 @@ function XpTooltip.Attach(frame)
     GameTooltip:Hide()
   end)
 end
+
+-- Blizzards Erfahrungsleisten (eine je Behälter); bereits eingehängte werden übersprungen
+local function attachBlizzardBars()
+  for _, bar in ipairs(ns.HideFrames.StatusBars("experience")) do XpTooltip.Attach(bar, BLIZZARD_ANCHOR) end
+end
+
+ns.OnLogin(attachBlizzardBars)
+ns.RegisterEvent("ADDON_LOADED", function(name)
+  if name == "Blizzard_StatusTrackingBar" then attachBlizzardBars() end
+end)
