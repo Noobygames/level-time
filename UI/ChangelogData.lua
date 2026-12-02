@@ -6,8 +6,23 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-02",
+    entries = {
+      { kind = "fix",
+        deDE = "Taschen: Kein Lua-Fehler mehr beim Überfahren von Taschenplätzen ohne Gegenstandsplatz (z. B. Taschenleiste), wenn die Set-Symbole aktiv sind.",
+        enUS = "Bags: no more Lua error when hovering bag buttons without an item slot (e.g. the bag bar) while set icons are enabled.",
+        frFR = "Sacs : plus d'erreur Lua au survol des boutons de sac sans emplacement d'objet (p. ex. la barre des sacs) quand les icônes d'ensemble sont activées.",
+        esES = "Bolsas: ya no hay error de Lua al pasar el ratón por botones de bolsa sin casilla de objeto (p. ej., la barra de bolsas) con los iconos de conjunto activados." },
+    },
+  },
+  {
     date = "2026-12-01",
     entries = {
+      { kind = "new",
+        deDE = "Erfahrungsleiste: Auch Blizzards eigene XP-Leiste zeigt beim Überfahren den Tooltip von Level Time mit genauen XP, Rest, Erholung und fertigen Quests.",
+        enUS = "Experience bar: Blizzard's own XP bar now also shows the Level Time tooltip on hover with exact XP, remaining XP, rested XP and completed quests.",
+        frFR = "Barre d'expérience : la barre d'XP de Blizzard affiche aussi au survol l'infobulle de Level Time avec l'XP exacte, le reste, l'XP de repos et les quêtes terminées.",
+        esES = "Barra de experiencia: la barra de PX de Blizzard también muestra al pasar el ratón la descripción de Level Time con los PX exactos, los restantes, los de descanso y las misiones completadas." },
       { kind = "fix",
         deDE = "Ziele & Items: Gegenstände und Ziele von Dungeonquests erscheinen nur noch im jeweiligen Dungeon, nicht mehr in anderen Gebieten.",
         enUS = "Targets & items: items and targets of dungeon quests now only appear inside that dungeon, no longer in other zones.",
