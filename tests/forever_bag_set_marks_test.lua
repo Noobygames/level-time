@@ -70,6 +70,13 @@ GameTooltip:SetOwner(buttons[2], "ANCHOR_RIGHT")
 GameTooltip._scripts.OnTooltipSetItem(GameTooltip)
 expect("ohne Set: keine Tooltipzeile", GameTooltip._lines[1], nil)
 
+-- Besitzer mit GetBagID, aber ohne Taschenplatz (z. B. Taschenleiste): kein Fehler, keine Zeile
+local bagBarButton = CreateFrame("Button", "TestBagBarButton")
+bagBarButton.GetBagID = function() return nil end
+GameTooltip:SetOwner(bagBarButton, "ANCHOR_RIGHT")
+GameTooltip._scripts.OnTooltipSetItem(GameTooltip)
+expect("Taschenleiste: keine Tooltipzeile", GameTooltip._lines[1], nil)
+
 addon.Set("bagSetMarks", false)
 expect("Einstellung aus: keine Markierung", mark(1), nil)
 expect("Einstellung aus: kein Fragezeichen", mark(2), nil)

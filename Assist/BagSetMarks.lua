@@ -55,7 +55,9 @@ local function isGear(itemID)
 end
 
 -- Sets eines Taschenplatzes: setList (Text) oder nil; false, wenn dort keine Ausrüstung liegt
+-- oder bag/slot keine Zahlen sind (Tooltip-Besitzer mit GetBagID ohne Taschenplatz, z. B. Taschenleiste)
 function BagSetMarks.SetsOf(bag, slot)
+  if type(bag) ~= "number" or type(slot) ~= "number" then return false end
   local info = C_Container.GetContainerItemInfo(bag, slot)
   local itemID = info and readable(info.itemID)
   if type(itemID) ~= "number" or not isGear(itemID) then return false end

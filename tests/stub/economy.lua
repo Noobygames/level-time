@@ -134,7 +134,11 @@ function GetGuildBankMoney() return 0 end
 -- Taschen; UseContainerItem verkauft (Händler offen angenommen): Gegenstand weg, Geld dazu (PLAYER_MONEY)
 C_Container = {
   GetContainerNumSlots = function(bag) return state.bags[bag] and state.bagSlots or 0 end,
-  GetContainerItemInfo = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
+  GetContainerItemInfo = function(bag, slot)
+    -- wie im Client: ohne Zahlen wirft die API einen Fehler
+    assert(type(bag) == "number" and type(slot) == "number", "Usage: C_Container.GetContainerItemInfo(containerIndex, slotIndex)")
+    return state.bags[bag] and state.bags[bag][slot]
+  end,
   -- Questinfo je Platz: bags[bag][slot].questInfo = { isQuestItem, questID, isActive } (fehlt = kein Quest-Gegenstand)
   -- Ausrüstungssets je Platz: bags[bag][slot].sets = "Tank, PvP" (fehlt = in keinem Set)
   GetContainerItemEquipmentSetInfo = function(bag, slot)

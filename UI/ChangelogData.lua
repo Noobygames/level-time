@@ -6,6 +6,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-02",
+    entries = {
+      { kind = "fix",
+        deDE = "Taschen: Kein Lua-Fehler mehr beim Überfahren von Taschenplätzen ohne Gegenstandsplatz (z. B. Taschenleiste), wenn die Set-Symbole aktiv sind.",
+        enUS = "Bags: no more Lua error when hovering bag buttons without an item slot (e.g. the bag bar) while set icons are enabled.",
+        frFR = "Sacs : plus d'erreur Lua au survol des boutons de sac sans emplacement d'objet (p. ex. la barre des sacs) quand les icônes d'ensemble sont activées.",
+        esES = "Bolsas: ya no hay error de Lua al pasar el ratón por botones de bolsa sin casilla de objeto (p. ej., la barra de bolsas) con los iconos de conjunto activados." },
+    },
+  },
+  {
     date = "2026-12-01",
     entries = {
       { kind = "new",
