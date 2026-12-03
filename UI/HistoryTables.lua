@@ -113,6 +113,7 @@ local LEVEL_KILL_COLUMNS = {
   counterColumn("HISTORY_ITEMS_LOOTED", Stats.ITEMS_LOOTED, 64),
   perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 64),
   counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 64),
+  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 64),
 }
 
 -- Zeitaufteilung je Level (TimeBreakdown.lua); Rest = Spielzeit minus aller Anteile
@@ -198,6 +199,7 @@ local SESSION_KILL_COLUMNS = {
   perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 60),
   moneyColumn("HISTORY_LOOT_VALUE", Stats.LOOT_VALUE, 64),
   counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 60),
+  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 60),
 }
 
 local MILESTONE_COLUMNS = {

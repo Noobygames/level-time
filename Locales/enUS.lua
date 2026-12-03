@@ -2618,4 +2618,10 @@ ns.locales.enUS = {
   VISIBILITY_SAMEASLEVELING = "Same as leveling",
   WINDOW_VISIBILITY_MAX_LEVEL = "At max level",
   WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Separate visibility once you no longer level (max level or XP off), e.g. \"In instances only\" for dungeons, raids and battlegrounds. \"Same as leveling\" uses the setting above.",
+  HISTORY_HONOR = "Honor",
+  HISTORY_HONOR_TIP = "Honor gained.",
+  ROW_HONOR = "Honor gained",
+  ROW_HONOR_RATE = "Honor/h",
+  STAT_HONOR = "Honor",
+  STAT_HONOR_TIP = "Honor gained. In Classic Era the estimated honor from kill messages plus bonus honor is counted.",
 }

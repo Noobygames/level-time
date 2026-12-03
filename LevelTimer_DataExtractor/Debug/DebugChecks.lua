@@ -242,6 +242,16 @@ end)
 ---------------------------------------------------------------------------
 local check = DebugLog.AddCheck
 
+-- Ehre-Zähler (LT-572): welcher Pfad aktiv ist und was die Ehre-Währung im Client meldet
+check("LT572.honor.currency", function()
+  local lines = { "source=" .. ns.HonorCounter.Source() }
+  for _, id in ipairs(ns.HonorCounter.CurrencyIds()) do
+    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(id)
+    lines[#lines + 1] = ("id=%s name=%s quantity=%s"):format(id, plain(info and info.name), plain(info and info.quantity))
+  end
+  return chunked(lines)
+end)
+
 -- Alle Einstellungen als "Schlüssel=Wert" (welche Schalter waren beim Test an?)
 check("settings.all", function()
   local keys = {}

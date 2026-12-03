@@ -372,6 +372,10 @@ ns.STAT_LINES = {
   } },
   { setting = "showPvpKills", group = "STAT_GROUP_COMBAT", label = "STAT_PVP_KILLS",
     rows = { { label = "ROW_PVP_KILLS", value = counter(Stats.PVP_KILLS) } } },
+  { setting = "showHonor", group = "STAT_GROUP_COMBAT", label = "STAT_HONOR", rows = {
+    { label = "ROW_HONOR", value = counter(Stats.HONOR_GAINED) },
+    { label = "ROW_HONOR_RATE", value = perHour(Stats.HONOR_GAINED) },
+  } },
   { setting = "showSpecialKills", group = "STAT_GROUP_COMBAT", label = "STAT_SPECIAL_KILLS", rows = {
     { label = "ROW_ELITE_KILLS", value = counter(Stats.ELITE_KILLS) },
     { label = "ROW_RARE_KILLS", value = counter(Stats.RARE_KILLS) },

@@ -174,4 +174,10 @@ X.CheckListData = {
       "Auf Höchststufe: Einstellungen > Hauptfenster > Sichtbarkeit 'Immer', 'Auf Höchststufe' = 'Nur in Instanzen'.",
       "Erwartung: draußen kein Hauptfenster; in Dungeon und Schlachtfeld sichtbar; nach dem Verlassen wieder weg. 'Wie beim Leveln' zeigt es wieder immer.",
     } },
+  { id = "LT-572", client = "all", triggers = { "instance" },
+    title = "Erhaltene Ehre zählen",
+    steps = {
+      "Einstellungen > Hauptfenster: Wert 'Ehre' an, Schlachtfeld spielen oder ehrenhafte Siege holen, danach /lte check LT572.honor.currency.",
+      "Erwartung: 'Erhaltene Ehre' steigt um die Ehre aus Siegen und Bonus-Ehre, 'Ehre/h' zeigt einen Wert; Verlauf hat die Spalte Ehre.",
+    } },
 }

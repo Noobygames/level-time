@@ -1,0 +1,12 @@
+-- LT-572: Ehre über die Währung (Retail/Forever)
+local Stats = addon.Stats
+wow.login()
+expect("Pfad Währung", addon.HonorCounter.Source(), "currency")
+wow.fire("CURRENCY_DISPLAY_UPDATE", 1792, 150, 50)
+expect("Ehre gezählt", Stats.Get(Stats.SESSION, Stats.HONOR_GAINED), 50)
+wow.fire("CURRENCY_DISPLAY_UPDATE", 1234, 150, 30)
+expect("andere Währung ignoriert", Stats.Get(Stats.SESSION, Stats.HONOR_GAINED), 50)
+wow.fire("CURRENCY_DISPLAY_UPDATE", 1792, 120, -30)
+expect("Ausgabe ignoriert", Stats.Get(Stats.SESSION, Stats.HONOR_GAINED), 50)
+wow.fire("CURRENCY_DISPLAY_UPDATE", 1901, 200, 80)
+expect("Classic-Ehre-ID", Stats.Get(Stats.LEVEL, Stats.HONOR_GAINED), 130)

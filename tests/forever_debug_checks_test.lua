@@ -6,6 +6,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT572.honor.currency",
   "LT566.bagSets.setList",
   "LT474.xp.drop_without_levelup",
   "settings.all", "window.rows.level", "window.rows.session", "window.rows.instance", "window.state", "frames.addon",

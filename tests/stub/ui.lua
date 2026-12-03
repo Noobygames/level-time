@@ -104,6 +104,7 @@ COMBATLOG_XPGAIN_EXHAUSTION1 = "%s stirbt, Ihr bekommt %d Erfahrung. (%s EP-Bonu
 ERR_ZONE_EXPLORED_XP = "%1$s entdeckt: %2$d Erfahrung erhalten."
 OPEN_LOCK_SELF = "Ihr führt %s auf %s aus."
 COMBATLOG_HONORGAIN = "%s stirbt, ehrenhafter Sieg Rang: %s (Geschätzte Ehrenpunkte: %d)"
+COMBATLOG_HONORAWARD = "Euch wurden %d Ehrenpunkte zuerkannt."
 -- Texte wie im deutschen Client (WoW Forever, per /dump geprüft)
 INSTANCE_RESET_SUCCESS = "'%s' wurde zurückgesetzt."
 INSTANCE_RESET_FAILED = "'%s' kann nicht zurückgesetzt werden. Es halten sich noch Spieler in der Instanz auf."

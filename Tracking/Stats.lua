@@ -23,6 +23,7 @@ Stats.INSTANCE = "instance"
 -- Zähler-Schlüssel (Defaults in Database.lua)
 Stats.PVE_KILLS = "pveKills"
 Stats.PVP_KILLS = "pvpKills"
+Stats.HONOR_GAINED = "honorGained"
 Stats.DEATHS = "deaths"
 Stats.DEAD_SECONDS = "deadSeconds"
 Stats.QUESTS = "quests"

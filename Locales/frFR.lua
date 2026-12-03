@@ -2618,4 +2618,10 @@ ns.locales.frFR = {
   VISIBILITY_SAMEASLEVELING = "Comme en montée",
   WINDOW_VISIBILITY_MAX_LEVEL = "Au niveau max",
   WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Visibilité propre dès que vous ne montez plus de niveau (niveau max ou XP désactivée), p. ex. « En instance seulement » pour donjons, raids et champs de bataille. « Comme en montée » reprend le réglage du dessus.",
+  HISTORY_HONOR = "Honneur",
+  HISTORY_HONOR_TIP = "Honneur gagné.",
+  ROW_HONOR = "Honneur gagné",
+  ROW_HONOR_RATE = "Honneur/h",
+  STAT_HONOR = "Honneur",
+  STAT_HONOR_TIP = "Honneur gagné. Dans Classic Era, l'honneur estimé des messages d'élimination plus l'honneur bonus est compté.",
 }

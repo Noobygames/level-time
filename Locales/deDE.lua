@@ -2618,4 +2618,10 @@ ns.locales.deDE = {
   VISIBILITY_SAMEASLEVELING = "Wie beim Leveln",
   WINDOW_VISIBILITY_MAX_LEVEL = "Auf Höchststufe",
   WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Eigene Sichtbarkeit, sobald du nicht mehr levelst (Höchststufe oder XP aus), z. B. „Nur in Instanzen“ für Dungeons, Raids und Schlachtfelder. „Wie beim Leveln“ nimmt die Einstellung darüber.",
+  HISTORY_HONOR = "Ehre",
+  HISTORY_HONOR_TIP = "Erhaltene Ehre.",
+  ROW_HONOR = "Erhaltene Ehre",
+  ROW_HONOR_RATE = "Ehre/h",
+  STAT_HONOR = "Ehre",
+  STAT_HONOR_TIP = "Erhaltene Ehre. In Classic Era zählt die geschätzte Ehre aus den Kill-Meldungen plus Bonusehre.",
 }
