@@ -43,7 +43,10 @@ The world records shown by the speedrun features come from the public API of <ht
 ## Hand-maintained data
 
 `Assist/InstanceData/forever_guide.lua` (WoW Forever dungeon level ranges, entrances and boss levels) is maintained by
-hand. It is being checked against, and will be replaced by, data from our own extractor.
+hand. It is being checked against, and will be replaced by, data from our own extractor. Its boss run order
+(`bossOrder`, `wings`) and optional bosses follow the dungeon pages on warcraft.wiki.gg (Stratholme, Sunken Temple, Dire
+Maul West) and the Wowhead WoW Forever dungeon guides (Blackfathom Deeps, City of Dalaran, The Drowned City, Blackmaw
+Hold, Alcaz Prison, Ruins of Lordaeron, The Shaper's Terrace, Krol'dok Stronghold), Stand 2026-12-04.
 
 `Tracking/ClassQuests.lua` (Classic Era / WoW Forever class quests: level, learned spell IDs, reward item IDs) is
 maintained by hand from the class quest pages on warcraft.wiki.gg (Druid, Hunter, Paladin, Rogue, Shaman, Warlock,

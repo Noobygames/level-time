@@ -81,7 +81,7 @@ expectTrue("Bosstabelle zeigt den Rare", parts.bossRows[7].cells[1]:GetText():fi
 expect("Rare-Porträt über die NPC-ID", parts.bossRows[7].portrait.npcID, 264177)
 expect("Forever-Boss mit Porträt", parts.bossRows[1].portrait.npcID, addon.InstanceBosses.NpcID(3474))
 expectTrue("Forever-Boss hat NPC-ID", addon.InstanceBosses.NpcID(3474) ~= nil)
-expectTrue("Bosstabelle markiert den Rar-Boss", parts.bossRows[5].cells[1]:GetText():find(addon.L.DUNGEON_RUNS_RARE_TAG, 1, true) ~= nil)
+expectTrue("Bosstabelle markiert den Rar-Boss", parts.bossRows[3].cells[1]:GetText():find(addon.L.DUNGEON_RUNS_RARE_TAG, 1, true) ~= nil)
 addon.InstanceRunTracker.Refresh()
 local trackerBody = addon.InstanceRunTracker.Lines()
 expectTrue("Tracker zeigt den Rare", trackerBody:find("Kiemling", 1, true) ~= nil)
@@ -90,6 +90,7 @@ expectTrue("Tracker markiert Rare", select(2, trackerBody:gsub(addon.L.DUNGEON_R
 -- Bosse "alle Schwierigkeiten" (DifficultyID 0) gehören mit in die Liste der Schwierigkeit
 expect("Tiefschwarze Grotte: 7 Bosse", #Bosses.List(48, 1), 7)
 expect("Tiefschwarze Grotte: Endboss Aku'mai", Bosses.EndBoss(Bosses.List(48, 1)), 2910)
+expect("Alcaz: Endboss Blazeroar trotz Inquisitor am Schluss", Bosses.EndBoss(Bosses.List(2994, 1)), 3409)
 expect("Gnomeregan: 5 Bosse", #Bosses.List(90, 1), 5)
 expect("Tempel von Atal'Hakkar: Endboss Schatten von Eranikus", Bosses.EndBoss(Bosses.List(109, 1)), 3584)
 expect("Stratholme vor dem ersten Kill: Skul zuerst", Bosses.List(329, 1)[1], 2799)

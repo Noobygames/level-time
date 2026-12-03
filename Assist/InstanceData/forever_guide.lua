@@ -317,6 +317,11 @@ ns.InstanceGuide = {
     [2797] = true,  -- Ezra Grimm (Stratholme, beschworen)
     [2798] = true,  -- Postmeister Malown (Stratholme, beschworen)
     [3583] = true,  -- Avatar von Hakkar (Tempel von Atal'Hakkar, optional)
+    [2912] = true,  -- Alter Serra'kis (Tiefschwarze Grotte, optional)
+    [2913] = true,  -- Lorgus Jett (Tiefschwarze Grotte, nicht im Forever-Guide)
+    [3312] = true,  -- Mana Wraith (Dalaran, nicht im Forever-Guide)
+    [3415] = true,  -- The Questioner (Alcaz-Gefängnis, Geheimquest nach dem Endboss)
+    [3504] = true,  -- King Op (Shaper's Terrace, nicht im Forever-Guide)
     [2800] = true,  -- Stonespine (Stratholme)
     [3070] = true,  -- Lord Valthalak (Schwarzfelsspitze)
     [3310] = true,  -- Lyn the Ignored (Dalaran)
@@ -434,6 +439,19 @@ ns.InstanceGuide = {
     -- Stratholme: Lebend-Seite, dann Untot-Seite (wie wings); gilt vor dem ersten Kill
     [329] = { 2799, 2797, 473, 472, 474, 2798, 476, 2796, 475, 477, 478,
       2795, 479, 2800, 480, 481, 482, 483, 484 },
+    -- Ab hier Reihenfolge der Wowhead-Forever-Dungeonguides (Stand 2026-12-04)
+    -- Tiefschwarze Grotte: Kelris, Feuer-Ereignis, dann der optionale Serra'kis unter Wasser
+    [48] = { 2916, 2915, 2914, 2913, 2911, 2912, 2910 },
+    -- Stadt Dalaran: Kanalisation (Atrexis, Lyn), dann Stadt, Schatten des Erzmagiers im Turm
+    [2959] = { 3311, 3310, 3298, 3300, 3299, 3302, 3301, 3312, 3303 },
+    -- Versunkene Stadt: optionaler Urzeitelementar nach Var'Taka
+    [2970] = { 3474, 3475, 3511, 3476, 3478, 3479 },
+    [2974] = { 3315, 3316, 3322, 3336, 3323, 3327, 3334 },  -- Blackmaw Hold
+    -- Alcaz-Gefängnis: der Inquisitor erst nach allen anderen (Geheimquest), Endboss Blazeroar
+    [2994] = { 3410, 3403, 3418, 3409, 3415 },
+    [2999] = { 3353, 3355, 3408, 3411, 3357, 3412, 3354 },  -- Ruinen von Lordaeron (Reihenfolge frei)
+    -- Shaper's Terrace: nicht linear, Reihenfolge des Guides, Nanaya zum Schluss
+    [3001] = { 3498, 3597, 3503, 3501, 3505, 3500, 3600, 3499, 3507, 3504, 3502 },
   },
   -- Endbosse, die durch bossOrder nicht mehr am Ende der Liste stehen
   endBosses = {
