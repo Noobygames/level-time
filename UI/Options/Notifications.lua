@@ -34,6 +34,7 @@ addToggles({
   toggle("ALERT_TOGGLE_ELITE", "alertEliteKill"),
   toggle("ALERT_TOGGLE_LOOT", "alertEpicLoot"),
   toggle("ALERT_TOGGLE_NEAR_DEATH", "alertNearDeath", ns.NearDeath.IsAvailable),
+  toggle("ALERT_TOGGLE_CRIT_RECORD", "alertCritRecord"),
   toggle("ALERT_TOGGLE_RARE_SPOTTED", "alertRareSpotted"),
   toggle("ALERT_TOGGLE_ELITE_SPOTTED", "alertEliteSpotted"),
   requires(toggle("ALERT_TOGGLE_RARE_FLASH", "alertRareFlash"), "alertRareSpotted"),

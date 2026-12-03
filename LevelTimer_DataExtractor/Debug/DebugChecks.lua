@@ -252,6 +252,14 @@ check("LT572.honor.currency", function()
   return chunked(lines)
 end)
 
+-- Crit-Zähler (LT-573): Pfad und das zuletzt gesehene UNIT_COMBAT (ohne den geheimen Betrag selbst)
+check("LT573.crits.secret", function()
+  local sample = ns.CritCounter.LastSample()
+  return { source = ns.CritCounter.Source(), event = plain(sample.event), flagText = plain(sample.flagText),
+    unit = plain(sample.unit), amountSecret = plain(sample.amountSecret), attributed = plain(sample.attributed),
+    time = plain(sample.time) }
+end)
+
 -- Alle Einstellungen als "Schlüssel=Wert" (welche Schalter waren beim Test an?)
 check("settings.all", function()
   local keys = {}

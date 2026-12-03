@@ -8,6 +8,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT573.crits.secret",
   "LT572.honor.currency",
   "LT566.bagSets.setList",
   "LT474.xp.drop_without_levelup",

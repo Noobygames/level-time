@@ -103,6 +103,7 @@ Tracking\TrainerCache.lua
 Tracking\ClassQuests.lua
 Tracking\KillCounter.lua
 Tracking\HonorCounter.lua
+Tracking\CritCounter.lua
 Tracking\MobXp.lua
 Tracking\MobKills.lua
 Tracking\DeathRecap.lua

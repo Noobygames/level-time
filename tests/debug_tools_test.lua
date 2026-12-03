@@ -50,7 +50,7 @@ expect("Einblendung Level-Up per Befehl", LevelTimerAlert.text:GetText(), string
 before = #wow.printed
 SlashCmdList.LEVELTIMER("debug alert quatsch")
 expectTrue("unbekannte Art: Liste", printedSince(before,
-  "kinds: elite, eliteSpotted, levelUp, loot, nearDeath, questComplete, questObjective, rare, rareSpotted"))
+  "kinds: critRecord, critRecordHeal, elite, eliteSpotted, levelUp, loot, nearDeath, questComplete, questObjective, rare, rareSpotted"))
 
 for _, command in ipairs({ "remind", "death", "splits" }) do
   before = #wow.printed

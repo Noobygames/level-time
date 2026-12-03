@@ -6,6 +6,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-04",
+    entries = {
+      { kind = "new",
+        deDE = "Neue Werte: Kritische Treffer (Schaden und Heilung), Crit-Quote und höchster Crit; auf Wunsch eine Einblendung bei neuem Crit-Rekord.",
+        enUS = "New stats: critical hits (damage and healing), crit rate and highest crit; optional alert for a new crit record.",
+        frFR = "Nouvelles valeurs : coups critiques (dégâts et soins), taux de critique et plus gros critique ; alerte optionnelle pour un nouveau record de critique.",
+        esES = "Nuevos valores: golpes críticos (daño y sanación), índice de crítico y crítico más alto; aviso opcional al batir el récord de crítico." },
+    },
+  },
+  {
     date = "2026-12-03",
     entries = {
       { kind = "new",

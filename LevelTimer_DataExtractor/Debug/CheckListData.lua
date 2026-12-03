@@ -180,4 +180,10 @@ X.CheckListData = {
       "Einstellungen > Hauptfenster: Wert 'Ehre' an, Schlachtfeld spielen oder ehrenhafte Siege holen, danach /lte check LT572.honor.currency.",
       "Erwartung: 'Erhaltene Ehre' steigt um die Ehre aus Siegen und Bonus-Ehre, 'Ehre/h' zeigt einen Wert; Verlauf hat die Spalte Ehre.",
     } },
+  { id = "LT-573", client = "all", triggers = { "combat" },
+    title = "Kritische Treffer und Crit-Rekord",
+    steps = {
+      "Einstellungen: Wert 'Kritische Treffer' und Einblendung 'Neuer Crit-Rekord' an. Allein ohne Begleiter einige Gegner bekämpfen (Nahkampf und Zauber), dazu eine Selbstheilung; danach /lte check LT573.crits.secret.",
+      "Erwartung: Crits und Crit-Quote steigen; in Classic Era auch höchster Crit und Rekord mit Zaubername, Einblendung erst beim Schlagen des alten Rekords. Forever: Check zeigt, ob der Betrag geheim war (dann bleibt der höchste Crit '-').",
+    } },
 }

@@ -334,7 +334,8 @@ function History.Summarize(records)
     summary.seconds = summary.seconds + (record.seconds or 0)
     summary.xp = summary.xp + (record.xp or 0)
     for counter, value in pairs(record.counters) do
-      summary.counters[counter] = (summary.counters[counter] or 0) + value
+      local total = summary.counters[counter] or 0
+      summary.counters[counter] = ns.Stats.MAX_COUNTERS[counter] and math.max(total, value) or total + value
     end
     if record.seconds then
       summary.ratedXp = summary.ratedXp + (record.xp or 0)

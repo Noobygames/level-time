@@ -38,6 +38,10 @@ Alerts.KINDS = {
     sample = function() return "Mor'Ladim" end },
   eliteSpotted = { setting = "alertEliteSpotted", color = COLORS.elite, format = "ALERT_ELITE_SPOTTED",
     sample = function() return "Hogger" end },
+  critRecord = { setting = "alertCritRecord", color = COLORS.loot, format = "ALERT_CRIT_RECORD", inCombat = "hold",
+    sample = function() return "1.234 (" .. ns.L.CRIT_MELEE .. ")" end },
+  critRecordHeal = { setting = "alertCritRecord", color = COLORS.loot, format = "ALERT_CRIT_RECORD_HEAL", inCombat = "hold",
+    sample = function() return "1.234 (" .. ns.L.CRIT_MELEE .. ")" end },
   questObjective = { setting = "alertQuestObjective", color = COLORS.quest, format = "ALERT_QUEST_OBJECTIVE", inCombat = "hold",
     sample = function() return "Hogger: 1/1" end },
 }
