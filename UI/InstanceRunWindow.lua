@@ -343,7 +343,7 @@ end
 -- Bosse in Dungeon-Reihenfolge, danach besiegte Bosse außerhalb der Bossliste in Kill-Reihenfolge
 local function bossOrder(record)
   local order, listed = {}, {}
-  for _, id in ipairs(InstanceBosses.List(record.mapID, record.difficultyID) or {}) do
+  for _, id in ipairs(InstanceBosses.RunList(record) or {}) do
     order[#order + 1], listed[id] = id, true
   end
   for id in string.gmatch(record.bosses or "", "%d+") do
@@ -504,7 +504,7 @@ local function renderDetail(records, index)
   local reference = InstanceRuns.Reference(records, index, compare.id)
   runName:SetText(record.name or "?")
   CreatureModel.Set(endBossPortrait,
-    InstanceBosses.NpcID(InstanceBosses.EndBoss(InstanceBosses.List(record.mapID, record.difficultyID))))
+    InstanceBosses.NpcID(InstanceBosses.EndBoss(InstanceBosses.RunList(record))))
   runInfo:SetText(string.format(L.DUNGEON_RUNS_INFO, date(L.DATE_FORMAT, record.time), record.level or "?",
     statusText(record)))
   fillTiles(record, reference, compare)

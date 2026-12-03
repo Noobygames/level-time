@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-04",
     entries = {
+      { kind = "fix",
+        deDE = "Bosslisten in Stratholme, Düsterbruch West und im Tempel von Atal'Hakkar folgen jetzt der üblichen Route; beschworene Bosse sind optional.",
+        enUS = "Boss lists in Stratholme, Dire Maul West and the Temple of Atal'Hakkar now follow the usual route; summoned bosses are optional.",
+        frFR = "Les listes de boss de Stratholme, Hache-Tripes Ouest et du temple d'Atal'Hakkar suivent désormais l'itinéraire habituel ; les boss invoqués sont facultatifs.",
+        esES = "Las listas de jefes de Stratholme, La Masacre Oeste y el Templo de Atal'Hakkar siguen ahora la ruta habitual; los jefes invocados son opcionales." },
       { kind = "new",
         deDE = "Neue Werte: Kritische Treffer (Schaden und Heilung), Crit-Quote und höchster Crit; auf Wunsch eine Einblendung bei neuem Crit-Rekord.",
         enUS = "New stats: critical hits (damage and healing), crit rate and highest crit; optional alert for a new crit record.",
