@@ -164,10 +164,19 @@ function WindowModel.SetChosenRow(db, index, key)
   ns.Set("compactRows", WindowModel.JoinList(list))
 end
 
+-- PvE-Instanzen, in denen PvP-Werte (StatLines pvp) wegfallen
+local PVE_INSTANCE_TYPES = { party = true, raid = true, scenario = true }
+
+local function inPveInstance()
+  local _, instanceType = IsInInstance()
+  return PVE_INSTANCE_TYPES[instanceType] == true
+end
+
 local function visibleRows(db)
   local list = {}
+  local hidePvp = inPveInstance()
   for _, stat in ipairs(WindowModel.OrderedStats(db)) do
-    if ns.IsStatShown(stat, db) then
+    if ns.IsStatShown(stat, db) and not (hidePvp and stat.pvp) then
       for _, definition in ipairs(stat.rows) do table.insert(list, rowsByKey[definition.label]) end
     end
   end
@@ -238,9 +247,9 @@ local function scopeTimeText(open, seconds)
 end
 
 function Model:Build(db, source, alwaysXpBar)
-  local leveling = ns.Experience.IsLeveling()
-  if self.dirty or source ~= self.source or leveling ~= self.leveling or ns.level ~= self.level then
-    self.leveling, self.level = leveling, ns.level
+  local leveling, pve = ns.Experience.IsLeveling(), inPveInstance()
+  if self.dirty or source ~= self.source or leveling ~= self.leveling or ns.level ~= self.level or pve ~= self.pve then
+    self.leveling, self.level, self.pve = leveling, ns.level, pve
     rebuildRows(self, db, source)
   end
 

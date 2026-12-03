@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-04",
     entries = {
+      { kind = "change",
+        deDE = "Ehre und PvP-Kills blendet das Hauptfenster in Dungeons und Schlachtzügen aus.",
+        enUS = "The main window hides honor and PvP kills in dungeons and raids.",
+        frFR = "La fenêtre principale masque l'honneur et les victoires JcJ dans les donjons et les raids.",
+        esES = "La ventana principal oculta el honor y las muertes JcJ en mazmorras y bandas." },
       { kind = "fix",
         deDE = "Bosslisten von Stratholme, Düsterbruch West, Tempel von Atal'Hakkar, Tiefschwarzer Grotte und den neuen Forever-Dungeons folgen jetzt der üblichen Route; optionale Bosse sind markiert.",
         enUS = "Boss lists of Stratholme, Dire Maul West, Temple of Atal'Hakkar, Blackfathom Deeps and the new Forever dungeons now follow the usual route; optional bosses are marked.",

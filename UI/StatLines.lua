@@ -5,6 +5,7 @@
 -- sample (optional, sonst aus der Wert-Art) = Funktion -> breitester üblicher Wert, für den das Fenster Platz hält.
 -- available (optional) = Funktion; false, wenn der Client den Wert nicht liefern kann (Zeile und
 -- Schalter entfallen dann).
+-- pvp (optional) = true: PvP-Wert, im Hauptfenster in Dungeons und Schlachtzügen ausgeblendet (WindowModel).
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -389,9 +390,9 @@ ns.STAT_LINES = {
     globalRow("ROW_RECENT_KILLS", recentCount(Stats.PVE_KILLS)),
     globalRow("ROW_RECENT_KILL_RATE", recentRate(Stats.PVE_KILLS)),
   } },
-  { setting = "showPvpKills", group = "STAT_GROUP_COMBAT", label = "STAT_PVP_KILLS",
+  { setting = "showPvpKills", group = "STAT_GROUP_COMBAT", label = "STAT_PVP_KILLS", pvp = true,
     rows = { { label = "ROW_PVP_KILLS", value = counter(Stats.PVP_KILLS) } } },
-  { setting = "showHonor", group = "STAT_GROUP_COMBAT", label = "STAT_HONOR", rows = {
+  { setting = "showHonor", group = "STAT_GROUP_COMBAT", label = "STAT_HONOR", pvp = true, rows = {
     { label = "ROW_HONOR", value = counter(Stats.HONOR_GAINED) },
     { label = "ROW_HONOR_RATE", value = perHour(Stats.HONOR_GAINED) },
   } },
