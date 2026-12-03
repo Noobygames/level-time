@@ -14,6 +14,7 @@
 -- Blizzards Wegpunkt kann nur einen Punkt; die eigenen Punkte erscheinen alle, auch auf Kontinent- und Nachbarkarten
 -- (MapPins mapIDs). "Alle markieren" öffnet die Karte einmal: liegen die Punkte in mehreren Zonen, auf der
 -- übergeordneten Karte der ersten (C_Map.GetMapInfo parentMapID, alle Clients).
+-- Breite höchstens MAX_WIDTH: zu lange Titel/Details enden mit "…", der Zeilen-Tooltip zeigt sie vollständig.
 local _, ns = ...
 local L = ns.L
 local Widgets = ns.Widgets
@@ -27,6 +28,7 @@ ns.DungeonQuestHint = DungeonQuestHint
 
 local PADDING = 12
 local MIN_WIDTH = 240
+local MAX_WIDTH = 420  -- DESIGN.md: Tooltip/kleines Fenster; längere Texte enden mit "…" (voller Text im Tooltip)
 local TITLE_HEIGHT = 40  -- Fensterkopf (Widgets.CreateWindowHeader)
 local ROW_TEXT_INSET = 8 -- Texteinzug in der Listenzeile
 local ROW_HEIGHT = 32    -- Zeile mit Text und Detailzeile
@@ -241,6 +243,8 @@ local function getRow(index)
   row.detail = row:CreateFontString(nil, "OVERLAY", Theme.Font("note"))
   row.detail:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -LINE_GAP)
   row.detail:SetJustifyH("LEFT")
+  row.text:SetWordWrap(false)
+  row.detail:SetWordWrap(false)
   setColor(row.detail, "note")
   row.pinMark = row:CreateTexture(nil, "OVERLAY")
   row.pinMark:SetSize(PIN_MARK_SIZE, PIN_MARK_SIZE)
@@ -262,7 +266,13 @@ local function getRow(index)
   Widgets.AttachTooltip(row, function() return ns.DISPLAY_NAME end, function()
     local entry = rowEntries[row]
     if not entry then return nil end
-    return entry.place and L.DUNGEON_QUEST_HINT_CLICK .. "\n" .. L.HINT_HIDE_CLICK or L.HINT_HIDE_CLICK
+    local hints = entry.place and L.DUNGEON_QUEST_HINT_CLICK .. "\n" .. L.HINT_HIDE_CLICK or L.HINT_HIDE_CLICK
+    -- abgeschnittener Text (Obergrenze MAX_WIDTH) steht hier vollständig
+    local full = {}
+    if row.text:IsTruncated() then full[#full + 1] = row.text:GetText() end
+    if row.detail:IsTruncated() then full[#full + 1] = row.detail:GetText() end
+    if #full > 0 then return table.concat(full, "\n") .. "\n" .. hints end
+    return hints
   end)
   rows[index] = row
   return row
@@ -295,6 +305,8 @@ local function layout(titleText, entries, mapID)
   for index, entry in ipairs(entries) do
     local row = getRow(index)
     rowEntries[row] = entry
+    row.text:SetWidth(0)  -- erst natürliche Breite messen, unten auf die Fensterbreite begrenzen
+    row.detail:SetWidth(0)
     row.text:SetText(entry.textOf and entry.textOf() or entry.text)
     setColor(row.text, entry.muted and "inactive" or "text")
     row.detail:SetText(entry.refresh and entry.refresh() or entry.detail or "")
@@ -307,7 +319,13 @@ local function layout(titleText, entries, mapID)
     rows[index]:Hide()
   end
   shownEntries = entries
-  for _, row in ipairs(rows) do row:SetWidth(width) end
+  width = math.min(width, MAX_WIDTH - 2 * PADDING)
+  local textWidth = width - 2 * ROW_TEXT_INSET - PIN_SPACE
+  for _, row in ipairs(rows) do
+    row:SetWidth(width)
+    row.text:SetWidth(textWidth)
+    row.detail:SetWidth(textWidth)
+  end
   content:SetSize(width, #entries * ROW_HEIGHT)
   area:SetVerticalScroll(0)
   updatePinMarks()

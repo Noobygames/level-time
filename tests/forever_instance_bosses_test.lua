@@ -83,7 +83,7 @@ expect("Forever-Boss mit Porträt", parts.bossRows[1].portrait.npcID, addon.Inst
 expectTrue("Forever-Boss hat NPC-ID", addon.InstanceBosses.NpcID(3474) ~= nil)
 expectTrue("Bosstabelle markiert den Rar-Boss", parts.bossRows[5].cells[1]:GetText():find(addon.L.DUNGEON_RUNS_RARE_TAG, 1, true) ~= nil)
 addon.InstanceRunTracker.Refresh()
-local trackerBody = addon.InstanceRunTracker.Card().frame.body:GetText()
+local trackerBody = addon.InstanceRunTracker.Lines()
 expectTrue("Tracker zeigt den Rare", trackerBody:find("Kiemling", 1, true) ~= nil)
 expectTrue("Tracker markiert Rare", select(2, trackerBody:gsub(addon.L.DUNGEON_RUNS_RARE_TAG, "")) >= 2)
 

@@ -6,6 +6,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-03",
+    entries = {
+      { kind = "fix",
+        deDE = "Dungeons: Keine überlappenden Texte mehr im Run-Tracker und in den Dungeon-Fenstern; der Tracker zeigt die Bosse in sauberen Spalten und behält seine Breite.",
+        enUS = "Dungeons: no more overlapping text in the run tracker and dungeon windows; the tracker lists bosses in clean columns and keeps its width.",
+        frFR = "Donjons : plus de textes qui se chevauchent dans le suivi de run et les fenêtres de donjon ; le suivi affiche les boss en colonnes nettes et garde sa largeur.",
+        esES = "Mazmorras: ya no se solapan textos en el seguimiento de mazmorras ni en las ventanas de mazmorra; el seguimiento muestra los jefes en columnas ordenadas y mantiene su ancho." },
+    },
+  },
+  {
     date = "2026-12-02",
     entries = {
       { kind = "fix",

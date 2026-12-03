@@ -34,11 +34,11 @@
       "y": 1740
     },
     "DungeonRun.dc.html": {
-      "h": 800,
+      "h": 760,
       "is_interactive": true,
       "title": "Dungeon- und Raid-Runs (Planung)",
-      "w": 1300,
-      "x": 2160,
+      "w": 1412,
+      "x": 2080,
       "y": 880
     },
     "History.dc.html": {

@@ -155,4 +155,11 @@ X.CheckListData = {
       "Erwartung: Teil im Set zeigt unten links das Set-Symbol, Teil ohne Set ein gelbes Fragezeichen, Stoff und Tränke nichts.",
       "Maus über ein Teil im Set: genau eine Zeile „Ausrüstungssets: A, B“, keine zweite von Blizzard. Set speichern: Markierungen folgen sofort.",
     } },
+  { id = "LT-569", client = "all", triggers = { "instance" },
+    title = "Dungeon-Fenster ohne überlappende Texte",
+    steps = {
+      "Client auf Französisch oder Spanisch stellen (längste Texte), Dungeon mit Bestzeit betreten, ersten Boss töten.",
+      "Erwartung Tracker: feste Breite, springt nicht; große Zeile nur die Zeit, darunter klein der Abstand zur Bestzeit; Bosszeilen einzeilig, Splits und Abstände stehen rechts untereinander, nichts liegt auf dem Balken.",
+      "/lt runs: Fenster 1000x680, Bosstabelle einzeilig, ganz nach unten scrollen zeigt die letzte Beutezeile; Guide (mit Bild) bleibt gleich hoch; Quest-Hinweis höchstens 420 breit, gekürzte Zeilen zeigen den vollen Text im Tooltip.",
+    } },
 }
