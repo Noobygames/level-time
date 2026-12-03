@@ -162,4 +162,10 @@ X.CheckListData = {
       "Erwartung Tracker: feste Breite, springt nicht; große Zeile nur die Zeit, darunter klein der Abstand zur Bestzeit; Bosszeilen einzeilig, Splits und Abstände stehen rechts untereinander, nichts liegt auf dem Balken.",
       "/lt runs: Fenster 1000x680, Bosstabelle einzeilig, ganz nach unten scrollen zeigt die letzte Beutezeile; Guide (mit Bild) bleibt gleich hoch; Quest-Hinweis höchstens 420 breit, gekürzte Zeilen zeigen den vollen Text im Tooltip.",
     } },
+  { id = "LT-570", client = "all", triggers = { "anywhere" },
+    title = "Gold-Tooltip in den Taschen",
+    steps = {
+      "Etwas Gold verdienen und ausgeben, Rucksack öffnen (auch kombinierte Taschen), Maus über Gold, Silber und Kupfer.",
+      "Erwartung: Tooltip 'Level Time: <Bereich>' mit Einnahmen und Ausgaben, gleiche Werte wie der Tooltip der Gold-Zeile im Hauptfenster; Bereich wechseln ändert die Werte.",
+    } },
 }

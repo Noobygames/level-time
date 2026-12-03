@@ -236,6 +236,7 @@ local function moneyBalanceTip(scope)
   return string.format(ns.L.MONEY_TIP_INCOME, Format.Money(Stats.Get(scope, Stats.MONEY_EARNED))) .. "\n"
     .. string.format(ns.L.MONEY_TIP_SPENT, Format.Money(Stats.Spent(scope)))
 end
+ns.MoneyBalanceTip = moneyBalanceTip  -- auch für den Gold-Tooltip der Taschen (UI/BagMoneyTooltip.lua)
 
 -- Ruf je Stunde im Bereich (Spielzeit wie bei XP/h)
 local function reputationRate(scope)

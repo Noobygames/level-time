@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-03",
     entries = {
+      { kind = "new",
+        deDE = "Taschen: Maus über dem Gold im Rucksack zeigt Einnahmen und Ausgaben, wie die Gold-Zeile im Hauptfenster.",
+        enUS = "Bags: hovering the gold in your backpack shows income and spending, like the gold row in the main window.",
+        frFR = "Sacs : survoler l'or du sac à dos affiche les revenus et les dépenses, comme la ligne d'or de la fenêtre principale.",
+        esES = "Bolsas: al pasar el ratón por el oro de la mochila se muestran los ingresos y gastos, como la fila de oro de la ventana principal." },
       { kind = "fix",
         deDE = "Dungeons: Keine überlappenden Texte mehr im Run-Tracker und in den Dungeon-Fenstern; der Tracker zeigt die Bosse in sauberen Spalten und behält seine Breite.",
         enUS = "Dungeons: no more overlapping text in the run tracker and dungeon windows; the tracker lists bosses in clean columns and keeps its width.",

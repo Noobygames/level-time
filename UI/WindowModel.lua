@@ -216,6 +216,7 @@ local function tabText(scope)
   if scope == Stats.SESSION then return L.TAB_SESSION end
   return L.TAB_INSTANCE
 end
+WindowModel.ScopeText = tabText  -- Beschriftung eines Bereichs (auch Gold-Tooltip der Taschen)
 
 local function readXpBar(bar, db, leveling, always)
   bar.shown = (always or db.showXpBar) and leveling or false
