@@ -2614,4 +2614,8 @@ ns.locales.esES = {
   BAG_SET_MARKS_TOGGLE = "Marcar conjuntos de equipo en las bolsas",
   BAG_SET_MARKS_TOGGLE_TIP = "Las armaduras y armas de tus bolsas muestran abajo a la izquierda el icono de su conjunto de equipo; las piezas sin conjunto, un signo de interrogación amarillo. La descripción indica los conjuntos. Solo si has creado conjuntos, en las ventanas de bolsas de Blizzard.",
   BAG_SET_TOOLTIP = "Conjuntos de equipo: %s",
+  VISIBILITY_HIDDEN = "Oculta",
+  VISIBILITY_SAMEASLEVELING = "Como al subir de nivel",
+  WINDOW_VISIBILITY_MAX_LEVEL = "En nivel máximo",
+  WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Visibilidad propia en cuanto ya no subes de nivel (nivel máximo o PE desactivada), p. ej. «Solo en instancias» para mazmorras, bandas y campos de batalla. «Como al subir de nivel» usa el ajuste de arriba.",
 }

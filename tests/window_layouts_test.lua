@@ -327,6 +327,21 @@ expect("Max-Level: Balken weg", elements.xpBar.background:IsShown(), false)
 addon.Set("windowVisibility", "hideAtMaxLevel")
 expect("Max-Level: versteckt", window:IsShown(), false)
 
+-- Eigene Regel auf der Höchststufe: beim Leveln immer, auf Max-Level nur in Instanzen (Dungeon, Schlachtfeld)
+addon.Set("windowVisibility", "always")
+addon.Set("windowVisibilityMaxLevel", "instanceOnly")
+expect("Max-Level-Regel: draußen versteckt", window:IsShown(), false)
+wow.state.instance = { name = "Alteractal", type = "pvp" }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Max-Level-Regel: im Schlachtfeld da", window:IsShown(), true)
+wow.state.instance = nil
+wow.fire("ZONE_CHANGED_NEW_AREA")
+expect("Max-Level-Regel: wieder draußen versteckt", window:IsShown(), false)
+addon.Set("windowVisibilityMaxLevel", "hidden")
+expect("Max-Level: ausgeblendet", window:IsShown(), false)
+addon.Set("windowVisibilityMaxLevel", "sameAsLeveling")
+expect("Wie beim Leveln: Regel darüber (immer)", window:IsShown(), true)
+
 -- Einstellungen (Allgemein > Layout): was nur ein anderes Layout nutzt, ist ausgegraut und nicht bedienbar
 SlashCmdList.LEVELTIMER("config")
 local tileSlider = wow.findFrame(function(frame)

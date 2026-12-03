@@ -63,14 +63,14 @@ local function toPercent(fraction)
   return math.floor(fraction * 100 + 0.5)
 end
 
--- Sichtbarkeitsregel einer Anzeige (DisplayVisibility.lua) als Auswahlliste
-local function addVisibilityDropdown(label, setting)
+-- Sichtbarkeitsregel einer Anzeige (DisplayVisibility.lua) als Auswahlliste; modes optional (Standard: alle Regeln)
+local function addVisibilityDropdown(label, setting, modes)
   builder.AddDropdown({
     label = label,
     setting = setting,
     choices = function()
       local choices = {}
-      for i, mode in ipairs(ns.DisplayVisibility.MODES) do choices[i] = { key = mode } end
+      for i, mode in ipairs(modes or ns.DisplayVisibility.MODES) do choices[i] = { key = mode } end
       return choices
     end,
     get = function(db) return db[setting] end,

@@ -28,7 +28,7 @@ SPECIAL = {
     'addPreviewCycle': 'Vorschau durchschalten',
     'addOutlineChooser': 'Textumriss (Auswahl)',
     'addWorldRecordScopeChooser': 'Weltrekord-Bereich (Auswahl)',
-    'addVisibilitySection': 'Sichtbarkeit des Hauptfensters',
+    'addVisibilitySection': 'Sichtbarkeit des Hauptfensters (beim Leveln und eigene auf Höchststufe)',
     'addThemeSection': 'Farbschema mit Farbwählern',
     'addStreamLayoutChooser': 'Stream-Layout (Auswahl)',
     'addSsfCategoryChooser': 'SSF-Kategorie (Auswahl)',

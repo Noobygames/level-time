@@ -151,6 +151,7 @@ end
 -- Sichtbarkeit des Hauptfensters (immer, im Kampf, ...) und Deckkraft beim Ausblenden
 local function addVisibilitySection()
   addVisibilityDropdown("WINDOW_VISIBILITY", "windowVisibility")
+  addVisibilityDropdown("WINDOW_VISIBILITY_MAX_LEVEL", "windowVisibilityMaxLevel", ns.DisplayVisibility.MAX_LEVEL_MODES)
   addSlider({
     label = "FADE_ALPHA",
     advanced = true,

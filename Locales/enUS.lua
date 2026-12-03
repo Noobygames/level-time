@@ -2614,4 +2614,8 @@ ns.locales.enUS = {
   BAG_SET_MARKS_TOGGLE = "Mark equipment sets in bags",
   BAG_SET_MARKS_TOGGLE_TIP = "Armor and weapons in your bags show their equipment set's icon in the lower left corner, pieces without a set show a yellow question mark. The tooltip lists the sets. Only once you have created sets, in Blizzard's bag windows.",
   BAG_SET_TOOLTIP = "Equipment sets: %s",
+  VISIBILITY_HIDDEN = "Hidden",
+  VISIBILITY_SAMEASLEVELING = "Same as leveling",
+  WINDOW_VISIBILITY_MAX_LEVEL = "At max level",
+  WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Separate visibility once you no longer level (max level or XP off), e.g. \"In instances only\" for dungeons, raids and battlegrounds. \"Same as leveling\" uses the setting above.",
 }

@@ -2614,4 +2614,8 @@ ns.locales.frFR = {
   BAG_SET_MARKS_TOGGLE = "Marquer les ensembles d'équipement dans les sacs",
   BAG_SET_MARKS_TOGGLE_TIP = "Les armures et armes de vos sacs affichent l'icône de leur ensemble d'équipement en bas à gauche, les pièces sans ensemble un point d'interrogation jaune. L'infobulle indique les ensembles. Seulement si vous avez créé des ensembles, dans les fenêtres de sacs de Blizzard.",
   BAG_SET_TOOLTIP = "Ensembles d'équipement : %s",
+  VISIBILITY_HIDDEN = "Masquée",
+  VISIBILITY_SAMEASLEVELING = "Comme en montée",
+  WINDOW_VISIBILITY_MAX_LEVEL = "Au niveau max",
+  WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Visibilité propre dès que vous ne montez plus de niveau (niveau max ou XP désactivée), p. ex. « En instance seulement » pour donjons, raids et champs de bataille. « Comme en montée » reprend le réglage du dessus.",
 }

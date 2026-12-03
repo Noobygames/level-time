@@ -168,4 +168,10 @@ X.CheckListData = {
       "Etwas Gold verdienen und ausgeben, Rucksack öffnen (auch kombinierte Taschen), Maus über Gold, Silber und Kupfer.",
       "Erwartung: Tooltip 'Level Time: <Bereich>' mit Einnahmen und Ausgaben, gleiche Werte wie der Tooltip der Gold-Zeile im Hauptfenster; Bereich wechseln ändert die Werte.",
     } },
+  { id = "LT-571", client = "all", triggers = { "instance" },
+    title = "Hauptfenster auf Höchststufe nur in Instanzen",
+    steps = {
+      "Auf Höchststufe: Einstellungen > Hauptfenster > Sichtbarkeit 'Immer', 'Auf Höchststufe' = 'Nur in Instanzen'.",
+      "Erwartung: draußen kein Hauptfenster; in Dungeon und Schlachtfeld sichtbar; nach dem Verlassen wieder weg. 'Wie beim Leveln' zeigt es wieder immer.",
+    } },
 }

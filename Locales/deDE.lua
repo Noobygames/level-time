@@ -2614,4 +2614,8 @@ ns.locales.deDE = {
   BAG_SET_MARKS_TOGGLE = "Ausrüstungssets in den Taschen markieren",
   BAG_SET_MARKS_TOGGLE_TIP = "Rüstung und Waffen in den Taschen zeigen unten links das Symbol ihres Ausrüstungssets, Teile ohne Set ein gelbes Fragezeichen. Der Tooltip nennt die Sets. Nur wenn du Sets angelegt hast, in Blizzards Taschenfenstern.",
   BAG_SET_TOOLTIP = "Ausrüstungssets: %s",
+  VISIBILITY_HIDDEN = "Ausgeblendet",
+  VISIBILITY_SAMEASLEVELING = "Wie beim Leveln",
+  WINDOW_VISIBILITY_MAX_LEVEL = "Auf Höchststufe",
+  WINDOW_VISIBILITY_MAX_LEVEL_TIP = "Eigene Sichtbarkeit, sobald du nicht mehr levelst (Höchststufe oder XP aus), z. B. „Nur in Instanzen“ für Dungeons, Raids und Schlachtfelder. „Wie beim Leveln“ nimmt die Einstellung darüber.",
 }
