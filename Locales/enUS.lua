@@ -2637,4 +2637,10 @@ ns.locales.enUS = {
   ROW_CRIT_RECORD = "Crit record",
   STAT_CRITS = "Crits",
   STAT_CRITS_TIP = "Critical hits and heals, crit rate, highest crit and the character's record. On WoW Forever only crits that are clearly yours count (solo, no pet, right after your own swing or spell); the highest crit only shows when the game reveals the number.",
+  PROF_CD_MOONCLOTH = "Mooncloth",
+  PROF_CD_READY = "%s is ready again.",
+  PROF_CD_SALT_SHAKER = "Salt Shaker",
+  PROF_CD_TRANSMUTE = "Transmute",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Profession cooldowns ready",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Notifies you when Transmute, Mooncloth or the Salt Shaker is ready again, also right after logging in if the cooldown ran out while you were offline. Reports only after the cooldown has run once.",
 }

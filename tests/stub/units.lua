@@ -230,3 +230,11 @@ function UnitDetailedThreatSituation(_, unit)
 end
 -- Gesendete Chat-Nachrichten landen in wow.sentChat als { message, chatType }
 wow.sentChat = {}
+-- Cooldowns: state.spellCooldowns[spellID] / state.itemCooldowns[itemID] = { start, duration } (fehlt = frei);
+-- C_SpellBook.IsSpellKnown wie IsPlayerSpell (state.knownSpells)
+C_Spell.GetSpellCooldown = function(spellID)
+  local cd = (state.spellCooldowns or {})[spellID] or { 0, 0 }
+  return { startTime = cd[1], duration = cd[2], isEnabled = true, modRate = 1 }
+end
+C_SpellBook = C_SpellBook or {}
+C_SpellBook.IsSpellKnown = function(spellID) return (state.knownSpells or {})[spellID] == true end

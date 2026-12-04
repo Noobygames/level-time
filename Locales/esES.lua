@@ -2637,4 +2637,10 @@ ns.locales.esES = {
   ROW_CRIT_RECORD = "Récord de crítico",
   STAT_CRITS = "Críticos",
   STAT_CRITS_TIP = "Golpes y curaciones críticos, tasa de críticos, crítico más alto y récord del personaje. En WoW Forever solo cuentan los críticos claramente tuyos (en solitario, sin mascota, justo tras tu golpe o hechizo); el crítico más alto solo aparece si el juego revela la cifra.",
+  PROF_CD_MOONCLOTH = "Paño lunar",
+  PROF_CD_READY = "%s vuelve a estar disponible.",
+  PROF_CD_SALT_SHAKER = "Salero",
+  PROF_CD_TRANSMUTE = "Transmutación",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Tiempos de reutilización de profesión listos",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Te avisa cuando la transmutación, el paño lunar o el salero vuelven a estar disponibles, también al conectarte si el tiempo de reutilización terminó sin conexión. Solo avisa tras haberse usado una vez.",
 }

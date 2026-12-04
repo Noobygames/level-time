@@ -133,6 +133,11 @@ function GetGuildBankMoney() return 0 end
 
 -- Taschen; UseContainerItem verkauft (Händler offen angenommen): Gegenstand weg, Geld dazu (PLAYER_MONEY)
 C_Container = {
+  -- Gegenstands-Cooldown: state.itemCooldowns[itemID] = { start, duration } (fehlt = frei)
+  GetItemCooldown = function(itemID)
+    local cd = (state.itemCooldowns or {})[itemID] or { 0, 0 }
+    return cd[1], cd[2], 1
+  end,
   GetContainerNumSlots = function(bag) return state.bags[bag] and state.bagSlots or 0 end,
   GetContainerItemInfo = function(bag, slot)
     -- wie im Client: ohne Zahlen wirft die API einen Fehler

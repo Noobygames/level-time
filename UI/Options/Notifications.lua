@@ -89,6 +89,7 @@ addToggles({
   toggle("REMIND_FOOD_TOGGLE", "remindFood"),
   toggle("REMIND_CAMP_TOGGLE", "remindCamp", ns.BuffReminder.HasCampSystem),
   toggle("REMIND_SLEEPING_BAG_TOGGLE", "remindSleepingBag", ns.BuffReminder.HasSleepingBagSystem),
+  toggle("REMIND_PROFESSION_COOLDOWNS_TOGGLE", "remindProfessionCooldowns"),
 })
 if ns.CampFire.IsAvailable() then
   addSection("SECTION_CAMP")

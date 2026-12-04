@@ -2637,4 +2637,10 @@ ns.locales.deDE = {
   ROW_CRIT_RECORD = "Crit-Rekord",
   STAT_CRITS = "Crits",
   STAT_CRITS_TIP = "Kritische Treffer und Heilungen, Crit-Quote, höchster Crit und Rekord des Charakters. In WoW Forever zählen nur Crits, die eindeutig deine sind (allein, ohne Begleiter, direkt nach deinem Schlag oder Zauber); der höchste Crit erscheint nur, wenn das Spiel die Zahl preisgibt.",
+  PROF_CD_MOONCLOTH = "Mondstoff",
+  PROF_CD_READY = "%s ist wieder bereit.",
+  PROF_CD_SALT_SHAKER = "Salzstreuer",
+  PROF_CD_TRANSMUTE = "Transmutation",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Berufs-Cooldowns bereit",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Hinweis, sobald Transmutation, Mondstoff oder Salzstreuer wieder frei ist, auch nach dem Einloggen, wenn der Cooldown offline abgelaufen ist. Gemeldet wird erst, nachdem der Cooldown einmal lief.",
 }

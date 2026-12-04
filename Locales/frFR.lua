@@ -2637,4 +2637,10 @@ ns.locales.frFR = {
   ROW_CRIT_RECORD = "Record de critique",
   STAT_CRITS = "Critiques",
   STAT_CRITS_TIP = "Coups et soins critiques, taux de critique, meilleur critique et record du personnage. Sur WoW Forever, seuls les critiques clairement à toi comptent (seul, sans familier, juste après ton coup ou sort); le meilleur critique n'apparaît que si le jeu révèle le chiffre.",
+  PROF_CD_MOONCLOTH = "Étoffe lunaire",
+  PROF_CD_READY = "%s est de nouveau disponible.",
+  PROF_CD_SALT_SHAKER = "Salière",
+  PROF_CD_TRANSMUTE = "Transmutation",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Temps de recharge de métier prêts",
+  REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Vous avertit quand la transmutation, l'étoffe lunaire ou la salière est de nouveau disponible, y compris à la connexion si le temps de recharge s'est écoulé hors ligne. Ne signale qu'après un premier temps de recharge.",
 }

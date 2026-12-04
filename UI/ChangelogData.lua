@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-04",
     entries = {
+      { kind = "new",
+        deDE = "Hinweis, sobald Transmutation, Mondstoff oder Salzstreuer wieder bereit ist, auch beim Einloggen.",
+        enUS = "Notification when Transmute, Mooncloth or the Salt Shaker is ready again, also when logging in.",
+        frFR = "Avertissement quand la transmutation, l'étoffe lunaire ou la salière est de nouveau disponible, y compris à la connexion.",
+        esES = "Aviso cuando la transmutación, el paño lunar o el salero vuelven a estar disponibles, también al conectarte." },
       { kind = "change",
         deDE = "Ehre und PvP-Kills blendet das Hauptfenster in Dungeons und Schlachtzügen aus.",
         enUS = "The main window hides honor and PvP kills in dungeons and raids.",
