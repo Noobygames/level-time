@@ -23,6 +23,14 @@ Stats.INSTANCE = "instance"
 -- Zähler-Schlüssel (Defaults in Database.lua)
 Stats.PVE_KILLS = "pveKills"
 Stats.PVP_KILLS = "pvpKills"
+Stats.HONOR_GAINED = "honorGained"
+Stats.CRIT_HITS = "critHits"            -- kritische Treffer (Schaden) und Heilungen (CritCounter.lua)
+Stats.CRIT_HEALS = "critHeals"
+Stats.CRIT_CANDIDATES = "critCandidates"  -- alle gezählten Treffer und Heilungen (Nenner der Crit-Quote)
+Stats.CRIT_MAX_DAMAGE = "critMaxDamage"   -- höchster Crit je Bereich (Höchstwert, keine Summe: Stats.SetMax)
+Stats.CRIT_MAX_HEAL = "critMaxHeal"
+-- Höchstwert-Zähler: Auswertungen über mehrere Einträge (History.Summarize) nehmen das Maximum statt der Summe
+Stats.MAX_COUNTERS = { [Stats.CRIT_MAX_DAMAGE] = true, [Stats.CRIT_MAX_HEAL] = true }
 Stats.DEATHS = "deaths"
 Stats.DEAD_SECONDS = "deadSeconds"
 Stats.QUESTS = "quests"
@@ -142,6 +150,17 @@ function Stats.Increment(counter, amount)
   end
   for index = 1, #incrementListeners do
     ns.SafeCall(incrementListeners[index], counter, amount)
+  end
+end
+
+-- Höchstwert-Zähler (Stats.MAX_COUNTERS) in allen offenen, zählenden Bereichen anheben; kleinere Werte ändern nichts
+function Stats.SetMax(counter, value)
+  if not ns.character then return end
+  for _, definition in pairs(scopes) do
+    if definition.isOpen() and definition.isCounting() then
+      local counters = definition.counters()
+      if value > (counters[counter] or 0) then counters[counter] = value end
+    end
   end
 end
 

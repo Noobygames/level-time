@@ -4,7 +4,8 @@
 -- Ablauf: Struktur (welche Zeilen, Anker, Höhe) nur nach Apply, Level-Up, XP an/aus oder einer neuen Tagesstelle der
 -- Zeit; je Takt (UPDATE_INTERVAL) nur Werte lesen und geänderte Texte setzen, die Breite wächst nur bei geändertem Text.
 -- Größe: Ziehgriff unten rechts (erscheint bei Mauskontakt), Regler oder Edit-Modus (frames.main.scale) skaliert das
--- ganze Fenster. Rechtsklick öffnet die Einstellungen. Sichtbarkeit: windowVisibility (UI/DisplayVisibility.lua).
+-- ganze Fenster. Rechtsklick öffnet die Einstellungen. Sichtbarkeit: windowVisibility, auf der Höchststufe
+-- windowVisibilityMaxLevel (UI/DisplayVisibility.lua).
 -- Stream-Ansicht: Einstellung "windowBackground" färbt den Hintergrund grün oder magenta ohne Rahmen.
 local _, ns = ...
 
@@ -168,7 +169,7 @@ end
 ---------------------------------------------------------------------------
 -- Sichtbarkeit: showTimer und die Regel windowVisibility; im Edit-Modus immer (auch ausgeschaltet)
 local visibility = ns.DisplayVisibility.Attach({
-  frame = window, setting = "windowVisibility",
+  frame = window, setting = "windowVisibility", maxLevelSetting = "windowVisibilityMaxLevel",
   enabled = function() return ns.db.showTimer end,
   children = { levelTab, sessionTab, instanceTab, elements.xpBar.hover },
   onHover = function(hovered)

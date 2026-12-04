@@ -32,7 +32,7 @@ wow.advance(60)
 local unknownItems = wow.state.unknownItems
 wow.state.unknownItems = {}
 addon.InstanceRunTracker.Refresh()
-local cardText = addon.InstanceRunTracker.Card().frame.body:GetText() or ""
+local cardText = addon.InstanceRunTracker.Lines()
 expectTrue("Symbol-Links auf der Live-Karte", cardText:find("|Hitem:%d+|h|T%d+:16|t|h") ~= nil)
 expectTrue("nicht Edwins Beute", not cardText:find("|Hitem:5191|h", 1, true))
 wow.state.unknownItems = unknownItems

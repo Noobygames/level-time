@@ -283,3 +283,8 @@ Hint.Hide()
 addon.character.dungeonQuestZonesShown = nil
 wow.fire("PLAYER_REGEN_ENABLED")
 expectTrue("Kampfende ohne übersprungene Zone: kein Fenster", not Hint.IsShown())
+
+-- LT-569: Breite höchstens 420, zu lange Titel enden abgeschnitten statt das Fenster zu verbreitern
+Hint.Show("Test", { { text = string.rep("Sehr langer Questtitel ", 20), detail = string.rep("Geber ", 40) } })
+expectTrue("Hinweisfenster höchstens 420 breit", hintPanel:GetWidth() <= 420)
+expectTrue("Zeilentext auf die Fensterbreite begrenzt", Hint.Rows()[1].text:GetWidth() < 420)

@@ -81,25 +81,28 @@ expectTrue("Bosstabelle zeigt den Rare", parts.bossRows[7].cells[1]:GetText():fi
 expect("Rare-Porträt über die NPC-ID", parts.bossRows[7].portrait.npcID, 264177)
 expect("Forever-Boss mit Porträt", parts.bossRows[1].portrait.npcID, addon.InstanceBosses.NpcID(3474))
 expectTrue("Forever-Boss hat NPC-ID", addon.InstanceBosses.NpcID(3474) ~= nil)
-expectTrue("Bosstabelle markiert den Rar-Boss", parts.bossRows[5].cells[1]:GetText():find(addon.L.DUNGEON_RUNS_RARE_TAG, 1, true) ~= nil)
+expectTrue("Bosstabelle markiert den Rar-Boss", parts.bossRows[3].cells[1]:GetText():find(addon.L.DUNGEON_RUNS_RARE_TAG, 1, true) ~= nil)
 addon.InstanceRunTracker.Refresh()
-local trackerBody = addon.InstanceRunTracker.Card().frame.body:GetText()
+local trackerBody = addon.InstanceRunTracker.Lines()
 expectTrue("Tracker zeigt den Rare", trackerBody:find("Kiemling", 1, true) ~= nil)
 expectTrue("Tracker markiert Rare", select(2, trackerBody:gsub(addon.L.DUNGEON_RUNS_RARE_TAG, "")) >= 2)
 
 -- Bosse "alle Schwierigkeiten" (DifficultyID 0) gehören mit in die Liste der Schwierigkeit
 expect("Tiefschwarze Grotte: 7 Bosse", #Bosses.List(48, 1), 7)
 expect("Tiefschwarze Grotte: Endboss Aku'mai", Bosses.EndBoss(Bosses.List(48, 1)), 2910)
+expect("Alcaz: Endboss Blazeroar trotz Inquisitor am Schluss", Bosses.EndBoss(Bosses.List(2994, 1)), 3409)
 expect("Gnomeregan: 5 Bosse", #Bosses.List(90, 1), 5)
+expect("Tempel von Atal'Hakkar: Endboss Schatten von Eranikus", Bosses.EndBoss(Bosses.List(109, 1)), 3584)
+expect("Stratholme vor dem ersten Kill: Skul zuerst", Bosses.List(329, 1)[1], 2799)
 
--- Flügel: Stratholme Lebend endet mit Balnazzar, Fortschritt über den Flügel; Postmaster Malown schließt nichts ab
+-- Flügel: Stratholme Lebend endet mit Balnazzar, Fortschritt über den Flügel; optionaler Malown legt den Flügel fest
 wow.state.instance = { name = "Stratholme", type = "party", difficulty = 1, mapID = 329, maxPlayers = 5 }
 wow.fire("PLAYER_ENTERING_WORLD")
 run = addon.Instances.GetCurrentRun()
-expect("vor dem ersten Kill: ganze Liste", Bosses.ProgressText(run), "0/16")
+expect("vor dem ersten Kill: ganze Liste", Bosses.ProgressText(run), "0/12")
 wow.fire("ENCOUNTER_END", 2798, "Postmaster Malown", 1, 5, 1)
 expectTrue("Malown ist kein Endboss", not addon.InstanceRuns.IsCompleted(run))
-expect("Fortschritt im Flügel", Bosses.ProgressText(run), "1/7")
+expect("Fortschritt im Flügel", Bosses.ProgressText(run), "0/6")
 wow.fire("ENCOUNTER_END", 478, "Balnazzar", 1, 5, 1)
 expectTrue("Balnazzar schließt Lebend ab", addon.InstanceRuns.IsCompleted(run))
 expectTrue("Baron Totenschwur ist Endboss", Bosses.IsEndBoss(run, 484))

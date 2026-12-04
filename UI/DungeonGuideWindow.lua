@@ -5,6 +5,7 @@
 -- kleines je Gegner. Rechts neben dem Namen der Knopf "Teilen" (Assist/GuideShare.lua: Mechaniken in den Gruppenchat).
 -- Fuß: Haken
 -- "Nicht mehr automatisch anzeigen" (Einstellung dungeonGuideAuto) und der Verweis auf /lt guide.
+-- Das Dungeonbild (Banner) nimmt Platz vom Bildlauf; die Fensterhöhe bleibt fest.
 -- Position über Lib/Frames.lua (Edit-Modus mit Beispielseite, ziehbar solange nicht gesperrt).
 --   DungeonGuideWindow.Show(instanceName, pages, mapID), pages wie DungeonGuide.Pages; unter dem Kopf wählt eine Auswahlliste
 --   (ns.Dropdown, mapID vorausgewählt) jeden Dungeon (DungeonGuide.Dungeons, nach Level sortiert)
@@ -86,7 +87,6 @@ local function showBanner(mapID)
     banner.image:SetTexture(art.texture)
     banner.image:SetTexCoord(art.left, art.right, art.top, art.bottom)
   end
-  panel:SetHeight(HEIGHT + (art and BANNER_HEIGHT + LINE_GAP or 0))
 end
 
 -- Blätterzeile

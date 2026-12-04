@@ -18,20 +18,20 @@ a.tracker,a.tracker:hover{color:inherit;text-decoration:none}
 a.tracker:hover>div{border-color:#ffd100}
 </style>
 </helmet>
-<div style="width: 1300px; height: 800px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="width: 1412px; height: 760px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: grid; grid-template-columns: 340px 1000px; gap: 24px; align-items: start">
 
   <!-- Live-Tracker im Dungeon (kompakt, verschiebbar über Frames.Register) -->
   <section style="display: flex; flex-direction: column; gap: 8px">
     <span style="font-size: 12px; color: #9fb3a8">Live-Tracker (nur in Instanzen, verschiebbar, Standard an; Linksklick = Recap mit Zwischenstand)</span>
     <a class="tracker" href="DungeonRecap.dc.html" title="Linksklick: Recap mit dem Zwischenstand des Laufs (Zeit, Beute, Gruppe, Gegner). Rechtsklick: Einstellungen. Ziehen: verschieben.">
-    <div style="cursor: pointer; background: rgba(8,8,10,0.92); border: 1px solid #555; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+    <div style="cursor: pointer; background: rgba(8,8,10,0.92); border: 1px solid #555; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: 340px; box-sizing: border-box" title="Feste Breite 340 (springt nicht); Bosszeilen einzeilig, Name mit Auslassung, Split und Abstand in Spalten">
       <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
-        <span style="display: flex; align-items: center; gap: 8px"><span title="3D-Porträt des nächsten Bosses (Modell, kein Bild)" style="width: 36px; height: 36px; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 2px solid #b8872b; border-radius: 3px; flex: none"></span><span style="font-size: 14px; font-weight: 700; color: #ffd100">Die Todesminen</span></span>
+        <span style="display: flex; align-items: center; gap: 8px"><span title="3D-Porträt des nächsten Bosses (Modell, kein Bild)" style="width: 48px; height: 48px; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 2px solid #b8872b; border-radius: 3px; flex: none"></span><span style="font-size: 14px; font-weight: 700; color: #ffd100">Die Todesminen</span></span>
         <span style="font-size: 12px; color: #c8c8c8">Gruppe</span>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: baseline">
-        <span style="font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums">24:18</span>
-        <span style="font-size: 14px; font-weight: 600; color: #5fa8ff">-1:12 zur Bestzeit</span>
+      <div style="display: flex; flex-direction: column; gap: 0">
+        <span style="font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums">24m 18s</span>
+        <span title="Kleine Zeile unter der Zeit (bricht nie in die große Schrift um)" style="font-size: 13px; color: #5fa8ff">-1m 12s zur Bestzeit</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
         <sc-for list="{{trackerBosses}}" as="b" hint-placeholder-count="5">
@@ -60,7 +60,7 @@ a.tracker:hover>div{border-color:#ffd100}
   <!-- Run-Fenster (aus dem Verlauf oder /lt runs) -->
   <section style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
     <span style="font-size: 12px; color: #9fb3a8">Dungeon- und Raid-Runs (/lt runs, Verlauf &gt; Instanzen)</span>
-    <div style="background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 640px">
+    <div style="background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: grid; grid-template-columns: 296px minmax(0, 1fr); width: 1000px; height: 680px; box-sizing: border-box; overflow: hidden">
 
       <!-- Liste der Runs -->
       <div style="border-right: 1px solid #333; padding: 10px; display: flex; flex-direction: column; gap: 6px">

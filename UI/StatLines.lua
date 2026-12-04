@@ -5,6 +5,7 @@
 -- sample (optional, sonst aus der Wert-Art) = Funktion -> breitester üblicher Wert, für den das Fenster Platz hält.
 -- available (optional) = Funktion; false, wenn der Client den Wert nicht liefern kann (Zeile und
 -- Schalter entfallen dann).
+-- pvp (optional) = true: PvP-Wert, im Hauptfenster in Dungeons und Schlachtzügen ausgeblendet (WindowModel).
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -236,6 +237,7 @@ local function moneyBalanceTip(scope)
   return string.format(ns.L.MONEY_TIP_INCOME, Format.Money(Stats.Get(scope, Stats.MONEY_EARNED))) .. "\n"
     .. string.format(ns.L.MONEY_TIP_SPENT, Format.Money(Stats.Spent(scope)))
 end
+ns.MoneyBalanceTip = moneyBalanceTip  -- auch für den Gold-Tooltip der Taschen (UI/BagMoneyTooltip.lua)
 
 -- Ruf je Stunde im Bereich (Spielzeit wie bei XP/h)
 local function reputationRate(scope)
@@ -338,6 +340,25 @@ local function globalRow(label, value)
   return { label = label, value = value, global = true }
 end
 
+-- Crits (CritCounter.lua): Anzahl (Schaden + Heilung), Quote, höchster Schadens-Crit im Bereich, Rekord des Charakters
+local function crits(scope)
+  return Format.Number(Stats.Get(scope, Stats.CRIT_HITS) + Stats.Get(scope, Stats.CRIT_HEALS))
+end
+
+local function critRate(scope)
+  return Format.Percent(Stats.Get(scope, Stats.CRIT_HITS) + Stats.Get(scope, Stats.CRIT_HEALS),
+    Stats.Get(scope, Stats.CRIT_CANDIDATES))
+end
+
+local function critMax(scope)
+  local amount = Stats.Get(scope, Stats.CRIT_MAX_DAMAGE)
+  return amount > 0 and Format.Number(amount) or NO_VALUE
+end
+
+local function critRecord()
+  return ns.CritCounter.RecordText("damage") or NO_VALUE
+end
+
 ns.STAT_LINES = {
   { setting = "showXpRate", group = "STAT_GROUP_XP", label = "STAT_XP_RATE", rows = { { label = "ROW_XP_RATE", value = xpRate } } },
   { setting = "showRecentXpRate", group = "STAT_GROUP_XP", label = "STAT_RECENT_XP_RATE",
@@ -369,8 +390,18 @@ ns.STAT_LINES = {
     globalRow("ROW_RECENT_KILLS", recentCount(Stats.PVE_KILLS)),
     globalRow("ROW_RECENT_KILL_RATE", recentRate(Stats.PVE_KILLS)),
   } },
-  { setting = "showPvpKills", group = "STAT_GROUP_COMBAT", label = "STAT_PVP_KILLS",
+  { setting = "showPvpKills", group = "STAT_GROUP_COMBAT", label = "STAT_PVP_KILLS", pvp = true,
     rows = { { label = "ROW_PVP_KILLS", value = counter(Stats.PVP_KILLS) } } },
+  { setting = "showHonor", group = "STAT_GROUP_COMBAT", label = "STAT_HONOR", pvp = true, rows = {
+    { label = "ROW_HONOR", value = counter(Stats.HONOR_GAINED) },
+    { label = "ROW_HONOR_RATE", value = perHour(Stats.HONOR_GAINED) },
+  } },
+  { setting = "showCrits", group = "STAT_GROUP_COMBAT", label = "STAT_CRITS", rows = {
+    { label = "ROW_CRITS", value = sampled(Sample.count, crits) },
+    { label = "ROW_CRIT_RATE", value = sampled(Sample.percent, critRate) },
+    { label = "ROW_CRIT_MAX", value = sampled(Sample.count, critMax) },
+    globalRow("ROW_CRIT_RECORD", critRecord),
+  } },
   { setting = "showSpecialKills", group = "STAT_GROUP_COMBAT", label = "STAT_SPECIAL_KILLS", rows = {
     { label = "ROW_ELITE_KILLS", value = counter(Stats.ELITE_KILLS) },
     { label = "ROW_RARE_KILLS", value = counter(Stats.RARE_KILLS) },

@@ -7,6 +7,7 @@
 -- (Lib/CreatureModel.lua) je Zeile und groß für den Endboss im Kopf. Daten aus History.GetInstanceLog und
 -- InstanceRuns.lua; blau/orange = Theme good/bad.
 -- Läuft der gewählte Lauf noch, rechnet das Fenster einmal je Sekunde neu.
+-- Maße nach docs/clickdummy/DESIGN.md (1000x680, Kopf 40, Abstände 4/8/12/16/24); Zahlenzellen brechen nie um.
 -- shortcut: die Liste zeigt die neuesten MAX_LIST_ROWS Läufe des Filters; bei Bedarf Lazy Load wie in TableView.
 local _, ns = ...
 local L = ns.L
@@ -20,21 +21,25 @@ local CreatureModel = ns.CreatureModel
 local InstanceRunWindow = {}
 ns.InstanceRunWindow = InstanceRunWindow
 
-local WIDTH, HEIGHT = 800, 540
-local MARGIN = 14
-local TITLE_HEIGHT = 26
-local LIST_WIDTH = 230
+-- Maße nach docs/clickdummy/DESIGN.md (Abstände 4/8/12/16/24, Kopf 40, Listenzeile 32, Fenster groß 1000x680)
+local WIDTH, HEIGHT = 1000, 680
+local PAD_X, PAD_Y = 16, 12
+local GAP = 8
+local TITLE_HEIGHT = 40
+local LIST_WIDTH = 280
 local FILTER_HEIGHT = 22
-local ROW_HEIGHT = 34
+local ROW_HEIGHT = 32
 local MAX_LIST_ROWS = 100
-local DETAIL_LEFT = MARGIN + LIST_WIDTH + MARGIN
-local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - MARGIN
+local TABS_TOP = TITLE_HEIGHT + GAP
+local CONTENT_TOP = TABS_TOP + FILTER_HEIGHT + GAP
+local DETAIL_LEFT = PAD_X + LIST_WIDTH + PAD_X
+local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - PAD_X
 local TILE_COLUMNS = 4
-local TILE_HEIGHT = 50
-local TILE_GAP = 6
-local TABLE_ROW_HEIGHT = 18
-local BOSS_ROW_HEIGHT = 24
-local ROW_PORTRAIT_SIZE = 22
+local TILE_HEIGHT = 56
+local TILE_GAP = 8
+local TABLE_ROW_HEIGHT = 24
+local BOSS_ROW_HEIGHT = 32
+local ROW_PORTRAIT_SIZE = 24
 local LOOT_ICON_SIZE = 16
 local HEADER_PORTRAIT_SIZE = 36
 local TABLE_NUMBER_WIDTH = 70
@@ -137,8 +142,8 @@ local compareLabel = panel:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 -- Liste der Läufe
 ---------------------------------------------------------------------------
 local listArea = Widgets.CreateScrollArea(panel, { step = SCROLL_STEP, keepInRange = true })
-listArea:SetPoint("TOPLEFT", MARGIN, -MARGIN - TITLE_HEIGHT - FILTER_HEIGHT)
-listArea:SetPoint("BOTTOMLEFT", MARGIN, MARGIN)
+listArea:SetPoint("TOPLEFT", PAD_X, -CONTENT_TOP)
+listArea:SetPoint("BOTTOMLEFT", PAD_X, PAD_Y)
 listArea:SetWidth(LIST_WIDTH)
 local listContent = CreateFrame("Frame", nil, listArea)
 listContent:SetSize(LIST_WIDTH, 1)
@@ -216,8 +221,8 @@ end
 -- Details des gewählten Laufs (eigener Bildlauf: Raids haben viele Bosse)
 ---------------------------------------------------------------------------
 local detailArea = Widgets.CreateScrollArea(panel, { step = SCROLL_STEP, keepInRange = true })
-detailArea:SetPoint("TOPLEFT", DETAIL_LEFT, -MARGIN - TITLE_HEIGHT - FILTER_HEIGHT)
-detailArea:SetPoint("BOTTOMRIGHT", -MARGIN, MARGIN)
+detailArea:SetPoint("TOPLEFT", DETAIL_LEFT, -CONTENT_TOP)
+detailArea:SetPoint("BOTTOMRIGHT", -PAD_X, PAD_Y)
 local detail = CreateFrame("Frame", nil, detailArea)
 detail:SetSize(DETAIL_WIDTH, 1)
 detailArea:SetScrollChild(detail)
@@ -274,6 +279,7 @@ local function createTableRow(fontObject, portraitSize)
     local cell = row:CreateFontString(nil, "OVERLAY", fontObject)
     cell:SetWidth(TABLE_NUMBER_WIDTH)
     cell:SetJustifyH("RIGHT")
+    cell:SetWordWrap(false)  -- "nicht getötet" bleibt einzeilig statt die nächste Zeile zu überlappen
     cell:SetPoint("RIGHT", row, "RIGHT", -(NUMBER_COLUMNS - column) * TABLE_NUMBER_WIDTH, 0)
     row.cells[column + 1] = cell
   end
@@ -337,7 +343,7 @@ end
 -- Bosse in Dungeon-Reihenfolge, danach besiegte Bosse außerhalb der Bossliste in Kill-Reihenfolge
 local function bossOrder(record)
   local order, listed = {}, {}
-  for _, id in ipairs(InstanceBosses.List(record.mapID, record.difficultyID) or {}) do
+  for _, id in ipairs(InstanceBosses.RunList(record) or {}) do
     order[#order + 1], listed[id] = id, true
   end
   for id in string.gmatch(record.bosses or "", "%d+") do
@@ -498,7 +504,7 @@ local function renderDetail(records, index)
   local reference = InstanceRuns.Reference(records, index, compare.id)
   runName:SetText(record.name or "?")
   CreatureModel.Set(endBossPortrait,
-    InstanceBosses.NpcID(InstanceBosses.EndBoss(InstanceBosses.List(record.mapID, record.difficultyID))))
+    InstanceBosses.NpcID(InstanceBosses.EndBoss(InstanceBosses.RunList(record))))
   runInfo:SetText(string.format(L.DUNGEON_RUNS_INFO, date(L.DATE_FORMAT, record.time), record.level or "?",
     statusText(record)))
   fillTiles(record, reference, compare)
@@ -509,7 +515,7 @@ local function renderDetail(records, index)
   lootTitle:SetText(L.DUNGEON_RUNS_LOOT)
   local ownName = Format.NameWithoutRealm(state.characterKey)
   lootText:SetText(lootLines(InstanceRuns.Loot(state.characterKey, record, windowEnd), ownName))
-  local height = (runName:GetStringHeight() or 0) + TILES_BOTTOM + tableHeight + SECTION_GAP
+  local height = (runName:GetStringHeight() or 0) + 2 + (runInfo:GetStringHeight() or 0) + TILES_BOTTOM + tableHeight + SECTION_GAP
     + (lootTitle:GetStringHeight() or 0) + 4 + (lootText:GetStringHeight() or 0)
   detail:SetHeight(math.max(1, height))
 end
@@ -522,15 +528,15 @@ local selectedIsCurrent = false
 refresh = function()
   if not state.characterKey then return end
   title:SetTitle(L.DUNGEON_RUNS_TITLE)
-  layoutToggles(filterTabs, state.filter, "TOPLEFT", MARGIN, -MARGIN - TITLE_HEIGHT)
-  layoutToggles(compareTabs, state.compare, "TOPRIGHT", -MARGIN - 160, -MARGIN - TITLE_HEIGHT)
+  layoutToggles(filterTabs, state.filter, "TOPLEFT", PAD_X, -TABS_TOP)
+  layoutToggles(compareTabs, state.compare, "TOPRIGHT", -PAD_X - 160, -TABS_TOP)
   compareLabel:SetText(L.DUNGEON_RUNS_COMPARE)
   compareLabel:ClearAllPoints()
-  compareLabel:SetPoint("RIGHT", compareTabs[1], "LEFT", -6, 0)
+  compareLabel:SetPoint("RIGHT", compareTabs[1], "LEFT", -GAP, 0)
   -- Zweiter Reiter rechts am Rand: die Zeile hängt am ersten, deshalb Platz für den zweiten lassen
   compareTabs[1]:ClearAllPoints()
-  compareTabs[1]:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -MARGIN - compareTabs[2]:GetWidth() - 4,
-    -MARGIN - TITLE_HEIGHT)
+  compareTabs[1]:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD_X - compareTabs[2]:GetWidth() - 4,
+    -TABS_TOP)
   local records = ns.History.GetInstanceLog(state.characterKey)
   local indices = visibleIndices(records)
   local selectedIndex

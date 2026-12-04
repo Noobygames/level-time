@@ -1,6 +1,8 @@
 -- Sichtbarkeitsregeln der Anzeigen (Hauptfenster: windowVisibility, Split-Liste: splitListVisibility):
 --   always, outOfCombat, inCombat, instanceOnly (in einer Instanz, auch Schlachtfeld/Arena), hideAtMaxLevel
 --   (nur beim Leveln), mouseover (nur bei Mauskontakt).
+-- Optional eine zweite Regel für die Höchststufe (Hauptfenster: windowVisibilityMaxLevel): sameAsLeveling (Standard,
+-- es gilt die erste Regel), eine der Regeln oben oder hidden (ausgeblendet); greift, sobald nicht mehr gelevelt wird.
 -- Greift eine Regel nicht, wird die Anzeige auf fadeAlpha abgeblendet statt versteckt; nur bei 0 und einer Regel ohne
 -- Mauskontakt wird sie versteckt (eine unsichtbare Fläche soll keine Klicks schlucken). Im Edit-Modus immer voll.
 -- Ausgewertet bei Ereignissen (Kampf an/aus, Zonenwechsel, Level-Up, XP an/aus) und bei Mauskontakt, nie per Takt.
@@ -9,6 +11,7 @@ local _, ns = ...
 ns.RegisterDefaults({
   settings = {
     windowVisibility = "always",
+    windowVisibilityMaxLevel = "sameAsLeveling",
     splitListVisibility = "always",
     fadeAlpha = 0,
   },
@@ -24,10 +27,17 @@ local DisplayVisibility = {
   INSTANCE_ONLY = "instanceOnly",
   HIDE_AT_MAX_LEVEL = "hideAtMaxLevel",
   MOUSEOVER = "mouseover",
+  SAME_AS_LEVELING = "sameAsLeveling",
+  HIDDEN = "hidden",
 }
 DisplayVisibility.MODES = {
   DisplayVisibility.ALWAYS, DisplayVisibility.OUT_OF_COMBAT, DisplayVisibility.IN_COMBAT,
   DisplayVisibility.INSTANCE_ONLY, DisplayVisibility.HIDE_AT_MAX_LEVEL, DisplayVisibility.MOUSEOVER,
+}
+-- Auswahl für die Höchststufe: "wie beim Leveln", die Regeln ohne "nur beim Leveln" (dort sinnlos) und "ausgeblendet"
+DisplayVisibility.MAX_LEVEL_MODES = {
+  DisplayVisibility.SAME_AS_LEVELING, DisplayVisibility.ALWAYS, DisplayVisibility.OUT_OF_COMBAT,
+  DisplayVisibility.IN_COMBAT, DisplayVisibility.INSTANCE_ONLY, DisplayVisibility.MOUSEOVER, DisplayVisibility.HIDDEN,
 }
 ns.DisplayVisibility = DisplayVisibility
 
@@ -46,14 +56,24 @@ local RULES = {
   [DisplayVisibility.IN_COMBAT] = function() return state.inCombat end,
   [DisplayVisibility.INSTANCE_ONLY] = function() return state.inInstance end,
   [DisplayVisibility.HIDE_AT_MAX_LEVEL] = function() return ns.Experience.IsLeveling() end,
+  [DisplayVisibility.HIDDEN] = function() return false end,
 }
 
 local Controller = {}
 Controller.__index = Controller
 
+-- Geltende Regel: auf der Höchststufe die eigene, wenn die Anzeige eine hat und sie nicht "wie beim Leveln" ist
+function Controller:Mode()
+  local maxMode = self.maxLevelSetting and ns.db[self.maxLevelSetting]
+  if maxMode and maxMode ~= DisplayVisibility.SAME_AS_LEVELING and not ns.Experience.IsLeveling() then
+    return maxMode
+  end
+  return ns.db[self.setting]
+end
+
 -- Regel der Anzeige erfüllt (ohne Mauskontakt)
 function Controller:RuleMet()
-  local rule = RULES[ns.db[self.setting]]
+  local rule = RULES[self:Mode()]
   return not rule or rule()
 end
 
@@ -64,7 +84,7 @@ function Controller:Update()
     frame:Hide()
     return
   end
-  local mode = ns.db[self.setting]
+  local mode = self:Mode()
   local visible = self.editing or (mode == DisplayVisibility.MOUSEOVER and self.hovered)
     or (mode ~= DisplayVisibility.MOUSEOVER and self:RuleMet())
   local fade = ns.db.fadeAlpha or 0
@@ -106,10 +126,12 @@ function Controller:WatchHover(frame)
   if frame ~= self.frame then table.insert(self.children, frame) end
 end
 
--- options = { frame, setting, enabled() (Anzeige überhaupt an), onHover(hovered) optional, children optional }
+-- options = { frame, setting, maxLevelSetting optional (Regel auf der Höchststufe), enabled() (Anzeige überhaupt an),
+--             onHover(hovered) optional, children optional }
 function DisplayVisibility.Attach(options)
   local controller = setmetatable({
-    frame = options.frame, setting = options.setting, enabled = options.enabled, onHover = options.onHover,
+    frame = options.frame, setting = options.setting, maxLevelSetting = options.maxLevelSetting,
+    enabled = options.enabled, onHover = options.onHover,
     children = {}, hovered = false, editing = false,
   }, Controller)
   controller:WatchHover(options.frame)
@@ -149,6 +171,10 @@ end)
 function DisplayVisibility.AnyRule(db)
   for _, controller in ipairs(controllers) do
     if db[controller.setting] ~= DisplayVisibility.ALWAYS then return true end
+    local maxMode = controller.maxLevelSetting and db[controller.maxLevelSetting]
+    if maxMode and maxMode ~= DisplayVisibility.SAME_AS_LEVELING and maxMode ~= DisplayVisibility.ALWAYS then
+      return true
+    end
   end
   return false
 end

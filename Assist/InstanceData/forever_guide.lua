@@ -312,6 +312,16 @@ ns.InstanceGuide = {
     [2783] = true,  -- Ragglesnout (Hügel der Klingenhauer)
     [2794] = true,  -- Tsu'zee (Düsterbruch)
     [2799] = true,  -- Skul (Stratholme)
+    [2795] = true,  -- Schwarzgardist-Schwertschmied (Stratholme, beschworen)
+    [2796] = true,  -- Purpurroter Hammerschmied (Stratholme, beschworen)
+    [2797] = true,  -- Ezra Grimm (Stratholme, beschworen)
+    [2798] = true,  -- Postmeister Malown (Stratholme, beschworen)
+    [3583] = true,  -- Avatar von Hakkar (Tempel von Atal'Hakkar, optional)
+    [2912] = true,  -- Alter Serra'kis (Tiefschwarze Grotte, optional)
+    [2913] = true,  -- Lorgus Jett (Tiefschwarze Grotte, nicht im Forever-Guide)
+    [3312] = true,  -- Mana Wraith (Dalaran, nicht im Forever-Guide)
+    [3415] = true,  -- The Questioner (Alcaz-Gefängnis, Geheimquest nach dem Endboss)
+    [3504] = true,  -- King Op (Shaper's Terrace, nicht im Forever-Guide)
     [2800] = true,  -- Stonespine (Stratholme)
     [3070] = true,  -- Lord Valthalak (Schwarzfelsspitze)
     [3310] = true,  -- Lyn the Ignored (Dalaran)
@@ -332,12 +342,12 @@ ns.InstanceGuide = {
       { 3062, 3063, 3068, 3070, 3069 },                 -- Obere: Drakkisath
     },
     [329] = {  -- Stratholme
-      { 2799, 473, 472, 474, 476, 2798, 475, 477, 478 },  -- Lebend: Balnazzar
-      { 2800, 480, 479, 481, 482, 483, 484 },             -- Untot: Baron Totenschwur
+      { 2799, 2797, 473, 472, 474, 2798, 476, 2796, 475, 477, 478 },  -- Lebend: Balnazzar
+      { 2795, 479, 2800, 480, 481, 482, 483, 484 },                   -- Untot: Baron Totenschwur
     },
     [429] = {  -- Düsterbruch
       { 2792, 343, 344, 345, 346 },                 -- Ost: Alzzin
-      { 350, 2794, 348, 347, 349, 2793, 361 },      -- West: Prinz Tortheldrin
+      { 350, 347, 348, 2794, 349, 2793, 361 },      -- West: Prinz Tortheldrin
       { 362, 363, 364, 365, 366, 367, 368 },        -- Nord: König Gordok
     },
   },
@@ -424,6 +434,24 @@ ns.InstanceGuide = {
   bossOrder = {
     -- Zul'Farrak: Antu'sul zuerst, Velratha und Gahz'rilla (mit dem Schlaghammer beschworen) zum Schluss
     [209] = { 595, 596, 597, 598, 599, 600, 593, 594 },
+    -- Tempel von Atal'Hakkar: Traumsense und Weber zuerst, Jammal'an vor dem Schatten, Hazzas/Morphaz bewachen den Endboss
+    [109] = { 3582, 3588, 3587, 3583, 3589, 3586, 3585, 3584 },
+    -- Stratholme: Lebend-Seite, dann Untot-Seite (wie wings); gilt vor dem ersten Kill
+    [329] = { 2799, 2797, 473, 472, 474, 2798, 476, 2796, 475, 477, 478,
+      2795, 479, 2800, 480, 481, 482, 483, 484 },
+    -- Ab hier Reihenfolge der Wowhead-Forever-Dungeonguides (Stand 2026-12-04)
+    -- Tiefschwarze Grotte: Kelris, Feuer-Ereignis, dann der optionale Serra'kis unter Wasser
+    [48] = { 2916, 2915, 2914, 2913, 2911, 2912, 2910 },
+    -- Stadt Dalaran: Kanalisation (Atrexis, Lyn), dann Stadt, Schatten des Erzmagiers im Turm
+    [2959] = { 3311, 3310, 3298, 3300, 3299, 3302, 3301, 3312, 3303 },
+    -- Versunkene Stadt: optionaler Urzeitelementar nach Var'Taka
+    [2970] = { 3474, 3475, 3511, 3476, 3478, 3479 },
+    [2974] = { 3315, 3316, 3322, 3336, 3323, 3327, 3334 },  -- Blackmaw Hold
+    -- Alcaz-Gefängnis: der Inquisitor erst nach allen anderen (Geheimquest), Endboss Blazeroar
+    [2994] = { 3410, 3403, 3418, 3409, 3415 },
+    [2999] = { 3353, 3355, 3408, 3411, 3357, 3412, 3354 },  -- Ruinen von Lordaeron (Reihenfolge frei)
+    -- Shaper's Terrace: nicht linear, Reihenfolge des Guides, Nanaya zum Schluss
+    [3001] = { 3498, 3597, 3503, 3501, 3505, 3500, 3600, 3499, 3507, 3504, 3502 },
   },
   -- Endbosse, die durch bossOrder nicht mehr am Ende der Liste stehen
   endBosses = {

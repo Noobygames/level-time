@@ -16,7 +16,10 @@ C_Timer.NewTicker = function(seconds, callback)
 end
 -- Chatfenster wie im Client: schreiben /played in ihrem TIME_PLAYED_MSG-Handler (wow.playedLines)
 -- Wie im Client ohne loadDeprecationFallbacks: nur die Konstante, nicht der Alias NUM_CHAT_WINDOWS
-Constants = { ChatFrameConstants = { MaxChatWindows = 2 } }
+Constants = {
+  ChatFrameConstants = { MaxChatWindows = 2 },
+  CurrencyConsts = { HONOR_CURRENCY_ID = 1792, CLASSIC_HONOR_CURRENCY_ID = 1901 },
+}
 wow.playedLines = 0
 -- Zeilen wie Blizzards ScrollingMessageFrame: GetMessageInfo(1) ist die älteste (chatFrame._messages)
 for index = 1, Constants.ChatFrameConstants.MaxChatWindows do

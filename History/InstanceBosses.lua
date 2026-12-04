@@ -224,13 +224,16 @@ local function countKilled(list, killed)
   return done, required
 end
 
--- Flügel eines Laufs: Index des Flügels, dessen Endboss fiel, sonst des Flügels mit den meisten Kills; nil ohne
--- Flügel oder ohne Kill darin
+-- Flügel eines Laufs: Index des Flügels, dessen Endboss fiel, sonst des Flügels mit den meisten Kills (Rar-Bosse
+-- zählen hier mit, z.B. Postmeister Malown); nil ohne Flügel oder ohne Kill darin
 local function wingIndex(record, killed)
   local bestIndex, bestDone = nil, 0
   for index, wing in ipairs(wingsOf(record.mapID) or {}) do
     if killed[wing[#wing]] then return index end
-    local done = countKilled(wing, killed)
+    local done = 0
+    for _, id in ipairs(wing) do
+      if killed[id] then done = done + 1 end
+    end
     if done > bestDone then bestIndex, bestDone = index, done end
   end
   return bestIndex

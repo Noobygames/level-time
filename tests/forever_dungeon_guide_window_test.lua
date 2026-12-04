@@ -103,3 +103,7 @@ wow.update(5)
 expect("danach nichts mehr", #wow.sentChat, #shareLines)
 wow.state.inGroup = false
 expect("Teilen ohne Lua-Fehler", #wow.errors, 0)
+
+-- LT-569: das Dungeonbild nimmt Platz vom Bildlauf, das Fenster behält seine Höhe
+local guidePanel = _G[addon.GlobalName("DungeonGuide")]
+expect("Guide-Fenster behält seine Höhe mit Banner", guidePanel:GetHeight(), 520)

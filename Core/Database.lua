@@ -43,6 +43,8 @@ local CHARACTER_DEFAULTS = {
   lootLog = {},         -- seltene und bessere Beute, älteste zuerst (siehe Loot.lua)
   nearDeathLog = {},    -- Beinahe-Tode, älteste zuerst (siehe NearDeath.lua)
   rollLog = {},         -- abgeschlossene Gruppen-Würfe um Beute, älteste zuerst (siehe RollLog.lua)
+  critRecord = {},      -- Crit-Rekord: damage/heal = { amount, spell, time } (siehe CritCounter.lua)
+  professionCooldowns = {},  -- Berufs-Cooldowns: Schlüssel -> Bereit-Zeit time() (siehe ProfessionCooldowns.lua)
   zoneStats = {},       -- Spielzeit, XP, Kills und Tode je Zone (siehe Zones.lua)
   questStarts = {},     -- /played bei Annahme je Quest-ID, bis zur Abgabe (QuestSplits.lua)
   customSplits = {},    -- eigene Splits { name, played, time, level }, älteste zuerst (CustomSplits.lua)

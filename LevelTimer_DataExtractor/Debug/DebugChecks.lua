@@ -242,6 +242,24 @@ end)
 ---------------------------------------------------------------------------
 local check = DebugLog.AddCheck
 
+-- Ehre-Zähler (LT-572): welcher Pfad aktiv ist und was die Ehre-Währung im Client meldet
+check("LT572.honor.currency", function()
+  local lines = { "source=" .. ns.HonorCounter.Source() }
+  for _, id in ipairs(ns.HonorCounter.CurrencyIds()) do
+    local info = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(id)
+    lines[#lines + 1] = ("id=%s name=%s quantity=%s"):format(id, plain(info and info.name), plain(info and info.quantity))
+  end
+  return chunked(lines)
+end)
+
+-- Crit-Zähler (LT-573): Pfad und das zuletzt gesehene UNIT_COMBAT (ohne den geheimen Betrag selbst)
+check("LT573.crits.secret", function()
+  local sample = ns.CritCounter.LastSample()
+  return { source = ns.CritCounter.Source(), event = plain(sample.event), flagText = plain(sample.flagText),
+    unit = plain(sample.unit), amountSecret = plain(sample.amountSecret), attributed = plain(sample.attributed),
+    time = plain(sample.time) }
+end)
+
 -- Alle Einstellungen als "Schlüssel=Wert" (welche Schalter waren beim Test an?)
 check("settings.all", function()
   local keys = {}

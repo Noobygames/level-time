@@ -155,4 +155,35 @@ X.CheckListData = {
       "Erwartung: Teil im Set zeigt unten links das Set-Symbol, Teil ohne Set ein gelbes Fragezeichen, Stoff und Tränke nichts.",
       "Maus über ein Teil im Set: genau eine Zeile „Ausrüstungssets: A, B“, keine zweite von Blizzard. Set speichern: Markierungen folgen sofort.",
     } },
+  { id = "LT-569", client = "all", triggers = { "instance" },
+    title = "Dungeon-Fenster ohne überlappende Texte",
+    steps = {
+      "Client auf Französisch oder Spanisch stellen (längste Texte), Dungeon mit Bestzeit betreten, ersten Boss töten.",
+      "Erwartung Tracker: feste Breite, springt nicht; große Zeile nur die Zeit, darunter klein der Abstand zur Bestzeit; Bosszeilen einzeilig, Splits und Abstände stehen rechts untereinander, nichts liegt auf dem Balken.",
+      "/lt runs: Fenster 1000x680, Bosstabelle einzeilig, ganz nach unten scrollen zeigt die letzte Beutezeile; Guide (mit Bild) bleibt gleich hoch; Quest-Hinweis höchstens 420 breit, gekürzte Zeilen zeigen den vollen Text im Tooltip.",
+    } },
+  { id = "LT-570", client = "all", triggers = { "anywhere" },
+    title = "Gold-Tooltip in den Taschen",
+    steps = {
+      "Etwas Gold verdienen und ausgeben, Rucksack öffnen (auch kombinierte Taschen), Maus über Gold, Silber und Kupfer.",
+      "Erwartung: Tooltip 'Level Time: <Bereich>' mit Einnahmen und Ausgaben, gleiche Werte wie der Tooltip der Gold-Zeile im Hauptfenster; Bereich wechseln ändert die Werte.",
+    } },
+  { id = "LT-571", client = "all", triggers = { "instance" },
+    title = "Hauptfenster auf Höchststufe nur in Instanzen",
+    steps = {
+      "Auf Höchststufe: Einstellungen > Hauptfenster > Sichtbarkeit 'Immer', 'Auf Höchststufe' = 'Nur in Instanzen'.",
+      "Erwartung: draußen kein Hauptfenster; in Dungeon und Schlachtfeld sichtbar; nach dem Verlassen wieder weg. 'Wie beim Leveln' zeigt es wieder immer.",
+    } },
+  { id = "LT-572", client = "all", triggers = { "instance" },
+    title = "Erhaltene Ehre zählen",
+    steps = {
+      "Einstellungen > Hauptfenster: Wert 'Ehre' an, Schlachtfeld spielen oder ehrenhafte Siege holen, danach /lte check LT572.honor.currency.",
+      "Erwartung: 'Erhaltene Ehre' steigt um die Ehre aus Siegen und Bonus-Ehre, 'Ehre/h' zeigt einen Wert; Verlauf hat die Spalte Ehre.",
+    } },
+  { id = "LT-573", client = "all", triggers = { "combat" },
+    title = "Kritische Treffer und Crit-Rekord",
+    steps = {
+      "Einstellungen: Wert 'Kritische Treffer' und Einblendung 'Neuer Crit-Rekord' an. Allein ohne Begleiter einige Gegner bekämpfen (Nahkampf und Zauber), dazu eine Selbstheilung; danach /lte check LT573.crits.secret.",
+      "Erwartung: Crits und Crit-Quote steigen; in Classic Era auch höchster Crit und Rekord mit Zaubername, Einblendung erst beim Schlagen des alten Rekords. Forever: Check zeigt, ob der Betrag geheim war (dann bleibt der höchste Crit '-').",
+    } },
 }

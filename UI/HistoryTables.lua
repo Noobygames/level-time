@@ -44,6 +44,13 @@ local function counterColumn(header, name, width)
   return { header = header, width = width, value = function(r) return counter(r, name) end }
 end
 
+-- Crits gesamt (Schaden und Heilung)
+local function critsColumn(width)
+  return { header = "HISTORY_CRITS", width = width, value = function(r)
+    return Format.Number(counter(r, Stats.CRIT_HITS) + counter(r, Stats.CRIT_HEALS))
+  end, sort = function(r) return counter(r, Stats.CRIT_HITS) + counter(r, Stats.CRIT_HEALS) end }
+end
+
 -- Anzahl je Stunde eines Eintrags (Kills, Gegenstände), über dieselbe Spielzeit wie XP/h (Experience.CountRate)
 local function recordCountRate(r, name)
   return Experience.CountRate(counter(r, name), Experience.RecordRateSeconds(r))
@@ -113,6 +120,8 @@ local LEVEL_KILL_COLUMNS = {
   counterColumn("HISTORY_ITEMS_LOOTED", Stats.ITEMS_LOOTED, 64),
   perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 64),
   counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 64),
+  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 64),
+  critsColumn(56),
 }
 
 -- Zeitaufteilung je Level (TimeBreakdown.lua); Rest = Spielzeit minus aller Anteile
@@ -198,6 +207,8 @@ local SESSION_KILL_COLUMNS = {
   perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 60),
   moneyColumn("HISTORY_LOOT_VALUE", Stats.LOOT_VALUE, 64),
   counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 60),
+  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 60),
+  critsColumn(52),
 }
 
 local MILESTONE_COLUMNS = {
