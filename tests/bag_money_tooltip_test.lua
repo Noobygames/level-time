@@ -1,4 +1,4 @@
--- Gold-Tooltip in den Taschen: Überfahren der Münzknöpfe zeigt Einnahmen und Ausgaben des Bereichs im Hauptfenster.
+-- Gold-Tooltip in den Taschen: Einnahmen und Ausgaben dieser Session, Gold der Twinks und aller Charaktere.
 local Stats = addon.Stats
 
 -- Blizzards Goldanzeigen nachbauen: Rucksack (mit Namen) und kombinierte Taschen (nur parentKey)
@@ -15,7 +15,7 @@ wow.login()
 addon.BagMoneyTooltip.Hook()  -- zweiter Aufruf hakt nicht doppelt ein
 
 Stats.Increment(Stats.MONEY_EARNED, 12345)
-addon.db.windowScope = Stats.SESSION
+addon.db.windowScope = Stats.LEVEL  -- Tooltip zeigt trotzdem die Session
 
 local gold = ContainerFrame1MoneyFrame.GoldButton
 gold._scripts.OnEnter(gold)
@@ -30,3 +30,25 @@ copper._scripts.OnEnter(copper)
 expectTrue("Kombinierte Taschen: Tooltip am Kupferknopf", GameTooltip:IsOwned(copper))
 copper._scripts.OnLeave(copper)
 expect("Verlassen blendet aus", GameTooltip:IsOwned(copper) and GameTooltip:IsShown(), false)
+
+-- Twinks: Gold je Charakter (meistes zuerst) und Summe; der eingeloggte Charakter steht nicht in der Twink-Liste
+local L, Format = addon.L, addon.Format
+local mainKey = addon.characterKey
+wow.logout()
+wow.state.money = 500000
+wow.login({ name = "Twinkine" })
+wow.logout()
+wow.state.money = 70000
+wow.login({ name = "Kleintwink" })
+wow.logout()
+wow.state.money = 1000
+wow.login({ name = "Testchar" })
+expect("wieder der Hauptcharakter", addon.characterKey, mainKey)
+gold._scripts.OnEnter(gold)
+lines = table.concat(GameTooltip._lines or {}, "\n")
+expectTrue("Überschrift Twinks", lines:find(L.BAG_MONEY_ALTS, 1, true) ~= nil)
+local rich = lines:find(addon.History.DisplayName("Twinkine-" .. wow.state.realm), 1, true)
+local poor = lines:find(addon.History.DisplayName("Kleintwink-" .. wow.state.realm), 1, true)
+expectTrue("Twink mit meistem Gold zuerst", rich ~= nil and poor ~= nil and rich < poor)
+expectTrue("Gold des Twinks", lines:find(Format.Money(500000), 1, true) ~= nil)
+expectTrue("Summe aller Charaktere", lines:find(string.format(L.BAG_MONEY_ALL, 3) .. " = " .. Format.Money(571000), 1, true) ~= nil)

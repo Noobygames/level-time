@@ -2643,4 +2643,7 @@ ns.locales.esES = {
   PROF_CD_TRANSMUTE = "Transmutación",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Tiempos de reutilización de profesión listos",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Te avisa cuando la transmutación, el paño lunar o el salero vuelven a estar disponibles, también al conectarte si el tiempo de reutilización terminó sin conexión. Solo avisa tras haberse usado una vez.",
+  BAG_MONEY_ALL = "Todos los personajes (%d)",
+  BAG_MONEY_ALTS = "Oro de los personajes alternativos",
+  BAG_MONEY_MORE_ALTS = "… y %d más",
 }

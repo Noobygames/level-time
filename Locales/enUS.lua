@@ -2643,4 +2643,7 @@ ns.locales.enUS = {
   PROF_CD_TRANSMUTE = "Transmute",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Profession cooldowns ready",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Notifies you when Transmute, Mooncloth or the Salt Shaker is ready again, also right after logging in if the cooldown ran out while you were offline. Reports only after the cooldown has run once.",
+  BAG_MONEY_ALL = "All characters (%d)",
+  BAG_MONEY_ALTS = "Gold on alts",
+  BAG_MONEY_MORE_ALTS = "… and %d more",
 }

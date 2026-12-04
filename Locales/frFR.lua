@@ -2643,4 +2643,7 @@ ns.locales.frFR = {
   PROF_CD_TRANSMUTE = "Transmutation",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Temps de recharge de métier prêts",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Vous avertit quand la transmutation, l'étoffe lunaire ou la salière est de nouveau disponible, y compris à la connexion si le temps de recharge s'est écoulé hors ligne. Ne signale qu'après un premier temps de recharge.",
+  BAG_MONEY_ALL = "Tous les personnages (%d)",
+  BAG_MONEY_ALTS = "Or des personnages secondaires",
+  BAG_MONEY_MORE_ALTS = "… et %d de plus",
 }

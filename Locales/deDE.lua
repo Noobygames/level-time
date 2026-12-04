@@ -2643,4 +2643,7 @@ ns.locales.deDE = {
   PROF_CD_TRANSMUTE = "Transmutation",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE = "Berufs-Cooldowns bereit",
   REMIND_PROFESSION_COOLDOWNS_TOGGLE_TIP = "Hinweis, sobald Transmutation, Mondstoff oder Salzstreuer wieder frei ist, auch nach dem Einloggen, wenn der Cooldown offline abgelaufen ist. Gemeldet wird erst, nachdem der Cooldown einmal lief.",
+  BAG_MONEY_ALL = "Alle Charaktere (%d)",
+  BAG_MONEY_ALTS = "Gold auf Twinks",
+  BAG_MONEY_MORE_ALTS = "… und %d weitere",
 }

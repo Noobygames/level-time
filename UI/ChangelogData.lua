@@ -8,6 +8,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-04",
     entries = {
+      { kind = "change",
+        deDE = "Der Gold-Tooltip der Taschen zeigt Einnahmen und Ausgaben dieser Session und das Gold deiner Twinks.",
+        enUS = "The bag gold tooltip shows this session's income and spending and the gold on your alts.",
+        frFR = "L'infobulle de l'or des sacs affiche les revenus et dépenses de cette session et l'or de vos personnages secondaires.",
+        esES = "La descripción del oro de las bolsas muestra los ingresos y gastos de esta sesión y el oro de tus personajes alternativos." },
       { kind = "new",
         deDE = "Hinweis, sobald Transmutation, Mondstoff oder Salzstreuer wieder bereit ist, auch beim Einloggen.",
         enUS = "Notification when Transmute, Mooncloth or the Salt Shaker is ready again, also when logging in.",
