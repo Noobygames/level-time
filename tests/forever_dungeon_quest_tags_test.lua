@@ -33,7 +33,7 @@ wow.fire("QUEST_LOG_UPDATE")
 expectTrue("Forever: verfügbar", Tags.IsAvailable())
 expect("Standard an", addon.db.dungeonQuestTags, true)
 local tag = Tags.Tag(167)
-expectTrue("Kurzname im Tag", tag:find("[DT]", 1, true) ~= nil)
+expectTrue("festes Kürzel im Tag", tag:find("[DM]", 1, true) ~= nil)
 expect("keine Dungeonquest", Tags.Tag(61), nil)
 
 -- Gespräch: Kurzname angehängt, nicht doppelt
@@ -79,6 +79,32 @@ expect("drei Instanzen", table.concat(addon.DungeonQuests.Instances(1806), ","),
 local _, slashes = Tags.Tag(1806):gsub("/", "")
 expect("Kurzname mit allen Instanzen", slashes, 2)
 expectTrue("Tooltipzeile mit allen Instanzen", Tags.TooltipLine(1806):find(", ", 1, true) ~= nil)
+
+-- Flügel aus den Bosszielen der Quest, ohne eindeutigen Boss alle Flügel der Karte
+local DQ = addon.DungeonQuests
+expect("Obere Schwarzfelsspitze", DQ.ShortName(229, 5102), "UBRS")
+expect("Schwarzfelsspitze ohne Bossziel", DQ.ShortName(229, 4729), "LBRS/UBRS")
+expect("Düsterbruch Nord", DQ.ShortName(429, 619), "DMN")
+expect("Düsterbruch Ost", DQ.ShortName(429, 7441), "DME")
+expect("Düsterbruch ohne Bossziel", DQ.ShortName(429, 1193), "DME/DMW/DMN")
+expect("Schwarzfelstiefen", DQ.ShortName(230), "BRD")
+
+-- Raids, die es in Forever noch nicht gibt, fallen weg (Geschmolzener Kern 409)
+expect("Raid-Quest ohne Instanz", DQ.Instance(6822), nil)
+expect("Raid-Quest ohne Tag", Tags.Tag(6822), nil)
+expect("Kette in einen Raid ausgeblendet", DQ.Chain(7785), nil)
+expect("Quest in Dungeon und Raid ausgeblendet", DQ.Instances(7848), nil)
+local function hasQuest(list, questID)
+  for _, entry in ipairs(list) do if entry.questID == questID then return true end end
+  return false
+end
+expect("nicht in der Dungeon-Liste", hasQuest(DQ.OwnQuests(230), 7848), false)
+expect("Raid-Liste leer", #DQ.OwnQuests(409), 0)
+wow.state.level = 60
+wow.fire("QUEST_LOG_UPDATE")
+expect("Raid-Quest nicht annehmbar", DQ.CanTake(7848), false)
+wow.state.level = 20
+wow.fire("QUEST_LOG_UPDATE")
 
 -- Fraktions-Korrektur der Questgeber (2861 für beide Fraktionen): Allianz in Eisenschmiede, Horde in Unterstadt
 expect("Allianz-Geber", addon.DungeonQuests.GiverPlace(2861).uiMapID, 1455)

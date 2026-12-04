@@ -29,7 +29,7 @@ local brd = byMap(Attunements.At(230))
 expect("Schlüssel: Schritte", ids(brd[230].steps), "3801,3802")
 expect("Schlüssel: erledigt", brd[230].done, 1)
 expect("Schlüssel: Stand", brd[230].steps[2].status, "active")
-expect("Kern: ein Schritt", brd[409].steps[1].questID .. "/" .. #brd[409].steps, "7848/1")
+expect("Geschmolzener Kern gibt es in Forever noch nicht", brd[409], nil)
 
 -- Schwarzfelsspitze: Siegel des Aufstiegs und Onyxia (Allianz, 16 Schritte über preAny)
 local ubrs = byMap(Attunements.At(229))

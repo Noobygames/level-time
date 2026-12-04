@@ -56,7 +56,7 @@ local second = DQ.Offer(132)
 expectTrue("Schritt 2 annehmbar", second ~= nil and second.step == 2)
 
 -- Questlog/Tooltip: Kurzname mit Schritt, Zeile "Führt zu"
-expectTrue("Tag mit Schritt", Tags.Tag(132):find("[DT 2/7]", 1, true) ~= nil)
+expectTrue("Tag mit Schritt", Tags.Tag(132):find("[DM 2/7]", 1, true) ~= nil)
 expect("Tooltipzeile", Tags.TooltipLine(132), string.format(L.DUNGEON_QUEST_CHAIN_LINE, "Die Todesminen", 2, 7))
 expect("Dungeonquest selbst ohne Schritt", Tags.TooltipLine(166), string.format(L.DUNGEON_QUEST_LINE, "Die Todesminen"))
 

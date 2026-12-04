@@ -31,7 +31,11 @@ wow.fire("QUEST_LOG_UPDATE")
 expectTrue("Era: verfügbar", Givers.IsAvailable())
 expect("Standard an", addon.db.dungeonQuestGivers, true)
 expect("Instanz einer Quest", DQ.Instance(167), 36)
-expect("Kurzname aus dem Namen", DQ.ShortName(36), "DT")
+expect("festes Kürzel", DQ.ShortName(36), "DM")
+expect("Kurzname aus dem Namen", DQ.ShortName(48), "I4")
+expect("Era: Flügel ohne Führer", DQ.ShortName(229, 5102), "LBRS/UBRS")
+expect("Era: Raid-Quests bleiben", DQ.Instance(6822), 409)
+expect("Era: Kette in einen Raid bleibt", DQ.Chain(7785), 409)
 
 -- Level 13: noch nichts annehmbar
 expect("zu niedrig", #DQ.GiverOffers("npc", 656), 0)
@@ -108,3 +112,8 @@ lines = {}
 Givers.AddUnitLines(tooltip, "target")
 expect("aus: keine Zeile", #lines, 0)
 expectTrue("aus: Plakette leer", not mark:IsShown())
+
+-- Era: Raid-Quests bleiben annehmbar (Einstimmung Geschmolzener Kern, ohne Vorquest)
+wow.state.level = 60
+wow.fire("QUEST_LOG_UPDATE")
+expect("Era: Raid-Quest annehmbar", DQ.CanTake(7848), true)

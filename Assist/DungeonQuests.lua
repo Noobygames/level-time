@@ -7,6 +7,8 @@
 -- Klasse über die 3. Rückgabe von UnitClass (classID, alle Clients), Bit 2^(classID-1) der Klassenmaske.
 -- Die Zuordnungen Quest -> Instanz und Karte -> Quests entstehen einmal beim ersten Zugriff; Ergebnisse von CanTake gelten bis zur
 -- nächsten Änderung an Questlog, Abgaben oder Level (Revision).
+-- Forever: Raids, die es dort noch nicht gibt (UNRELEASED_RAIDS), fallen überall weg, ebenso jede Quest, die (auch) zu
+-- einem davon gehört, und Ketten dorthin.
 local _, ns = ...
 
 local DungeonQuests = {}
@@ -21,6 +23,14 @@ local ALL_CLASSES = 0
 local GIVER_KINDS = { n = "npc", o = "object", i = "item" }
 local SINGLE_WORD_LENGTH = 3  -- Kurzname einwortiger Instanzen ("Gno")
 local UTF8_CHAR = "[\1-\127\194-\244][\128-\191]*"
+-- Noch nicht in WoW Forever: Zul'Gurub, Geschmolzener Kern, Pechschwingenhort, Ruinen von Ahn'Qiraj, Naxxramas
+local UNRELEASED_RAIDS = { [309] = true, [409] = true, [469] = true, [509] = true, [533] = true }
+-- Feste Kürzel (in allen Sprachen, wie in der Community üblich) statt der Anfangsbuchstaben
+local SHORT_CODES = { [33] = "SFK", [36] = "DM", [109] = "ST", [209] = "ZF", [230] = "BRD", [389] = "RFC" }
+-- Flügel einer Karte, Reihenfolge wie ns.InstanceGuide.wings (Schwarzfelsspitze: Untere, Obere; Düsterbruch: Ost,
+-- West, Nord)
+local WING_CODES = { [229] = { "LBRS", "UBRS" }, [429] = { "DME", "DMW", "DMN" } }
+local CODE_SEPARATOR = "/"
 
 local instancesOf    -- [questID] = { Karten-ID, ... } aufsteigend; nil = noch nicht aufgebaut
 local revision = 0
@@ -28,6 +38,28 @@ local takeCache = {}  -- [questID] = true/false für die aktuelle Revision
 local shortNames = {}  -- [Karten-ID] = Kurzname
 
 local function db() return ns.DungeonDB end
+
+-- Gibt es den Raid in diesem Client noch nicht? (nur Forever)
+function DungeonQuests.IsHiddenInstance(mapID)
+  return UNRELEASED_RAIDS[mapID] ~= nil and ns.Client.IsForever()
+end
+
+local hiddenQuests  -- [questID] = true: Quest eines ausgeblendeten Raids; nil = noch nicht aufgebaut
+
+local function isHidden(questID)
+  if not hiddenQuests then
+    hiddenQuests = {}
+    for mapID in pairs(UNRELEASED_RAIDS) do
+      local quests = DungeonQuests.IsHiddenInstance(mapID) and db().quests[mapID] or {}
+      for _, hiddenID in ipairs(quests) do hiddenQuests[hiddenID] = true end
+    end
+  end
+  return hiddenQuests[questID] == true
+end
+
+local function visibleChain(chain)
+  return not DungeonQuests.IsHiddenInstance(chain[CHAIN_MAP]) and not isHidden(chain[CHAIN_TARGET])
+end
 
 local readable = ns.Readable
 
@@ -44,17 +76,14 @@ local function buildInstances()
   table.sort(mapIDs)
   for _, mapID in ipairs(mapIDs) do
     for _, questID in ipairs(db().quests[mapID]) do
-      instancesOf[questID] = instancesOf[questID] or {}
-      table.insert(instancesOf[questID], mapID)
+      if not isHidden(questID) then
+        instancesOf[questID] = instancesOf[questID] or {}
+        table.insert(instancesOf[questID], mapID)
+      end
     end
   end
-  for questID, chain in pairs(db().questChains) do
-    local mapID = chain[CHAIN_MAP]
-    chainsOf[mapID] = chainsOf[mapID] or {}
-    table.insert(chainsOf[mapID], questID)
-  end
-  for questID, alternatives in pairs(db().questChainAlt or {}) do
-    for _, chain in ipairs(alternatives) do
+  for questID in pairs(db().questChains) do
+    for _, chain in ipairs(DungeonQuests.Chains(questID) or {}) do
       chainsOf[chain[CHAIN_MAP]] = chainsOf[chain[CHAIN_MAP]] or {}
       table.insert(chainsOf[chain[CHAIN_MAP]], questID)
     end
@@ -74,23 +103,25 @@ function DungeonQuests.Instance(questID)
   return mapIDs and mapIDs[1]
 end
 
--- Kette zu einer Dungeonquest: Karten-ID, Ziel-questID, Stufe, Gesamt; nil, wenn die Quest in keine führt
-function DungeonQuests.Chain(questID)
-  local chain = db() and type(questID) == "number" and db().questChains[questID]
-  if not chain then return nil end
-  return chain[CHAIN_MAP], chain[CHAIN_TARGET], chain[CHAIN_STEP], chain[CHAIN_TOTAL]
-end
-
 -- Alle Ketten, in denen die Quest ein Schritt ist (mehrere Instanzen): { { Karten-ID, Ziel-questID, Stufe, Gesamt }, ... },
--- die erste ist Chain(questID); nil, wenn die Quest in keine führt (nicht verändern)
+-- die erste ist Chain(questID); nil, wenn die Quest in keine führt (Ketten in ausgeblendete Raids fallen weg; die
+-- Einträge nicht verändern)
 function DungeonQuests.Chains(questID)
   local chain = db() and type(questID) == "number" and db().questChains[questID]
+  if not chain or isHidden(questID) then return nil end
+  local all = {}
+  if visibleChain(chain) then table.insert(all, chain) end
+  for _, alternative in ipairs(db().questChainAlt and db().questChainAlt[questID] or {}) do
+    if visibleChain(alternative) then table.insert(all, alternative) end
+  end
+  return all[1] and all or nil
+end
+
+-- Kette zu einer Dungeonquest: Karten-ID, Ziel-questID, Stufe, Gesamt; nil, wenn die Quest in keine führt
+function DungeonQuests.Chain(questID)
+  local chain = (DungeonQuests.Chains(questID) or {})[1]
   if not chain then return nil end
-  local alternatives = db().questChainAlt and db().questChainAlt[questID]
-  if not alternatives then return { chain } end
-  local all = { chain }
-  for _, alternative in ipairs(alternatives) do table.insert(all, alternative) end
-  return all
+  return chain[CHAIN_MAP], chain[CHAIN_TARGET], chain[CHAIN_STEP], chain[CHAIN_TOTAL]
 end
 
 -- Questziele { npcs, items = { [itemID] = { npcs, objects } }, objects } (Aufbau: Kopf der Datenbank); nil ohne Zieldaten
@@ -197,7 +228,7 @@ end
 
 local function computeCanTake(questID)
   local info = db().questInfo[questID]
-  if not info or not isOpen(questID, info) then return false end
+  if not info or #targetMaps(questID) == 0 or not isOpen(questID, info) then return false end
   local level = UnitLevel("player") or 0
   return level >= info[MIN_LEVEL] and not outgrown(questID, level) and allDone(info.pre) and anyDone(info.preAny)
 end
@@ -238,7 +269,7 @@ end
 -- available = jetzt annehmbar (sonst fehlen Level oder Vorquests); jetzt annehmbare zuerst, dann nach Questlevel
 function DungeonQuests.InstanceQuests(mapID)
   local list, seen = {}, {}
-  if not db() then return list end
+  if not db() or DungeonQuests.IsHiddenInstance(mapID) then return list end
   if not instancesOf then buildInstances() end
   local function add(questID)
     local info = db().questInfo[questID]
@@ -264,10 +295,10 @@ end
 -- oder in einer Instanz; pre/preAny/excl wie in questInfo, für DungeonQuests.PrerequisitesMet)
 function DungeonQuests.OwnQuests(mapID)
   local list = {}
-  if not db() then return list end
+  if not db() or DungeonQuests.IsHiddenInstance(mapID) then return list end
   for _, questID in ipairs(db().quests[mapID] or {}) do
     local info = db().questInfo[questID]
-    if info and fits(info) and not isDone(questID) then
+    if info and not isHidden(questID) and fits(info) and not isDone(questID) then
       local place = DungeonQuests.GiverPlace(questID) or {}
       table.insert(list, { questID = questID, title = DungeonQuests.Title(questID), level = info[LEVEL],
         minLevel = info[MIN_LEVEL], inLog = ns.QuestLog.Find(questID) ~= nil, uiMapID = place.uiMapID, x = place.x,
@@ -391,26 +422,46 @@ function DungeonQuests.Title(questID)
   return info and info.name or ("#" .. questID)
 end
 
--- Kurzname der Instanz aus ihrem Namen in der Spielsprache: Anfangsbuchstaben der Wörter ("Burg Schattenfang" ->
--- "BS"), bei einem Wort dessen erste Buchstaben ("Gnomeregan" -> "Gno")
-function DungeonQuests.ShortName(mapID)
-  if shortNames[mapID] then return shortNames[mapID] end
+-- Flügel-Kürzel einer Quest auf einer Karte mit Flügeln: die Flügel, deren Bosse ein Ziel der Quest sind
+-- (ns.InstanceGuide.wings, nur Forever); ohne eindeutigen Hinweis alle Flügel ("LBRS/UBRS")
+local function wingCodes(mapID, questID)
+  local codes = WING_CODES[mapID]
+  local wings = ns.InstanceGuide and ns.InstanceGuide.wings and ns.InstanceGuide.wings[mapID]
+  local targets = wings and DungeonQuests.TargetNpcs(questID)
+  local found = {}
+  for index, encounters in ipairs(targets and wings or {}) do
+    for _, encounterID in ipairs(encounters) do
+      local npcID = ns.InstanceBosses.NpcID(encounterID)
+      if npcID and targets[npcID] then
+        table.insert(found, codes[index])
+        break
+      end
+    end
+  end
+  return table.concat(found[1] and found or codes, CODE_SEPARATOR)
+end
+
+-- Kurzname aus dem Namen in der Spielsprache: Anfangsbuchstaben der Wörter ("Das Verlies" -> "DV"), bei einem
+-- Wort dessen erste Buchstaben ("Gnomeregan" -> "Gno")
+local function nameInitials(mapID)
   local name = ns.InstanceInfo.MapName(mapID)
   local initials, words = {}, {}
   for word in name:gmatch("[^%s%-]+") do table.insert(words, word) end
   for _, word in ipairs(words) do table.insert(initials, word:match("^" .. UTF8_CHAR)) end
-  local short
-  if #words == 1 then
-    local chars = {}
-    for char in name:gmatch(UTF8_CHAR) do
-      if #chars < SINGLE_WORD_LENGTH then table.insert(chars, char) end
-    end
-    short = table.concat(chars)
-  else
-    short = table.concat(initials):upper()
+  if #words > 1 then return table.concat(initials):upper() end
+  local chars = {}
+  for char in name:gmatch(UTF8_CHAR) do
+    if #chars < SINGLE_WORD_LENGTH then table.insert(chars, char) end
   end
-  shortNames[mapID] = short
-  return short
+  return table.concat(chars)
+end
+
+-- Kurzname der Instanz: festes Kürzel (SHORT_CODES), auf Karten mit Flügeln das Flügel-Kürzel der Quest (questID
+-- optional; bei Vorquest-Ketten die Ziel-Quest), sonst die Anfangsbuchstaben des Namens
+function DungeonQuests.ShortName(mapID, questID)
+  if WING_CODES[mapID] then return wingCodes(mapID, questID) end
+  if not shortNames[mapID] then shortNames[mapID] = SHORT_CODES[mapID] or nameInitials(mapID) end
+  return shortNames[mapID]
 end
 
 ns.RegisterEvent("QUEST_LOG_UPDATE", invalidate)

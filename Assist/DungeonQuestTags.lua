@@ -1,8 +1,8 @@
 -- Dungeonquests hervorheben (Einstellung dungeonQuestTags im Reiter "Komfort", an; nur mit ns.DungeonDB, also
 -- Classic Era und Forever): Questnamen in Questlog, Gespräch, Gruß und Tracker bekommen den farbigen
--- Kurznamen der Instanz angehängt ("Arugal muss sterben [BS]", Lib/QuestListHooks.lua), Quest-Tooltips eine Zeile
+-- Kurznamen der Instanz angehängt ("Arugal muss sterben [SFK]", Lib/QuestListHooks.lua), Quest-Tooltips eine Zeile
 -- "Dungeon: Burg Schattenfang". Schritte einer Vorquest-Kette (DungeonQuests.Chain) bekommen den Kurznamen mit Schritt
--- ("[BS 2/7]", leiser gefärbt) und die Zeile "Führt zu Burg Schattenfang (Schritt 2/7)".
+-- ("[SFK 2/7]", leiser gefärbt) und die Zeile "Führt zu Burg Schattenfang (Schritt 2/7)".
 -- Gruß-Knöpfe tragen keine questID: Zuordnung über den Titel, zuerst im Questlog, dann unter den Quests, die der
 -- Gesprächspartner laut DungeonDB vergibt (UnitGUID("npc")).
 -- Quest-Tooltips: Post-Hook auf SetHyperlink von GameTooltip und ItemRefTooltip (Chat-Links "quest:<id>:...", alle
@@ -23,7 +23,7 @@ ns.DungeonQuestTags = DungeonQuestTags
 
 local TAG_COLOR = "info"  -- Theme-Farbe des Kurznamens und der Tooltipzeile
 local CHAIN_COLOR = "muted"  -- Vorquests: leiser als die Dungeonquest selbst
-local TAG_SEPARATOR = "/"  -- mehrere Instanzen im Kurznamen ("[RAQ/AQ]")
+local TAG_SEPARATOR = "/"  -- mehrere Instanzen im Kurznamen ("[SFK/DM]")
 local NAME_SEPARATOR = ", "  -- mehrere Instanzen in der Tooltipzeile
 local NPC_UNIT = "npc"
 local QUEST_LINK_PATTERN = "quest:(%d+)"
@@ -43,17 +43,18 @@ local function endsWith(text, suffix)
   return suffix ~= "" and text:sub(-#suffix) == suffix
 end
 
--- Namen aller Instanzen einer Dungeonquest, verbunden mit separator (name = Funktion mapID -> Text); nil ohne Instanz
+-- Namen aller Instanzen einer Dungeonquest, verbunden mit separator (name = Funktion mapID, questID -> Text); nil ohne
+-- Instanz
 local function instanceNames(questID, name, separator)
   local mapIDs = DungeonQuests.Instances(questID)
   if not mapIDs then return nil end
   local names = {}
-  for _, mapID in ipairs(mapIDs) do table.insert(names, name(mapID)) end
+  for _, mapID in ipairs(mapIDs) do table.insert(names, name(mapID, questID)) end
   return table.concat(names, separator)
 end
 
--- Farbiger Kurzname der Instanz einer Dungeonquest ("[BS]", mehrere Instanzen "[BS/TM]"), bei Vorquests mit Schritt
--- ("[BS 2/7]"); nil ohne Bezug
+-- Farbiger Kurzname der Instanz einer Dungeonquest ("[SFK]", mehrere Instanzen "[SFK/DM]"), bei Vorquests mit Schritt
+-- ("[SFK 2/7]"); nil ohne Bezug
 function DungeonQuestTags.Tag(questID)
   local short = instanceNames(questID, DungeonQuests.ShortName, TAG_SEPARATOR)
   if short then return string.format("%s[%s]|r", ns.Theme.Hex(TAG_COLOR), short) end
@@ -61,7 +62,7 @@ function DungeonQuestTags.Tag(questID)
   if not chains then return nil end
   local parts = {}
   for _, chain in ipairs(chains) do
-    table.insert(parts, string.format("%s %d/%d", DungeonQuests.ShortName(chain[1]), chain[3], chain[4]))
+    table.insert(parts, string.format("%s %d/%d", DungeonQuests.ShortName(chain[1], chain[2]), chain[3], chain[4]))
   end
   return string.format("%s[%s]|r", ns.Theme.Hex(CHAIN_COLOR), table.concat(parts, TAG_SEPARATOR))
 end

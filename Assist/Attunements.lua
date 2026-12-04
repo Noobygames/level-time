@@ -65,7 +65,7 @@ function Attunements.At(mapID)
   local list = {}
   if not (ns.AttunementData and ns.DungeonDB) then return list end
   for _, entry in ipairs(ns.AttunementData) do
-    local questID = entry.at == mapID and finalQuest(entry)
+    local questID = entry.at == mapID and not ns.DungeonQuests.IsHiddenInstance(entry.mapID) and finalQuest(entry)
     if questID then
       local steps, done = {}, 0
       local questIDs = {}
