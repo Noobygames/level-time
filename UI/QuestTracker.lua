@@ -16,6 +16,7 @@ ns.RegisterDefaults({
 
 local QuestTracker = {}
 ns.QuestTracker = QuestTracker
+QuestTracker.MAX_QUESTS = 5  -- darüber hinaus "+n weitere" (die Karte soll nicht den Bildschirm füllen)
 
 local DEFAULT_POS = { "TOPRIGHT", "TOPRIGHT", -20, -300 }
 
@@ -51,11 +52,18 @@ function QuestTracker.Refresh()
     lines[1] = L.QUEST_TRACKER_SAMPLE
   elseif ns.db.questTracker and QuestTracker.IsAvailable() then
     local watched = watchedIndexes()
+    local shown, more = 0, 0
     for _, entry in ipairs(QuestLog.Entries()) do
       if not watched[entry.index] then
-        for _, line in ipairs(questLines(entry)) do lines[#lines + 1] = line end
+        if shown < QuestTracker.MAX_QUESTS then
+          shown = shown + 1
+          for _, line in ipairs(questLines(entry)) do lines[#lines + 1] = line end
+        else
+          more = more + 1
+        end
       end
     end
+    if more > 0 then lines[#lines + 1] = Theme.Hex("muted") .. string.format(L.QUEST_TRACKER_MORE, more) .. "|r" end
   end
   if #lines == 0 then
     card.frame:Hide()

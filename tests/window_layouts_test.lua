@@ -5,6 +5,7 @@ local L = addon.L
 local WindowModel = addon.WindowModel
 local Layouts = addon.WindowLayouts
 local window = LevelTimerFrame
+UIParent:SetWidth(1000000)  -- die Leiste bricht ab 60 % der Bildschirmbreite um (eigener Test unten)
 
 wow.state.xp, wow.state.xpMax, wow.state.rested = 250, 1000, 0
 wow.login({ level = 20, playedSeconds = 3600 })
@@ -41,15 +42,22 @@ expect("Reihenfolge gespeichert", WindowModel.ParseList(db.rowOrder)[1], "showXp
 expectTrue("ganz oben geht nicht weiter", not WindowModel.MoveStat(db, "showXpRate", -1))
 addon.Set("rowOrder", "")
 
--- Gewählte Zeilen (compactRows): unabhängig von den Schaltern, höchstens drei, unbekannte entfallen
-db.compactRows = "ROW_DEATHS,KAPUTT,ROW_XP_SOURCES,ROW_XP_KILLS,ROW_GOAL,ROW_QUESTS"
+-- Gewählte Zeilen (schmale Layouts): die ersten drei sichtbaren Zeilen in der Reihenfolge von rowOrder
+model:Invalidate()
+model:Build(db, WindowModel.VISIBLE)
+local visibleKeys = {}
+for index, row in ipairs(model.rows) do visibleKeys[index] = row.key end
+model:Invalidate()
 model:Build(db, WindowModel.CHOSEN)
 keys = {}
 for index, row in ipairs(model.rows) do keys[index] = row.key end
-expect("gewählte Zeilen", table.concat(keys, ","), "ROW_DEATHS,ROW_XP_KILLS,ROW_GOAL")
-WindowModel.SetChosenRow(db, 2, "")
-expect("Stelle geleert (ungültige entfallen)", db.compactRows, "ROW_DEATHS,ROW_GOAL")
-addon.Set("compactRows", "ROW_XP_RATE")
+expect("gewählte Zeilen", table.concat(keys, ","), table.concat(visibleKeys, ",", 1, WindowModel.MAX_CHOSEN_ROWS))
+expect("höchstens drei", #model.rows, WindowModel.MAX_CHOSEN_ROWS)
+
+-- Bereich weiterschalten (Layouts ohne Reiter): Level, Session, Instanz, dann wieder Level
+expect("Bereich nach Level", WindowModel.NextScope("level"), "session")
+expect("Bereich nach Session", WindowModel.NextScope("session"), "instance")
+expect("Bereich nach Instanz", WindowModel.NextScope("instance"), "level")
 
 ---------------------------------------------------------------------------
 -- Jedes Layout: baut ohne Fehler, Inhalt passt in de/fr/es (Breite >= gemessene Breite der sichtbaren Texte)
@@ -140,7 +148,7 @@ local slot = elements.barSlots[rowIndex]
 Stats.Increment(Stats.MONEY_EARNED, 999990000)  -- länger als das Beispiel
 wow.update(0.3)
 expectTrue("Leiste: Platz wächst mit dem Wert", elements.barSlots[rowIndex] > slot)
-expect("Leiste: nächste Bezeichnung rückt nach", select(4, nextRow.label:GetPoint(1)), elements.barSlots[rowIndex] + 14)
+expect("Leiste: nächste Bezeichnung rückt nach", select(4, nextRow.label:GetPoint(1)), elements.barSlots[rowIndex] + 12)
 expectTrue("Leiste: Fenster wächst mit", window:GetWidth() >= Layouts.Get("bar").Measure(elements, addon.TimerWindow.Model(), db))
 Stats.Increment(Stats.MONEY_EARNED, -999990000)
 addon.Set("showIncome", false)
@@ -171,6 +179,8 @@ expect("Kacheln: erste Kachel zeigt Session", elements.tiles[1].label:GetText(),
 addon.Set("windowScope", "level")
 
 -- XP-Balken-Layout: Texte immer / bei Mauskontakt / nie
+addon.ApplyStatPreset(addon.STAT_PRESETS[1])  -- wenige Werte: die Texte passen in die feste Breite
+addon.Set("showLevelEta", false)
 addon.Set("windowLayout", "xpbar")
 expect("Balken: feste Breite", window:GetWidth(), addon.db.xpbarWidth)
 expect("Balken: Texte", elements.fields[2]:IsShown(), true)
@@ -183,10 +193,22 @@ expect("Maus: bei Kontakt sichtbar", elements.fields[2]:IsShown(), true)
 window._scripts.OnLeave(window)
 expect("Maus: danach versteckt", elements.fields[2]:IsShown(), false)
 addon.Set("xpbarText", "always")
+addon.UndoStatPreset()
 
--- Uhr: gewählte Werte in der Unterzeile
-addon.Set("windowLayout", "clock")
-expectTrue("Uhr: Unterzeile mit XP/h", elements.sub:GetText():find(L.ROW_XP_RATE, 1, true) ~= nil)
+-- Kompakt mit großer Zeit (früher Uhr): Zeit in der großen Schrift, Bereichszeile klickbar
+addon.Set("windowLayout", "compact")
+addon.Set("bigTime", true)
+expect("große Zeit sichtbar", elements.big:IsShown(), true)
+expect("normale Zeit versteckt", elements.time:IsShown(), false)
+elements.scopeButton._scripts.OnClick(elements.scopeButton)
+expect("Klick auf die Bereichszeile: Session", addon.db.windowScope, "session")
+elements.scopeButton._scripts.OnClick(elements.scopeButton)
+expect("nochmal: Instanz", addon.db.windowScope, "instance")
+elements.scopeButton._scripts.OnClick(elements.scopeButton)
+expect("nochmal: Level", addon.db.windowScope, "level")
+addon.Set("bigTime", false)
+expect("normale Zeit", elements.time:IsShown(), true)
+expect("große Zeit weg", elements.big:IsShown(), false)
 
 ---------------------------------------------------------------------------
 -- Kein Neuzeichnen ohne Änderung; Prognose einmal je Takt
@@ -313,18 +335,19 @@ wow.state.inCombat = false
 wow.fire("PLAYER_REGEN_ENABLED")
 addon.Set("splitListVisibility", "always")
 
--- Nur beim Leveln: auf Max-Level ausgeblendet
-addon.Set("windowVisibility", "hideAtMaxLevel")
+-- Auf der Höchststufe ausgeblendet (früher die Regel "nur beim Leveln")
+addon.Set("windowVisibility", "always")
+addon.Set("windowVisibilityMaxLevel", "hidden")
 expect("beim Leveln da", window:IsShown(), true)
 
-addon.Set("windowVisibility", "always")
+addon.Set("windowVisibilityMaxLevel", "sameAsLeveling")
 addon.Set("windowLayout", "table")
 wow.levelUp(60)
 wow.update(0.3)
 expect("Max-Level: Balken weg", elements.xpBar.background:IsShown(), false)
 
--- Nur beim Leveln: auf Max-Level versteckt (fadeAlpha 0)
-addon.Set("windowVisibility", "hideAtMaxLevel")
+-- Auf Max-Level versteckt (fadeAlpha 0)
+addon.Set("windowVisibilityMaxLevel", "hidden")
 expect("Max-Level: versteckt", window:IsShown(), false)
 
 -- Eigene Regel auf der Höchststufe: beim Leveln immer, auf Max-Level nur in Instanzen (Dungeon, Schlachtfeld)

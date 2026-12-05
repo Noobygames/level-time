@@ -1,7 +1,8 @@
 -- Optionen, Reiter Allgemein: Sprache, Minimap, Changelog, Assistent; die Profile folgen in Profiles.lua (schließt den Reiter).
 local _, ns = ...
 local O = ns.OptionsCore
-local addPage, addToggles, addButton, addChooser, addHint = O.addPage, O.addToggles, O.addButton, O.addChooser, O.addHint
+local addPage, addToggles, addButton, addChooser = O.addPage, O.addToggles, O.addButton, O.addChooser
+local addHint, addSection = O.addHint, O.addSection
 local addSubPage, toggle, localized = O.addSubPage, O.toggle, O.localized
 
 -- Sprachnamen stehen immer in der eigenen Sprache
@@ -27,5 +28,6 @@ addSubPage("OPTIONS_PAGE_CHANGELOG")
 addToggles({ toggle("CHANGELOG_AUTO_SHOW", "changelogAutoShow") })
 addButton("CHANGELOG_SHOW", function() ns.Changelog.ShowRecent() end)
 addSubPage("OPTIONS_PAGE_SETUP")
-addButton("SETUP_OPEN", function() ns.SetupWizard.Show() end)
+addSection("OPTIONS_PAGE_SETUP")
 addHint("OPTIONS_HINT")
+addButton("SETUP_OPEN", function() ns.SetupWizard.Show() end)

@@ -15,6 +15,12 @@ ignore:
   - Makefile
   - README.md
   - docs
+  - GEMINI.md
+  # Lokale Screenshots im Repo-Wurzelverzeichnis
+  - lfgRating.png
+  - mailTwink.png
+  - mailTwink2.png
+  - "sätze.png"
   - .luacheckrc
   # Lokales Entwickler-Addon (Datensammler und Debug-Werkzeug), wird nie veröffentlicht
   - LevelTimer_DataExtractor

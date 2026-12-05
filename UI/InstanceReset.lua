@@ -1,6 +1,8 @@
 -- Instanz-Reiter des Hauptfensters (Roadmap 219, aus TimerWindow.lua): automatisch zum Reiter Instanz wechseln
 -- (Einstellung autoInstanceTab) und die Rückfrage zum Zurücksetzen des laufenden Instanz-Laufs
--- (Instances.ConfirmReset: Rechtsklick auf den Instanz-Reiter, Button in Statistiken > Instanz, /lt resetinstance).
+-- (Instances.ConfirmReset: Shift+Rechtsklick auf den Instanz-Reiter oder auf das Fenster im Bereich Instanz,
+-- /lt resetinstance) sowie die Rückfrage für eine neue Session (ns.ConfirmNewSession: Shift+Rechtsklick auf den
+-- Session-Reiter oder auf das Fenster im Bereich Session).
 local _, ns = ...
 local L = ns.L
 local Widgets = ns.Widgets
@@ -45,4 +47,14 @@ function ns.Instances.ConfirmReset()
     return
   end
   confirmInstanceReset(run.name)
+end
+
+---------------------------------------------------------------------------
+-- Neue Session (beendet und archiviert die laufende): vom Fenster aus nur nach Rückfrage; /lt newsession bleibt ohne
+---------------------------------------------------------------------------
+local confirmNewSession = Widgets.ConfirmPopup(ns.PopupKey("SESSION_RESET"), "SESSION_RESET_CONFIRM",
+  function() ns.StartNewSession() end)
+
+function ns.ConfirmNewSession()
+  confirmNewSession(ns.Format.Duration(Stats.GetSeconds(Stats.SESSION) or 0))
 end

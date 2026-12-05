@@ -12,6 +12,7 @@ LFGWhispers.MAX_ENTRIES = 15
 
 local entries = {}    -- { name, text, outgoing, time }, neueste zuerst
 local contacted = {}  -- normalisierter Name -> true (über die Gruppensuche angeflüstert)
+local replied = {}    -- normalisierter Name -> true (der Spieler hat darauf geantwortet)
 local listeners = {}
 local seen = 0        -- Zähler für die Prüfung: wie viele Flüster-Ereignisse kamen an, wie viele mit lesbarem Namen
 local readable = 0
@@ -28,6 +29,7 @@ local function record(name, text, outgoing)
   if ns.IsSecret(name) or ns.IsSecret(text) or type(name) ~= "string" or type(text) ~= "string" then return end
   readable = readable + 1
   if not contacted[normalize(name)] then return end
+  if not outgoing then replied[normalize(name)] = true end
   table.insert(entries, 1, { name = name, text = text, outgoing = outgoing, time = time() })
   while #entries > LFGWhispers.MAX_ENTRIES do table.remove(entries) end
   ns.Debug("lfg", "whisper log: %s %s", outgoing and "to" or "from", name)
@@ -36,6 +38,13 @@ end
 
 ns.RegisterEvent("CHAT_MSG_WHISPER", function(text, name) record(name, text, false) end)
 ns.RegisterEvent("CHAT_MSG_WHISPER_INFORM", function(text, name) record(name, text, true) end)
+
+-- "replied" (hat geantwortet), "whispered" (angeflüstert) oder nil; für das Symbol auf den Suchkarten
+function LFGWhispers.Status(name)
+  if type(name) ~= "string" or ns.IsSecret(name) then return nil end
+  local key = normalize(name)
+  return replied[key] and "replied" or (contacted[key] and "whispered" or nil)
+end
 
 function LFGWhispers.OnChange(fn) table.insert(listeners, fn) end
 

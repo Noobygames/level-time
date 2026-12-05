@@ -107,7 +107,7 @@ local characterMigrations = {
 }
 
 -- Migrationen für die Einstellungen, Schlüssel = Zielversion
-local SETTINGS_SCHEMA_VERSION = 9
+local SETTINGS_SCHEMA_VERSION = 10
 local OLD_DEFAULT_FONT_SIZE = 16
 
 -- Wendet fn auf die Einstellungen und alle darin gespeicherten Kopien an (Profile, Stream-Sicherung)
@@ -185,6 +185,11 @@ local settingsMigrations = {
   -- (der alte Standard "aus" war von einer bewussten Wahl nicht zu unterscheiden)
   [9] = function(settings)
     forEachSettingsCopy(settings, function(values) values.transportShare = true end)
+  end,
+  -- Hauptfenster vereinfacht (LT-585): Layout "Uhr" -> Kompakt mit großer Zeit, die drei gewählten Werte (compactRows)
+  -- stehen vorn in der Zeilenreihenfolge, "Nur beim Leveln" -> Höchststufe ausgeblendet
+  [10] = function(settings)
+    forEachSettingsCopy(settings, function(values) Database.MoveLegacyWindowKeys(values) end)
   end,
 }
 
@@ -329,10 +334,58 @@ function Database.MoveLegacyLayoutKeys(values)
   values.compactMode = nil
 end
 
--- Alle Umzüge alter Schlüssel (Positionen, Anordnung)
+-- Layouts, die bisher die gewählten Werte (compactRows) zeigten: Kompakt, Uhr, XP-Balken
+local CHOSEN_ROW_LAYOUTS = { compact = true, clock = true, xpbar = true }
+local MAX_CHOSEN_ROWS = 3
+
+-- Die ersten Zeilen der schmalen Layouts sind jetzt die ersten eingeschalteten Zeilen: die bisher gewählten Stats
+-- einschalten und in rowOrder nach vorn setzen, damit dieselben Werte zu sehen bleiben
+local function moveChosenRows(values)
+  local rows = values.compactRows
+  values.compactRows = nil
+  if type(rows) ~= "string" or not CHOSEN_ROW_LAYOUTS[values.windowLayout] or not ns.WindowModel then return end
+  local statOfRow = {}
+  for _, row in ipairs(ns.WindowModel.AllRows()) do statOfRow[row.key] = row.stat.setting end
+  local first, isFirst = {}, {}
+  for index, key in ipairs(ns.WindowModel.ParseList(rows)) do
+    if index > MAX_CHOSEN_ROWS then break end
+    local setting = statOfRow[key]
+    if setting and not isFirst[setting] then
+      table.insert(first, setting)
+      isFirst[setting] = true
+      values[setting] = true
+    end
+  end
+  for _, setting in ipairs(ns.WindowModel.ParseList(values.rowOrder)) do
+    if not isFirst[setting] then table.insert(first, setting) end
+  end
+  values.rowOrder = ns.WindowModel.JoinList(first)
+end
+
+-- Frühere Schlüssel des Hauptfensters (bis Settings-Schema 9); läuft in der Migration, beim Import und beim Laden
+-- eines Profils (wie MoveLegacyFrameKeys)
+function Database.MoveLegacyWindowKeys(values)
+  if values.windowLayout == "clock" then
+    values.windowLayout = "compact"
+    values.bigTime = true
+  end
+  moveChosenRows(values)
+  -- Regel "nur beim Leveln" war die Höchststufen-Regel "ausgeblendet" (Hauptfenster und Split-Liste)
+  for setting, maxSetting in pairs({ windowVisibility = "windowVisibilityMaxLevel",
+                                     splitListVisibility = "splitListVisibilityMaxLevel" }) do
+    if values[setting] == "hideAtMaxLevel" then
+      values[setting] = "always"
+      local maxMode = values[maxSetting]
+      if maxMode == nil or maxMode == "sameAsLeveling" then values[maxSetting] = "hidden" end
+    end
+  end
+end
+
+-- Alle Umzüge alter Schlüssel (Positionen, Anordnung, Hauptfenster)
 function Database.MoveLegacyKeys(values)
   Database.MoveLegacyFrameKeys(values)
   Database.MoveLegacyLayoutKeys(values)
+  Database.MoveLegacyWindowKeys(values)
 end
 
 -- Ein Wert passt, wenn er den Typ des Defaults hat (verschachtelt geprüft) bzw. die Form einer

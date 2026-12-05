@@ -4,6 +4,7 @@ local L = addon.L
 local options = addon.OptionsWindow
 
 wow.login()
+addon.Set("optionsAdvanced", true)  -- die Elementlisten unter Ausblenden sind erweitert
 SlashCmdList.LEVELTIMER("config")
 options.ShowPage("OPTIONS_PAGE_QUEST_LOG")
 

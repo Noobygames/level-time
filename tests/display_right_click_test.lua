@@ -12,7 +12,7 @@ local cases = {
   { id = "main", tab = "OPTIONS_TAB_MAIN", sub = "OPTIONS_PAGE_WINDOW" },
   { id = "splitList", tab = "OPTIONS_TAB_STREAM_SPEEDRUN", sub = "OPTIONS_PAGE_SPLIT_LIST" },
   { id = "levelUp", tab = "OPTIONS_TAB_HINTS", sub = "OPTIONS_PAGE_LEVEL_UP" },
-  { id = "flight", tab = "OPTIONS_TAB_HINTS", sub = "COMFORT_PAGE_TRAVEL" },
+  { id = "flight", tab = "OPTIONS_TAB_TIME_DISPLAYS", sub = "COMFORT_PAGE_TRAVEL" },
   { id = "lootRolls", tab = "OPTIONS_TAB_DUNGEONS", sub = "OPTIONS_PAGE_LOOT_ROLLS" },
   { id = "routeReplay", tab = "OPTIONS_TAB_STREAM_SPEEDRUN", sub = "OPTIONS_PAGE_ROUTE_REPLAY" },
 }
@@ -40,7 +40,7 @@ LevelTimerOptions:Hide()
 LevelTimerFrame._scripts.OnMouseUp(LevelTimerFrame, "LeftButton")
 expect("Linksklick öffnet nichts", LevelTimerOptions:IsShown(), false)
 
--- LT-561: Shift+Rechtsklick auf das Hauptfenster startet ohne Rückfrage eine neue Session statt der Einstellungen
+-- LT-585: Shift+Rechtsklick setzt den gewählten Bereich zurück, immer nach Rückfrage (Level: normale Einstellungen)
 local function printed(text)
   for _, line in ipairs(wow.printed) do
     if line:find(text, 1, true) then return true end
@@ -49,14 +49,25 @@ local function printed(text)
 end
 local startedAt = addon.character.currentSession.startedAt
 wow.advance(5)
+addon.Set("windowScope", "session")
+wow.popup = nil
 wow.state.shiftDown = true
 rightClick(LevelTimerFrame)
 wow.state.shiftDown = false
 expect("Shift: keine Einstellungen", LevelTimerOptions:IsShown(), false)
-expectTrue("Shift: neue Session", addon.character.currentSession.startedAt ~= startedAt)
-expectTrue("Shift: Chatzeile", printed(addon.L.NEW_SESSION_STARTED))
+expect("Shift: Rückfrage statt sofortiger Session", addon.character.currentSession.startedAt, startedAt)
+expectTrue("Shift: Rückfrage für die Session", wow.popup ~= nil and wow.popup.name:find("SESSION_RESET", 1, true) ~= nil)
+StaticPopupDialogs[wow.popup.name].OnAccept(nil, wow.popup.data)
+expectTrue("Bestätigt: neue Session", addon.character.currentSession.startedAt ~= startedAt)
+expectTrue("Bestätigt: Chatzeile", printed(addon.L.NEW_SESSION_STARTED))
 expectTrue("Bedienhinweis nennt Shift+Rechtsklick",
-  Frames.ActionsText("main"):find(addon.L.FRAME_ACTION_NEW_SESSION, 1, true) ~= nil)
+  Frames.ActionsText("main"):find(addon.L.FRAME_ACTION_RESET_SCOPE, 1, true) ~= nil)
+addon.Set("windowScope", "level")
+wow.state.shiftDown = true
+rightClick(LevelTimerFrame)
+wow.state.shiftDown = false
+expect("Level: Shift+Rechtsklick öffnet die Einstellungen", LevelTimerOptions:IsShown(), true)
+LevelTimerOptions:Hide()
 
 -- Einblendung: kein Mausziel (klickdurchlässig)
 expect("Einblendung nimmt keine Maus", LevelTimerAlert:IsMouseEnabled(), false)

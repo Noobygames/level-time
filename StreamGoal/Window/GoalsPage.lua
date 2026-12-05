@@ -1,12 +1,14 @@
--- Reiter "Ziele" im Fenster /sg: oben ein neues Ziel (Kacheln der Zielarten, Formular der Art, aufklappbare Zusätze
--- Frist/Wiederholung/Belohnung/Punkte), darunter die laufenden Ziele mit Zählen, Bearbeiten und Abbrechen.
--- Knopfzeile unter dem Formular: links "Weitere Optionen" (Zusätze auf- und zuklappen), rechts die Hauptaktion
--- "Ziel hinzufügen" und daneben "Als Vorlage speichern" (gleiche Eingabe ohne Zusätze als Vorlage in die Sammlung,
--- Library.lua, für Bingo-Felder und das Glücksrad; legt kein Ziel an). Fehler stehen in einer eigenen Zeile darunter.
+-- Reiter "Ziele" im Fenster /sg: zweispaltig. Links die laufenden Ziele als Liste (Klick = Bearbeiten, + und - bei
+-- selbst gezählten Zielen, Rechtsklick = Menü mit Bearbeiten, Teilen und Aufgeben), rechts ein neues Ziel (Kacheln der
+-- Zielarten, Formular der Art, aufklappbare Zusätze Frist/Wiederholung/Belohnung/Punkte).
+-- Knopfzeile unten rechts im Formular: links "Weitere Optionen" (Zusätze auf- und zuklappen), rechts fest die
+-- Hauptaktion "Ziel hinzufügen" (Primärknopf). Vorlagen für Bingo und das Glücksrad entstehen nicht hier, sondern in der
+-- Sammlung (Library.lua) bzw. über den Vorlagen-Modus unten. Fehler stehen in einer eigenen Zeile über den Knöpfen.
 -- Zwei weitere Modi derselben Fläche (UX G4, G17):
---   Bearbeiten (Manager.EditGoal): "Bearbeiten" an einer laufenden Zeile lädt das Ziel ins Formular. Die Kacheln
---   weichen einem Hinweis, das Formular zeigt nur, was sich ändern lässt (def.editable, Goals.Edit), die Zusätze sind
---   offen und vorbelegt; bei Checklisten darunter die Teilziele (SubGoalRows.lua). Knöpfe "Speichern" und "Fertig".
+--   Bearbeiten (Manager.EditGoal): ein Klick auf eine laufende Zeile lädt das Ziel ins Formular. Die Kacheln fallen
+--   weg, das Formular zeigt nur, was sich ändern lässt (def.editable, Goals.Edit), die Zusätze sind offen und
+--   vorbelegt; bei Checklisten darunter die Teilziele (SubGoalRows.lua). Knöpfe "Speichern" und "Fertig"; die Erklärung
+--   steht im "?" der Überschrift.
 --   Vorlage für ein Bingo-Feld (Manager.StartTemplate, vom Reiter Bingo): Art und Eingabe wie sonst, ohne Zusätze;
 --   die Hauptaktion speichert die Vorlage, übergibt sie (onSaved) und kehrt zum aufrufenden Reiter zurück.
 -- Tooltips: Kacheln erklären, was die Art zählt (<label>_TIP), darunter gedämpft der Chatbefehl; jede Zeile der
@@ -24,17 +26,16 @@ local Theme = LT.Theme
 
 local PICKER_TOP = -Manager.HEADER_HEIGHT
 local FORM_GAP = 6              -- Kacheln zum Formular
-local BUTTONS_GAP = 4           -- Formular zur Knopfzeile
-local ACTIVE_GAP = 4            -- Fehlerzeile zur Überschrift "Laufende Ziele"
+local BUTTONS_GAP = 6           -- Fehlerzeile zur Knopfzeile unten
+local ERROR_HEIGHT = 16
 local EMPTY_BUTTON_GAP = 6      -- "Pakete ansehen" unter dem Hinweis ohne laufende Ziele
-local HINT_PADDING = 6          -- unter dem Hinweis beim Bearbeiten
 local ADD_MIN_WIDTH = 120
-local ACTIVE_ROW = 22
-local ROW_BUTTON_MIN_WIDTH = 70  -- "Bearbeiten" und "Abbrechen" einer Zeile (wachsen mit dem Text)
-local STEP_WIDTH = 24           -- Knöpfe "-" und "+" bei selbst gezählten Zielen
+local ACTIVE_ROW = Manager.ROW
+local STEP_WIDTH = 28           -- Knöpfe "-" und "+" bei selbst gezählten Zielen
 local STEP_UP, STEP_DOWN = 1, -1
 local NESTED_PREFIX = "    "    -- Teilziel einer Checkliste, eingerückt
-local ROW_TEXT_GAP = 8
+local ROW_TEXT_INSET = 6
+local ROW_HOVER_ALPHA, ROW_EDIT_ALPHA = 0.1, 0.18
 
 local page = Manager.AddPage({
   key = "goals", label = "SG_TAB_GOALS", settingsPage = ns.SETTINGS_PAGES.TRACKER,
@@ -61,12 +62,17 @@ local function formKinds()
   return list
 end
 
+-- Rechte Spalte: Formular samt Kacheln, Zusätzen, Fehler und Knopfzeile
+local column = CreateFrame("Frame", nil, page)
+column:SetPoint("TOPLEFT", Manager.LIST_WIDTH + Manager.COLUMN_GAP, 0)
+column:SetSize(Manager.FORM_WIDTH, Manager.PAGE_HEIGHT)
+
 local selectedKind = formKinds()[1]
 local forms = {}            -- [Art] = Formular (GoalForm)
 -- Modus der Seite: nil = neues Ziel, { goal } = laufendes Ziel bearbeiten, { template = spec } = Vorlage anlegen
 local mode
 
-local formHeader = Widgets.CreateSectionHeader(page)
+local formHeader = Widgets.CreateSectionHeader(column)
 formHeader:SetPoint("TOPLEFT")
 formHeader:SetPoint("TOPRIGHT")
 Manager.formHeader = formHeader  -- Tests: Überschrift je Modus
@@ -89,7 +95,7 @@ function Manager.KindTipLines(kind)
   return lines
 end
 
-local picker = KindPicker.Create(page, {
+local picker = KindPicker.Create(column, {
   kinds = formKinds,
   label = function(kind) return L[Goals.GetKind(kind).label] end,
   onSelect = function(kind) Manager.SelectKind(kind) end,
@@ -98,17 +104,22 @@ local picker = KindPicker.Create(page, {
 Manager.picker = picker
 
 for _, kind in ipairs(Goals.KindOrder()) do
-  forms[kind] = GoalForm.Build(page, Goals.GetKind(kind).form or {}, primaryAction, onFormChange)
+  forms[kind] = GoalForm.Build(column, Goals.GetKind(kind).form or {}, primaryAction, onFormChange)
 end
 
 -- Zusätze (Frist, Wiederholung, Belohnung, Punkte) unter dem Formular jeder Art, zugeklappt bis "Weitere Optionen"
-local extrasForm = GoalForm.Build(page, { fields = Goals.ExtraFields() }, primaryAction, onFormChange)
+local extrasForm = GoalForm.Build(column, { fields = Goals.ExtraFields() }, primaryAction, onFormChange)
 local extrasShown = false
 
--- Hinweis an Stelle der Kacheln beim Bearbeiten (die Art steht fest)
-local editHint = Manager.CreateHint(page)
-editHint:Hide()
-Manager.editHint = editHint
+-- Erklärung beim Bearbeiten (die Art steht fest, die Kacheln fallen weg): im "?" der Überschrift statt als Dauertext
+function Manager.EditHintText()
+  local goal = mode and mode.goal
+  if not goal then return "" end
+  return #(Goals.GetKind(goal.kind).editable or {}) > 0 and L.SG_EDIT_HINT or L.SG_EDIT_HINT_EXTRAS
+end
+local formHelp = formHeader:SetHelp(function() return L.SG_FORM_HELP end, Manager.EditHintText)
+formHelp:Hide()
+Manager.formHelp = formHelp
 
 -- Teilziele einer Checkliste beim Bearbeiten
 local subGoals
@@ -116,14 +127,15 @@ local subGoals
 ---------------------------------------------------------------------------
 -- Knopfzeile und Fehler
 ---------------------------------------------------------------------------
-local errorText = Manager.CreateErrorLine(page)
+local errorText = Manager.CreateErrorLine(column)
+errorText:SetWidth(Manager.FORM_WIDTH)
 Manager.errorText = errorText  -- Tests: gezeigter Fehler
 
 local function showError(err)
   Manager.ShowError(errorText, err)
 end
 
-subGoals = ns.SubGoalRows.Create(page, function(err)
+subGoals = ns.SubGoalRows.Create(column, function(err)
   showError(err)
   Manager.LayoutGoalsPage()
   Manager.RenderActive()
@@ -146,7 +158,7 @@ function Manager.AddFromForm()
   return goal
 end
 
--- Eingabe der gewählten Art als Vorlage speichern (Zusätze wie Frist gehören zum laufenden Ziel, nicht dazu)
+-- Eingabe der gewählten Art als Vorlage speichern (Vorlagen-Modus; Zusätze wie Frist gehören zum laufenden Ziel)
 function Manager.SaveFormAsOwn()
   local form = forms[selectedKind]
   local params, target = form:Read()
@@ -162,19 +174,18 @@ function Manager.SaveFormAsOwn()
 end
 
 -- Knöpfe je Modus; die erste ist die Hauptaktion (ganz rechts, auch bei Enter in einem Feld)
-local addButton = Manager.CreateButton(page, "SG_FORM_ADD", function() Manager.AddFromForm() end, ADD_MIN_WIDTH)
-local saveOwnButton = Manager.CreateButton(page, "SG_FORM_SAVE_OWN", function() Manager.SaveFormAsOwn() end,
+local addButton = Manager.CreateButton(column, "SG_FORM_ADD", function() Manager.AddFromForm() end, ADD_MIN_WIDTH)
+local saveEditButton = Manager.CreateButton(column, "SG_EDIT_SAVE", function() Manager.SaveEdit() end, ADD_MIN_WIDTH)
+local stopEditButton = Manager.CreateButton(column, "SG_EDIT_STOP", function() Manager.StopEditing() end)
+local toTemplateButton = Manager.CreateButton(column, "SG_BINGO_TEMPLATE_SAVE", function() Manager.SaveTemplate() end,
   ADD_MIN_WIDTH)
-local saveEditButton = Manager.CreateButton(page, "SG_EDIT_SAVE", function() Manager.SaveEdit() end, ADD_MIN_WIDTH)
-local stopEditButton = Manager.CreateButton(page, "SG_EDIT_STOP", function() Manager.StopEditing() end)
-local toTemplateButton = Manager.CreateButton(page, "SG_BINGO_TEMPLATE_SAVE", function() Manager.SaveTemplate() end,
-  ADD_MIN_WIDTH)
-local backButton = Manager.CreateButton(page, "SG_TEMPLATE_BACK", function() Manager.LeaveTemplate() end)
-Manager.addButton, Manager.saveOwnButton = addButton, saveOwnButton
+local backButton = Manager.CreateButton(column, "SG_TEMPLATE_BACK", function() Manager.LeaveTemplate() end)
+for _, primary in ipairs({ addButton, saveEditButton, toTemplateButton }) do primary:SetPrimary(true) end
+Manager.addButton = addButton
 Manager.saveEditButton, Manager.stopEditButton = saveEditButton, stopEditButton
 Manager.templateButton, Manager.backButton = toTemplateButton, backButton
 local MODE_BUTTONS = {
-  new = { addButton, saveOwnButton },
+  new = { addButton },
   edit = { saveEditButton, stopEditButton },
   template = { toTemplateButton, backButton },
 }
@@ -203,7 +214,7 @@ function Manager.ExtrasShown()
   return extrasShown
 end
 
-local extrasButton = Manager.CreateButton(page, "SG_FORM_MORE", function() Manager.ToggleExtras() end)
+local extrasButton = Manager.CreateButton(column, "SG_FORM_MORE", function() Manager.ToggleExtras() end)
 Manager.extrasButton = extrasButton
 
 -- Shift-Klick auf ein Item (Taschen, Beute, Chat) fügt den Link in das fokussierte Textfeld ein
@@ -371,6 +382,8 @@ Manager.panel:HookScript("OnHide", leaveOnHide)
 -- Laufende Ziele
 ---------------------------------------------------------------------------
 local activeHeader = Widgets.CreateSectionHeader(page)
+activeHeader:SetPoint("TOPLEFT")
+activeHeader:SetWidth(Manager.LIST_WIDTH)
 Manager.activeHeader = activeHeader
 
 -- Ohne laufende Ziele: Hinweis und ein Weg zu den Paketen statt einer leeren Fläche; wer noch nie ein Ziel hatte,
@@ -378,16 +391,18 @@ Manager.activeHeader = activeHeader
 local emptyText = page:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 emptyText:SetTextColor(Theme.RGB("muted"))
 emptyText:SetJustifyH("LEFT")
-emptyText:SetWidth(Manager.PAGE_WIDTH)
+emptyText:SetJustifyV("TOP")
+emptyText:SetWidth(Manager.LIST_WIDTH)
+emptyText:SetPoint("TOPLEFT", 0, -Manager.HEADER_HEIGHT)
 Manager.emptyText = emptyText  -- Tests: gezeigter Hinweis
 local packsButton = Manager.CreateButton(page, "SG_OPEN_PACKS", function()
   if ns.CollectionView then ns.CollectionView.SelectSection("packs") end
   Manager.ShowPage("collection")
 end, ADD_MIN_WIDTH)
+packsButton:SetPoint("TOPLEFT", emptyText, "BOTTOMLEFT", 0, -EMPTY_BUTTON_GAP)
 Manager.packsButton = packsButton
 
 local activeRows = {}
-local activeTop = 0  -- y der Überschrift "Laufende Ziele" (hängt von Kacheln, Formular und Zusätzen ab)
 
 local function stepGoal(id, delta)
   local _, err = Goals.Step(id, delta)
@@ -398,13 +413,14 @@ local confirmCancel = Widgets.ConfirmPopup("STREAMGOAL_CANCEL", "SG_CONFIRM_CANC
   Manager.CancelGoal(id)
 end)
 
-local function smallButton(labelKey, width, onClick)
-  local button = Manager.CreateButton(page, labelKey, onClick, width)
-  button:SetHeight(ACTIVE_ROW - 4)
+local function smallButton(labelKey, onClick)
+  local button = Manager.CreateButton(page, labelKey, onClick, STEP_WIDTH)
+  button:SetSize(STEP_WIDTH, Manager.BUTTON_HEIGHT)
   return button
 end
 
--- Tooltip einer Zeile der laufenden Ziele: Stand und die Zeilen der Karte (Art, Frist, Wiederholung, Belohnung)
+-- Tooltip einer Zeile der laufenden Ziele: Stand und die Zeilen der Karte (Art, Frist, Wiederholung, Belohnung),
+-- gedämpft die Bedienung (Klick, Rechtsklick)
 function Manager.ActiveTipLines(goal)
   local lines = {}
   if Goals.HasCount(goal) then table.insert(lines, { text = Goals.CountText(goal) }) end
@@ -414,35 +430,61 @@ function Manager.ActiveTipLines(goal)
     table.insert(lines, { text = Goals.HasCount(goal) and L.SG_ACTIVE_TIP_COUNT or L.SG_ACTIVE_TIP_DONE, muted = true })
   end
   if #lines == 0 then table.insert(lines, { text = L.SG_ACTIVE_TIP_AUTO, muted = true }) end
+  table.insert(lines, { text = inForm(goal.kind) and L.SG_ACTIVE_TIP_CLICK or L.SG_ACTIVE_TIP_MENU, muted = true })
   return lines
+end
+
+-- Rechtsklick-Menü einer Zeile: Bearbeiten, Teilen, Aufgeben (mit Rückfrage; das Ziel endet damit)
+function Manager.OpenRowMenu(row)
+  local goal = row.goal
+  if not goal then return end
+  local entries = {}
+  if inForm(goal.kind) then table.insert(entries, { key = "edit", text = L.SG_EDIT }) end
+  table.insert(entries, { key = "share", text = L.SG_SHARE })
+  table.insert(entries, { key = "cancel", text = L.SG_CANCEL })
+  LT.Dropdown.Open(row.hover, { entries = entries, onPick = function(key)
+    if key == "edit" then Manager.EditGoal(goal.id)
+    elseif key == "share" then ns.PartySync.ShareGoal(goal.id)
+    elseif key == "cancel" then confirmCancel(Goals.Title(goal), goal.id) end
+  end })
+end
+
+local function paintRow(row)
+  local editing = mode and mode.goal and row.goal == mode.goal
+  row.back:SetColorTexture(Theme.RGB("accent"))
+  row.back:SetAlpha(editing and ROW_EDIT_ALPHA or (row.hovered and ROW_HOVER_ALPHA or 0))
 end
 
 local function activeRow(index)
   if activeRows[index] then return activeRows[index] end
   local row = {}
-  row.text = page:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  -- Die Zeile ist ein Knopf über Text und Hintergrund: Klick = Bearbeiten, Rechtsklick = Menü, Tooltip = voller Titel
+  row.hover = CreateFrame("Button", nil, page)
+  row.hover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row.back = row.hover:CreateTexture(nil, "BACKGROUND")
+  row.back:SetAllPoints()
+  row.text = row.hover:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  row.text:SetPoint("LEFT", ROW_TEXT_INSET, 0)
+  row.text:SetPoint("RIGHT", -ROW_TEXT_INSET, 0)
   row.text:SetJustifyH("LEFT")
   row.text:SetWordWrap(false)
-  -- Fläche über dem Text für den Tooltip (FontStrings bekommen keine Maus); voller Titel, falls abgeschnitten
-  row.hover = CreateFrame("Frame", nil, page)
-  row.hover:SetAllPoints(row.text)
-  row.hover:EnableMouse(true)
+  row.hover:SetScript("OnClick", function(_, mouseButton)
+    if not row.goal then return end
+    if mouseButton == "RightButton" then
+      Manager.OpenRowMenu(row)
+    elseif inForm(row.goal.kind) then
+      Manager.EditGoal(row.goal.id)
+    end
+  end)
+  row.hover:HookScript("OnEnter", function() row.hovered = true paintRow(row) end)
+  row.hover:HookScript("OnLeave", function() row.hovered = false paintRow(row) end)
   Manager.AttachTooltip(row.hover, function() return row.goal and Goals.Title(row.goal) or "" end, function()
     return row.goal and Manager.ActiveTipLines(row.goal) or nil
   end)
-  row.cancel = smallButton("SG_CANCEL", ROW_BUTTON_MIN_WIDTH, function()
-    if row.goal then confirmCancel(Goals.Title(row.goal), row.goal.id) end
-  end)
-  row.share = smallButton("SG_SHARE", ROW_BUTTON_MIN_WIDTH, function()
-    if row.goal then ns.PartySync.ShareGoal(row.goal.id) end
-  end)
-  row.edit = smallButton("SG_EDIT", ROW_BUTTON_MIN_WIDTH, function()
-    if row.goal then Manager.EditGoal(row.goal.id) end
-  end)
-  row.plus = smallButton("SG_STEP_UP", STEP_WIDTH, function()
+  row.plus = smallButton("SG_STEP_UP", function()
     if row.goal then stepGoal(row.goal.id, STEP_UP) end
   end)
-  row.minus = smallButton("SG_STEP_DOWN", STEP_WIDTH, function()
+  row.minus = smallButton("SG_STEP_DOWN", function()
     if row.goal then stepGoal(row.goal.id, STEP_DOWN) end
   end)
   activeRows[index] = row
@@ -461,33 +503,26 @@ end
 
 local function hideRow(row)
   row.goal = nil
-  row.text:Hide()
   row.hover:Hide()
-  row.cancel:Hide()
-  row.share:Hide()
-  row.edit:Hide()
   row.plus:Hide()
   row.minus:Hide()
 end
 
--- Knöpfe einer Zeile von rechts: Abbrechen, Teilen, Bearbeiten, +, -; der Text füllt den Rest
+-- Knöpfe einer Zeile am rechten Rand der Liste: + außen, - links davon; die Zeile füllt den Rest
 local function placeRowButtons(row, goal, y)
-  Manager.SetLabels({ row.cancel, row.share, row.edit, row.plus, row.minus })
+  Manager.SetLabels({ row.plus, row.minus })
   local manual = Goals.IsManual(goal)
-  row.edit:SetShown(inForm(goal.kind))
   row.plus:SetShown(manual)
   row.minus:SetShown(manual and Goals.HasCount(goal))  -- ohne Zähler gibt es nur "erledigt"
-  row.cancel:Show()
-  row.share:Show()
   local right = 0
-  for _, button in ipairs({ row.cancel, row.share, row.edit, row.plus, row.minus }) do
+  for _, button in ipairs({ row.plus, row.minus }) do
     if button:IsShown() then
       button:ClearAllPoints()
-      button:SetPoint("TOPRIGHT", page, "TOPRIGHT", -right, y + 2)
+      button:SetPoint("TOPLEFT", page, "TOPLEFT", Manager.LIST_WIDTH - right - button:GetWidth(), y - 2)
       right = right + button:GetWidth() + Manager.BUTTON_GAP
     end
   end
-  row.text:SetWidth(Manager.PAGE_WIDTH - right - ROW_TEXT_GAP)
+  row.hover:SetSize(Manager.LIST_WIDTH - right, ACTIVE_ROW)
 end
 
 -- Laufende Ziele für die Liste: ohne Felder eines Bingo-Scheins (die zeigt der Schein)
@@ -515,14 +550,14 @@ function Manager.RenderActive()
     local goal = active[i]
     if goal then
       local row = activeRow(i)
-      local y = activeTop - i * ACTIVE_ROW
+      local y = -Manager.HEADER_HEIGHT - (i - 1) * ACTIVE_ROW
       row.goal = goal
-      row.text:ClearAllPoints()
-      row.text:SetPoint("TOPLEFT", 0, y)
+      row.hover:ClearAllPoints()
+      row.hover:SetPoint("TOPLEFT", 0, y)
       row.text:SetText(activeLabel(goal))
-      row.text:Show()
       row.hover:Show()
       placeRowButtons(row, goal, y)
+      paintRow(row)
     elseif activeRows[i] then
       hideRow(activeRows[i])
     end
@@ -581,22 +616,22 @@ local function headerText()
   return L.SG_FORM_TITLE
 end
 
--- Kacheln bzw. beim Bearbeiten der Hinweis; Rückgabe: belegte Höhe
+-- Kacheln; beim Bearbeiten fallen sie weg (die Art steht fest). Rückgabe: belegte Höhe
 local function layoutTop()
   local editing = mode and mode.goal
   picker:SetShown(not editing)
-  editHint:SetShown(editing and true or false)
-  if not editing then return picker:Layout(PICKER_TOP, selectedKind) end
-  editHint:SetText(#(Goals.GetKind(editing.kind).editable or {}) > 0 and L.SG_EDIT_HINT or L.SG_EDIT_HINT_EXTRAS)
-  editHint:ClearAllPoints()
-  editHint:SetPoint("TOPLEFT", 0, PICKER_TOP)
-  return math.max(Manager.ROW, math.ceil(editHint:GetStringHeight() or 0) + HINT_PADDING)
+  if editing then return 0 end
+  return picker:Layout(PICKER_TOP, selectedKind)
 end
 
--- Kacheln, Formular der gewählten Art, Teilziele (Checkliste beim Bearbeiten), Zusätze (aufgeklappt, mit Eingabe oder
--- beim Bearbeiten), Knopfzeile, Fehler, laufende Ziele
+-- Rechte Spalte: Kacheln, Formular der gewählten Art, Teilziele (Checkliste beim Bearbeiten), Zusätze (aufgeklappt,
+-- mit Eingabe oder beim Bearbeiten); darunter fest die Fehlerzeile und die Knopfzeile am unteren Rand. Linke Spalte:
+-- Überschrift und Zeilen der laufenden Ziele (RenderActive)
+local formBottom = 0  -- y der Unterkante des Formulars samt Zusätzen (Tests: bleibt über der Fehlerzeile)
+
 function Manager.LayoutGoalsPage()
   formHeader:SetText(headerText())
+  formHelp:SetShown(mode and mode.goal and true or false)
   activeHeader:SetText(string.format(L.SG_ACTIVE_TITLE, Goals.UsedSlots(), Goals.MAX_ACTIVE))
   local name = modeName()
   local formTop = PICKER_TOP - layoutTop() - FORM_GAP
@@ -624,31 +659,32 @@ function Manager.LayoutGoalsPage()
     extrasForm.frame:SetPoint("TOPLEFT", 0, y)
     y = y - extrasForm.height
   end
-  local buttonsY = y - BUTTONS_GAP
+  formBottom = y
   extrasButton.labelKey = extrasShown and "SG_FORM_LESS" or "SG_FORM_MORE"
   extrasButton:SetShown(name == "new")
   if name == "template" then toTemplateButton.labelKey = mode.template.button end
   for key, buttons in pairs(MODE_BUTTONS) do
     for _, button in ipairs(buttons) do button:SetShown(key == name) end
   end
-  Manager.SetLabels({ addButton, saveOwnButton, saveEditButton, stopEditButton, toTemplateButton, backButton,
-    extrasButton, packsButton })
-  Manager.AlignRight(MODE_BUTTONS[name], page, "TOPRIGHT", buttonsY)
+  Manager.SetLabels({ addButton, saveEditButton, stopEditButton, toTemplateButton, backButton, extrasButton,
+    packsButton })
+  Manager.AlignRight(MODE_BUTTONS[name], column, "BOTTOMRIGHT", 0)
   extrasButton:ClearAllPoints()
-  extrasButton:SetPoint("TOPLEFT", 0, buttonsY)
+  extrasButton:SetPoint("BOTTOMLEFT", 0, 0)
   errorText:ClearAllPoints()
-  errorText:SetPoint("TOPLEFT", 0, buttonsY - Manager.ROW - 2)
-  activeTop = buttonsY - 2 * Manager.ROW - ACTIVE_GAP
-  activeHeader:ClearAllPoints()
-  activeHeader:SetPoint("TOPLEFT", 0, activeTop)
-  activeHeader:SetPoint("TOPRIGHT", 0, activeTop)
-  emptyText:ClearAllPoints()
-  emptyText:SetPoint("TOPLEFT", 0, activeTop - ACTIVE_ROW)
-  packsButton:ClearAllPoints()
-  packsButton:SetPoint("TOPLEFT", emptyText, "BOTTOMLEFT", 0, -EMPTY_BUTTON_GAP)
+  errorText:SetPoint("BOTTOMLEFT", 0, Manager.BUTTON_HEIGHT + BUTTONS_GAP)
+end
+
+-- Unterkante des Formulars samt Zusätzen (Tests: höher als FormLimit, sonst überlappt es Fehler- und Knopfzeile)
+function Manager.FormBottom()
+  return formBottom
+end
+
+function Manager.FormLimit()
+  return -(Manager.PAGE_HEIGHT - Manager.BUTTON_HEIGHT - BUTTONS_GAP - ERROR_HEIGHT)
 end
 
 -- Unterkante der letzten möglichen Zeile der laufenden Ziele (Tests: passt in die Seite)
 function Manager.ActiveBottom()
-  return activeTop - (Goals.MAX_ACTIVE + 1) * ACTIVE_ROW
+  return -Manager.HEADER_HEIGHT - Goals.MAX_ACTIVE * ACTIVE_ROW
 end

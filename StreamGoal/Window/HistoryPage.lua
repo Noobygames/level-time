@@ -31,7 +31,7 @@ end
 local historyColumns = {
   { header = "SG_COL_DATE", width = 80, align = "LEFT",
     value = function(g) return date("%Y-%m-%d", g.finishedAt) end, sort = function(g) return g.finishedAt end },
-  { header = "SG_COL_GOAL", width = 210, align = "LEFT", value = function(g) return Goals.Title(g) end },
+  { header = "SG_COL_GOAL", width = 210 + Manager.EXTRA_WIDTH, align = "LEFT", value = function(g) return Goals.Title(g) end },
   { header = "SG_COL_CHARACTER", width = 100, align = "LEFT", value = characterName },
   { header = "SG_COL_PROGRESS", width = 70,
     value = function(g) return Goals.HasCount(g) and Goals.CountText(g) or "" end,

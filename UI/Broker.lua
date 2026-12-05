@@ -1,7 +1,8 @@
 -- Datentext für Leisten wie Titan Panel, ElvUI oder Bazooka über LibDataBroker.
 -- Das Addon bringt die Bibliothek nicht selbst mit: Sie wird genutzt, wenn ein anderes Addon sie
 -- geladen hat (beim Login sind alle Addons geladen). Ohne sie bleibt der Datentext einfach aus.
--- Text: Spielzeit und XP/h im Bereich des Fensters; Tooltip: alle eingeschalteten Werte.
+-- Text: Bereich des Fensters (Level, Session, Instanz), Spielzeit und XP/h; Tooltip: Bereich als Titel, alle
+-- eingeschalteten Werte.
 local _, ns = ...
 local L = ns.L
 local Format = ns.Format
@@ -19,9 +20,10 @@ local library     -- die geladene LibDataBroker
 
 local function brokerText()
   local scope = ns.db.windowScope
-  if not Stats.IsOpen(scope) then return L.INSTANCE_NONE end
+  local title = ns.WindowModel.ScopeText(scope)
+  if not Stats.IsOpen(scope) then return title .. TEXT_SEPARATOR .. L.INSTANCE_NONE end
   local seconds = Stats.GetSeconds(scope)
-  local text = seconds and Format.Duration(seconds) or "..."
+  local text = title .. TEXT_SEPARATOR .. (seconds and Format.Duration(seconds) or "...")
   local rate = Experience.IsLeveling() and Experience.GetRatePerHour(scope)
   if rate then
     text = text .. TEXT_SEPARATOR .. Format.Number(rate) .. " " .. L.ROW_XP_RATE
@@ -53,11 +55,13 @@ end
 local function showTooltip(tooltip)
   local scope = ns.db.windowScope
   local open = Stats.IsOpen(scope)
-  tooltip:AddLine(ns.DISPLAY_NAME)
+  tooltip:AddLine(ns.DISPLAY_NAME .. TEXT_SEPARATOR .. ns.WindowModel.ScopeText(scope))
   for _, stat in ipairs(ns.STAT_LINES) do
     if ns.IsStatShown(stat, ns.db) then
       for _, row in ipairs(stat.rows) do
-        tooltip:AddDoubleLine(L[row.label], (open or row.global) and row.value(scope) or "-", 1, 0.82, 0, 1, 1, 1)
+        if not row.detail or ns.db.statDetails then
+          tooltip:AddDoubleLine(L[row.label], (open or row.global) and row.value(scope) or "-", 1, 0.82, 0, 1, 1, 1)
+        end
       end
     end
   end

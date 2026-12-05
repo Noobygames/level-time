@@ -1,5 +1,6 @@
--- Tabellen der Historie: Level, Timeline, Sessions, Kills, Tode, Quests, Beute, Instanzen, Beinahe-Tode, Zonen, Vergleich.
--- Nur Spalten und Summenzeilen; die Tabelle selbst (Lazy Load, Sortieren, Filtern, CSV) ist TableView.lua.
+-- Tabellen der Historie: Level, Timeline, Sessions, Kills, Tode, Quests, Beute, Instanzen, Beinahe-Tode, Zonen, Charaktere.
+-- Nur Spalten und Summenzeilen; die Tabelle selbst (Lazy Load, Sortieren, Filtern, CSV) ist TableView.lua. Level, Sessions
+-- und Charaktere sind je eine Tabelle mit allen Spalten und Vorlagen (Chips) für die sichtbaren.
 -- Die Summenzeile gilt für die gefilterten Zeilen. Weitere Ansichten (z.B. SpeedrunViews.lua) bauen
 -- Tabellen ebenfalls mit TableView.Create und nutzen ClassColor/CountCells von hier.
 local _, ns = ...
@@ -101,29 +102,6 @@ local function levelRange(r)
   return r.startLevel
 end
 
--- Übersicht je Level (UX W21): nur die Kernwerte; Raten und PvP stehen im Unterreiter "Kills & Items"
-local LEVEL_COLUMNS = {
-  levelColumn(48),
-  durationColumn(76),
-  xpRateColumn(64),
-  counterColumn("HISTORY_PVE", Stats.PVE_KILLS, 56),
-  counterColumn("HISTORY_DEATHS", Stats.DEATHS, 56),
-  counterColumn("HISTORY_QUESTS", Stats.QUESTS, 56),
-  goldColumn(72),
-}
-
-local LEVEL_KILL_COLUMNS = {
-  levelColumn(48),
-  durationColumn(76),
-  counterColumn("HISTORY_PVE", Stats.PVE_KILLS, 56),
-  perHourColumn("HISTORY_KILL_RATE", Stats.PVE_KILLS, 64),
-  counterColumn("HISTORY_ITEMS_LOOTED", Stats.ITEMS_LOOTED, 64),
-  perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 64),
-  counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 64),
-  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 64),
-  critsColumn(56),
-}
-
 -- Zeitaufteilung je Level (TimeBreakdown.lua); Rest = Spielzeit minus aller Anteile
 local function timePartColumn(header, name, width)
   return { header = header, width = width, value = function(r)
@@ -135,9 +113,29 @@ local function restSeconds(r)
   return ns.TimeBreakdown.RestOf(r.seconds, function(name) return counter(r, name) end)
 end
 
-local TIME_COLUMNS = {
-  levelColumn(44),
-  durationColumn(62),
+-- XP-Quellen und Ort je Level (XpSources.lua): Anteile an der XP des Levels
+local function xpPartColumn(header, name, width)
+  return { header = header, width = width, value = function(r)
+    return Format.Percent(counter(r, name), r.xp or 0)
+  end, sort = function(r) return counter(r, name) end }
+end
+
+-- Eine Tabelle je Level mit allen Spalten (LT-586); die Vorlagen (Chips) wählen, welche sichtbar sind:
+-- Kern, Kills & Items, Zeit, XP-Quellen. Die erste Vorlage ist der Standard.
+local LEVEL_COLUMNS = {
+  levelColumn(48),
+  durationColumn(76),
+  xpRateColumn(64),
+  counterColumn("HISTORY_PVE", Stats.PVE_KILLS, 56),
+  counterColumn("HISTORY_DEATHS", Stats.DEATHS, 56),
+  counterColumn("HISTORY_QUESTS", Stats.QUESTS, 56),
+  goldColumn(72),
+  perHourColumn("HISTORY_KILL_RATE", Stats.PVE_KILLS, 64),
+  counterColumn("HISTORY_ITEMS_LOOTED", Stats.ITEMS_LOOTED, 64),
+  perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 64),
+  counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 64),
+  counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 64),
+  critsColumn(56),
   timePartColumn("HISTORY_COMBAT", Stats.COMBAT_SECONDS, 62),
   timePartColumn("HISTORY_TAXI", Stats.TAXI_SECONDS, 62),
   timePartColumn("HISTORY_AFK", Stats.AFK_SECONDS, 62),
@@ -148,20 +146,6 @@ local TIME_COLUMNS = {
     return rest and Format.Duration(rest) or "?"
   end, sort = restSeconds },
   timePartColumn("HISTORY_WELL_FED", Stats.WELL_FED_SECONDS, 62),   -- Roadmap 485: aktive Zeit mit Buff
-}
-if ns.Client.IsForever() then
-  table.insert(TIME_COLUMNS, timePartColumn("HISTORY_WELL_RESTED", Stats.WELL_RESTED_SECONDS, 62))
-end
-
--- XP-Quellen und Ort je Level (XpSources.lua): Anteile an der XP des Levels
-local function xpPartColumn(header, name, width)
-  return { header = header, width = width, value = function(r)
-    return Format.Percent(counter(r, name), r.xp or 0)
-  end, sort = function(r) return counter(r, name) end }
-end
-
-local XP_SOURCE_COLUMNS = {
-  levelColumn(44),
   { header = "HISTORY_XP", width = 56, value = function(r) return Format.Number(r.xp or 0) end,
     sort = function(r) return r.xp end },
   xpPartColumn("HISTORY_XP_KILLS", Stats.XP_KILLS, 48),
@@ -172,6 +156,24 @@ local XP_SOURCE_COLUMNS = {
   xpPartColumn("HISTORY_XP_DUNGEON", Stats.XP_DUNGEON, 52),
   xpPartColumn("HISTORY_XP_RAID", Stats.XP_RAID, 48),
   xpPartColumn("HISTORY_XP_BATTLEGROUND", Stats.XP_BATTLEGROUND, 52),
+}
+if ns.Client.IsForever() then
+  table.insert(LEVEL_COLUMNS, 21, timePartColumn("HISTORY_WELL_RESTED", Stats.WELL_RESTED_SECONDS, 62))
+end
+
+local LEVEL_TIME_PRESET = { "HISTORY_TIME", "HISTORY_COMBAT", "HISTORY_TAXI", "HISTORY_AFK", "HISTORY_IDLE",
+  "HISTORY_DEAD", "HISTORY_REST", "HISTORY_WELL_FED" }
+if ns.Client.IsForever() then table.insert(LEVEL_TIME_PRESET, "HISTORY_WELL_RESTED") end
+
+local LEVEL_PRESETS = {
+  { label = "HISTORY_PRESET_CORE", columns = { "HISTORY_TIME", "HISTORY_XP_RATE", "HISTORY_PVE", "HISTORY_DEATHS",
+    "HISTORY_QUESTS", "HISTORY_GOLD" } },
+  { label = "HISTORY_PRESET_KILLS", columns = { "HISTORY_TIME", "HISTORY_PVE", "HISTORY_KILL_RATE",
+    "HISTORY_ITEMS_LOOTED", "HISTORY_ITEM_RATE", "HISTORY_PVP", "HISTORY_HONOR", "HISTORY_CRITS" } },
+  { label = "HISTORY_PRESET_TIME", columns = LEVEL_TIME_PRESET },
+  { label = "HISTORY_PRESET_XP", columns = { "HISTORY_XP", "HISTORY_XP_KILLS", "HISTORY_XP_QUESTS",
+    "HISTORY_XP_EXPLORE", "HISTORY_XP_GATHER", "HISTORY_XP_WORLD", "HISTORY_XP_DUNGEON", "HISTORY_XP_RAID",
+    "HISTORY_XP_BATTLEGROUND" } },
 }
 
 local function sessionStartColumn()
@@ -185,7 +187,7 @@ local function levelRangeColumn(width)
     sort = function(r) return r.startLevel and (r.startLevel + (r.endLevel or r.startLevel) / 1000) end }
 end
 
--- Wie bei den Level: Übersicht mit den Kernwerten, Raten und PvP im Unterreiter "Kills & Items" (UX W21)
+-- Wie bei den Level: eine Tabelle, Vorlagen Kern und Kills & Items
 local SESSION_COLUMNS = {
   sessionStartColumn(),
   durationColumn(64),
@@ -195,13 +197,6 @@ local SESSION_COLUMNS = {
   counterColumn("HISTORY_DEATHS", Stats.DEATHS, 52),
   counterColumn("HISTORY_QUESTS", Stats.QUESTS, 52),
   goldColumn(64),
-}
-
-local SESSION_KILL_COLUMNS = {
-  sessionStartColumn(),
-  durationColumn(64),
-  levelRangeColumn(48),
-  counterColumn("HISTORY_PVE", Stats.PVE_KILLS, 52),
   perHourColumn("HISTORY_KILL_RATE", Stats.PVE_KILLS, 60),
   counterColumn("HISTORY_ITEMS_LOOTED", Stats.ITEMS_LOOTED, 60),
   perHourColumn("HISTORY_ITEM_RATE", Stats.ITEMS_LOOTED, 60),
@@ -209,6 +204,14 @@ local SESSION_KILL_COLUMNS = {
   counterColumn("HISTORY_PVP", Stats.PVP_KILLS, 60),
   counterColumn("HISTORY_HONOR", Stats.HONOR_GAINED, 60),
   critsColumn(52),
+}
+
+local SESSION_PRESETS = {
+  { label = "HISTORY_PRESET_CORE", columns = { "HISTORY_TIME", "HISTORY_LEVEL", "HISTORY_XP_RATE", "HISTORY_PVE",
+    "HISTORY_DEATHS", "HISTORY_QUESTS", "HISTORY_GOLD" } },
+  { label = "HISTORY_PRESET_KILLS", columns = { "HISTORY_TIME", "HISTORY_LEVEL", "HISTORY_PVE", "HISTORY_KILL_RATE",
+    "HISTORY_ITEMS_LOOTED", "HISTORY_ITEM_RATE", "HISTORY_LOOT_VALUE", "HISTORY_PVP", "HISTORY_HONOR",
+    "HISTORY_CRITS" } },
 }
 
 local MILESTONE_COLUMNS = {
@@ -270,9 +273,21 @@ local function instanceInfo(r)
   return ns.InstanceInfo.Get(r.mapID, r.difficultyID)
 end
 
+-- Zuerst die Kernwerte (Standard-Spalten), Größe und Reset der Instanz dahinter
 local INSTANCE_COLUMNS = {
   whenColumn(100),
   { header = "HISTORY_INSTANCE", width = 100, align = LEFT, value = function(r) return r.name or "" end },
+  durationColumn(60),
+  { header = "HISTORY_XP", width = 60, value = function(r) return Format.Number(r.xp or 0) end,
+    sort = function(r) return r.xp end },
+  xpRateColumn(50),
+  counterColumn("HISTORY_KILLS", "kills", 50),
+  counterColumn("HISTORY_DEATHS", "deaths", 40),
+  -- Bosse "x/y" (InstanceBosses.lua); Symbole und Zeit bis zum Kill je Boss im Tooltip der Zeile (InstanceRuns.lua)
+  { header = "HISTORY_BOSSES", width = 45, value = function(r) return ns.InstanceBosses.ProgressText(r) or "-" end,
+    sort = function(r) return select(2, ns.InstanceBosses.Killed(r)) end },
+  levelColumn(40),
+  counterColumn("HISTORY_REPUTATION", "reputation", 40),
   { header = "HISTORY_INSTANCE_SIZE", width = 40, value = function(r)
       local info = instanceInfo(r)
       return info and info.players or "-"
@@ -287,18 +302,9 @@ local INSTANCE_COLUMNS = {
       local info = instanceInfo(r)
       return info and info.resetDays
     end },
-  durationColumn(60),
-  { header = "HISTORY_XP", width = 60, value = function(r) return Format.Number(r.xp or 0) end,
-    sort = function(r) return r.xp end },
-  xpRateColumn(50),
-  counterColumn("HISTORY_KILLS", "kills", 50),
-  counterColumn("HISTORY_DEATHS", "deaths", 40),
-  counterColumn("HISTORY_REPUTATION", "reputation", 40),
-  -- Bosse "x/y" (InstanceBosses.lua); Symbole und Zeit bis zum Kill je Boss im Tooltip der Zeile (InstanceRuns.lua)
-  { header = "HISTORY_BOSSES", width = 45, value = function(r) return ns.InstanceBosses.ProgressText(r) or "-" end,
-    sort = function(r) return select(2, ns.InstanceBosses.Killed(r)) end },
-  levelColumn(40),
 }
+local INSTANCE_DEFAULT_COLUMNS = { "HISTORY_INSTANCE", "HISTORY_TIME", "HISTORY_XP", "HISTORY_XP_RATE", "HISTORY_KILLS",
+  "HISTORY_DEATHS", "HISTORY_BOSSES", "HISTORY_LEVEL" }
 
 -- Verkaufswert der Beute: beim Erbeuten gemerkt, sonst jetzt aus dem Client (Item inzwischen geladen)
 local function lootValue(r)
@@ -384,9 +390,26 @@ local REPUTATION_COLUMNS = {
     sort = function(r) return r.last end },
 }
 
-local COMPARE_COLUMNS = {
-  { header = "HISTORY_CHARACTER_NAME", width = 90, value = function(r) return History.DisplayName(r.key) end },
+-- Charaktere (Alts.lua + Vergleich): eine Tabelle mit den Spalten der Twink-Übersicht ("Wer ist dran?", Reihenfolge aus
+-- Alts.GetRecords) und des Vergleichs; die Vorlagen Twinks und Vergleich wählen die sichtbaren Spalten
+local function lastSeenText(r)
+  if r.key == ns.characterKey then return L.ALTS_ONLINE end
+  local days = ns.Alts.DaysAway(r)
+  if not days then return "-" end
+  local text = days == 0 and L.ALTS_TODAY or string.format(L.DAYS_AGO, days)
+  return ns.Alts.IsLongAway(r) and string.format(L.ALTS_LONG_AWAY_MARK, text) or text
+end
+
+local CHARACTER_COLUMNS = {
+  { header = "HISTORY_CHARACTER_NAME", width = 130, value = function(r) return History.DisplayName(r.key) end },
   levelColumn(40),
+  { header = "HISTORY_RESTED", width = 70, value = function(r) return ns.RestedEstimate.Text(r.key) end,
+    sort = function(r) return r.rested end },
+  { header = "HISTORY_GOLD", width = 80, value = function(r) return r.money and Format.Gold(r.money) or "-" end,
+    sort = function(r) return r.money end },
+  { header = "HISTORY_TOTAL_PLAYED", tip = "HISTORY_ALTS_PLAYED_TIP", width = 80,
+    value = function(r) return r.played and Format.Duration(r.played) or "-" end, sort = function(r) return r.played end },
+  { header = "HISTORY_LAST_SEEN", width = 90, value = lastSeenText, sort = function(r) return r.lastSeen end },
   { header = "HISTORY_LEVELS_DONE", width = 50, value = function(r) return r.levelsCompleted end },
   { header = "HISTORY_AVERAGE_LEVEL_TIME", width = 76, value = function(r)
       return r.averageLevelSeconds and Format.Duration(r.averageLevelSeconds) or "-"
@@ -398,40 +421,37 @@ local COMPARE_COLUMNS = {
       return counter(r, Stats.PVE_KILLS) + counter(r, Stats.PVP_KILLS)
     end },
   counterColumn("HISTORY_DEATHS", Stats.DEATHS, 36),
-  goldColumn(50),
+  moneyColumn("HISTORY_INCOME", Stats.MONEY_EARNED, 70),
   { header = "HISTORY_COVERAGE", width = 50, tip = "HISTORY_COVERAGE_TIP",
     value = function(r) return ns.Coverage.Text(r.coverage) end,
     sort = function(r) return r.coverage end },
-  -- Geschätzter Erholungs-Pool (RestedEstimate.lua), für Twinks seit ihrem Logout hochgerechnet
-  { header = "HISTORY_RESTED", width = 44, value = function(r) return ns.RestedEstimate.Text(r.key) end,
-    sort = function(r) return ns.RestedEstimate.Get(r.key) end },
 }
 
--- Twink-Übersicht (Alts.lua): Reihenfolge „Wer ist dran?“ kommt aus Alts.GetRecords
-local function lastSeenText(r)
-  if r.key == ns.characterKey then return L.ALTS_ONLINE end
-  local days = ns.Alts.DaysAway(r)
-  if not days then return "-" end
-  local text = days == 0 and L.ALTS_TODAY or string.format(L.DAYS_AGO, days)
-  return ns.Alts.IsLongAway(r) and string.format(L.ALTS_LONG_AWAY_MARK, text) or text
+local CHARACTER_PRESETS = {
+  { label = "HISTORY_PRESET_TWINKS", columns = { "HISTORY_LEVEL", "HISTORY_RESTED", "HISTORY_GOLD",
+    "HISTORY_TOTAL_PLAYED", "HISTORY_LAST_SEEN" } },
+  { label = "HISTORY_PRESET_COMPARE", columns = { "HISTORY_LEVEL", "HISTORY_RESTED", "HISTORY_LEVELS_DONE",
+    "HISTORY_AVERAGE_LEVEL_TIME", "HISTORY_XP_RATE", "HISTORY_KILLS", "HISTORY_DEATHS", "HISTORY_INCOME", "HISTORY_COVERAGE" } },
+}
+
+-- Zeilen der Twink-Übersicht, ergänzt um die Werte des Vergleichs desselben Charakters
+local function characterRecords()
+  local comparison = {}
+  for _, record in ipairs(History.GetCharacterComparison()) do comparison[record.key] = record end
+  local records = ns.Alts.GetRecords()
+  for _, record in ipairs(records) do
+    local other = comparison[record.key] or {}
+    record.levelsCompleted, record.averageLevelSeconds = other.levelsCompleted, other.averageLevelSeconds
+    record.xpRate, record.coverage, record.counters = other.xpRate, other.coverage, other.counters or {}
+  end
+  return records
 end
 
-local ALTS_COLUMNS = {
-  { header = "HISTORY_CHARACTER_NAME", width = 150, value = function(r) return History.DisplayName(r.key) end },
-  levelColumn(40),
-  { header = "HISTORY_RESTED", width = 70, value = function(r) return ns.RestedEstimate.Text(r.key) end,
-    sort = function(r) return r.rested end },
-  { header = "HISTORY_GOLD", width = 80, value = function(r) return r.money and Format.Gold(r.money) or "-" end,
-    sort = function(r) return r.money end },
-  { header = "HISTORY_TOTAL_PLAYED", tip = "HISTORY_ALTS_PLAYED_TIP", width = 80,
-    value = function(r) return r.played and Format.Duration(r.played) or "-" end, sort = function(r) return r.played end },
-  { header = "HISTORY_LAST_SEEN", width = 90, value = lastSeenText, sort = function(r) return r.lastSeen end },
-}
-
+-- Nur die Zahl der lange nicht gespielten Charaktere; die Erklärung der Ansicht steht im "?" (ALTS_HINT)
 local function altsHint()
   local away = ns.Alts.LongAwayCount(ns.Alts.GetRecords())
-  if away == 0 then return L.ALTS_HINT end
-  return L.ALTS_HINT .. " " .. string.format(L.ALTS_LONG_AWAY_HINT, away, ns.Alts.LONG_AWAY_DAYS)
+  if away == 0 then return nil end
+  return string.format(L.ALTS_LONG_AWAY_HINT, away, ns.Alts.LONG_AWAY_DAYS)
 end
 
 -- Geld nach Zeitraum (Money.lua): Einnahmen, Ausgaben, Saldo, Gold/h
@@ -563,13 +583,15 @@ local function partialHint(characterKey)
   return nil
 end
 
-addTable("HISTORY_TAB_LEVELS", LEVELS, LEVEL_COLUMNS, History.GetLevelRecords, summaryCells, partialHint)
-addTable("HISTORY_TAB_LEVEL_KILLS", LEVELS, LEVEL_KILL_COLUMNS, History.GetLevelRecords, summaryCells, partialHint)
+ns.HistoryWindow.AddView(TableView.Create({
+  tab = "HISTORY_TAB_LEVELS", group = LEVELS, columns = LEVEL_COLUMNS, presets = LEVEL_PRESETS,
+  records = History.GetLevelRecords, footer = summaryCells, hint = partialHint,
+}))
 addTable("HISTORY_TAB_TIMELINE", LEVELS, MILESTONE_COLUMNS, History.GetMilestones, countCells)
-addTable("HISTORY_TAB_TIME_SPLIT", LEVELS, TIME_COLUMNS, History.GetLevelRecords, summaryCells, partialHint)
-addTable("HISTORY_TAB_XP_SOURCES", LEVELS, XP_SOURCE_COLUMNS, History.GetLevelRecords, summaryCells, partialHint)
-addTable("HISTORY_TAB_SESSIONS", SESSIONS, SESSION_COLUMNS, History.GetSessionRecords, summaryCells)
-addTable("HISTORY_TAB_SESSION_KILLS", SESSIONS, SESSION_KILL_COLUMNS, History.GetSessionRecords, summaryCells)
+ns.HistoryWindow.AddView(TableView.Create({
+  tab = "HISTORY_TAB_SESSIONS", group = SESSIONS, columns = SESSION_COLUMNS, presets = SESSION_PRESETS,
+  records = History.GetSessionRecords, footer = summaryCells,
+}))
 addJournalTable("HISTORY_TAB_KILLS", KILL_COLUMNS, "killLog")
 addJournalTable("HISTORY_TAB_DEATHS", DEATH_COLUMNS, "deathLog")
 addJournalTable("HISTORY_TAB_QUESTS", QUEST_COLUMNS, "questLog", questLink)
@@ -578,6 +600,7 @@ addJournalTable("HISTORY_TAB_ROLLS", ROLL_COLUMNS, "rollLog", itemLink, "HISTORY
 -- Instanzen: Zeilenklick und Knopf öffnen das Fenster Dungeon- und Raid-Runs (UI/InstanceRunWindow.lua)
 ns.HistoryWindow.AddView(TableView.Create({
   tab = "HISTORY_TAB_INSTANCES", group = JOURNAL, columns = INSTANCE_COLUMNS, records = History.GetInstanceLog,
+  defaultColumns = INSTANCE_DEFAULT_COLUMNS,
   footer = summaryCells, rowTooltip = ns.InstanceRuns.TooltipLines,
   onRowClick = function(record)
     ns.InstanceRunWindow.Show(ns.HistoryWindow.SelectedCharacter(), record.time)
@@ -592,25 +615,20 @@ if ns.NearDeath.IsAvailable() then
 end
 addTable("HISTORY_TAB_ZONES", ANALYSIS, ZONE_COLUMNS, ns.Zones.GetRecords, summaryCells)
 addTable("HISTORY_TAB_REPUTATION", ANALYSIS, REPUTATION_COLUMNS, ns.Reputation.GetRecords, countCells)
-addTable("HISTORY_TAB_MONEY", ANALYSIS, MONEY_COLUMNS, ns.Money.GetPeriodRecords, moneyFooter, "MONEY_HINT")
-
--- Twink-Übersicht gilt wie der Vergleich für alle Charaktere
 ns.HistoryWindow.AddView(TableView.Create({
-  tab = "HISTORY_TAB_ALTS",
-  allCharacters = true,
-  columns = ALTS_COLUMNS,
-  records = ns.Alts.GetRecords,
-  footer = countCells,
-  hint = altsHint,
-  rowColor = classColor,
+  tab = "HISTORY_TAB_MONEY", group = ANALYSIS, columns = MONEY_COLUMNS, records = ns.Money.GetPeriodRecords,
+  footer = moneyFooter, help = "MONEY_HINT",
 }))
 
--- Vergleich gilt für alle Charaktere, die Charakter-Auswahl spielt hier keine Rolle
+-- Charaktere gelten für alle Charaktere, die Charakter-Auswahl spielt hier keine Rolle
 ns.HistoryWindow.AddView(TableView.Create({
-  tab = "HISTORY_TAB_COMPARE",
+  tab = "HISTORY_TAB_CHARACTERS",
   allCharacters = true,
-  columns = COMPARE_COLUMNS,
-  records = function() return History.GetCharacterComparison() end,
+  columns = CHARACTER_COLUMNS,
+  presets = CHARACTER_PRESETS,
+  records = characterRecords,
   footer = countCells,
+  help = "ALTS_HINT",
+  hint = altsHint,
   rowColor = classColor,
 }))

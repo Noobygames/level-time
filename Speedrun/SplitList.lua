@@ -260,7 +260,7 @@ end
 -- Position (Lib/Frames.lua; ohne eigene Größe die des Hauptfensters), Ablauf
 ---------------------------------------------------------------------------
 local visibility = ns.DisplayVisibility.Attach({
-  frame = panel, setting = "splitListVisibility",
+  frame = panel, setting = "splitListVisibility", maxLevelSetting = "splitListVisibilityMaxLevel",
   enabled = function() return ns.db.showSplitList end,
 })
 

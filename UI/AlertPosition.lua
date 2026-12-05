@@ -33,6 +33,6 @@ end
 -- und bleibt klickdurchlässig (sonst schluckte sie im Kampf Klicks auf Gegner)
 ns.Frames.Register({
   id = "alert", frame = frame, label = "EDIT_FRAME_ALERT", default = Alerts.DEFAULT_POSITION,
-  settingsPage = "OPTIONS_PAGE_ALERT_LOOK", preview = setEditing,
+  settingsPage = "OPTIONS_PAGE_ALERT_KINDS", preview = setEditing,
   onScale = function(scale) noticeFrame:SetScale(scale) end,
 })

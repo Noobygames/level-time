@@ -16,7 +16,9 @@ local TransportDisplay = {}
 ns.TransportDisplay = TransportDisplay
 
 local UPDATE_SECONDS = 1
-local LABEL_WIDTH = 260
+local MIN_LABEL_WIDTH = 120
+local MAX_LABEL_WIDTH = 360  -- breitere Zeilen brechen um
+local PLATE_WIDTH = 260
 local PADDING = 6
 local TITLE_GAP = 3
 local PANEL_ALPHA = 0.8
@@ -25,25 +27,23 @@ local PREVIEW_LINES = { { "Orgrimmar > Tirisfal Glades", "departs", 83 }, { "Str
 
 -- Kleines Fenster im Theme-Stil: Titel (was das ist) über den Zeilen
 local frame = CreateFrame("Frame", ns.GlobalName("Transport"), UIParent, "BackdropTemplate")
-frame:SetSize(LABEL_WIDTH + 2 * PADDING, 40)
+frame:SetSize(MIN_LABEL_WIDTH + 2 * PADDING, 40)
 frame:Hide()
 ns.Theme.RegisterPanel(frame, PANEL_ALPHA)
-local title = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("small"))
+local title = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("body"))
 title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
 title:SetTextColor(ns.Theme.RGB("accent"))
-title:SetWidth(LABEL_WIDTH)
 title:SetJustifyH("LEFT")
-local text = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("small"))
+local text = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("body"))
 text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -TITLE_GAP)
-text:SetWidth(LABEL_WIDTH)
 text:SetJustifyH("LEFT")
 
 local previewing = false
 local plates = {}  -- Einheit -> { frame, text }
 
+-- Wie die Flugzeit (UI/FlightDisplay.lua): "1m 23s" statt "1:23"
 local function clock(seconds)
-  seconds = math.max(0, math.floor(seconds + 0.5))
-  return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+  return ns.Format.Duration(math.max(0, math.floor(seconds + 0.5)))
 end
 
 local function routeName(route)
@@ -90,8 +90,16 @@ local function refreshMinimap()
     frame:Hide()
     return
   end
+  -- Breite folgt dem Text (natürliche Breite messen, dann begrenzen)
+  title:SetWidth(0)
+  text:SetWidth(0)
   ns.Widgets.SetTextIfChanged(title, L.EDIT_FRAME_TRANSPORT)
   ns.Widgets.SetTextIfChanged(text, table.concat(shown, "\n"))
+  local labelWidth = math.min(MAX_LABEL_WIDTH, math.max(MIN_LABEL_WIDTH, title:GetStringWidth() or 0,
+    text:GetStringWidth() or 0))
+  title:SetWidth(labelWidth)
+  text:SetWidth(labelWidth)
+  frame:SetWidth(labelWidth + 2 * PADDING)
   -- Fenster umschließt Titel und alle (auch umgebrochenen) Zeilen
   local height = (title:GetStringHeight() or 0) + TITLE_GAP + (text:GetStringHeight() or 0)
   frame:SetHeight(height + 2 * PADDING)
@@ -131,7 +139,7 @@ local function showPlate(unit)
   local entry = plates[unit]
   if not entry then
     local holder = CreateFrame("Frame", nil, plate)
-    holder:SetSize(LABEL_WIDTH, 14)
+    holder:SetSize(PLATE_WIDTH, 14)
     entry = { frame = holder, text = holder:CreateFontString(nil, "OVERLAY", ns.Theme.Font("small", true)) }
     entry.text:SetPoint("BOTTOM", holder, "BOTTOM", 0, 0)
     plates[unit] = entry

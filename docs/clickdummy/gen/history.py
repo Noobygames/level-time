@@ -45,9 +45,9 @@ views += [v[1:] for v in sorted(found)]
 for f, group in [('UI/QuestViews.lua', 'HISTORY_GROUP_ANALYSIS'), ('Speedrun/SpeedrunViews.lua', 'HISTORY_GROUP_SPEEDRUN')]:
     for m in re.finditer(r'tab = "(\w+)",\s*\n\s*group = GROUP,(?:\s*\n[^\n]*?)*?\s*columns = ([\w.]+)', src[f]):
         views.append((group, m.group(1), m.group(2)))
-views.append(('HISTORY_TAB_COMPARE', 'HISTORY_TAB_COMPARE', 'COMPARE_COLUMNS'))
+views.append(('HISTORY_TAB_CHARACTERS', 'HISTORY_TAB_CHARACTERS', 'CHARACTER_COLUMNS'))
 charts = re.findall(r'createChartView\("(\w+)"', open(os.path.join(root, 'UI/HistoryCharts.lua'), encoding='utf-8').read())
-ORDER = ['HISTORY_GROUP_LEVELS', 'HISTORY_GROUP_SESSIONS', 'HISTORY_GROUP_JOURNAL', 'HISTORY_GROUP_ANALYSIS', 'HISTORY_TAB_CHARTS', 'HISTORY_GROUP_SPEEDRUN', 'HISTORY_TAB_COMPARE']
+ORDER = ['HISTORY_GROUP_LEVELS', 'HISTORY_GROUP_SESSIONS', 'HISTORY_GROUP_JOURNAL', 'HISTORY_GROUP_ANALYSIS', 'HISTORY_TAB_CHARTS', 'HISTORY_GROUP_SPEEDRUN', 'HISTORY_TAB_CHARACTERS']
 out = []
 for g in ORDER:
     if g == 'HISTORY_TAB_CHARTS':

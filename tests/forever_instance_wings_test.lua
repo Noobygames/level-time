@@ -94,6 +94,39 @@ wow.fire("ENCOUNTER_END", 449, "Hochinquisitor Schönufer", 1, 5, 1)
 expect("mehrdeutige Unterzone", addon.InstanceWings.State().zones[189]["Waffenkammer der Scharlachroten"], 0)
 wow.state.subZone = nil
 
+-- LT-580: Eingang legt den Flügel beim Betreten fest (Stratholme: Haupttor = Lebend, Dienstboteneingang = Untot)
+local STRATHOLME = { name = "Stratholme", type = "party", difficulty = 1, mapID = 329, maxPlayers = 5 }
+local LIVING, UNDEAD = 1, 2
+local EASTERN_PLAGUELANDS = 1423
+local position = {}
+C_Map = {
+  GetBestMapForUnit = function() return EASTERN_PLAGUELANDS end,
+  GetPlayerMapPosition = function() return { GetXY = function() return position[1], position[2] end } end,
+}
+-- Draußen am Ort x, y stehen (der Ort wird alle paar Sekunden gemerkt), dann eine neue Kopie betreten
+local function enterStratholmeFrom(x, y)
+  position[1], position[2] = x, y
+  wow.state.instance = nil
+  wow.fire("PLAYER_ENTERING_WORLD")
+  wow.advance(31 * 60)
+  wow.update(6)
+  wow.state.instance = STRATHOLME
+  wow.fire("PLAYER_ENTERING_WORLD")
+  return addon.Instances.GetCurrentRun()
+end
+run = enterStratholmeFrom(0.445, 0.195)
+expect("Dienstboteneingang: Untot", run.wing, UNDEAD)
+expect("Untot beginnt mit Nerub'enkan", Bosses.RunList(run)[1], 480)
+expect("dann Baronin Anastari", Bosses.RunList(run)[2], 479)
+wow.fire("ZONE_CHANGED_INDOORS")
+wow.update(6)
+expect("drinnen bleibt der Eingang", addon.InstanceWings.State().entrance.wing, UNDEAD)
+run = enterStratholmeFrom(0.3, 0.15)
+expect("Haupttor: Lebend", run.wing, LIVING)
+run = enterStratholmeFrom(0.6, 0.6)
+expect("fern jedem Eingang kein Hinweis", run.wing, nil)
+C_Map = nil
+
 -- Andere Karten ohne Flügel bleiben unberührt
 wow.state.instance = DEADMINES
 wow.fire("PLAYER_ENTERING_WORLD")

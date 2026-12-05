@@ -213,16 +213,16 @@ end
 -- wird während der Pause gar nicht erst nachgesehen (das Ergebnis würde nichts ändern).
 -- Buff wieder da: sein Hinweis verschwindet aus dem Hinweisfenster bzw. als Karte, das nächste Fehlen zeigt ihn wieder
 local function buffBack(reminder)
-  if not reminder.collected then return end
-  reminder.collected = nil
+  if not (reminder.collected or reminder.bannerShown) then return end
+  reminder.collected, reminder.bannerShown = nil, nil
   ns.Hints.DismissKey(reminder.setting)
-  ns.Alerts.DismissKey(reminder.setting)  -- als Karte (Hinweise nicht gesammelt): wartende und laufende Karte enden
+  ns.Alerts.DismissKey(reminder.setting)  -- als Karte/Banner: wartende, im Kampf zurückgehaltene und laufende enden
 end
 
 local function isDue(reminder)
   -- schon gezeigter Buff wieder da? Immer nachsehen, auch im Ruhegebiet, Kampf und in der Pause (gegessen wird oft
   -- in der Stadt)
-  if reminder.collected and missingNow(reminder) == false then buffBack(reminder) end
+  if (reminder.collected or reminder.bannerShown) and missingNow(reminder) == false then buffBack(reminder) end
   if not ns.db[reminder.setting] or not allowedNow(reminder) then return false end
   if not reminder.remindOnLoss and not pauseOver(reminder) then return false end
   local isMissing = missingNow(reminder)
@@ -270,6 +270,7 @@ function BuffReminder.Check()
       ns.Debug("reminder", "%s missing, reminding", reminder.setting)
       reminder.lastShown = GetTime()
       if reminder.banner then
+        reminder.bannerShown = true
         banners = banners or {}
         table.insert(banners, noticeOf(reminder))
       elseif reminder.collected then
@@ -282,7 +283,8 @@ function BuffReminder.Check()
     end
   end
   if collected then ns.Alerts.Notify(collected, ns.Alerts.WARNING_COLOR, ns.Alerts.COLLECT) end
-  if banners then ns.Alerts.Notify(banners, ns.Alerts.WARNING_COLOR) end
+  -- Banner (Klassen-Buffs) dürfen laut ihrer Regel auch im Kampf erscheinen (allowedNow): sofort, nicht zurückhalten
+  if banners then ns.Alerts.Notify(banners, ns.Alerts.WARNING_COLOR, { urgent = true }) end
 end
 
 -- Regelmäßig prüfen statt auf UNIT_AURA zu hören: Ablauf, Kampfende und Ruhegebiet ändern sich

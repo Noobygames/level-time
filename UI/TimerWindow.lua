@@ -1,6 +1,6 @@
 -- Anzeigefenster: Reiter "Level | Session | Instanz", Spielzeit im gewählten Bereich, XP-Balken und Stat-Zeilen.
 -- Nur Rahmen, Takt, Klicks und das Zusammenstecken: die Daten liefert UI/WindowModel.lua, die Anordnung das Layout aus
--- der Einstellung windowLayout (UI/Layouts/: table, bar, compact, text, clock, xpbar, tiles).
+-- der Einstellung windowLayout (UI/Layouts/: table, bar, compact, text, xpbar, tiles).
 -- Ablauf: Struktur (welche Zeilen, Anker, Höhe) nur nach Apply, Level-Up, XP an/aus oder einer neuen Tagesstelle der
 -- Zeit; je Takt (UPDATE_INTERVAL) nur Werte lesen und geänderte Texte setzen, die Breite wächst nur bei geändertem Text.
 -- Größe: Ziehgriff unten rechts (erscheint bei Mauskontakt), Regler oder Edit-Modus (frames.main.scale) skaliert das
@@ -34,7 +34,7 @@ local UPDATE_INTERVAL = 0.25          -- Sekunden zwischen zwei Anzeige-Updates
 local MIN_DAY_DIGITS = 2
 local SECONDS_PER_DAY = 86400
 local DEFAULT_POSITION = { "TOP", "TOP", 0, -120 }
-local RECENT_LEVELS = 6                -- Level im Tooltip des Level-Reiters (laufendes + 5 abgeschlossene)
+local RECENT_LEVELS = 3                -- Level im Tooltip des Level-Reiters (laufendes + 2 abgeschlossene)
 local SETTINGS_PAGE = "OPTIONS_PAGE_WINDOW"  -- Rechtsklick auf Fenster und Reiter (Lib/Frames.lua)
 -- Einstellung "windowBackground": Standard oder einfarbig zum Freistellen in OBS (Chroma-Key, Theme.lua)
 TimerWindow.BACKGROUND_DEFAULT = Theme.BACKGROUND_DEFAULT
@@ -46,14 +46,26 @@ window:Hide()  -- erst nach Login anzeigen, wenn Daten und Einstellungen bereits
 -- Rechtsklick öffnet auf jedem Reiter wie auf dem Fenster die Einstellungen
 local function openSettings() ns.ToggleOptionsPage(SETTINGS_PAGE) end
 
+-- Shift+Rechtsklick auf dem Hauptfenster (Hintergrund und Reiter): den Bereich zurücksetzen, immer nach Rückfrage.
+-- Session = neue Session, Instanz = Daten des Laufs; das Level lässt sich nicht zurücksetzen (dann Einstellungen)
+local function resetScope(scope)
+  if scope == Stats.SESSION then
+    ns.ConfirmNewSession()
+  elseif scope == Stats.INSTANCE then
+    ns.Instances.ConfirmReset()
+  else
+    openSettings()
+  end
+end
+
 -- Reiter wählen den Bereich (Einstellung windowScope): Linksklick wählt ihn, Rechtsklick öffnet die Einstellungen,
--- Shift+Rechtsklick ruft onShiftRightClick (optional; sonst ebenfalls die Einstellungen)
-local function createScopeTab(scope, onShiftRightClick)
+-- Shift+Rechtsklick setzt den Bereich des Reiters zurück
+local function createScopeTab(scope)
   local tab = Widgets.CreateTab(window, Theme.Font("label"), function(_, mouseButton)
     if mouseButton ~= "RightButton" then
       ns.Set("windowScope", scope)
-    elseif onShiftRightClick and IsShiftKeyDown() then
-      onShiftRightClick()
+    elseif IsShiftKeyDown() then
+      resetScope(scope)
     else
       openSettings()
     end
@@ -63,9 +75,8 @@ local function createScopeTab(scope, onShiftRightClick)
 end
 
 local levelTab = createScopeTab(Stats.LEVEL)
-local sessionTab = createScopeTab(Stats.SESSION, function() ns.StartNewSession() end)
--- Shift+Rechtsklick auf den Instanz-Reiter (oder Button/Befehl): Daten des Laufs zurücksetzen, nach Rückfrage
-local instanceTab = createScopeTab(Stats.INSTANCE, function() ns.Instances.ConfirmReset() end)
+local sessionTab = createScopeTab(Stats.SESSION)
+local instanceTab = createScopeTab(Stats.INSTANCE)
 Widgets.AttachTooltip(instanceTab, function() return L.TAB_INSTANCE end, function() return L.TAB_INSTANCE_TIP end)
 
 -- Level-Reiter: dazu Zeit und Gold der letzten Level (laufendes zuerst); die ganze Liste steht im Verlauf
@@ -85,6 +96,8 @@ TimerWindow.RecentLevelsText = recentLevelsText
 Widgets.AttachTooltip(sessionTab, function() return L.TAB_SESSION end, function() return L.TAB_SESSION_TIP end)
 
 local elements = ns.WindowElements.New(window, { levelTab, sessionTab, instanceTab })
+-- Layouts ohne Reiter: Klick auf die Bereichszeile schaltet Level, Session, Instanz weiter
+elements.onScopeClick = function() ns.Set("windowScope", ns.WindowModel.NextScope(ns.db.windowScope)) end
 elements.dayDigits = MIN_DAY_DIGITS  -- Ziffern der Tage, für die die Zeit Platz hat; wächst bei 100 Tagen und mehr
 local model = ns.WindowModel.New()
 
@@ -184,8 +197,8 @@ ns.Frames.Register({
   id = "main", frame = window, label = "EDIT_FRAME_MAIN", default = DEFAULT_POSITION,
   keepTopLeft = true, dragWhenUnlocked = true, settingsPage = SETTINGS_PAGE,
   actionsTip = true, resizable = true,  -- Tooltip über Hintergrund und Zeit: Rechtsklick, Ziehen, Griff, /lt edit (UX W22)
-  -- Shift ist schon die Absicht: neue Session ohne Rückfrage wie /lt newsession
-  shiftRightClick = { run = function() ns.StartNewSession() end, label = "FRAME_ACTION_NEW_SESSION" },
+  -- Shift+Rechtsklick setzt den gewählten Bereich zurück, mit Rückfrage (wie auf den Reitern)
+  shiftRightClick = { run = function() resetScope(ns.db.windowScope) end, label = "FRAME_ACTION_RESET_SCOPE" },
   preview = function(on)
     visibility:SetEditing(on)
   end,

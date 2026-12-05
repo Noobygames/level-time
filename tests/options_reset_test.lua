@@ -20,10 +20,10 @@ addon.Set("alertStyle", "text")
 addon.Set("alertDuration", 7)
 addon.Set("alertSound", true)
 addon.Frames.SetScale("alert", 1.4)
-addon.Set("alertLevelUp", true)  -- Unterseite "Ereignisse"
+addon.Set("alertLevelUp", true)  -- Unterseite "Level-Up"
 
-options.ShowPage("OPTIONS_PAGE_ALERT_LOOK")
-expectTrue("Bausteine mit Standardwerten", options.ResetCount("OPTIONS_PAGE_ALERT_LOOK") >= 4)
+options.ShowPage("OPTIONS_PAGE_ALERT_KINDS")
+expectTrue("Bausteine mit Standardwerten", options.ResetCount("OPTIONS_PAGE_ALERT_KINDS") >= 4)
 expect("Rückgängig noch versteckt", shownButton(L.OPTIONS_RESET_UNDO), nil)
 
 -- Klick: erst Rückfrage mit dem Namen der Unterseite
@@ -32,7 +32,7 @@ local resetButton = shownButton(L.OPTIONS_RESET_PAGE)
 expectTrue("Standard-Button sichtbar", resetButton ~= nil)
 resetButton._scripts.OnClick(resetButton, "LeftButton")
 expectTrue("Rückfrage", wow.popup ~= nil)
-expect("Rückfrage nennt die Kategorie", wow.popup.text, L.OPTIONS_PAGE_ALERT_LOOK)
+expect("Rückfrage nennt die Kategorie", wow.popup.text, L.OPTIONS_PAGE_ALERT_KINDS)
 expect("noch nichts geändert", db().alertStyle, "text")
 StaticPopupDialogs[wow.popup.name].OnAccept(nil, wow.popup.data)
 
@@ -42,7 +42,7 @@ expect("Ton zurück", db().alertSound, false)
 expect("Größe zurück", addon.Frames.GetScale("alert"), 1)
 expect("andere Unterseite unberührt", db().alertLevelUp, true)
 local printed = wow.printed[#wow.printed]
-expectTrue("Chatzeile", printed and printed:find(L.OPTIONS_PAGE_ALERT_LOOK, 1, true) ~= nil)
+expectTrue("Chatzeile", printed and printed:find(L.OPTIONS_PAGE_ALERT_KINDS, 1, true) ~= nil)
 local undo = shownButton(L.OPTIONS_RESET_UNDO)
 expectTrue("Rückgängig sichtbar", undo ~= nil)
 

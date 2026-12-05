@@ -8,10 +8,9 @@ local WheelView = streamGoal.WheelView
 
 local WIDTH = Manager.PAGE_WIDTH
 local GAP = Manager.BUTTON_GAP
-local CHECKBOX_WIDTH = 26 + addon.Widgets.CHECKBOX_LABEL_GAP
 local MIN_BOX_WIDTH = 100     -- Textfelder bleiben benutzbar breit
 local MIN_PACK_LABEL = 150    -- Name eines Pakets neben seinen Knöpfen
-local MIN_ROW_TEXT = 300      -- Titel eines laufenden Ziels neben Bearbeiten, Abbrechen, + und -
+local MIN_ROW_TEXT = 300      -- Titel eines laufenden Ziels neben + und -
 
 local function rowWidth(widgets)
   local width = 0
@@ -34,40 +33,34 @@ for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
   addon.Set("language", language)
   local L = addon.L
 
-  -- Ziele: "Weitere Optionen" links, Speichern und Hinzufügen rechts in einer Zeile
+  -- Ziele: "Weitere Optionen" links, Hinzufügen rechts in einer Zeile der Formularspalte
   Manager.Toggle("goals")
   for _, kind in ipairs({ "level", "custom", "reputation" }) do
     Manager.SelectKind(kind)
-    local used = rowWidth({ Manager.extrasButton, Manager.saveOwnButton, Manager.addButton }) + GAP
-    expectTrue(language .. ": Knopfzeile Ziele (" .. kind .. ") " .. used, used <= WIDTH)
+    local used = rowWidth({ Manager.extrasButton, Manager.addButton }) + GAP
+    expectTrue(language .. ": Knopfzeile Ziele (" .. kind .. ") " .. used, used <= Manager.FORM_WIDTH)
   end
   Manager.ToggleExtras(true)
-  local used = rowWidth({ Manager.extrasButton, Manager.saveOwnButton, Manager.addButton }) + GAP
-  expectTrue(language .. ": Knopfzeile aufgeklappt " .. used, used <= WIDTH)
+  local used = rowWidth({ Manager.extrasButton, Manager.addButton }) + GAP
+  expectTrue(language .. ": Knopfzeile aufgeklappt " .. used, used <= Manager.FORM_WIDTH)
   Manager.ToggleExtras(false)
 
-  -- Laufendes Ziel: Text neben Bearbeiten/Abbrechen/+ noch lesbar; Bearbeiten: Speichern und Beenden in der Breite
+  -- Laufendes Ziel: Text neben + und - noch lesbar; Bearbeiten: Speichern und Beenden in der Breite
   local activeRow = Manager.ActiveRow(running.id)
-  expectTrue(language .. ": Text der laufenden Zeile breit genug", activeRow.text:GetWidth() >= MIN_ROW_TEXT)
+  expectTrue(language .. ": Text der laufenden Zeile breit genug", activeRow.hover:GetWidth() >= MIN_ROW_TEXT)
   Manager.EditGoal(running.id)
   used = rowWidth({ Manager.saveEditButton, Manager.stopEditButton })
   expectTrue(language .. ": Knopfzeile Bearbeiten " .. used, used <= WIDTH)
   Manager.StopEditing()
 
-  -- Bingo: Textfeld neben "Ins Feld", Knopfzeile in der Breite
+  -- Bingo: Knopfzeile in der Breite
   Manager.Toggle("bingo")
-  expectTrue(language .. ": Bingo-Textfeld breit genug", BingoEditor.textBox:GetWidth() >= MIN_BOX_WIDTH)
   expectTrue(language .. ": Bingo-Knöpfe in der Breite", rowWidth(BingoEditor.Buttons()) <= WIDTH)
 
-  -- Glücksrad: Haken links, Knöpfe rechts in derselben Zeile ohne Überlappung
+  -- Glücksrad: Knöpfe in der Breite
   Manager.Toggle("wheel")
-  local switches = rowWidth(WheelView.switchButtons)
-  local spin = WheelView.spinButton:GetWidth()
-  for index, check in ipairs(WheelView.checks) do
-    local right = CHECKBOX_WIDTH + textWidth(check.label)
-    local buttons = index == 1 and switches or spin
-    expectTrue(language .. ": Haken " .. index .. " neben den Knöpfen", right + GAP <= WIDTH - buttons)
-  end
+  expectTrue(language .. ": Rad-Schalter in der Breite", rowWidth(WheelView.switchButtons) <= WIDTH)
+  expectTrue(language .. ": Rad-Knöpfe in der Breite", rowWidth({ WheelView.rerollButton, WheelView.spinButton }) <= WIDTH)
 
   -- Sammlung: Unterreiter und Knöpfe oben, Paketzeilen, Speicherzeile, Textfeld der eigenen Ziele
   Manager.Toggle("collection")

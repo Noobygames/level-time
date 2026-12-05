@@ -47,3 +47,12 @@ hideMinimap._scripts.OnClick(hideMinimap)
 expect("ausgeblendet", LevelTimerDB.minimap.hide, true)
 addon.OptionsWindow.ShowPage("OPTIONS_PAGE_MINIMAP")  -- verborgene Unterseiten holen Änderungen beim Zeigen nach
 expect("Allgemein folgt", checkboxFor(addon.L.SHOW_MINIMAP):GetChecked(), false)
+
+-- Ausschalten setzt nur Schlüssel zurück, die noch auf dem Preset-Wert stehen: zwischendurch Geändertes bleibt
+LevelTimerDB.alertRareKill = false
+StreamMode.SetEnabled(true)
+expect("Preset setzt Seltene an", LevelTimerDB.alertRareKill, true)
+addon.Set("alertRareKill", false)  -- selbst wieder ausgeschaltet
+StreamMode.SetEnabled(false)
+expect("eigene Änderung bleibt", LevelTimerDB.alertRareKill, false)
+expect("Rest zurückgesetzt", LevelTimerDB.alertNearDeath, false)

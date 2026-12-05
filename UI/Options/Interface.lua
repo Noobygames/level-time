@@ -4,7 +4,7 @@ local O = ns.OptionsCore
 local L = ns.L
 local addPage, finishPage, addSection, addSlider = O.addPage, O.finishPage, O.addSection, O.addSlider
 local addToggles, addButton, addChooser, addHint, addSubPage = O.addToggles, O.addButton, O.addChooser, O.addHint, O.addSubPage
-local finishSubPages, toggle, localized, advanced, requires = O.finishSubPages, O.toggle, O.localized, O.advanced, O.requires
+local finishSubPages, toggle, localized, advanced, dependent = O.finishSubPages, O.toggle, O.localized, O.advanced, O.dependent
 local percent, toPercent = O.percent, O.toPercent
 
 -- Ausblenden (UX S15: alles an einem Ort): ein Schalter je Element der Liste in BlizzardHide.lua, auch die mit eigener
@@ -42,6 +42,7 @@ local function addBlizzardHideGroups()
   local lists, rest = {}, {}
   for _, entry in ipairs(ns.BlizzardHide.Toggles()) do
     if not entry.setting then entry.resetKeys = { "hiddenBlizzardFrames" } end
+    entry.advanced = true  -- "Einfach" zeigt nur die Meldungen unten; die Elementlisten sind für Kenner
     local index = groupOf[entry.label]
     if index then
       lists[index] = lists[index] or {}
@@ -123,13 +124,13 @@ addSubPage("COMFORT_PAGE_FRAMES")
 addSection("SECTION_CHARACTER_FRAME")
 addToggles({
   toggle("CHARACTER_DURABILITY", "characterDurability", ns.CharacterFrameExtras.IsAvailable),
-  toggle("CHARACTER_VOLUME", "characterVolume", ns.CharacterFrameExtras.IsAvailable),
-  toggle("DRESS_UP_BUTTONS", "dressUpButtons"),
+  advanced(toggle("CHARACTER_VOLUME", "characterVolume", ns.CharacterFrameExtras.IsAvailable)),
+  advanced(toggle("DRESS_UP_BUTTONS", "dressUpButtons")),
 })
 addSection("SECTION_UNIT_FRAMES")
 addToggles({
   toggle("CLASS_COLOR_FRAMES", "classColorFrames", ns.ClassColors.IsAvailable),
-  toggle("CLASS_COLOR_PLAYER_FRAME", "classColorPlayerFrame", ns.ClassColors.CanColorPlayerFrame),
+  advanced(toggle("CLASS_COLOR_PLAYER_FRAME", "classColorPlayerFrame", ns.ClassColors.CanColorPlayerFrame)),
   toggle("DRUID_MANA_BAR", "druidManaBar", ns.DruidManaBar.IsAvailable),
   toggle("COMFORT_TARGET_RANGE", "showTargetRange"),
   toggle("SWING_TIMER", "swingTimer", ns.SwingTimer.IsAvailable),
@@ -137,28 +138,28 @@ addToggles({
 O.addFramePreview("TARGET_RANGE_PREVIEW", "targetRange")
 -- Gewählte Buffs bei eingeklappter Buffleiste (Roadmap 500)
 addToggles({ toggle("COLLAPSED_BUFFS", "collapsedBuffs") })
-O.builder.AddTextInput({
+O.builder.AddTextInput(dependent({
   label = "COLLAPSED_BUFFS_LIST",
   setting = "collapsedBuffsList",
   get = function(db) return db.collapsedBuffsList end,
   set = function(text) ns.Set("collapsedBuffsList", strtrim(text)) end,
-})
+}, "collapsedBuffs"))
 O.addFramePreview("COLLAPSED_BUFFS_PREVIEW", "collapsedBuffs")
 -- Schwungbalken anpassen (Roadmap 489): ausgegraut, solange die Balken aus sind
 local function addSwingTimerOptions()
   local SwingTimer = ns.SwingTimer
   O.addFramePreview("SWING_TIMER_PREVIEW", "swingTimer")
   addToggles({
-    requires(toggle("SWING_TIMER_MAIN", "swingTimerMain"), "swingTimer"),
-    requires(toggle("SWING_TIMER_OFF", "swingTimerOff"), "swingTimer"),
-    requires(toggle("SWING_TIMER_RANGED", "swingTimerRanged"), "swingTimer"),
-    requires(toggle("SWING_TIMER_COMBAT_ONLY", "swingTimerCombatOnly"), "swingTimer"),
-    requires(toggle("SWING_TIMER_HIDE_BLIZZARD", "swingTimerHideBlizzard", function()
+    dependent(toggle("SWING_TIMER_MAIN", "swingTimerMain"), "swingTimer"),
+    dependent(toggle("SWING_TIMER_OFF", "swingTimerOff"), "swingTimer"),
+    dependent(toggle("SWING_TIMER_RANGED", "swingTimerRanged"), "swingTimer"),
+    dependent(toggle("SWING_TIMER_COMBAT_ONLY", "swingTimerCombatOnly"), "swingTimer"),
+    dependent(toggle("SWING_TIMER_HIDE_BLIZZARD", "swingTimerHideBlizzard", function()
       return ns.CVars.Exists(SwingTimer.BLIZZARD_CVAR)
     end), "swingTimer"),
   })
   local function sizeSlider(label, setting, min, max)
-    addSlider(requires({
+    addSlider(dependent({
       label = label, setting = setting, min = min, max = max, step = 2,
       get = function(db) return db[setting] end,
       set = function(value) ns.SetDeferred(setting, value) end,
@@ -172,9 +173,9 @@ local function addSwingTimerOptions()
     for i, value in ipairs(values) do choices[i] = { value = value, name = localized(prefix .. value:upper()) } end
     return choices
   end
-  addChooser(requires({ label = "SWING_TIMER_TEXT", setting = "swingTimerText",
+  addChooser(dependent({ label = "SWING_TIMER_TEXT", setting = "swingTimerText",
     choices = choicesOf(SwingTimer.TEXT_MODES, "SWING_TIMER_TEXT_") }, "swingTimer"))
-  addChooser(requires({ label = "SWING_TIMER_LAYOUT", setting = "swingTimerLayout",
+  addChooser(dependent({ label = "SWING_TIMER_LAYOUT", setting = "swingTimerLayout",
     choices = choicesOf(SwingTimer.LAYOUTS, "SWING_TIMER_LAYOUT_") }, "swingTimer"))
   -- Farben: Akzentfarben des Themes, "" = Standardfarbe der Hand
   local colors = {}
@@ -182,7 +183,7 @@ local function addSwingTimerOptions()
     colors[i] = { value = key, name = localized(key == "" and "SWING_TIMER_COLOR_DEFAULT" or "ACCENT_" .. key:upper()) }
   end
   for _, hand in ipairs({ SwingTimer.MAIN, SwingTimer.OFF, SwingTimer.RANGED }) do
-    addChooser(requires({ label = "SWING_TIMER_COLOR_" .. hand:upper(), setting = SwingTimer.COLOR_SETTING[hand],
+    addChooser(dependent({ label = "SWING_TIMER_COLOR_" .. hand:upper(), setting = SwingTimer.COLOR_SETTING[hand],
       choices = colors, advanced = true }, "swingTimer"))
   end
 end
@@ -199,9 +200,9 @@ addSection("SECTION_TOOLTIP")
 addToggles({
   toggle("TOOLTIP_CLASS_COLORS", "tooltipClassColors"),
   toggle("TOOLTIP_TARGET_TOGGLE", "tooltipTarget"),
-  toggle("TOOLTIP_HIDE_IN_COMBAT", "tooltipHideInCombat"),
+  advanced(toggle("TOOLTIP_HIDE_IN_COMBAT", "tooltipHideInCombat")),
   toggle("TOOLTIP_KILLS_TO_LEVEL_TOGGLE", "tooltipKillsToLevel"),
-  toggle("TOOLTIP_KILL_COUNT_TOGGLE", "tooltipKillCount"),
+  advanced(toggle("TOOLTIP_KILL_COUNT_TOGGLE", "tooltipKillCount")),
   advanced(toggle("TOOLTIP_GUILD_RANK_TOGGLE", "tooltipGuildRank")),
   toggle("INFO_CARDS", "infoCards"),
 })
@@ -225,18 +226,18 @@ local MinimapTweaks = ns.MinimapTweaks
 addSection("SECTION_MINIMAP")
 addToggles({
   toggle("MINIMAP_WHEEL_ZOOM", "minimapWheelZoom", MinimapTweaks.CanWheelZoom),
-  toggle("MINIMAP_HIDE_ZOOM_BUTTONS", "minimapHideZoomButtons", MinimapTweaks.HasZoomButtons),
-  toggle("MINIMAP_HIDE_CALENDAR", "minimapHideCalendar", MinimapTweaks.HasCalendarButton),
+  advanced(toggle("MINIMAP_HIDE_ZOOM_BUTTONS", "minimapHideZoomButtons", MinimapTweaks.HasZoomButtons)),
+  advanced(toggle("MINIMAP_HIDE_CALENDAR", "minimapHideCalendar", MinimapTweaks.HasCalendarButton)),
   toggle("MINIMAP_BUTTON_BAR", "minimapButtonBar", ns.MinimapBar.IsAvailable),
   advanced(toggle("MINIMAP_SQUARE", "minimapSquare", MinimapTweaks.CanSquare)),
 })
 addSection("SECTION_WORLD_MAP")
-addToggles({ toggle("MAP_COORDS_TOGGLE", "mapCoordinates"), toggle("DEATH_MAP_TOGGLE", "deathMap"),
+addToggles({ toggle("MAP_COORDS_TOGGLE", "mapCoordinates"), advanced(toggle("DEATH_MAP_TOGGLE", "deathMap")),
   toggle("CORPSE_ARROW_TOGGLE", "corpseArrow"), toggle("MAP_REVEAL_TOGGLE", "mapReveal", function() return ns.MapOverlayData ~= nil end) })
 -- Blizzard-Fenster verschieben und skalieren (UX S16: bei den übrigen Fenstern statt unter Oberfläche)
 addSection("SECTION_WINDOWS")
-addToggles({ toggle("MOVE_FRAMES", "moveFrames"), toggle("REMEMBER_TRACKER_COLLAPSE", "rememberTrackerCollapse") })
-addButton("MOVE_FRAMES_RESET", function() ns.MoveFrames.Reset() end)
+addToggles({ toggle("MOVE_FRAMES", "moveFrames"), advanced(toggle("REMEMBER_TRACKER_COLLAPSE", "rememberTrackerCollapse")) })
+addButton("MOVE_FRAMES_RESET", function() ns.MoveFrames.Reset() end, { advanced = true })
 -- Grafik und Ton: Kamera, Bildschirmeffekte, Wetter, Stummschalten
 addSubPage("COMFORT_PAGE_GRAPHICS")
 addSection("SECTION_CAMERA")
@@ -247,7 +248,7 @@ addToggles({
   toggle("NO_SCREEN_EFFECTS", "noScreenEffects"),
   advanced(toggle("SET_WEATHER_DENSITY", "setWeatherDensity")),
 })
-addSlider(requires({
+addSlider(dependent({
   label = "WEATHER_DENSITY",
   advanced = true,
   setting = "weatherDensity",
@@ -269,12 +270,13 @@ addToggles(muteToggles)
 -- Grafikdetails (nur WoW Forever): Hauptschalter, Regler je CVar, Nachschärfen, empfohlene Werte
 local ForeverGraphics = ns.ForeverGraphics
 if ForeverGraphics.IsAvailable() then
+  addSection("SECTION_FOREVER_GRAPHICS")
   addHint("FOREVER_GRAPHICS_HINT")
   addToggles({ toggle("FOREVER_GRAPHICS", "foreverGraphics") })
   addSection("SECTION_GRAPHICS_DISTANCE")
   local function addGraphicsSliders(list, requiredSetting)
     for _, slider in ipairs(list) do
-      addSlider(requires({
+      addSlider(dependent({
         label = slider.label,
         setting = slider.setting,
         min = slider.min,
@@ -290,7 +292,7 @@ if ForeverGraphics.IsAvailable() then
   addSection("SECTION_GRAPHICS_IMAGE")
   addToggles({
     toggle(ForeverGraphics.SHARPEN.label, ForeverGraphics.SHARPEN.setting),  -- wirkt auch ohne Beyond Ultra
-    requires(toggle(ForeverGraphics.PAUSE.label, ForeverGraphics.PAUSE.setting), "foreverGraphics"),
+    dependent(toggle(ForeverGraphics.PAUSE.label, ForeverGraphics.PAUSE.setting), "foreverGraphics"),
   })
   addSection("SECTION_GRAPHICS_HDR")
   addToggles({ toggle(ForeverGraphics.HDR.label, ForeverGraphics.HDR.setting) })  -- wirkt auch ohne Beyond Ultra
@@ -316,7 +318,7 @@ if LootSparkles.HasQuestItemSparkle() or LootSparkles.CanSoftTarget() then
       advanced(toggle("LOOT_SPARKLE_HIDE_UNTRAINED", "lootSparkleHideUntrained", LootSparkles.CanSoftTarget)),
     })
     -- Auswahlliste statt Reiter: viele Stile passen nicht in eine Reiterzeile; Überschriften je Gruppe (Formen, Klassisch)
-    O.addDropdown(requires({
+    O.addDropdown(dependent({
       label = "LOOT_SPARKLE_STYLE",
       setting = "lootSparkleStyle",
       choices = function()
@@ -330,7 +332,7 @@ if LootSparkles.HasQuestItemSparkle() or LootSparkles.CanSoftTarget() then
       set = function(key) ns.Set("lootSparkleStyle", key) end,
       nameOf = function(key) return L["LOOT_SPARKLE_STYLE_" .. key:upper()] end,
     }, "lootSparkleOre", "lootSparkleHerbs", "lootSparkleChests", "lootSparkleBobber", "lootSparkleQuestObjects", "lootSparkleCorpses"))
-    addSlider(requires({
+    addSlider(dependent({
       label = "LOOT_SPARKLE_SCALE",
       advanced = true,
       setting = "lootSparkleScale",

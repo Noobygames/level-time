@@ -17,17 +17,35 @@ a{color:#ffd100}a:hover{color:#fff1a8}
 button{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 1100px; height: 760px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
+<div style="width: 1040px; height: 720px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
   <div style="width: 100%; height: 100%; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px">
 
-    <!-- Kopf -->
-    <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+    <!-- Kopf: Titel und Schließen -->
+    <div style="display: flex; align-items: center; gap: 16px">
       <span style="font-size: 18px; font-weight: 700; color: #ffd100">Level Time: Verlauf</span>
-      <input type="search" placeholder="Filtern …" style="margin-left: auto; width: 200px; height: 32px; box-sizing: border-box; padding: 0 10px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; font-family: inherit">
-      <button type="button" style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px">Charakter: Beispiel-Krieger ▾</button>
-      <a href="Main.dc.html" aria-label="Schließen" style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid #555; border-radius: 4px; color: #ddd; text-decoration: none">
+      <a href="Main.dc.html" aria-label="Schließen" style="margin-left: auto; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid #555; border-radius: 4px; color: #ddd; text-decoration: none">
         <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg>
       </a>
+    </div>
+
+    <!-- Charakter: ein Dropdown (statt Pfeilen), Daten löschen und Doppel-Eintrag im "..."-Menü -->
+    <div style="display: flex; align-items: center; gap: 6px; position: relative">
+      <button type="button" onClick="{{toggleCharacterMenu}}" style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px">Charakter: Beispiel-Krieger (Level 18) ▾</button>
+      <button type="button" onClick="{{toggleDataMenu}}" title="Charakter-Daten: Daten löschen (mit Rückfrage). Bei einem Doppel-Eintrag steht ein Ausrufezeichen am Knopf: dort zusammenführen oder verwerfen." style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px; width: 44px; padding: 0">...!</button>
+      <sc-if value="{{characterMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 36px; left: 0; z-index: 2; min-width: 260px; background: #111; border: 1px solid #555; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+          <span style="padding: 4px 8px; background: #2a2a2a; color: #c79c6e">Beispiel-Krieger (Level 18)</span>
+          <span style="padding: 4px 8px; color: #3fc7eb">Beispiel-Magier (Level 12)</span>
+          <span style="padding: 4px 8px; color: #abd473">Beispiel-Jäger (Level 31)</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{dataMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 36px; left: 300px; z-index: 2; min-width: 200px; background: #111; border: 1px solid #555; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+          <span style="padding: 4px 8px">Daten löschen</span>
+          <span style="padding: 4px 8px">Alten Eintrag zusammenführen</span>
+          <span style="padding: 4px 8px">Alten Eintrag verwerfen</span>
+        </div>
+      </sc-if>
     </div>
 
     <!-- Hauptreiter (HistoryWindow.TAB_ORDER) -->
@@ -38,6 +56,19 @@ button{font-family:inherit}
     </div>
 
     <!-- Unterreiter -->
+    <sc-if value="{{isChart}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; gap: 8px; position: relative">
+        <button type="button" onClick="{{toggleChartMenu}}" style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px">Diagramm: {{chartTitle}} ▾</button>
+        <span title="{{chartHelp}}" style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: #ffd100; font-weight: 700; cursor: help">?</span>
+        <sc-if value="{{chartMenu}}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; top: 36px; left: 0; z-index: 2; min-width: 280px; background: #111; border: 1px solid #555; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+            <sc-for list="{{subs}}" as="s" hint-placeholder-count="10">
+              <button type="button" onClick="{{s.pick}}" style="text-align: left; background: none; border: 0; padding: 4px 8px; color: #e8e8e8; cursor: pointer; font-size: 13px">{{s.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
     <sc-if value="{{hasSubs}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; column-gap: 14px; flex-wrap: wrap">
         <sc-for list="{{subs}}" as="s" hint-placeholder-count="4">
@@ -52,13 +83,21 @@ button{font-family:inherit}
 
     <!-- Inhalt: Tabelle mit den echten Spalten, Beispielwerte -->
     <sc-if value="{{isTable}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 6px">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+          <button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+        </sc-for>
+        <span title="Zeile anklicken: Details bzw. Link in den Chat. Spaltenkopf anklicken sortiert. Die Knöpfe links wählen die Spalten; weitere Spalten über Spalten unten." style="margin-left: auto; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: #ffd100; font-weight: 700; cursor: help">?</span>
+        <span style="font-size: 13px; color: #ffd100">Filter</span>
+        <input type="search" placeholder="Filtern …" style="width: 180px; height: 28px; box-sizing: border-box; padding: 0 10px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; font-family: inherit">
+      </div>
       <div style="flex: 1; min-height: 0; overflow: auto; border: 1px solid #2c2c2c; border-radius: 4px">
         <div style="display: grid; grid-template-columns: {{gridColumns}}; font-size: 13px; min-width: max-content">
           <sc-for list="{{head}}" as="h" hint-placeholder-count="7">
             <button type="button" onClick="{{h.sort}}" style="text-align: left; padding: 8px 10px; background: #1a1a1a; color: #ffd100; font-weight: 600; border: 0; border-bottom: 1px solid #333; cursor: pointer; font-size: 13px; white-space: nowrap">{{h.label}}{{h.arrow}}</button>
           </sc-for>
           <sc-for list="{{cells}}" as="c" hint-placeholder-count="28">
-            <span class="row-hover" style="padding: 6px 10px; border-bottom: 1px solid #222; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{c.color}}">{{c.text}}</span>
+            <span class="row-hover" style="padding: 5px 10px; min-height: 14px; border-bottom: 1px solid #222; font-variant-numeric: tabular-nums; white-space: nowrap; color: {{c.color}}">{{c.text}}</span>
           </sc-for>
           <sc-for list="{{footer}}" as="f" hint-placeholder-count="7">
             <span style="padding: 6px 10px; background: #141414; font-weight: 600; white-space: nowrap">{{f}}</span>
@@ -83,19 +122,19 @@ button{font-family:inherit}
     </sc-if>
 
     <div style="display: flex; gap: 10px; align-items: center; font-size: 13px; color: #8a8a8a; flex-wrap: wrap">
-      <span>Zeile anklicken: Details bzw. Link in den Chat. Spaltenkopf anklicken sortiert (Hinweis im Tooltip des Kopfes, Pfeil in der sortierten Spalte). Zahlen rechtsbündig, erste Spalte bleibt fest.</span>
-      <button type="button" title="Wählt, welche Spalten die Tabelle zeigt (Standard: die ersten 6). Die erste Spalte bleibt immer sichtbar." style="margin-left: auto; height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee">Spalten</button>
-      <button type="button" style=" height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee">Exportieren</button>
+      <span>{{legend}}</span>
+      <button type="button" title="Wählt, welche Spalten die Tabelle zeigt. Die erste Spalte bleibt immer sichtbar." style="margin-left: auto; height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px">Spalten</button>
+      <button type="button" style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px">Exportieren</button>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":720}}'>
 class Component extends DCLogic {
   // Reiter, Unterreiter und Spalten aus history-data.json (erzeugt von docs/clickdummy/gen/history.py)
   constructor(props) {
     super(props);
-    this.state = { data: null, error: false, group: 0, sub: 0, sortCol: -1, sortDesc: false };
+    this.state = { data: null, error: false, group: 0, sub: 0, sortCol: -1, sortDesc: false, preset: 0, characterMenu: false, dataMenu: false, chartMenu: false };
   }
   componentDidMount() {
     fetch('./history-data.json')
@@ -122,6 +161,23 @@ class Component extends DCLogic {
     if (h.includes('tod') || h.includes('tode')) return String(row % 3);
     return String(n(40, 17));
   }
+  // Spalten-Vorlagen (Chips) der Tabellen mit allen Spalten: Gruppe/Tabelle -> [ [Name, Spalten], ... ]; erste = Standard
+  static PRESETS = {
+    'Level/Übersicht': [
+      ['Kern', ['Zeit', 'XP/h', 'Kills', 'Tode', 'Quests', 'Gold']],
+      ['Kills & Items', ['Zeit', 'Kills', 'Kills/h', 'Items', 'Items/h', 'PvP-Siege', 'Ehre']],
+      ['Zeitaufteilung', ['Zeit', 'Kampf', 'Flug', 'AFK', 'Leerlauf', 'Tot', 'Sonstiges', 'Satt']],
+      ['XP-Quellen', ['XP', 'XP Kills', 'XP Quests', 'XP Entdeckt', 'XP Sammeln', 'XP Welt', 'XP Dungeon', 'XP Raid', 'XP BG']]
+    ],
+    'Sessions/Übersicht': [
+      ['Kern', ['Zeit', 'Level', 'XP/h', 'Kills', 'Tode', 'Quests', 'Gold']],
+      ['Kills & Items', ['Zeit', 'Level', 'Kills', 'Kills/h', 'Items', 'Items/h', 'Beutewert', 'PvP-Siege', 'Ehre']]
+    ],
+    'Charaktere/Charaktere': [
+      ['Twinks', ['Level', 'Erholt', 'Gold', '/played', 'Zuletzt']],
+      ['Vergleich', ['Level', 'Erholt', 'Gelevelt', 'Ø Zeit/Level', 'XP/h', 'Kills', 'Tode', 'Einnahmen', 'Erfasst %']]
+    ]
+  };
   renderVals() {
     const s = this.state;
     const groups = s.data || [];
@@ -129,8 +185,10 @@ class Component extends DCLogic {
     const sub = group.subs[s.sub] || group.subs[0] || { label: '', cols: [] };
     const tabStyle = (on, size) => 'background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: ' + size + 'px; color: ' +
       (on ? '#ffd100; font-weight: 600' : '#8a8a8a');
-    const cols = sub.cols;
-    const ROWS = 8;
+    const presetList = Component.PRESETS[group.label + '/' + sub.label] || [];
+    const active = presetList[s.preset] || presetList[0];
+    const cols = active ? sub.cols.filter((c, i) => i === 0 || active[1].includes(c)) : sub.cols.slice(0, 8);
+    const ROWS = 12;
     let rows = [];
     for (let r = 0; r < ROWS; r++) rows.push(cols.map((c) => this.sample(c, r)));
     if (s.sortCol >= 0 && s.sortCol < cols.length) {
@@ -145,13 +203,23 @@ class Component extends DCLogic {
     const BAR_VALUES = [9, 14, 19, 26, 31, 38, 44, 52, 58, 64, 70, 81];
     return {
       loading: !s.data, loadText: s.error ? 'history-data.json konnte nicht geladen werden.' : 'Lädt …',
-      groups: groups.map((g, i) => ({ label: g.label, style: tabStyle(i === s.group, 14), pick: () => this.setState({ group: i, sub: 0, sortCol: -1 }) })),
-      subs: group.subs.map((u, i) => ({ label: u.label, style: tabStyle(u === sub, 12), pick: () => this.setState({ sub: i, sortCol: -1 }) })),
-      hasSubs: group.subs.length > 1,
+      groups: groups.map((g, i) => ({ label: g.label, style: tabStyle(i === s.group, 14), pick: () => this.setState({ group: i, sub: 0, sortCol: -1, preset: 0, chartMenu: false }) })),
+      subs: group.subs.map((u, i) => ({ label: u.label, style: group.chart ? '' : tabStyle(u === sub, 12), pick: () => this.setState({ sub: i, sortCol: -1, chartMenu: false }) })),
+      hasSubs: group.subs.length > 1 && !group.chart,
+      presets: presetList.map((p, i) => ({
+        label: p[0], pick: () => this.setState({ preset: i, sortCol: -1 }),
+        style: 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; background: ' + (p === active ? '#2a2a1a' : '#1d1d1d') + '; border: 1px solid ' + (p === active ? '#ffd100' : '#555') + '; color: ' + (p === active ? '#ffd100' : '#eee')
+      })),
+      legend: group.label === 'Level' && sub.label === 'Übersicht' ? '* = nur teilweise erfasst, zählt nicht als Bestzeit.' : '',
+      characterMenu: s.characterMenu, dataMenu: s.dataMenu, chartMenu: s.chartMenu,
+      toggleCharacterMenu: () => this.setState({ characterMenu: !s.characterMenu, dataMenu: false }),
+      toggleDataMenu: () => this.setState({ dataMenu: !s.dataMenu, characterMenu: false }),
+      toggleChartMenu: () => this.setState({ chartMenu: !s.chartMenu }),
+      chartHelp: sub.label + ': was die Achsen zeigen und was hervorgehoben ist.',
       isTable: !!s.data && !group.chart && cols.length > 0,
       isChart: !!group.chart,
       chartTitle: sub.label,
-      gridColumns: 'repeat(' + Math.max(1, cols.length) + ', minmax(80px, auto))',
+      gridColumns: 'repeat(' + Math.max(1, cols.length) + ', minmax(80px, 1fr))',
       head: cols.map((label, i) => ({
         label, arrow: s.sortCol === i ? (s.sortDesc ? ' ▼' : ' ▲') : '',
         sort: () => this.setState({ sortCol: i, sortDesc: s.sortCol === i ? !s.sortDesc : false })

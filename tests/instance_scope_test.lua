@@ -75,8 +75,10 @@ expectNear("Uhr läuft nach Reset weiter", Stats.GetSeconds(Stats.INSTANCE), 30,
 -- Ohne Lauf nur Hinweis, keine Rückfrage
 enter(nil)
 wow.popup = nil
-if not LevelTimerOptions:IsShown() then SlashCmdList.LEVELTIMER("config") end
-expectTrue("Button klickbar", wow.click(addon.L.INSTANCE_RESET))
+local instanceTab = addon.TimerWindow.Elements().tabs[3]
+wow.state.shiftDown = true
+instanceTab._scripts.OnClick(instanceTab, "RightButton")  -- Shift+Rechtsklick auf den Instanz-Reiter
+wow.state.shiftDown = false
 -- Der Lauf ist nach dem Verlassen noch offen (Händlergang), also auch hier Rückfrage
 expectTrue("offener Lauf draußen: Rückfrage", wow.popup ~= nil)
 addon.character.currentRun = nil

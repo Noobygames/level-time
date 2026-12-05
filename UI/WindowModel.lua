@@ -2,8 +2,9 @@
 -- gewählten Bereich, Reiter, Zeit und XP-Balken. Die Layouts (UI/Layouts/) ordnen das nur an.
 --   Zeilen: jede Zeile einer Stat aus ns.STAT_LINES, Schlüssel = Locale-Key ihrer Beschriftung ("ROW_XP_RATE").
 --   Quelle "visible": eingeschaltete Stats in der Reihenfolge rowOrder (Stat-Einstellungen, Komma-getrennt; nicht
---   genannte folgen in der Reihenfolge von STAT_LINES). Quelle "chosen": die bis zu MAX_CHOSEN_ROWS gewählten Zeilen
---   aus compactRows (Zeilen-Schlüssel), unabhängig von den Schaltern.
+--   genannte folgen in der Reihenfolge von STAT_LINES). Quelle "chosen": die ersten MAX_CHOSEN_ROWS Zeilen
+--   der Quelle "visible" (schmale Layouts: Kompakt, XP-Balken).
+--   Zeilen mit detail = true (Einzelwerte mehrzeiliger Stats) erscheinen nur mit der Einstellung statDetails.
 --   Kurzlabel: L["<Schlüssel>_SHORT"], wo es einen gibt, sonst die normale Beschriftung.
 -- Die Liste der Zeilen (Struktur) entsteht nur nach Invalidate (Apply, Level-Up, XP an/aus); je Takt werden nur
 -- Werte gelesen. model.structure zählt hoch, wenn sich die Liste geändert hat.
@@ -12,6 +13,7 @@ local _, ns = ...
 ns.RegisterDefaults({
   settings = {
     rowOrder = "",
+    statDetails = false,  -- Einzelwerte mehrzeiliger Stats (Einnahmen, Ausgaben, XP-Quellen) als eigene Zeilen
   },
 })
 local L = ns.L
@@ -135,35 +137,6 @@ function WindowModel.ShownStats(db)
   return list
 end
 
--- Gewählte Zeilen (compactRows) ohne unbekannte oder im Client nicht verfügbare, höchstens MAX_CHOSEN_ROWS
-function WindowModel.ChosenRows(db)
-  local list = {}
-  for _, key in ipairs(WindowModel.ParseList(db.compactRows)) do
-    if #list == WindowModel.MAX_CHOSEN_ROWS then break end
-    local row = rowsByKey[key]
-    if row and isAvailable(row.stat) then table.insert(list, row) end
-  end
-  return list
-end
-
--- Schlüssel der gewählten Zeile an Stelle index ("" = keine)
-function WindowModel.ChosenRowKey(db, index)
-  local row = WindowModel.ChosenRows(db)[index]
-  return row and row.key or ""
-end
-
--- Gewählte Zeile an Stelle index setzen ("" = keine); die übrigen gültigen Stellen bleiben
-function WindowModel.SetChosenRow(db, index, key)
-  local keys = {}
-  for i = 1, WindowModel.MAX_CHOSEN_ROWS do keys[i] = WindowModel.ChosenRowKey(db, i) end
-  keys[index] = key
-  local list = {}
-  for _, entry in ipairs(keys) do
-    if entry ~= "" then table.insert(list, entry) end
-  end
-  ns.Set("compactRows", WindowModel.JoinList(list))
-end
-
 -- PvE-Instanzen, in denen PvP-Werte (StatLines pvp) wegfallen
 local PVE_INSTANCE_TYPES = { party = true, raid = true, scenario = true }
 
@@ -177,7 +150,9 @@ local function visibleRows(db)
   local hidePvp = inPveInstance()
   for _, stat in ipairs(WindowModel.OrderedStats(db)) do
     if ns.IsStatShown(stat, db) and not (hidePvp and stat.pvp) then
-      for _, definition in ipairs(stat.rows) do table.insert(list, rowsByKey[definition.label]) end
+      for _, definition in ipairs(stat.rows) do
+        if not definition.detail or db.statDetails then table.insert(list, rowsByKey[definition.label]) end
+      end
     end
   end
   return list
@@ -210,9 +185,16 @@ end
 
 local function rebuildRows(model, db, source)
   local rows = {}
-  for index, row in ipairs(source == WindowModel.CHOSEN and WindowModel.ChosenRows(db) or visibleRows(db)) do
-    rows[index] = { key = row.key, label = L[row.key], shortLabel = WindowModel.ShortLabel(row.key),
-      group = row.group, stat = row.stat, definition = row.definition, value = "" }
+  local chosen = source == WindowModel.CHOSEN
+  local statShown = {}
+  for _, row in ipairs(visibleRows(db)) do
+    -- Schmale Layouts: je Stat nur ihre erste Zeile, höchstens MAX_CHOSEN_ROWS verschiedene Werte
+    if chosen and #rows >= WindowModel.MAX_CHOSEN_ROWS then break end
+    if not (chosen and statShown[row.stat]) then
+      statShown[row.stat] = true
+      rows[#rows + 1] = { key = row.key, label = L[row.key], shortLabel = WindowModel.ShortLabel(row.key),
+        group = row.group, stat = row.stat, definition = row.definition, value = "" }
+    end
   end
   model.rows = rows
   model.source = source
@@ -226,6 +208,14 @@ local function tabText(scope)
   return L.TAB_INSTANCE
 end
 WindowModel.ScopeText = tabText  -- Beschriftung eines Bereichs (auch Gold-Tooltip der Taschen)
+
+-- Nächster Bereich in der Reihenfolge Level, Session, Instanz (Klick auf die Bereichszeile in Layouts ohne Reiter)
+function WindowModel.NextScope(scope)
+  for index, candidate in ipairs(WindowModel.SCOPES) do
+    if candidate == scope then return WindowModel.SCOPES[index % #WindowModel.SCOPES + 1] end
+  end
+  return WindowModel.SCOPES[1]
+end
 
 local function readXpBar(bar, db, leveling, always)
   bar.shown = (always or db.showXpBar) and leveling or false

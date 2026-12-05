@@ -95,7 +95,7 @@ local function bestSplitsText()
   if #completed == 0 then return NO_VALUE end
   local parts = {}
   for i = 1, math.min(3, #completed) do
-    table.insert(parts, string.format("Level %d (%s)", completed[i].level, Format.Duration(completed[i].seconds)))
+    table.insert(parts, string.format(L.RECAP_BEST_SPLIT_ENTRY, completed[i].level, Format.Duration(completed[i].seconds)))
   end
   return table.concat(parts, ", ")
 end
@@ -173,7 +173,6 @@ panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 panel:Hide()
 table.insert(UISpecialFrames, ns.GlobalName("Recap"))  -- mit ESC schließen
 local header = Widgets.CreateWindowHeader(panel, "")
-header:SetIcon("Interface\\Icons\\Ability_Rogue_FeignDeath")  -- Tod
 local title = header.title
 
 local copyButton = Widgets.CreateButton(panel, 80, BUTTON_HEIGHT, function()
@@ -185,7 +184,7 @@ local copyButton = Widgets.CreateButton(panel, 80, BUTTON_HEIGHT, function()
   end
   ns.Export.Show(heading, table.concat(lines, "\n"))
 end)
-copyButton:SetPoint("BOTTOM", panel, "BOTTOM", 0, MARGIN)
+copyButton:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -MARGIN, MARGIN)
 Widgets.AttachTooltip(copyButton, function() return L.RECAP_COPY end, function() return L.RECAP_COPY_TIP end)
 
 local rows = {}  -- { label, value } Schriftzeilen, bei Bedarf angelegt
@@ -208,8 +207,16 @@ local function modeTitle(mode)
   return L.RECAP_TITLE
 end
 
+-- Symbol je Karte: Totenkopf nur bei der Todes-Karte
+local MODE_ICONS = {
+  [RecapWindow.MODE_DEATH] = "Interface\\Icons\\Ability_Rogue_FeignDeath",
+  [RecapWindow.MODE_MAX] = "Interface\\Icons\\Achievement_General_StayClassy",
+  [RecapWindow.MODE_SESSION] = "Interface\\Icons\\INV_Misc_NotePicture1c",
+}
+
 local function render()
   title:SetText(modeTitle(currentMode))
+  header:SetIcon(MODE_ICONS[currentMode])
   Widgets.SetButtonText(copyButton, L.RECAP_COPY, 80)
   local width = math.max(MIN_WIDTH, header:MinWidth())
   local content = RecapWindow.BuildRows(currentMode)

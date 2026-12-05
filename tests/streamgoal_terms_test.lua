@@ -33,7 +33,7 @@ for _, kind in ipairs(Goals.KindOrder()) do
 end
 
 ---------------------------------------------------------------------------
--- Formularfelder: jede Zeile jeder Art und der Zusätze hat eine Erklärung, Auswahlen zusätzlich den Klick-Hinweis
+-- Formularfelder: jede Zeile jeder Art und der Zusätze hat eine Erklärung, Auswahlen sind Knöpfe mit Liste (kein Klick-Hinweis nötig)
 ---------------------------------------------------------------------------
 local function checkForm(name, form)
   expectTrue(name .. ": Formular", form ~= nil)
@@ -42,10 +42,7 @@ local function checkForm(name, form)
     inAllLanguages(name .. " Zeile " .. index, key)
     local lines = GoalForm.TipLines(row)
     expect(name .. " Zeile " .. index .. ": Erklärung", lines[1].text, L[key])
-    if row.field and row.field.type == "choice" then
-      expect(name .. " Zeile " .. index .. ": Klick-Hinweis", lines[2] and lines[2].text, L.SG_FORM_CHOICE_TIP)
-      expect(name .. " Zeile " .. index .. ": Klick-Hinweis gedämpft", lines[2] and lines[2].muted, true)
-    end
+    expect(name .. " Zeile " .. index .. ": nur die Erklärung", #lines, 1)
   end
 end
 for _, kind in ipairs(Goals.KindOrder()) do checkForm(kind, Manager.Form(kind)) end
@@ -90,10 +87,12 @@ local counted = Goals.Create("custom", { text = "Fünf Zuschauerwünsche erfüll
 local lines = Manager.ActiveTipLines(counted)
 expect("Stand zuerst", lines[1].text, Goals.CountText(counted))
 expectTrue("Kartenzeile mit Belohnung", lines[2].text:find("Tanz", 1, true) ~= nil)
-expect("Bedienhinweis gedämpft", lines[#lines].text, L.SG_ACTIVE_TIP_COUNT)
+expect("Bedienhinweis gedämpft", lines[#lines - 1].text, L.SG_ACTIVE_TIP_COUNT)
+expect("Klick und Rechtsklick erklärt", lines[#lines].text, L.SG_ACTIVE_TIP_CLICK)
+expect("Klick-Zeile gedämpft", lines[#lines].muted, true)
 local kills = Goals.Create("kills", {}, 10)
 local killLines = Manager.ActiveTipLines(kills)
-expect("automatisch gezählt: nur Stand", #killLines, 1)
+expect("automatisch gezählt: Stand und Klick-Hinweis", #killLines, 2)
 Goals.Cancel(counted.id)
 Goals.Cancel(kills.id)
 

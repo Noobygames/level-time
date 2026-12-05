@@ -83,8 +83,7 @@ Goals.Cancel(custom.id)
 -- Fehler stehen auf jeder Seite im Fenster; ein Seitenwechsel leert sie
 ---------------------------------------------------------------------------
 Manager.Toggle("bingo")
-BingoEditor.textBox:SetText("   ")
-expect("Bingo: Text abgelehnt", BingoEditor.AddText(), nil)
+Manager.ShowError(BingoEditor.errorLine, L.SG_ERR_TEXT)
 expect("Bingo: Fehlerzeile", BingoEditor.errorLine._text, L.SG_ERR_TEXT)
 Manager.ShowPage("wheel")
 expect("Seitenwechsel leert Fehler", BingoEditor.errorLine._text, "")
@@ -180,7 +179,7 @@ Goals.Cancel(big.id)
 local premade = Pool.PREMADE
 Pool.PREMADE = { premade[1], premade[2] }
 BingoEditor.SetSize(5)
-expectTrue("Warnung bei kleinem Pool", BingoEditor.HintText():find(string.format(L.SG_BINGO_POOL_SMALL, #Pool.Items(), 24),
+expectTrue("Warnung bei kleinem Pool", BingoEditor.WarningText():find(string.format(L.SG_BINGO_POOL_SMALL, #Pool.Items(), 24),
   1, true) ~= nil)
 Pool.PREMADE = premade
-expect("genug Einträge: keine Warnung", BingoEditor.HintText(), L.SG_BINGO_EDIT_HINT)
+expect("genug Einträge: keine Warnung", BingoEditor.WarningText(), "")

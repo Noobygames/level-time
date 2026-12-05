@@ -1,10 +1,9 @@
 -- Reiter "Glücksrad" im Fenster /sg (Roadmap 431): was das Rad ziehen darf, als Tabelle (TableView von Level Time:
 -- Filter, Sortieren) mit allen mitgelieferten und Vorlagen; Klick schaltet einen Eintrag für das Rad an/aus.
--- Unten links die wichtigsten Einstellungen des Rads (dieselben wie unter Einstellungen > Glücksrad), rechts oben
--- "Alle an"/"Alle aus" (für die gefilterten Zeilen), darunter die Hauptaktion "Glücksrad drehen" und links daneben
--- "Neu drehen (noch N)", solange das letzte Ergebnis Neuwürfe übrig hat; Fehler (kein Platz, nichts im Rad) stehen in
--- der Fehlerzeile über den Einstellungen. Vorlagen
--- entstehen und werden gelöscht in der Sammlung (CollectionPage.lua).
+-- Unten rechts "Alle an"/"Alle aus" (für die gefilterten Zeilen), darunter die Hauptaktion "Glücksrad drehen" und
+-- links daneben "Neu drehen (noch N)", solange das letzte Ergebnis Neuwürfe übrig hat; Fehler (kein Platz, nichts im
+-- Rad) stehen in der Fehlerzeile darüber. Die Einstellungen des Rads stehen nur im Fenster "Einstellungen" (Fußzeile).
+-- Vorlagen entstehen und werden gelöscht in der Sammlung (CollectionPage.lua).
 local _, ns = ...
 local LT = ns.LT
 local Pool = ns.Pool
@@ -17,14 +16,8 @@ local Theme = LT.Theme
 local WheelView = {}
 ns.WheelView = WheelView
 
-local BOTTOM_HEIGHT = 80        -- Fehlerzeile und zwei Zeilen Einstellungen unter der Tabelle
-local CHECK_ROW = 24
-local CHECK_INSET = -4          -- UICheckButtonTemplate hat links Luft im Bild
--- Haken unter der Tabelle: Einstellung und Locale-Key (Tooltip aus <Key>_TIP, wie im Einstellungsfenster)
-local CHECKS = {
-  { setting = "wheelOnLevelUp", label = "SG_OPTIONS_WHEEL_LEVELUP" },
-  { setting = "wheelAnimation", label = "SG_OPTIONS_WHEEL_ANIMATION" },
-}
+local BOTTOM_HEIGHT = 2 * Manager.ROW + 24  -- Fehlerzeile und zwei Knopfzeilen unter der Tabelle
+local ERROR_GAP = 4
 
 local page = Manager.AddPage({
   key = "wheel", label = "SG_TAB_WHEEL", settingsPage = ns.SETTINGS_PAGES.WHEEL,
@@ -53,7 +46,7 @@ local poolView = LT.TableView.Create({
   columns = {
     { header = "SG_COL_POOL_ON", width = 60, align = "LEFT",
       value = function(item) return Wheel.IsEnabled(item.key) and L.SG_POOL_ON or L.SG_POOL_OFF end },
-    { header = "SG_COL_GOAL", width = 390, align = "LEFT", value = function(item) return Pool.Title(item) end },
+    { header = "SG_COL_GOAL", width = 390 + Manager.EXTRA_WIDTH, align = "LEFT", value = function(item) return Pool.Title(item) end },
     { header = "SG_COL_SOURCE", width = 120, align = "LEFT", value = Pool.SourceText },
   },
   records = function() return Pool.Items() end,
@@ -84,20 +77,8 @@ holder:SetSize(Manager.PAGE_WIDTH, tableHeight)
 poolTable = poolView.Create(holder, Manager.PAGE_WIDTH, tableHeight)
 WheelView.table = poolTable
 
--- Einstellungen des Rads direkt unter der Tabelle
-local checks = {}
-for index, entry in ipairs(CHECKS) do
-  local check = Widgets.CreateCheckbox(page, function(checked) ns.SetSetting(entry.setting, checked) end)
-  check:SetPoint("BOTTOMLEFT", CHECK_INSET, (#CHECKS - index) * CHECK_ROW)
-  check:SetHitRectInsets(0, -200, 0, 0)  -- Beschriftung gehört zur Klickfläche
-  check.entry = entry
-  Widgets.AttachTooltip(check, function() return L[entry.label] end, function() return L[entry.label .. "_TIP"] end)
-  checks[index] = check
-end
-WheelView.checks = checks
-
 local errorLine = Manager.CreateErrorLine(page)
-errorLine:SetPoint("BOTTOMLEFT", 0, #CHECKS * CHECK_ROW + 2)
+errorLine:SetPoint("BOTTOMLEFT", 0, 2 * Manager.ROW + ERROR_GAP)
 WheelView.errorLine = errorLine  -- Tests: gezeigter Fehler
 
 -- Drehen bzw. neu drehen; ein Fehler steht in der Fehlerzeile (Ergebnis und Neuwürfe meldet das Rad selbst im Chat)
@@ -125,6 +106,7 @@ WheelView.rerollButton = rerollButton
 local voteButton = Manager.CreateButton(page, "SG_WHEEL_VOTE", function() WheelView.Vote() end)
 WheelView.voteButton = voteButton
 local spinButtons = { spinButton, rerollButton, voteButton }
+spinButton:SetPrimary(true)
 local allOnButton = Manager.CreateButton(page, "SG_WHEEL_ALL_ON", function() WheelView.SetAllShown(true) end)
 local allOffButton = Manager.CreateButton(page, "SG_WHEEL_ALL_OFF", function() WheelView.SetAllShown(false) end)
 local switchButtons = { allOffButton, allOnButton }
@@ -133,13 +115,9 @@ WheelView.switchButtons = switchButtons
 function WheelView.Render()
   if not ns.db then return end
   header:SetText(L.SG_WHEEL_POOL_TITLE)
-  for _, check in ipairs(checks) do
-    check.label:SetText(L[check.entry.label])
-    check:SetChecked(ns.db.settings[check.entry.setting] and true or false)
-  end
   Manager.SetLabels({ spinButton, allOnButton, allOffButton, voteButton })
   WheelView.RenderReroll()
-  Manager.AlignRight(switchButtons, page, "BOTTOMRIGHT", CHECK_ROW)
+  Manager.AlignRight(switchButtons, page, "BOTTOMRIGHT", Manager.ROW)
   poolTable:Render(nil, false, true)
 end
 

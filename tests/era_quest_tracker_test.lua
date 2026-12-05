@@ -24,3 +24,16 @@ expectTrue("beobachtete Quest fehlt", not text:find("Wölfe", 1, true))
 wow.state.questWatches = { 2, 3 }
 wow.update(1.1)
 expectTrue("alles beobachtet: Karte versteckt", not card.frame:IsShown())
+
+-- LT-588: höchstens fünf Quests, der Rest als "+n weitere"
+local many = { { title = "Elwynn", isHeader = true } }
+for index = 1, 8 do
+  many[#many + 1] = { title = "Quest" .. index, level = 5, questID = 200 + index, objectives = {} }
+end
+wow.state.questLog = many
+wow.state.questWatches = {}
+wow.update(1.1)
+local limited = card.frame.body:GetText()
+expectTrue("fünfte Quest sichtbar", limited:find("Quest5", 1, true) ~= nil)
+expectTrue("sechste Quest gekürzt", limited:find("Quest6", 1, true) == nil)
+expectTrue("+3 weitere", limited:find(string.format(addon.L.QUEST_TRACKER_MORE, 3), 1, true) ~= nil)

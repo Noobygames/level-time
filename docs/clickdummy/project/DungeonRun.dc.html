@@ -22,9 +22,9 @@ a.tracker:hover>div{border-color:#ffd100}
 
   <!-- Live-Tracker im Dungeon (kompakt, verschiebbar über Frames.Register) -->
   <section style="display: flex; flex-direction: column; gap: 8px">
-    <span style="font-size: 12px; color: #9fb3a8">Live-Tracker (nur in Instanzen, verschiebbar, Standard an; Linksklick = Recap mit Zwischenstand)</span>
+    <span style="font-size: 12px; color: #9fb3a8">Live-Tracker (nur in Instanzen, verschiebbar, Standard an; Linksklick = Recap mit Zwischenstand, Rahmen wird beim Überfahren gold, im Kampf kein Hinweis-Tooltip)</span>
     <a class="tracker" href="DungeonRecap.dc.html" title="Linksklick: Recap mit dem Zwischenstand des Laufs (Zeit, Beute, Gruppe, Gegner). Rechtsklick: Einstellungen. Ziehen: verschieben.">
-    <div style="cursor: pointer; background: rgba(8,8,10,0.92); border: 1px solid #555; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: 340px; box-sizing: border-box" title="Feste Breite 340 (springt nicht); Bosszeilen einzeilig, Name mit Auslassung, Split und Abstand in Spalten">
+    <div style="cursor: pointer; background: rgba(8,8,10,0.92); border: 1px solid #555; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: 340px; box-sizing: border-box" title="Feste Breite 340 (springt nicht); Bosszeilen einzeilig, Haken und › in eigener 16-px-Spalte, Name mit Auslassung, Split und Abstand in Spalten; Kills, Tode und XP/h stehen im Recap">
       <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
         <span style="display: flex; align-items: center; gap: 8px"><span title="3D-Porträt des nächsten Bosses (Modell, kein Bild)" style="width: 48px; height: 48px; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 2px solid #b8872b; border-radius: 3px; flex: none"></span><span style="font-size: 14px; font-weight: 700; color: #ffd100">Die Todesminen</span></span>
         <span style="font-size: 12px; color: #c8c8c8">Gruppe</span>
@@ -42,15 +42,12 @@ a.tracker:hover>div{border-color:#ffd100}
             <span style="color: {{b.diffColor}}; min-width: 40px; text-align: right">{{b.diff}}</span>
           </div>
         </sc-for>
-        <span title="Nur bei mehr als 8 Bossen eingeklappt (dann: Rest als +N weitere); sonst stehen alle Bosse da" style="color: #8a8a8a; padding-left: 22px; display: none">+N weitere</span>
+        <span title="Ab mehr als 4 Bossen eingeklappt: zuletzt besiegter Boss, nächster Boss und besiegte Rare; der Rest als +N weitere" style="color: #8a8a8a; padding-left: 22px">{{trackerMore}}</span>
       </div>
       <div title="Beute-Symbole des nächsten Bosses (ab rar, max. 6); Drüberfahren = Gegenstandsinfo, ein * (aus Classic übernommen) wird dort erklärt" style="display: flex; gap: 4px">
         <sc-for list="{{nextLoot}}" as="i" hint-placeholder-count="2">
           <span title="{{i.name}}" style="width: 16px; height: 16px; background: #3a3020; border: 1px solid {{i.color}}; border-radius: 2px"></span>
         </sc-for>
-      </div>
-      <div title="Fußzeile erst, sobald ein Wert über 0 liegt" style="display: flex; justify-content: space-between; font-size: 12px; color: #c8c8c8; border-top: 1px solid #333; padding-top: 6px">
-        <span>Kills 58</span><span>Tode 1</span><span>XP/h 21.400</span>
       </div>
     </div>
     </a>
@@ -84,17 +81,11 @@ a.tracker:hover>div{border-color:#ffd100}
             <span style="font-size: 20px; font-weight: 700; color: #ffd100">{{run.name}}</span>
             <span style="font-size: 12px; color: #c8c8c8">{{run.date}} · Level {{run.level}} · <span style="color: {{run.statusColor}}">{{run.status}}</span></span>
           </div></div>
-          <div style="display: flex; gap: 6px; align-items: center">
-            <span style="font-size: 12px; color: #c8c8c8">Vergleich</span>
-            <sc-for list="{{compares}}" as="c" hint-placeholder-count="2">
-              <button type="button" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
-            </sc-for>
-            <a href="DungeonRecap.dc.html" title="{{run.recapTip}}" style="height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 4px; font-size: 12px; border: 1px solid #555; background: #1d1d1d; color: #eee; text-decoration: none; margin-left: 6px">Recap</a>
-          </div>
+          <a href="DungeonRecap.dc.html" title="{{run.recapTip}}" style="height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 4px; font-size: 12px; border: 1px solid #ffd100; background: #2b2410; color: #ffd100; text-decoration: none">Recap</a>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
-          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="8">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
             <div style="background: #161616; border: 1px solid #333; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px">
               <span style="font-size: 12px; color: #c8c8c8">{{t.label}}</span>
               <span style="font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">{{t.value}}</span>
@@ -103,15 +94,23 @@ a.tracker:hover>div{border-color:#ffd100}
           </sc-for>
         </div>
 
+        <span title="Kills, Geld, Quests, Gruppe: nur Werte, die der Lauf kennt" style="font-size: 12px; color: #8a8a8a">{{note}}</span>
+
+        <div style="display: flex; gap: 8px; align-items: center">
+          <span style="font-size: 12px; color: #c8c8c8">Vergleich</span>
+          <sc-for list="{{compares}}" as="c" hint-placeholder-count="2">
+            <button type="button" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+
         <div style="display: flex; flex-direction: column; gap: 2px">
-          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 70px 70px; gap: 8px; font-size: 12px; color: #c8c8c8; padding: 0 8px 4px; border-bottom: 1px solid #333">
-            <span>Boss <span style="color: #8a8a8a">{{moreBosses}}</span></span><span style="text-align: right">Split</span><span style="text-align: right">{{compareLabel}}</span><span style="text-align: right">Diff</span><span style="text-align: right">XP</span>
+          <div style="display: grid; grid-template-columns: {{cols}}; gap: 8px; font-size: 12px; color: #c8c8c8; padding: 0 8px 4px; border-bottom: 1px solid #333">
+            <span>Boss <span style="color: #8a8a8a">{{moreBosses}}</span></span><span style="text-align: right">Split</span><span style="text-align: right">Diff</span><span style="text-align: right">{{xpHead}}</span>
           </div>
           <sc-for list="{{bosses}}" as="b" hint-placeholder-count="8">
-            <div title="{{b.lootTip}}" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 70px 70px; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: 3px; background: {{b.bg}}; font-variant-numeric: tabular-nums">
+            <div title="{{b.lootTip}}" style="display: grid; grid-template-columns: {{cols}}; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: 3px; background: {{b.bg}}; font-variant-numeric: tabular-nums">
               <span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span style="width: 22px; height: 22px; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 1px solid #444; border-radius: 3px; flex: none"></span><span style="color: {{b.nameColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{b.name}}<span style="color: #ffd100; font-size: 11px">{{b.tag}}</span></span><span style="margin-left: auto; display: flex; gap: 3px; flex: none"><sc-for list="{{b.icons}}" as="i" hint-placeholder-count="0"><span title="{{i.name}}" style="width: 16px; height: 16px; background: #3a3020; border: 1px solid {{i.color}}; border-radius: 2px"></span></sc-for></span></span>
               <span style="text-align: right; color: {{b.splitColor}}">{{b.split}}</span>
-              <span style="text-align: right; color: #c8c8c8">{{b.ref}}</span>
               <span style="text-align: right; color: {{b.diffColor}}">{{b.diff}}</span>
               <span style="text-align: right; color: #c8c8c8">{{b.xp}}</span>
             </div>
@@ -224,14 +223,18 @@ class Component extends DCLogic {
       : fmt(toSec(run.time) - toSec(refTotal)) + (useBest ? ' zur Bestzeit' : ' zum letzten Run');
     const timeColor = run.live || timeNote.startsWith('-') ? GOOD : BAD;
     const rows = run.bosses.slice(0, MAX_BOSS_ROWS);
+    const showXp = rows.some((b) => b[4]);  // Höchststufe und Raids ohne XP: Spalte weglassen
+    const noteText = run.tiles.filter(([label]) => ['Kills', 'Geld', 'Quests', 'Gruppe'].includes(label)).map(([label, value]) => label + ' ' + value).join('  ·  ');
     const live = RUNS[0];
     return {
+      // Eingeklappt (mehr als 4 Bosse): zuletzt besiegter und nächster Boss, Rest als "+N weitere"
       trackerBosses: live.bosses.map(([name, split, best], i) => {
         const current = split === '…';
-        const diff = current ? '' : fmt(toSec(split) - toSec(best));
-        return { name, time: split, diff, mark: current ? '›' : '✓', markColor: current ? GOLD : GOOD,
-          diffColor: diff.startsWith('-') ? GOOD : BAD, rowStyle: current ? 'color: #ffd100' : '' };
-      }),
+        const diff = current || split === '' ? '' : fmt(toSec(split) - toSec(best));
+        return { name, time: split === '…' || split === '' ? '' : split, diff, mark: current ? '›' : '✓', markColor: current ? GOLD : GOOD,
+          diffColor: diff.startsWith('-') ? GOOD : BAD, rowStyle: current ? 'color: #ffd100' : '', shown: current || i === 3 };
+      }).filter((b) => b.shown),
+      trackerMore: '+' + (live.bosses.length - 2) + ' weitere',
       nextLoot: live.tips['Kapitän Grünhaut'].map(icon),
       filters: ['Alle', 'Dungeons', 'Raids'].map((label) => ({ label, style: pill(s.filter === label), pick: () => this.setState({ filter: label }) })),
       runs: visible.map((r) => ({ ...r, pick: () => this.setState({ run: r.i }),
@@ -241,19 +244,24 @@ class Component extends DCLogic {
         portraitTip: run.live ? 'Nächster Boss als 3D-Porträt' : 'Endboss als 3D-Porträt (im Spiel rechts im Kopf)',
         recapTip: run.live ? 'Recap mit dem Zwischenstand des laufenden Runs' : 'Recap dieses Runs: Übersicht, Beute, Gruppe, Gegner' },
       compares: [['best', 'Bestzeit'], ['last', 'Letzter Run']].map(([id, label]) => ({ label, style: pill(s.compare === id), pick: () => this.setState({ compare: id }) })),
-      compareLabel: useBest ? 'Bestzeit' : 'Letzter',
+      cols: showXp ? 'minmax(0, 1fr) auto auto auto' : 'minmax(0, 1fr) auto auto',
+      xpHead: showXp ? 'XP' : '',
+      note: noteText,
       moreBosses: run.bosses.length > MAX_BOSS_ROWS ? '(+' + (run.bosses.length - MAX_BOSS_ROWS) + ' weitere, Bildlauf)' : '',
+      // Vier Kacheln: Zeit, Bosse, Tode, XP/h (Kills, Geld, Quests, Gruppe stehen in der Notizzeile)
       tiles: [{ label: 'Zeit', value: run.time, note: timeNote, noteColor: timeColor }]
-        .concat(run.tiles.map(([label, value, note, noteColor]) => ({ label, value, note, noteColor: noteColor || NOTE }))),
+        .concat(run.tiles.filter(([label]) => ['Bosse', 'Tode', 'XP von Gegnern'].includes(label))
+          .sort((a, b) => ['Bosse', 'Tode', 'XP von Gegnern'].indexOf(a[0]) - ['Bosse', 'Tode', 'XP von Gegnern'].indexOf(b[0]))
+          .map(([label, value, note, noteColor]) => ({ label, value, note, noteColor: noteColor || NOTE }))),
       bosses: rows.map(([name, split, best, last, xp, tag], i) => {
         const ref = useBest ? best : last;
         const killed = split !== '' && split !== '…';
         const d = killed && ref ? toSec(split) - toSec(ref) : null;
         const tip = tipsFor(name);
         // Beute-Symbole in der Zeile, jedes mit eigener Gegenstandsinfo
-        return { lootTip: tip ? [name, 'Bekannte Beute', ...tip].join('\n') : '', icons: (tip || []).map(icon), name, tag: tag || '',
-          split: split === '…' ? 'läuft' : killed ? split : 'nicht getötet', splitColor: split === '…' ? GOLD : killed ? TEXT : MUTED,
-          ref: ref || '–', xp: xp ? xp + ' XP' : '',
+        return { lootTip: [name + (ref ? '  ' + (useBest ? 'Bestzeit' : 'Letzter') + ': ' + ref : ''), ...(tip ? ['Bekannte Beute', ...tip] : [])].join('\n')'', icons: (tip || []).map(icon), name, tag: tag || '',
+          split: split === '…' ? 'läuft' : killed ? split : run.live ? '–' : 'nicht getötet', splitColor: split === '…' ? GOLD : killed ? TEXT : MUTED,
+          xp: xp ? xp + ' XP' : '',
           diff: d === null ? '' : fmt(d), diffColor: d !== null && d <= 0 ? GOOD : BAD,
           nameColor: killed ? TEXT : split === '…' ? GOLD : MUTED, bg: i % 2 ? 'transparent' : '#141414' };
       }),

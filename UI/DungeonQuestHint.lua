@@ -7,10 +7,12 @@
 -- je Charakter, DungeonQuestHints.SetHidden). Rechtsklick auf eine Zeile: Menü "Nicht mehr anzeigen" blendet diese
 -- Quest je Charakter aus (DungeonQuestHints.HideQuest) und nimmt die Zeile samt Kartenpunkt heraus.
 -- Alle Quests stehen in einer Liste mit Mausrad-Bildlauf (Fensterhöhe höchstens MAX_ROWS Zeilen). Klick auf eine Zeile
--- mit Ort: eigener Kartenpunkt (eine Ebene über Lib/MapPins.lua) ein/aus, mehrere gleichzeitig, Zeile markiert; die
--- Knöpfe unter der Liste setzen alle / entfernen alle. Wo es ihn gibt, folgt Blizzards Wegpunkt dem zuletzt gesetzten Punkt
+-- mit Ort: eigener Kartenpunkt (eine Ebene über Lib/MapPins.lua) ein/aus, ohne die Karte zu öffnen (Umschalt-Klick
+-- öffnet sie), mehrere gleichzeitig; das Kartenpunkt-Zeichen rechts in jeder Zeile mit Ort ist farbig, wenn der Punkt
+-- gesetzt ist, sonst grau. Ein Umschalter unter der Liste setzt alle / entfernt alle.
+-- Wo es ihn gibt, folgt Blizzards Wegpunkt dem zuletzt gesetzten Punkt
 -- (C_Map.CanSetUserWaypointOnMap/SetUserWaypoint mit UiMapPoint; laut Blizzard-Doku nur Retail, in Classic Era fehlen
--- sie); beim Setzen öffnet die Weltkarte auf der Zone (OpenWorldMap(mapID), auch in Classic Era: Blizzard_WorldMap/Vanilla).
+-- sie); beim Umschalt-Klick öffnet die Weltkarte auf der Zone (OpenWorldMap(mapID), auch in Classic Era: Blizzard_WorldMap/Vanilla).
 -- Blizzards Wegpunkt kann nur einen Punkt; die eigenen Punkte erscheinen alle, auch auf Kontinent- und Nachbarkarten
 -- (MapPins mapIDs). "Alle markieren" öffnet die Karte einmal: liegen die Punkte in mehreren Zonen, auf der
 -- übergeordneten Karte der ersten (C_Map.GetMapInfo parentMapID, alle Clients).
@@ -36,10 +38,8 @@ local LINE_GAP = 2
 local FADE_OUT = 0.7
 local BACKGROUND_ALPHA = 0.92
 local REFRESH_SECONDS = 1  -- Takt, in dem Detailzeilen (Gebernamen) neu abgefragt werden
-local ACTION_HEIGHT = 22   -- Knöpfe "Alle markieren" / "Alle löschen" unter der Liste
+local ACTION_HEIGHT = 22   -- Umschalter "Alle markieren" / "Alle entfernen" unter der Liste
 local ACTION_PADDING = 16
-local ACTION_GAP = 6
-
 local panel = Widgets.CreatePanel(ns.GlobalName("DungeonQuestHint"), BACKGROUND_ALPHA)
 table.insert(UISpecialFrames, ns.GlobalName("DungeonQuestHint"))  -- mit ESC schließen
 panel:Hide()
@@ -52,6 +52,7 @@ local WAYPOINT_ATLAS = "Waypoint-MapPin-Untracked"
 local WAYPOINT_TEXTURE = "Interface\\Icons\\INV_Misc_Map_01"  -- Rückfall, wo der Atlas fehlt (Classic Era)
 local PIN_MARK_SIZE = 16
 local PIN_SPACE = PIN_MARK_SIZE + 8  -- Platz rechts in der Zeile für das Kartenpunkt-Zeichen
+local UNSET_PIN_ALPHA = 0.5
 local PIN_LOOK = { atlas = WAYPOINT_ATLAS, texture = WAYPOINT_TEXTURE }
 
 local rows = {}
@@ -112,11 +113,13 @@ local function setBlizzardWaypoint(place)
   C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(place.uiMapID, place.x, place.y))
 end
 
--- Zeilen der gesetzten Kartenpunkte markieren (Zeichen rechts + Auswahlgrund)
+-- Kartenpunkt-Zeichen jeder Zeile mit Ort: gesetzt farbig, sonst grau (Klickwirkung sichtbar, nicht nur im Tooltip)
 local function updatePinMarks()
   for row, entry in pairs(rowEntries) do
     local pinned = entry.place ~= nil and findPin(pinKey(entry)) ~= nil
-    row.pinMark:SetShown(pinned)
+    row.pinMark:SetShown(entry.place ~= nil)
+    row.pinMark:SetDesaturated(not pinned)
+    row.pinMark:SetAlpha(pinned and 1 or UNSET_PIN_ALPHA)
     row:SetSelected(pinned)
   end
 end
@@ -159,9 +162,10 @@ local function removePin(key)
   end
 end
 
-function DungeonQuestHint.TogglePin(entry)
+-- Klick auf eine Zeile: Punkt setzen/entfernen; die Karte öffnet nur mit withMap (Umschalt-Klick)
+function DungeonQuestHint.TogglePin(entry, withMap)
   local key = pinKey(entry)
-  if findPin(key) then removePin(key) else DungeonQuestHint.SetWaypoint(entry) end
+  if findPin(key) then removePin(key) else DungeonQuestHint.SetWaypoint(entry, not withMap) end
 end
 
 -- Alle Einträge mit Ort im Fenster markieren / alle Kartenpunkte entfernen
@@ -197,25 +201,37 @@ local function setColor(fontString, colorName)
   fontString:SetTextColor(ns.Theme.RGB(colorName))
 end
 
--- Knöpfe unten rechts unter der Liste; anchor = der Knopf rechts davon. Text und Breite setzt layout (Sprachwechsel).
-local function createAction(labelKey, onClick, anchor)
-  local button = Widgets.CreateButton(panel, 60, ACTION_HEIGHT, onClick)
-  button.labelKey = labelKey
-  if anchor then button:SetPoint("RIGHT", anchor, "LEFT", -ACTION_GAP, 0) else button:SetPoint("BOTTOMRIGHT", -PADDING, PADDING) end
-  Widgets.AttachTooltip(button, function() return L[labelKey] end, function() return L[labelKey .. "_TIP"] end)
-  return button
+-- Alle markiert? (jede Quest mit Ort hat einen gesetzten Punkt, und es gibt mindestens eine)
+local function allMarked()
+  local any = false
+  for _, entry in ipairs(shownEntries) do
+    if entry.place then
+      any = true
+      if not findPin(pinKey(entry)) then return false end
+    end
+  end
+  return any
 end
-local clearButton = createAction("DUNGEON_QUEST_HINT_CLEAR_ALL", function() DungeonQuestHint.ClearAll() end)
-local markButton = createAction("DUNGEON_QUEST_HINT_MARK_ALL", function() DungeonQuestHint.MarkAll() end, clearButton)
 
--- Knöpfe nur aktiv, wenn sie etwas bewirken: Entfernen mit gesetzten Punkten, Markieren mit Quests mit Ort
+-- Ein Umschalter unten rechts: "Alle markieren" setzt alle Punkte, danach "Alle entfernen". Text und Breite setzt layout.
+local toggleButton = Widgets.CreateButton(panel, 60, ACTION_HEIGHT, function()
+  if allMarked() then DungeonQuestHint.ClearAll() else DungeonQuestHint.MarkAll() end
+end)
+toggleButton:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
+local function toggleKey()
+  return allMarked() and "DUNGEON_QUEST_HINT_CLEAR_ALL" or "DUNGEON_QUEST_HINT_MARK_ALL"
+end
+Widgets.AttachTooltip(toggleButton, function() return L[toggleKey()] end, function() return L[toggleKey() .. "_TIP"] end)
+
+-- Umschalter nur aktiv mit Quests mit Ort; Beschriftung folgt dem Stand
 function DungeonQuestHint.UpdateActions()
-  clearButton:SetEnabled(#pins > 0)
   local hasPlace = false
   for _, entry in ipairs(shownEntries) do
     if entry.place then hasPlace = true end
   end
-  markButton:SetEnabled(hasPlace)
+  toggleButton:SetEnabled(hasPlace)
+  toggleButton:SetText(L[toggleKey()])
+  toggleButton:SetWidth(math.max(toggleButton:GetTextWidth(), toggleButton.maxTextWidth or 0) + ACTION_PADDING)
 end
 local FOOTER_HEIGHT = ACTION_HEIGHT + PADDING  -- Knopfzeile mit Abstand zur Liste
 local HIDE_ROW_HEIGHT = 28  -- Zeile mit dem Haken "nicht mehr anzeigen" über den Knöpfen
@@ -260,7 +276,7 @@ local function getRow(index)
       ns.Dropdown.Open(self, { entries = { { key = "hide", text = L.HINT_HIDE_MENU } },
         onPick = function() DungeonQuestHint.HideEntry(entry) end })
     elseif entry.place then
-      DungeonQuestHint.TogglePin(entry)
+      DungeonQuestHint.TogglePin(entry, IsShiftKeyDown())
     end
   end)
   Widgets.AttachTooltip(row, function() return ns.DISPLAY_NAME end, function()
@@ -293,11 +309,13 @@ local function layout(titleText, entries, mapID)
   hideCheck:SetChecked(mapID ~= nil and ns.DungeonQuestHints.IsHidden(mapID))
   local footer = FOOTER_HEIGHT + (mapID and HIDE_ROW_HEIGHT or 0)
   area:SetPoint("BOTTOMRIGHT", -PADDING, PADDING + footer)
-  for _, button in ipairs({ markButton, clearButton }) do
-    button:SetText(L[button.labelKey])
-    button:SetWidth(button:GetTextWidth() + ACTION_PADDING)
-  end
-  local actionsWidth = markButton:GetWidth() + ACTION_GAP + clearButton:GetWidth()
+  -- Breite für den längeren der beiden Texte, damit das Fenster beim Umschalten nicht springt
+  toggleButton:SetText(L.DUNGEON_QUEST_HINT_MARK_ALL)
+  local markWidth = toggleButton:GetTextWidth()
+  toggleButton:SetText(L.DUNGEON_QUEST_HINT_CLEAR_ALL)
+  toggleButton.maxTextWidth = math.max(markWidth, toggleButton:GetTextWidth())
+  DungeonQuestHint.UpdateActions()
+  local actionsWidth = toggleButton:GetWidth()
   -- breit genug für Titel (mit Symbol und Schließen-Knopf), Knopfzeile und Zeilen
   local checkWidth = mapID and hideCheck:GetWidth() + Widgets.CHECKBOX_LABEL_GAP + hideCheck.label:GetStringWidth() or 0
   local width = math.max(MIN_WIDTH - 2 * PADDING, actionsWidth, checkWidth,

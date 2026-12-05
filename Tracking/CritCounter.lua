@@ -32,6 +32,9 @@ local source = (ns.Client.CombatLogEventInfo and not ns.Client.IsRetail() and no
 
 function CritCounter.Source() return source end
 
+-- Beträge (Höchstwert, Rekord) gibt es nur im Kampflog; UNIT_COMBAT meldet sie im Kampf geheim (Forever, Retail)
+function CritCounter.HasAmounts() return source == SOURCE_COMBATLOG end
+
 local COUNTERS = {
   [DAMAGE] = { crits = Stats.CRIT_HITS, max = Stats.CRIT_MAX_DAMAGE, alert = "critRecord" },
   [HEAL] = { crits = Stats.CRIT_HEALS, max = Stats.CRIT_MAX_HEAL, alert = "critRecordHeal" },

@@ -3,17 +3,16 @@ local _, ns = ...
 local O = ns.OptionsCore
 local builder, addPage, addSection, addSlider, addToggles = O.builder, O.addPage, O.addSection, O.addSlider, O.addToggles
 local finishPage, finishSubPages = O.finishPage, O.finishSubPages
-local addHint, addSubPage, toggle, advanced, requires = O.addHint, O.addSubPage, O.toggle, O.advanced, O.requires
+local addHint, addSubPage, toggle, advanced, dependent = O.addHint, O.addSubPage, O.toggle, O.advanced, O.dependent
 
 -- Komfort: Seitenleiste mit Kategorien wie bei Leatrix Plus
 addPage("OPTIONS_TAB_COMFORT")
-addHint("COMFORT_HINT")
 addSubPage("COMFORT_PAGE_AUTOMATION")
-addHint("AUTOMATION_QUESTS_HINT")  -- Quest-Automatik steht bei den Quests
 addSection("SECTION_MERCHANT")
+addHint("COMFORT_HINT")
 addToggles({
   toggle("AUTO_REPAIR", "autoRepair"),
-  requires(toggle("AUTO_REPAIR_GUILD", "autoRepairGuild", ns.Client.HasGuildBank), "autoRepair"),
+  dependent(toggle("AUTO_REPAIR_GUILD", "autoRepairGuild", ns.Client.HasGuildBank), "autoRepair"),
   toggle("AUTO_SELL_JUNK", "autoSellJunk"),
   toggle("DELETE_CHEAPEST_JUNK", "deleteCheapestJunk"),
   toggle("TRAIN_ALL_TOGGLE", "trainAllButton", ns.TrainerCache.IsAvailable),
@@ -44,7 +43,7 @@ addToggles({
   toggle("INVITE_FROM_WHISPER", "inviteFromWhisper"),
   advanced(toggle("FRIENDLY_COMMUNITIES", "friendlyCommunities", ns.Friends.CanUseCommunities)),
 })
-builder.AddTextInput(requires({
+builder.AddTextInput(dependent({
   label = "INVITE_KEYWORD",
   advanced = true,
   setting = "inviteKeyword",

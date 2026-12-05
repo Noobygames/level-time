@@ -70,7 +70,7 @@ end
 local line = statLine("showXpContext")
 expect("Zeile Welt", line.rows[1].value(Stats.LEVEL), "53%")
 expect("Zeile Dungeon", line.rows[2].value(Stats.LEVEL), "31%")
-expect("Zeile Entdecken", statLine("showXpSources").rows[3].value(Stats.LEVEL), "9%")
+expect("Zeile Entdecken", statLine("showXpSources").rows[4].value(Stats.LEVEL), "9%")
 
 -- Level-Historie bekommt die Zähler mit
 wow.state.xp = 1000

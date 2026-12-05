@@ -21,8 +21,8 @@ local title, body = hover(clickable(L.AUTO_INSTANCE_TAB))
 expect("Schalter: Titel", title, L.AUTO_INSTANCE_TAB)
 expect("Schalter: Text", body, L.AUTO_INSTANCE_TAB_TIP)
 
-_, body = hover(clickable(L.HISTORY))
-expect("Button: Text", body, L.HISTORY_TIP)
+_, body = hover(clickable(L.EDIT_MODE))
+expect("Button: Text", body, L.EDIT_MODE_TIP)
 
 title, body = hover(clickable(L.LANGUAGE_AUTO))  -- Standard: Client-Sprache (LT-308)
 expect("Auswahl: Titel", title, L.LANGUAGE)

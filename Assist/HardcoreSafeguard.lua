@@ -36,7 +36,7 @@ local function notifyWildernessLogout()
     title = L.WARN_WILDERNESS_LOGOUT_TITLE,
     text = L.WARN_WILDERNESS_LOGOUT_TEXT,
     icon = Alerts.ICONS.camp,
-  }, Alerts.WARNING_COLOR)
+  }, Alerts.WARNING_COLOR, { urgent = true })
   if Alerts.PlaySound then Alerts.PlaySound() end
   if FlashClientIcon then FlashClientIcon() end
 end
@@ -46,7 +46,7 @@ local function notifyFalling()
     title = L.WARN_FALLING_TITLE,
     text = L.WARN_FALLING_TEXT,
     icon = Alerts.ICONS.nearDeath,
-  }, Alerts.WARNING_COLOR)
+  }, Alerts.WARNING_COLOR, { urgent = true })
   if Alerts.PlaySound then Alerts.PlaySound() end
   if FlashClientIcon then FlashClientIcon() end
 end

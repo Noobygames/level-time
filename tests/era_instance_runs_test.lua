@@ -82,7 +82,7 @@ addon.InstanceRunTracker.Refresh()
 local card = addon.InstanceRunTracker.Card()
 expectTrue("Tracker in der Instanz sichtbar", card.frame:IsShown())
 expectTrue("Tracker zeigt die Bosse", addon.InstanceRunTracker.Lines():find("Rhahk'Zor", 1, true) ~= nil)
-expect("Tracker: wenige Bosse ausgeklappt", addon.InstanceRunTracker.Layout().expanded, true)
+expect("Tracker: mehr als 4 Bosse eingeklappt", addon.InstanceRunTracker.Layout().expanded, false)
 expectTrue("Tracker: Zeit ohne Abstand", not card.frame.time:GetText():find("-20", 1, true))
 expectTrue("Tracker zeigt den Abstand ab der Bewegung", select(2, addon.InstanceRunTracker.Lines()):find("-20", 1, true) ~= nil)
 -- v3.0.2: X blendet den Tracker für diesen Lauf aus
@@ -113,8 +113,22 @@ local Window = addon.InstanceRunWindow
 expectTrue("Fenster offen", Window.IsShown())
 local parts = Window.Parts()
 expect("offener Lauf gewählt", parts.selected, run.startedAt)
-expect("Kachel Bosse", parts.tiles[5].value:GetText(), "2/7")
-expectTrue("Bosstabelle: schneller als die Bestzeit", parts.bossRows[1].cells[4]:GetText():find("-20", 1, true) ~= nil)
+expect("Kachel Bosse", parts.tiles[2].value:GetText(), "2/7")
+-- LT-583: laufender Lauf: nächster Boss "läuft", übrige "-" (nicht "nicht getötet"), keine XP-Spalte ohne XP
+expectTrue("laufender Lauf: nächster Boss läuft", parts.bossRows[2].cells[2]:GetText():find(L.DUNGEON_RUNS_STATUS_RUNNING, 1, true) ~= nil)
+expectTrue("laufender Lauf: spätere Bosse mit Strich", parts.bossRows[3].cells[2]:GetText():find("-", 1, true) ~= nil
+  and not parts.bossRows[3].cells[2]:GetText():find(L.DUNGEON_RUNS_NOT_KILLED, 1, true))
+expectTrue("Vergleichszeit im Zeilen-Tooltip", parts.bossRows[1].referenceText ~= false)
+-- Kampf: kein Bedienhinweis am Tracker (mehrzeilig, stört im Kampf)
+local trackerFrame = addon.InstanceRunTracker.Card().frame
+GameTooltip._lines = {}
+wow.state.inCombat = true
+trackerFrame:GetScript("OnEnter")(trackerFrame)
+expect("Tracker im Kampf: kein Tooltip", #GameTooltip._lines, 0)
+wow.state.inCombat = false
+trackerFrame:GetScript("OnEnter")(trackerFrame)
+expectTrue("Tracker außerhalb des Kampfs: Tooltip", #GameTooltip._lines > 0)
+expectTrue("Bosstabelle: schneller als die Bestzeit", parts.bossRows[1].cells[3]:GetText():find("-20", 1, true) ~= nil)
 expect("Kachel Zeit ab der Bewegung", parts.tiles[1].value:GetText(), addon.Format.Duration(295))
 expect("Porträt Rhahk'Zor (NPC 644)", parts.bossRows[1].portrait.npcID, 644)
 expect("Porträt-Modell bekommt die NPC-ID", parts.bossRows[1].portrait.model._creature, 644)
@@ -139,8 +153,11 @@ expectTrue("zweiter Lauf ist Bestzeit", Runs.IsBest(records, 2))
 -- Älterer Lauf über die Liste: XP je Boss aus dem Kill-Journal, Geld-Kachel
 Window.Show(addon.characterKey, first.time)
 parts = Window.Parts()
-expect("Kachel Gruppe", parts.tiles[8].value:GetText(), "5")
-expect("XP von Edwin", parts.bossRows[7].cells[5]:GetText(), "300")
+expectTrue("Notizzeile: Gruppe", parts.note:GetText():find(L.DUNGEON_RUNS_TILE_GROUP .. " 5", 1, true) ~= nil)
+local pending = parts.bossRows[2].cells[2]:GetText()
+expectTrue("abgeschlossener Lauf: nicht getötet bleibt", pending:find(L.DUNGEON_RUNS_NOT_KILLED, 1, true) ~= nil)
+expect("XP von Edwin", parts.bossRows[7].cells[4]:GetText(), "300")
+expectTrue("XP-Spalte erscheint wieder nach einem Lauf ohne XP", parts.bossRows[7].cells[4]:IsShown())
 Window.SetCompare(Runs.LAST)
 Window.SetFilter(Runs.RAID)
 expect("Filter Raids: nichts gewählt", Window.Parts().selected, nil)

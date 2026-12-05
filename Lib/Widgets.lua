@@ -151,6 +151,36 @@ function Widgets.AttachTooltip(frame, title, text)
   frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- Tooltip mit dem vollen Text abgeschnittener Texte (FontString:IsTruncated, SimpleFontStringAPI in allen Zweigen):
+-- beim Überfahren von frame alle übergebenen Texte, die gerade abgeschnitten sind; sonst kein Tooltip
+function Widgets.AttachTruncatedTooltip(frame, ...)
+  local fontStrings = { ... }
+  frame:HookScript("OnEnter", function(self)
+    local shown = false
+    for _, fontString in ipairs(fontStrings) do
+      if fontString:IsShown() and fontString:IsTruncated() then
+        if not shown then GameTooltip:SetOwner(self, "ANCHOR_RIGHT") end
+        GameTooltip:AddLine(fontString:GetText(), 1, 1, 1, true)
+        shown = true
+      end
+    end
+    if shown then GameTooltip:Show() end
+  end)
+  frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Breite des breitesten Textes (ungekürzt gemessen) für Spalten nach Inhalt statt fester Breite bei lokalisiertem Text
+function Widgets.WidestText(fontStrings)
+  local widest = 0
+  for _, fontString in ipairs(fontStrings) do
+    if fontString:IsShown() and (fontString:GetText() or "") ~= "" then
+      fontString:SetWidth(0)
+      widest = math.max(widest, fontString:GetStringWidth() or 0)
+    end
+  end
+  return math.ceil(widest)
+end
+
 -- Links (Gegenstände, Zauber) in den Texten eines Frames: Tooltip beim Überfahren, Shift-Klick wie überall (Frame:SetHyperlinksEnabled,
 -- SimpleFrameAPI in allen Zweigen). onLeave(frame) optional statt Tooltip ausblenden.
 function Widgets.EnableItemLinks(frame, onLeave)
@@ -459,6 +489,20 @@ function Widgets.ConfirmPopup(name, textKey, onAccept)
   end
 end
 
+-- "?"-Hilfe statt dauerhafter Erklärtexte (DESIGN.md "Tooltip vs. Detail"): kleines Fragezeichen,
+-- Tooltip mit title() und text() in der aktuellen Sprache
+local HELP_SIZE = 16
+function Widgets.CreateHelpIcon(parent, title, text)
+  local help = CreateFrame("Button", nil, parent)
+  help:SetSize(HELP_SIZE, HELP_SIZE)
+  help.label = help:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  help.label:SetPoint("CENTER")
+  help.label:SetText("?")
+  help.label:SetTextColor(unpack(Widgets.COLORS.highlight))
+  Widgets.AttachTooltip(help, title, text)
+  return help
+end
+
 -- Abschnitts-Überschrift: Text mit feiner Linie bis zum rechten Rand
 function Widgets.CreateSectionHeader(parent)
   local header = CreateFrame("Frame", nil, parent)
@@ -477,6 +521,18 @@ function Widgets.CreateSectionHeader(parent)
 
   function header:SetText(text)
     self.label:SetText(text)
+  end
+
+  -- "?" rechts neben dem Text; die Linie beginnt danach
+  function header:SetHelp(title, text)
+    if not rawget(self, "help") then  -- rawget: die Test-Frames liefern für unbekannte Schlüssel eine Funktion
+      self.help = Widgets.CreateHelpIcon(self, title, text)
+      self.help:SetPoint("LEFT", self.label, "RIGHT", 4, 0)
+      line:ClearAllPoints()
+      line:SetPoint("LEFT", self.help, "RIGHT", 4, 0)
+      line:SetPoint("RIGHT")
+    end
+    return self.help
   end
 
   -- Symbol links vom Text (Widgets.SetIcon); der Text rückt nach rechts, ohne Symbol im Client bleibt er stehen

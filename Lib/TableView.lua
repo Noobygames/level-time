@@ -8,11 +8,15 @@
 -- Eintrag ändern (nur für appendOnly wichtig, siehe TableOrder.lua). Reihenfolge, Filter: TableOrder.lua.
 -- tip = Locale-Key optional: erklärt die Spalte im Tooltip des Kopfes; ohne tip gilt <header>_TIP, wenn es den Text
 -- gibt (eine Erklärung je Spaltenkopf, in allen Tabellen gleich), sonst zeigt er den Sortier-Hinweis.
--- Spaltenwahl: hat die Ansicht mehr als DEFAULT_VISIBLE_COLUMNS Spalten, zeigt sie zunächst nur die ersten; der Knopf
--- "Spalten" schaltet die übrigen zu (gespeichert je Tab in ns.db.tableColumns[tab][header]). Die erste Spalte
--- (Name, Level) bleibt immer sichtbar. Es gibt kein waagerechtes Scrollen: die sichtbaren Spalten füllen die Breite.
--- Werkzeugzeile: Export und weitere Buttons links (so breit wie ihr Text), Suchfeld rechts; reicht der Platz nicht
--- (lange Sprachen, viele Buttons), wird das Suchfeld schmaler und rutscht notfalls in eine zweite Zeile.
+-- Spaltenwahl: hat die Ansicht mehr als DEFAULT_VISIBLE_COLUMNS Spalten, zeigt sie zunächst nur defaultColumns (Liste
+-- der Kopf-Keys, sonst die ersten); der Knopf "Spalten" schaltet die übrigen zu (gespeichert je Tab in
+-- ns.db.tableColumns[tab][header]). Die erste Spalte (Name, Level) bleibt immer sichtbar. presets = { { label =
+-- Locale-Key, columns = { Kopf-Keys } }, ... }: Spalten-Vorlagen als Chips links in der Werkzeugzeile, ein Klick setzt die
+-- sichtbaren Spalten; die erste Vorlage ist der Standard. Es gibt kein waagerechtes Scrollen: die sichtbaren Spalten
+-- füllen die Breite (layout.fill).
+-- Werkzeugzeile oben: Vorlagen und weitere Buttons links (so breit wie ihr Text), "?" (help) und Suchfeld rechts; reicht
+-- der Platz nicht (lange Sprachen, viele Buttons), wird das Suchfeld schmaler und rutscht notfalls in eine zweite Zeile.
+-- Unten rechts (sekundär): Spalten und Export.
 local _, ns = ...
 local Widgets = ns.Widgets
 local Format = ns.Format
@@ -21,7 +25,7 @@ local Theme = ns.Theme
 local TableView = {}
 ns.TableView = TableView
 
-local ROW_HEIGHT = 16
+local DEFAULT_ROW_HEIGHT = 16  -- layout.rowHeight überschreibt (Historie: größer)
 local CELL_GAP = 6
 local SCROLLBAR_GAP = 6
 local REFRESH_SECONDS = 5  -- so oft werden Zeilen ohne erkennbare Änderung spätestens neu aufgebaut
@@ -36,9 +40,12 @@ local FILTER_MIN_WIDTH = 90    -- schmaler wird das Suchfeld nicht, dann bekommt
 local FILTER_HEIGHT = 18
 local FILTER_LABEL_GAP = 8     -- Abstand "Filter" zum Feld (InputBoxTemplate zeichnet seinen Rand links außerhalb)
 local TOOLBAR_GAP = 6          -- Abstand zwischen den Buttons und zwischen Buttons und "Filter"
+local BOTTOM_BAR_HEIGHT = 24    -- Zeile unter der Tabelle: Spalten und Export rechts
+TableView.BOTTOM_BAR_HEIGHT = BOTTOM_BAR_HEIGHT
+local HELP_ROOM = 22           -- Platz des "?" links von "Filter"
 local EXPORT_BUTTON_WIDTH = 70
 local COLUMNS_BUTTON_WIDTH = 70
-local DEFAULT_VISIBLE_COLUMNS = 6
+local DEFAULT_VISIBLE_COLUMNS = 8
 local EXTRA_BUTTON_WIDTH = 90   -- weitere Buttons der Ansicht (definition.buttons), Mindestbreite
 -- Vor dem Text: bei schmalen Spalten wird das Ende abgeschnitten, die Richtung bleibt so sichtbar
 local SORT_DESCENDING = "v "
@@ -55,9 +62,9 @@ local function tableWidth(columns)
   return width
 end
 
-local function createRow(parent, columns, fontObject)
+local function createRow(parent, columns, fontObject, rowHeight)
   local row = CreateFrame("Frame", nil, parent)
-  row:SetSize(tableWidth(columns), ROW_HEIGHT)
+  row:SetSize(tableWidth(columns), rowHeight)
   row.cells = {}
   local x = 0
   for i, column in ipairs(columns) do
@@ -137,6 +144,20 @@ local function placeCells(row, widths)
   row:SetWidth(x)
 end
 
+-- Auf maxTotal verbreitern (anteilig), wenn die Tabelle schmaler ist; den Rest bekommt die erste Spalte
+local function stretchWidths(widths, maxTotal)
+  local sum = 0
+  for _, w in ipairs(widths) do sum = sum + w end
+  if sum <= 0 or sum >= maxTotal then return widths end
+  local used = 0
+  for i, w in ipairs(widths) do
+    widths[i] = math.floor(w * maxTotal / sum)
+    used = used + widths[i]
+  end
+  widths[1] = widths[1] + (maxTotal - used)
+  return widths
+end
+
 local function fillRow(row, cells, color)
   for i, cell in ipairs(row.cells) do
     cell:SetText(cells[i] or "")
@@ -172,6 +193,9 @@ local TableOrder = ns.TableOrder
 --   hint = Locale-Key oder function(characterKey) -> Text optional (bricht in der Tabellenbreite um, die Zeilen rücken
 --   nach oben),
 --   empty = Locale-Key oder function(characterKey) -> Text optional: Hinweis ohne Einträge (Standard TABLE_EMPTY),
+--   help = Locale-Key oder function(characterKey) -> Text optional: Erklärung der Ansicht im "?"-Tooltip der Werkzeugzeile
+--   (statt eines dauerhaften Hinweises; hint bleibt für kurze Legenden wie "* = teilweise"),
+--   defaultColumns, presets optional (siehe oben),
 --   buttons = { { label = Locale-Key, onClick(), tip = Locale-Key optional (Standard <label>_TIP) }, ... } optional
 --   (neben dem Export-Button),
 --   revision() optional: Stand der Daten (z.B. Journal.Revision); dann wird nur bei geändertem Stand neu gefiltert
@@ -181,7 +205,8 @@ local TableOrder = ns.TableOrder
 --   bekommt dann records = nil, nur count. Einträge ändern sich nicht, außer edits() optional meldet es,
 --   locale, language(), export optional: Texte, gewählte Sprache (Teil der Zwischenspeicher-Schlüssel) und das
 --   Export-Fenster (ToCsv, Show); ohne Angabe die von Level Time }
--- Ergebnis: Ansicht { tab, group, Create(parent, width, height) -> frame } für HistoryWindow.AddView
+-- Ergebnis: Ansicht { tab, group, Create(parent, width, height, layout) -> frame } für HistoryWindow.AddView; layout
+-- (optional) = { rowHeight, fill = true }
 local function addonLanguage()
   return ns.db and ns.db.language or ""
 end
@@ -217,7 +242,9 @@ function TableView.Create(definition)
   local columns = definition.columns
   local rowColor = definition.rowColor or defaultRowColor
 
-  local function create(parent, width, height)
+  local function create(parent, width, height, layout)
+    local rowHeight = layout and layout.rowHeight or DEFAULT_ROW_HEIGHT
+    local fill = layout and layout.fill
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetAllPoints(parent)
     frame.offset = 0  -- Index vor dem ersten sichtbaren Eintrag
@@ -225,7 +252,8 @@ function TableView.Create(definition)
     -- Sichtbare Zeilen ohne Kopf- und Summenzeile bei toolbarRows Werkzeugzeilen. Zeilen-Widgets gibt es für eine
     -- Werkzeugzeile (der Normalfall); bei zwei bleiben die letzten verborgen
     local function rowsFor(toolbarCount, hintLines)
-      return math.floor((height - toolbarCount * TOOLBAR_HEIGHT - hintLines * HINT_LINE_HEIGHT) / ROW_HEIGHT) - 2
+      return math.floor((height - toolbarCount * TOOLBAR_HEIGHT - hintLines * HINT_LINE_HEIGHT - BOTTOM_BAR_HEIGHT)
+        / rowHeight) - 2
     end
     local rowCapacity = rowsFor(1, 0)
     local hintLines = 0
@@ -251,15 +279,26 @@ function TableView.Create(definition)
     local filterLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     filterLabel:SetPoint("RIGHT", filterBox, "LEFT", -FILTER_LABEL_GAP, 0)
 
-    local headerRow = createRow(frame, columns, "GameFontNormalSmall")
+    -- "?" links von "Filter": Erklärung der Ansicht (definition.help) als Tooltip statt eines dauerhaften Hinweises
+    local helpIcon
+    if definition.help then
+      helpIcon = Widgets.CreateHelpIcon(frame, function() return L[definition.tab] end, function()
+        local help = definition.help
+        if type(help) == "function" then return help(frame.characterKey) end
+        return L[help]
+      end)
+      helpIcon:SetPoint("RIGHT", filterLabel, "LEFT", -TOOLBAR_GAP, 0)
+    end
+
+    local headerRow = createRow(frame, columns, "GameFontNormalSmall", rowHeight)
     headerRow:SetPoint("TOPLEFT", 0, -TOOLBAR_HEIGHT)
-    local footerRow = createRow(frame, columns, "GameFontNormalSmall")
+    local footerRow = createRow(frame, columns, "GameFontNormalSmall", rowHeight)
 
     local rows = {}
-    local apply, isShown  -- unten definiert
+    local apply, isShown, markPresets  -- unten definiert
     for i = 1, rowCapacity do
-      rows[i] = createRow(frame, columns, "GameFontHighlightSmall")
-      rows[i]:SetPoint("TOPLEFT", 0, -TOOLBAR_HEIGHT - i * ROW_HEIGHT)
+      rows[i] = createRow(frame, columns, "GameFontHighlightSmall", rowHeight)
+      rows[i]:SetPoint("TOPLEFT", 0, -TOOLBAR_HEIGHT - i * rowHeight)
     end
 
     -- Hover: Zeile unter der Maus hinterlegen (HookScript, damit Tooltip und Klick der Ansicht bleiben)
@@ -324,8 +363,8 @@ function TableView.Create(definition)
     -- Hinweis unter der Summenzeile, z.B. was ein Klick bewirkt; bricht in der Breite der Ansicht um
     local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hint:SetTextColor(unpack(Widgets.COLORS.muted))
-    hint:SetPoint("BOTTOMLEFT", 0, 0)
-    hint:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, 0)
+    hint:SetPoint("BOTTOMLEFT", 0, BOTTOM_BAR_HEIGHT)
+    hint:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, BOTTOM_BAR_HEIGHT)
     hint:SetJustifyH(LEFT)
     hint:SetWordWrap(true)
     hint:SetMaxLines(MAX_HINT_LINES)
@@ -367,16 +406,16 @@ function TableView.Create(definition)
       local top = toolbarRows * TOOLBAR_HEIGHT
       visibleRows = math.min(rowCapacity, rowsFor(toolbarRows, hintLines))
       footerRow:ClearAllPoints()
-      footerRow:SetPoint("BOTTOMLEFT", 0, hintLines * HINT_LINE_HEIGHT)
+      footerRow:SetPoint("BOTTOMLEFT", 0, BOTTOM_BAR_HEIGHT + hintLines * HINT_LINE_HEIGHT)
       headerRow:ClearAllPoints()
       headerRow:SetPoint("TOPLEFT", 0, -top)
       for i, row in ipairs(rows) do
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -top - i * ROW_HEIGHT)
+        row:SetPoint("TOPLEFT", 0, -top - i * rowHeight)
       end
       scrollBar:ClearAllPoints()
-      scrollBar:SetPoint("TOPLEFT", tableRight + SCROLLBAR_GAP, -top - ROW_HEIGHT)
-      scrollBar:SetHeight(visibleRows * ROW_HEIGHT)
+      scrollBar:SetPoint("TOPLEFT", tableRight + SCROLLBAR_GAP, -top - rowHeight)
+      scrollBar:SetHeight(visibleRows * rowHeight)
     end
     placeTable()
 
@@ -385,6 +424,13 @@ function TableView.Create(definition)
       scrollTo(frame.offset - delta * WHEEL_STEP)
     end)
 
+    -- Standard-Spalten: defaultColumns, sonst die erste Vorlage, sonst die ersten DEFAULT_VISIBLE_COLUMNS
+    local defaultColumns
+    local defaultList = definition.defaultColumns or (definition.presets and definition.presets[1].columns)
+    if defaultList then
+      defaultColumns = {}
+      for _, header in ipairs(defaultList) do defaultColumns[header] = true end
+    end
     local function savedColumns()
       return ns.db and ns.db.tableColumns and ns.db.tableColumns[definition.tab]
     end
@@ -393,6 +439,7 @@ function TableView.Create(definition)
       local saved = savedColumns()
       local flag = saved and saved[columns[i].header]
       if flag ~= nil then return flag end
+      if defaultColumns then return defaultColumns[columns[i].header] == true end
       return i <= DEFAULT_VISIBLE_COLUMNS
     end
     function frame:IsColumnShown(i) return isShown(i) end
@@ -417,6 +464,7 @@ function TableView.Create(definition)
       end
       local maxTotal = width - SCROLLBAR_GAP - scrollBar:GetWidth()
       local fitted = fittedWidths(shownColumns, shownCells, maxTotal)
+      if fill then stretchWidths(fitted, maxTotal) end
       -- festgelegte Breiten über dem Platz: alle anteilig kürzen (Zellen schneiden ab), sonst ragt die Tabelle aus dem Fenster
       local fittedSum = 0
       for _, w in ipairs(fitted) do fittedSum = fittedSum + w end
@@ -435,7 +483,7 @@ function TableView.Create(definition)
       for i, button in ipairs(headerButtons) do
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", x, 0)
-        button:SetSize(math.max(1, widths[i]), ROW_HEIGHT)
+        button:SetSize(math.max(1, widths[i]), rowHeight)
         button:SetShown(widths[i] > 0)
         x = x + widths[i]
       end
@@ -490,6 +538,7 @@ function TableView.Create(definition)
       scrollTo(frame.offset)
       showFooter()
       showEmpty()
+      if markPresets then markPresets() end
     end
 
     -- Nach einer Spalte sortieren: erst absteigend, beim nächsten Aufruf für dieselbe Spalte aufsteigend
@@ -509,7 +558,7 @@ function TableView.Create(definition)
     for i, column in ipairs(columns) do
       local headerButton = CreateFrame("Button", nil, headerRow)
       headerButton:SetPoint("TOPLEFT", x, 0)
-      headerButton:SetSize(column.width, ROW_HEIGHT)
+      headerButton:SetSize(column.width, rowHeight)
       headerButton:SetScript("OnClick", function() frame:SortBy(i) end)
       -- Voller Kopftext (falls er trotz allem abgeschnitten ist), darunter was die Spalte zeigt oder wie man sortiert
       Widgets.AttachTooltip(headerButton, function() return L[column.header] end, function()
@@ -554,10 +603,11 @@ function TableView.Create(definition)
       return export.ToCsv(headers, rowsText, L.CSV_SEPARATOR)
     end
 
+    -- Unten rechts, sekundär: Export und Spaltenwahl
     local exportButton = Widgets.CreateButton(frame, EXPORT_BUTTON_WIDTH, FILTER_HEIGHT + 2, function()
       export.Show(L[definition.tab], frame:BuildCsv())
     end)
-    exportButton:SetPoint("TOPLEFT", 0, -1)
+    exportButton:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, 2)
     attachButtonTip(L, exportButton, "EXPORT")
 
     -- Spaltenwahl (nur bei mehr als DEFAULT_VISIBLE_COLUMNS Spalten): Liste mit Häkchen, bleibt nach jedem Klick offen
@@ -581,31 +631,70 @@ function TableView.Create(definition)
       attachButtonTip(L, columnsButton, "TABLE_COLUMNS")
     end
 
-    -- Werkzeugzeile in der gewählten Sprache: Buttons so breit wie ihr Text nebeneinander, rechts "Filter" und das
-    -- Suchfeld. Passt das Feld nicht mehr in voller Breite daneben, wird es schmaler (bis FILTER_MIN_WIDTH), sonst
-    -- bekommt es eine eigene zweite Zeile und die Tabelle rückt nach unten. Nur bei Sprachwechsel, nicht je Render.
+    -- Spalten-Vorlagen als Chips (links in der Werkzeugzeile): ein Klick setzt die sichtbaren Spalten, die Vorlage zur
+    -- aktuellen Auswahl leuchtet
+    local presetChips = {}
+    local function presetMatches(preset)
+      local wanted = {}
+      for _, header in ipairs(preset.columns) do wanted[header] = true end
+      for i = 2, #columns do
+        if isShown(i) ~= (wanted[columns[i].header] == true) then return false end
+      end
+      return true
+    end
+    function markPresets()  -- vorn deklariert; apply ruft sie nach jedem Zeichnen
+      for i, chip in ipairs(presetChips) do chip:SetOn(presetMatches(definition.presets[i])) end
+    end
+    local function applyPreset(preset)
+      local wanted = {}
+      for _, header in ipairs(preset.columns) do wanted[header] = true end
+      local saved = {}
+      for i = 2, #columns do saved[columns[i].header] = wanted[columns[i].header] == true end
+      ns.db.tableColumns[definition.tab] = saved
+      if sort and not isShown(sort.index) then sort = nil end
+      fittedLanguage = nil
+      apply()
+    end
+    for i, preset in ipairs(definition.presets or {}) do
+      local chip = Widgets.CreateChip(frame, "", function() applyPreset(preset) end)
+      chip:SetHeight(FILTER_HEIGHT + 2)
+      presetChips[i] = chip
+      attachButtonTip(L, chip, preset.label, preset.tip)
+    end
+
+    -- Werkzeugzeile in der gewählten Sprache: Vorlagen und Buttons so breit wie ihr Text nebeneinander, rechts "?",
+    -- "Filter" und das Suchfeld. Passt das Feld nicht mehr in voller Breite daneben, wird es schmaler (bis
+    -- FILTER_MIN_WIDTH), sonst bekommt es eine eigene zweite Zeile und die Tabelle rückt nach unten. Nur bei
+    -- Sprachwechsel, nicht je Render.
     local toolbarLanguage
     local function layoutToolbar()
       local current = language()
       if toolbarLanguage == current then return end
       toolbarLanguage = current
       Widgets.SetButtonText(exportButton, L.EXPORT, EXPORT_BUTTON_WIDTH)
-      local right = exportButton:GetWidth()
+      local right = 0
+      local function place(widget)
+        widget:ClearAllPoints()
+        widget:SetPoint("TOPLEFT", right + (right > 0 and TOOLBAR_GAP or 0), -1)
+        right = right + (right > 0 and TOOLBAR_GAP or 0) + widget:GetWidth()
+      end
+      for i, chip in ipairs(presetChips) do
+        chip:SetText(L[definition.presets[i].label])
+        place(chip)
+      end
       for _, button in ipairs(extraButtons) do
         Widgets.SetButtonText(button.widget, L[button.label], EXTRA_BUTTON_WIDTH)
-        button.widget:ClearAllPoints()
-        button.widget:SetPoint("TOPLEFT", right + TOOLBAR_GAP, -1)
-        right = right + TOOLBAR_GAP + button.widget:GetWidth()
+        place(button.widget)
       end
       if columnsButton then
         Widgets.SetButtonText(columnsButton, L.TABLE_COLUMNS, COLUMNS_BUTTON_WIDTH)
         columnsButton:ClearAllPoints()
-        columnsButton:SetPoint("TOPLEFT", right + TOOLBAR_GAP, -1)
-        right = right + TOOLBAR_GAP + columnsButton:GetWidth()
+        columnsButton:SetPoint("BOTTOMRIGHT", exportButton, "BOTTOMLEFT", -TOOLBAR_GAP, 0)
       end
       filterLabel:SetText(L.FILTER)
       local labelWidth = math.ceil(filterLabel:GetStringWidth() or 0)
       local room = width - SCROLLBAR_GAP - right - TOOLBAR_GAP - labelWidth - FILTER_LABEL_GAP
+        - (helpIcon and HELP_ROOM or 0)
       toolbarRows = room >= FILTER_MIN_WIDTH and 1 or 2
       filterBox:ClearAllPoints()
       filterBox:SetPoint("TOPRIGHT", -SCROLLBAR_GAP, -2 - (toolbarRows - 1) * TOOLBAR_HEIGHT)
@@ -695,6 +784,6 @@ function TableView.Create(definition)
     return frame
   end
 
-  return { tab = definition.tab, group = definition.group, hint = definition.hint,
+  return { tab = definition.tab, group = definition.group, hint = definition.hint, help = definition.help,
     allCharacters = definition.allCharacters, Create = create }
 end

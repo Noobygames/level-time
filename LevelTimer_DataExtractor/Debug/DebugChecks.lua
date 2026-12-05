@@ -707,7 +707,7 @@ check("360.window.layout", function()
   local rows = {}
   for index, row in ipairs(model.rows) do rows[index] = row.key end
   return { layout = ns.TimerWindow.ActiveLayout(), setting = ns.db.windowLayout, rows = rows,
-    order = ns.db.rowOrder, chosen = ns.db.compactRows, frame = frameState(_G.LevelTimerFrame),
+    order = ns.db.rowOrder, bigTime = ns.db.bigTime, frame = frameState(_G.LevelTimerFrame),
     renders = ns.TimerWindow.RenderCount(), texts = chunked(texts),
     outlined = { method(_G[ns.Theme.Font("small", true)], "GetFont") } }
 end)
@@ -951,6 +951,7 @@ end)
 -- 493: Woran erkennt man beim Betreten den Flügel (Scharlachrotes Kloster, Düsterbruch: gleicher Name, gleiche Karten-ID)?
 -- uiMapID und Zonentexte je Flügel; Rückfall wären Trash-Namen je Flügel: sind Namen von Namensplaketten und Ziel in
 -- Forever-Instanzen lesbar (secret = nein)? Je Flügel direkt nach dem Betreten mit Gegnern in Sicht prüfen
+-- LT-580: entrance = Eingang beim letzten Blick draußen ({ mapID, wing }), wing = Flügel-Hinweis des Laufs
 check("493.instances.wing", function()
   local function visible(value) return ns.IsSecret(value) and "secret" or value end
   local function callVisible(fn, ...) return fn and visible(fn(...)) end
@@ -962,7 +963,9 @@ check("493.instances.wing", function()
   local plates = {}
   for unit in pairs(ns.NamePlates.Active()) do plates[#plates + 1] = nameOf(unit) end
   local _, _, difficultyID, _, _, _, _, mapID = GetInstanceInfo()
+  local run = ns.Instances.GetCurrentRun()
   return {
+    entrance = ns.InstanceWings and ns.InstanceWings.State().entrance, wing = run and run.wing,
     plates = plates, target = nameOf("target"), mouseover = nameOf("mouseover"),
     instance = ns.InstanceCopy.GetInsideName(), mapID = visible(mapID),
     difficultyID = visible(difficultyID),

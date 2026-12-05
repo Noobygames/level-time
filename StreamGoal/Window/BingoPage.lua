@@ -1,16 +1,16 @@
 -- Reiter "Bingo" im Fenster /sg (Roadmap 431): Schein selbst füllen. Links Größe und Raster des Entwurfs (Feld anklicken
 -- = auswählen, Rechtsklick = leeren), rechts alle Ziele zur Wahl (mitgelieferte und eigene, TableView mit Filter); ein
--- Klick auf ein Ziel setzt es ins gewählte Feld und springt zum nächsten leeren. Darunter: freier Text als Vorlage
--- direkt ins Feld, dann die Knopfzeile mit der Hauptaktion "Schein anlegen" rechts (leere Felder werden zufällig) und
--- links "Neues Ziel fürs Feld" (Ziel jeder Art über das Formular im Reiter "Ziele", BingoEditor.NewGoalForCell),
--- darunter die Fehlerzeile und der Hinweis (bei 5 × 5 mit Warnung, wenn der Pool weniger Einträge als Felder hat).
+-- Klick auf ein Ziel setzt es ins gewählte Feld und springt zum nächsten leeren. Darunter die Knopfzeile: links
+-- "Neues Ziel fürs Feld" (Ziel jeder Art, auch Freitext, über das Formular im Reiter "Ziele",
+-- BingoEditor.NewGoalForCell) und "Alle leeren" (mit Rückfrage), rechts die Hauptaktion "Schein anlegen" (leere Felder
+-- werden zufällig); darunter die Fehlerzeile und die Warnung, wenn der Pool weniger Einträge als Felder hat. Die
+-- Erklärung steht im "?" der Überschrift.
 -- Entwurf in StreamGoalDB.bingoDraft = { size = 3|5, picks = { [Feld] = Pool-Schlüssel } } (bleibt über /reload).
 local _, ns = ...
 local LT = ns.LT
 local Goals = ns.Goals
 local Bingo = ns.Bingo
 local Pool = ns.Pool
-local Library = ns.Library
 local Manager = ns.Manager
 local L = ns.L
 local Widgets = LT.Widgets
@@ -28,8 +28,7 @@ local CELL_TEXT_INSET = 3
 local COLUMN_GAP = 16
 local TABLE_HEIGHT = 330
 local CONTROLS_GAP = 10
-local HINT_GAP = 12
-local ERROR_HEIGHT = 16         -- Fehlerzeile zwischen Knöpfen und Hinweis
+local ERROR_HEIGHT = 18         -- Fehlerzeile zwischen Knöpfen und Warnung
 local ALPHA = { selected = 0.6, picked = 0.45, random = 0.85, free = 0.55 }
 local CELL_COLORS = { selected = "accent", picked = "info", random = "surface", free = "success" }
 local SIZE_LABELS = { [3] = "SG_BINGO_3", [5] = "SG_BINGO_5" }
@@ -42,6 +41,7 @@ local page = Manager.AddPage({
 local header = Widgets.CreateSectionHeader(page)
 header:SetPoint("TOPLEFT")
 header:SetPoint("TOPRIGHT")
+header:SetHelp(function() return L.SG_BINGO_EDIT_TITLE end, function() return L.SG_BINGO_EDIT_HINT end)
 
 local selected = 1
 
@@ -183,7 +183,7 @@ end
 local candidates = LT.TableView.Create({
   tab = "SG_TAB_BINGO",
   columns = {
-    { header = "SG_COL_GOAL", width = 214, align = "LEFT", value = function(item) return Pool.Title(item) end },
+    { header = "SG_COL_GOAL", width = 214 + Manager.EXTRA_WIDTH, align = "LEFT", value = function(item) return Pool.Title(item) end },
     { header = "SG_COL_SOURCE", width = 90, align = "LEFT", value = Pool.SourceText },
   },
   records = function() return Pool.Items() end,
@@ -204,33 +204,12 @@ local candidateTable = candidates.Create(holder, tableWidth, TABLE_HEIGHT)
 BingoEditor.table = candidateTable
 
 ---------------------------------------------------------------------------
--- Unten: freier Text ins Feld, Knopfzeile, Hinweis
+-- Unten: Knopfzeile, Fehler und Warnung
 ---------------------------------------------------------------------------
 local controlsTop = -Manager.HEADER_HEIGHT - TABLE_HEIGHT - CONTROLS_GAP
 
 local errorLine = Manager.CreateErrorLine(page)
 BingoEditor.errorLine = errorLine  -- Tests: gezeigter Fehler
-
-local textLabel = Manager.CreateLabel(page)
-textLabel:SetPoint("TOPLEFT", 0, controlsTop - 4)
-local textBox = Manager.CreateTextBox(page, function() BingoEditor.AddText() end)
-BingoEditor.textBox = textBox
-
--- Freier Text als Vorlage ins gewählte Feld
-function BingoEditor.AddText()
-  local entry, err = Library.AddText(textBox:GetText())
-  if not entry then
-    Manager.ShowError(errorLine, err)
-    return nil
-  end
-  Manager.ShowError(errorLine, nil)
-  textBox:SetText("")
-  textBox:ClearFocus()
-  BingoEditor.Assign(Pool.OwnKey(entry.id))
-  return entry
-end
-
-local textButton = Manager.CreateButton(page, "SG_BINGO_EDIT_TEXT", function() BingoEditor.AddText() end)
 
 -- Schein aus dem Entwurf anlegen; der Entwurf wird danach geleert
 function BingoEditor.CreateBoard()
@@ -248,18 +227,25 @@ function BingoEditor.CreateBoard()
   return board
 end
 
-local createButton = Manager.CreateButton(page, "SG_BINGO_EDIT_CREATE", function() BingoEditor.CreateBoard() end)
-local clearAllButton = Manager.CreateButton(page, "SG_BINGO_EDIT_CLEAR_ALL", function()
+-- Alle Felder des Entwurfs leeren (mit Rückfrage; ein einzelnes Feld leert der Rechtsklick darauf)
+function BingoEditor.ClearAll()
   draft().picks = {}
   selected = nextOpen(1)
   BingoEditor.Render()
+end
+
+local confirmClearAll = Widgets.ConfirmPopup("STREAMGOAL_BINGO_CLEAR", "SG_BINGO_CONFIRM_CLEAR", function()
+  BingoEditor.ClearAll()
 end)
-local clearButton = Manager.CreateButton(page, "SG_BINGO_EDIT_CLEAR", function() BingoEditor.ClearCell() end)
-local actionButtons = { createButton, clearAllButton, clearButton }  -- Hauptaktion rechts
+
+local createButton = Manager.CreateButton(page, "SG_BINGO_EDIT_CREATE", function() BingoEditor.CreateBoard() end)
+createButton:SetPrimary(true)
+local clearAllButton = Manager.CreateButton(page, "SG_BINGO_EDIT_CLEAR_ALL", function() confirmClearAll() end)
 
 -- Ziel anderer Art fürs gewählte Feld (UX G4): der Reiter "Ziele" mit allen Arten öffnet sich im Vorlagen-Modus; seine
 -- Hauptaktion speichert die Vorlage, setzt sie hier ins Feld (dann das nächste leere) und kehrt zurück. So bleibt es
--- bei einem Formular für alle Arten, statt die Felder jeder Art auf der vollen Bingo-Seite zu wiederholen.
+-- bei einem Formular für alle Arten, statt die Felder jeder Art auf der vollen Bingo-Seite zu wiederholen; auch ein
+-- freier Text ist dort die Art "Freitext".
 function BingoEditor.NewGoalForCell()
   Manager.StartTemplate({
     title = "SG_BINGO_TEMPLATE_TITLE",
@@ -272,17 +258,22 @@ end
 local newGoalButton = Manager.CreateButton(page, "SG_BINGO_NEW_GOAL", function() BingoEditor.NewGoalForCell() end)
 BingoEditor.newGoalButton = newGoalButton
 
-errorLine:SetPoint("TOPLEFT", 0, controlsTop - 2 * Manager.ROW - 2)
-local hint = Manager.CreateHint(page)
-hint:SetPoint("TOPLEFT", 0, controlsTop - 2 * Manager.ROW - HINT_GAP - ERROR_HEIGHT)
+errorLine:SetPoint("TOPLEFT", 0, controlsTop - Manager.ROW - 2)
+-- Warnung (bleibt sichtbar, kein Tooltip): reicht der Pool nicht für alle Felder (5 × 5 ohne eigene Vorlagen)
+local warning = page:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+warning:SetTextColor(Theme.RGB("warning"))
+warning:SetJustifyH("LEFT")
+warning:SetWidth(Manager.PAGE_WIDTH)
+warning:SetPoint("TOPLEFT", 0, controlsTop - Manager.ROW - 2 - ERROR_HEIGHT)
+BingoEditor.warning = warning
 
--- Hinweis unter den Knöpfen; reicht der Pool nicht für alle Felder (5 × 5 ohne eigene Vorlagen), sagt er das vorher
-function BingoEditor.HintText()
+-- Text der Warnung; leer, wenn der Pool reicht
+function BingoEditor.WarningText()
   local available = #Pool.Items()
   if available < playableCells() then
-    return string.format(L.SG_BINGO_POOL_SMALL, available, playableCells()) .. " " .. L.SG_BINGO_EDIT_HINT
+    return string.format(L.SG_BINGO_POOL_SMALL, available, playableCells())
   end
-  return L.SG_BINGO_EDIT_HINT
+  return ""
 end
 
 function BingoEditor.Render()
@@ -299,13 +290,13 @@ function BingoEditor.Render()
   end
   if selected > cellCount() or Bingo.IsFreeCell(draft().size, selected) then selected = nextOpen(1) end
   renderGrid()
-  Manager.SetLabels({ textButton, createButton, clearAllButton, clearButton, newGoalButton })
-  textLabel:SetText(L.SG_OWN_TEXT)
-  Manager.FitBox(textLabel, textBox, Manager.AlignRight({ textButton }, page, "TOPRIGHT", controlsTop))
-  Manager.AlignRight(actionButtons, page, "TOPRIGHT", controlsTop - Manager.ROW - 4)
+  Manager.SetLabels({ createButton, clearAllButton, newGoalButton })
+  Manager.AlignRight({ createButton }, page, "TOPRIGHT", controlsTop)
   newGoalButton:ClearAllPoints()
-  newGoalButton:SetPoint("TOPLEFT", 0, controlsTop - Manager.ROW - 4)
-  hint:SetText(BingoEditor.HintText())
+  newGoalButton:SetPoint("TOPLEFT", 0, controlsTop)
+  clearAllButton:ClearAllPoints()
+  clearAllButton:SetPoint("LEFT", newGoalButton, "RIGHT", Manager.BUTTON_GAP, 0)
+  warning:SetText(BingoEditor.WarningText())
   candidateTable:Render(nil, false, true)
 end
 
@@ -316,5 +307,5 @@ end
 
 -- Knöpfe der Aktionszeile (Tests: Überlappung), links "Neues Ziel fürs Feld"
 function BingoEditor.Buttons()
-  return { newGoalButton, createButton, clearAllButton, clearButton }
+  return { newGoalButton, clearAllButton, createButton }
 end

@@ -1,9 +1,9 @@
--- Optionen, Reiter Hauptfenster: Fenster, Layout, Aussehen, Statistik-Zeilen (je Gruppe), Reihenfolge, Berechnung.
+-- Optionen, Reiter Hauptfenster: Fenster, Layout, Aussehen, Werte (Statistik-Zeilen je Gruppe, Reihenfolge), Berechnung.
 local _, ns = ...
 local O = ns.OptionsCore
 local L = ns.L
 local builder, addPage, finishPage, addSection, addSlider = O.builder, O.addPage, O.finishPage, O.addSection, O.addSlider
-local addToggles, addButton, addChooser, addSubPage = O.addToggles, O.addButton, O.addChooser, O.addSubPage
+local addToggles, addChooser, addSubPage = O.addToggles, O.addChooser, O.addSubPage
 local finishSubPages, toggle, localized, advanced = O.finishSubPages, O.toggle, O.localized, O.advanced
 local percent, toPercent, addVisibilityDropdown = O.percent, O.toPercent, O.addVisibilityDropdown
 local addFrameScaleSlider, addOutlineChooser = O.addFrameScaleSlider, O.addOutlineChooser
@@ -77,10 +77,11 @@ local function addThemeSection()
   addToggles({ advanced(toggle("VALUE_COLORS", "valueColors")) })
 end
 
--- Anzeige: Layout des Hauptfensters (UI/Layouts/), Einstellungen nur des gewählten Layouts (sonst ausgegraut),
--- gewählte Werte. Wirkt sofort, auch im Edit-Modus (Vorschau = das echte Fenster).
+-- Anzeige: Layout des Hauptfensters (UI/Layouts/), Einstellungen nur des gewählten Layouts (sonst ausgegraut).
+-- Wirkt sofort, auch im Edit-Modus (Vorschau = das echte Fenster). Die schmalen Layouts (Kompakt, XP-Balken) zeigen
+-- die ersten Zeilen der Seite "Werte".
 local function addDisplaySection()
-  local Layouts, WindowModel = ns.WindowLayouts, ns.WindowModel
+  local Layouts = ns.WindowLayouts
   addSection("SECTION_DISPLAY")
   local choices = {}
   for i, id in ipairs(Layouts.ORDER) do choices[i] = { value = id, name = localized(Layouts.Get(id).label) } end
@@ -95,26 +96,9 @@ local function addDisplaySection()
     end
   end
 
-  -- Gewählte Werte (compactRows) für Kompakt, Uhr und XP-Balken: je Stelle eine Auswahlliste über alle Zeilen
-  local function rowChoices()
-    local list = { { key = "" } }
-    for _, row in ipairs(WindowModel.AllRows()) do
-      if WindowModel.IsRowAvailable(row.key) then table.insert(list, { key = row.key }) end
-    end
-    return list
-  end
-  local usesChosenRows = function(db) return Layouts.Get(db.windowLayout).source == WindowModel.CHOSEN end
-  for index = 1, WindowModel.MAX_CHOSEN_ROWS do
-    builder.AddDropdown({
-      label = "CHOSEN_ROW_" .. index,
-      setting = "compactRows",
-      choices = rowChoices,
-      get = function(db) return WindowModel.ChosenRowKey(db, index) end,
-      set = function(key) WindowModel.SetChosenRow(ns.db, index, key) end,
-      nameOf = function(key) return key == "" and L.CHOSEN_ROW_NONE or L[key] end,
-      enabled = usesChosenRows,
-    })
-  end
+  local bigTimeToggle = toggle("BIG_TIME", "bigTime")
+  bigTimeToggle.enabled = layoutIs("compact")
+  addToggles({ bigTimeToggle })
   local textToggle = toggle("TEXT_LABELS", "textLabels")
   textToggle.enabled = layoutIs("text")
   textToggle.advanced = true
@@ -220,9 +204,8 @@ local function addRowOrderSection()
   }, { advanced = true })
 end
 
--- Statistiken: Voreinstellungen über allen Kategorien, dann je Stat-Gruppe eine Unterseite mit einem Schalter je
--- Stat-Zeile direkt aus ns.STAT_LINES; Reihenfolge und Berechnung eigene Unterseiten
-local STAT_GROUP_PAGES = {
+-- Kurzname der Stat-Gruppen als Abschnittsüberschrift der Seite "Werte"
+local STAT_GROUP_SECTIONS = {
   STAT_GROUP_XP = "OPTIONS_PAGE_STAT_XP",
   STAT_GROUP_PROGRESS = "OPTIONS_PAGE_STAT_PROGRESS",
   STAT_GROUP_COMBAT = "OPTIONS_PAGE_STAT_COMBAT",
@@ -231,8 +214,8 @@ local STAT_GROUP_PAGES = {
   STAT_GROUP_TIME_MONEY = "OPTIONS_PAGE_STAT_TIME_MONEY",
 }
 
--- Hauptfenster: Fenster (mit den Voreinstellungen der Werte darüber), Layout, Aussehen, dann je Stat-Gruppe eine
--- Unterseite mit einem Schalter je Stat-Zeile direkt aus ns.STAT_LINES; Reihenfolge und Berechnung
+-- Hauptfenster: Fenster (mit den Voreinstellungen der Werte darüber), Layout, Aussehen, Werte (je Stat-Gruppe ein
+-- einklappbarer Abschnitt mit einem Schalter je Stat-Zeile direkt aus ns.STAT_LINES, dazu die Reihenfolge), Berechnung
 addPage("OPTIONS_TAB_MAIN")
 addSection("SECTION_STAT_PRESETS")
 local presetButtons = {}
@@ -267,18 +250,16 @@ addSubPage("OPTIONS_PAGE_LAYOUT")
 addDisplaySection()
 addSubPage("OPTIONS_PAGE_LOOK")
 addThemeSection()
+addSubPage("OPTIONS_PAGE_VALUES")
+addToggles({ toggle("STAT_DETAILS", "statDetails") })
 for _, group in ipairs(ns.STAT_GROUPS) do
-  addSubPage(STAT_GROUP_PAGES[group] or group)  -- neue Gruppe ohne eigenen Kurznamen: Gruppenname
+  addSection(STAT_GROUP_SECTIONS[group] or group, { collapsible = true })  -- neue Gruppe ohne Kurznamen: Gruppenname
   local statToggles = {}
   for _, line in ipairs(ns.STAT_LINES) do
     if line.group == group then table.insert(statToggles, toggle(line.label, line.setting, line.available)) end
   end
   addToggles(statToggles)
-  if group == "STAT_GROUP_INSTANCE" then
-    addButton("INSTANCE_RESET", function() ns.Instances.ConfirmReset() end)
-  end
 end
-addSubPage("OPTIONS_PAGE_ROW_ORDER")
 addRowOrderSection()
 addSubPage("OPTIONS_PAGE_CALCULATION")
 addToggles({ advanced(toggle("XP_RATE_WITHOUT_AFK", "xpRateWithoutAfk")) })

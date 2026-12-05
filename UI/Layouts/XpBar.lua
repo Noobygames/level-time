@@ -1,5 +1,6 @@
 -- Layout "xpbar" (nur XP-Balken, wie eine Statusleiste): ein schmaler Balken über die Breite xpbarWidth mit drei
--- Textfeldern darauf: links Level und Fortschritt, Mitte die Spielzeit, rechts die gewählten Werte (compactRows).
+-- Textfeldern darauf: links der gewählte Bereich und der Fortschritt (Klick darauf schaltet den Bereich weiter), Mitte
+-- die Spielzeit des Bereichs, rechts die ersten drei eingeschalteten Werte.
 -- Einstellung xpbarText: Texte immer, nur bei Mauskontakt oder nie. Auch ohne showXpBar und auf Max-Level sichtbar
 -- (dann leer).
 local _, ns = ...
@@ -61,13 +62,15 @@ function layout.Build(el, model, db)
     end
     field:SetShown(shown)
   end
+  if shown then el:PlaceScopeButton(el.fields[1]) else el:HideScopeButton() end
   return height
 end
 
 local function progressText(model)
   local bar = model.xpBar
-  if not bar.shown then return model.tabs[1].text end
-  return model.tabs[1].text .. "  " .. Format.PercentPrecise(bar.xp, bar.max)
+  local scope = model.scopeText or ""
+  if not bar.shown then return scope end
+  return scope .. "  " .. Format.PercentPrecise(bar.xp, bar.max)
 end
 
 function layout.Render(el, model, db)
@@ -78,6 +81,9 @@ function layout.Render(el, model, db)
       field:SetShown(shown)
       changed = true
     end
+  end
+  if changed then
+    if shown then el:PlaceScopeButton(el.fields[1]) else el:HideScopeButton() end
   end
   changed = setText(el.fields[1], progressText(model)) or changed
   changed = setText(el.fields[2], model.time.text) or changed

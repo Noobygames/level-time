@@ -62,7 +62,7 @@ local helm = LootRolls.Get(8)
 expect("Transmog", LootRolls.Counts(helm).transmog, 1)
 expect("Zuordnung gemerkt", helm.dropKey, "100:2")
 expectTrue("Transmog-Atlas in der Zeile",
-  addon.LootRollDisplay.CountsLine(helm):find("|A:lootroll-icon-transmog:14:14|a 1", 1, true) ~= nil)
+  addon.LootRollDisplay.CountsLine(helm):find("|A:lootroll-icon-transmog:16:16|a 1", 1, true) ~= nil)
 wow.fire("CANCEL_ALL_LOOT_ROLLS")
 expectTrue("alle geschlossen", helm.closed)
 expect("keine Lua-Fehler", #wow.errors, 0)

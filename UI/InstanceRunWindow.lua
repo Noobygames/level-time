@@ -1,13 +1,14 @@
 -- Fenster "Dungeon- und Raid-Runs" (Roadmap 493; /lt runs, Knopf und Zeilenklick in Verlauf > Instanzen): links die
 -- Läufe eines Charakters (neueste zuerst, Filter Alle/Dungeons/Raids, Markierung Bestzeit/offen/Raid), rechts der
--- gewählte Lauf: Kopf (Name, Datum, Level, Status), Vergleich mit Bestzeit oder letztem Lauf derselben Instanz,
--- acht Kacheln (Zeit, Tode, Kills, XP, Bosse, Geld, Quests, Gruppe), Bosstabelle (Split, Vergleich, Abstand, XP) und
--- Beute samt Würfen; Überfahren einer Bosszeile zeigt ihre bekannte Beute ab rar (Assist/BossLoot.lua), ihre Beute-Symbole haben einen
--- eigenen Item-Tooltip; Boss-Porträts
--- (Lib/CreatureModel.lua) je Zeile und groß für den Endboss im Kopf. Daten aus History.GetInstanceLog und
--- InstanceRuns.lua; blau/orange = Theme good/bad.
+-- gewählte Lauf: Kopf (Name, Datum, Level, Status, Knopf Recap als Primärknopf; Endboss-Porträt), vier Kacheln (Zeit,
+-- Bosse, Tode, XP), eine Notizzeile (Kills, Geld, Quests, Gruppe), Vergleich mit Bestzeit oder letztem Lauf derselben
+-- Instanz (Reiter über der Tabelle), Bosstabelle (Split, Abstand, XP; Spaltenbreite nach Inhalt, die XP-Spalte nur mit
+-- Werten, die Vergleichszeit im Zeilen-Tooltip) und Beute samt Würfen; im laufenden Lauf steht beim nächsten Boss "läuft".
+-- Überfahren einer Bosszeile zeigt ihre bekannte Beute ab rar (Assist/BossLoot.lua), ihre Beute-Symbole haben einen
+-- eigenen Item-Tooltip; Boss-Porträts (Lib/CreatureModel.lua) je Zeile. Im Fensterkopf nur der Dungeon Guide (nur mit
+-- Guide-Daten). Daten aus History.GetInstanceLog und InstanceRuns.lua; blau/orange = Theme good/bad.
 -- Läuft der gewählte Lauf noch, rechnet das Fenster einmal je Sekunde neu.
--- Maße nach docs/clickdummy/DESIGN.md (1000x680, Kopf 40, Abstände 4/8/12/16/24); Zahlenzellen brechen nie um.
+-- Maße nach docs/clickdummy/DESIGN.md (1000x680, Kopf 40, Controls 28, Abstände 4/8/12/16/24); Zahlenzellen brechen nie um.
 -- shortcut: die Liste zeigt die neuesten MAX_LIST_ROWS Läufe des Filters; bei Bedarf Lazy Load wie in TableView.
 local _, ns = ...
 local L = ns.L
@@ -27,27 +28,29 @@ local PAD_X, PAD_Y = 16, 12
 local GAP = 8
 local TITLE_HEIGHT = 40
 local LIST_WIDTH = 280
-local FILTER_HEIGHT = 22
+local FILTER_HEIGHT = 28  -- Controls nach DESIGN.md
 local ROW_HEIGHT = 32
 local MAX_LIST_ROWS = 100
 local TABS_TOP = TITLE_HEIGHT + GAP
 local CONTENT_TOP = TABS_TOP + FILTER_HEIGHT + GAP
 local DETAIL_LEFT = PAD_X + LIST_WIDTH + PAD_X
 local DETAIL_WIDTH = WIDTH - DETAIL_LEFT - PAD_X
-local TILE_COLUMNS = 4
+local TILE_COLUMNS = 4  -- vier Kacheln in einer Reihe
 local TILE_HEIGHT = 56
+local TILE_ALPHA = 0.6
+local NOTE_HEIGHT = 16  -- Notizzeile unter den Kacheln
+local COMPARE_ROW_HEIGHT = FILTER_HEIGHT
 local TILE_GAP = 8
 local TABLE_ROW_HEIGHT = 24
 local BOSS_ROW_HEIGHT = 32
 local ROW_PORTRAIT_SIZE = 24
 local LOOT_ICON_SIZE = 16
 local HEADER_PORTRAIT_SIZE = 36
-local TABLE_NUMBER_WIDTH = 70
+local COLUMN_GAP = 8  -- zwischen den Zahlenspalten
 local SECTION_GAP = 12
 local SCROLL_STEP = 40
 local UPDATE_INTERVAL = 1
 local SECONDS_PER_HOUR = 3600
-local LIST_ROW_ALPHA = 0.25
 
 local ALL = "all"
 local FILTERS = {
@@ -83,8 +86,8 @@ local windowHeader = Widgets.CreateWindowHeader(panel, "")
 windowHeader:SetIcon("Interface\\Icons\\INV_Helmet_08")  -- Dungeon
 local title = windowHeader
 -- Dungeon Guide von Hand öffnen (Assist/DungeonGuide.lua, nur mit Guide-Daten)
-local guideButton = Widgets.CreateButton(windowHeader.actions, 1, 22, function() ns.DungeonGuide.Open() end)
-local HEADER_BUTTON_GAP = 8
+local guideButton = Widgets.CreateButton(windowHeader.actions, 1, FILTER_HEIGHT, function() ns.DungeonGuide.Open() end)
+guideButton:SetPoint("RIGHT")
 Widgets.AttachTooltip(guideButton, function() return L.DUNGEON_GUIDE_SHOW end, function() return L.DUNGEON_GUIDE_SHOW_TIP end)
 ns.RegisterApply(function()
   guideButton:SetText(L.DUNGEON_GUIDE_BUTTON)
@@ -94,49 +97,35 @@ end)
 
 local refresh
 
--- Knopf "Recap": öffnet den Dungeon-Recap des gewählten Laufs (abgeschlossen oder der laufende; UI/DungeonRecapWindow.lua)
-local RECAP_BUTTON_HEIGHT = 22
-local RECAP_BUTTON_PADDING = 24
-local recapButton = Widgets.CreateButton(windowHeader.actions, 60, RECAP_BUTTON_HEIGHT, function()
-  ns.DungeonRecapWindow.Show(state.characterKey, state.selected)
-end)
-recapButton:SetPoint("RIGHT")
--- Guide links neben Recap (beide im Kopf rechts; vorher lagen sie übereinander)
-guideButton:SetPoint("RIGHT", recapButton, "LEFT", -HEADER_BUTTON_GAP, 0)
-Widgets.AttachTooltip(recapButton, function() return L.DUNGEON_RECAP_BUTTON end, function() return L.DUNGEON_RECAP_BUTTON_TIP end)
-
--- Reiterzeile (Filter oder Vergleich): options = { { id, label } }, onPick(id)
-local function createToggles(options, onPick)
+-- Reiterzeile (Filter oder Vergleich): options = { { id, label } }, onPick(id), Reiter hängen an parent
+local function createToggles(parent, options, onPick)
   local tabs = {}
   for index, option in ipairs(options) do
-    tabs[index] = Widgets.CreateTab(panel, "GameFontNormalSmall", function() onPick(option.id) end)
+    tabs[index] = Widgets.CreateTab(parent, "GameFontNormalSmall", function() onPick(option.id) end)
     tabs[index].id, tabs[index].labelKey = option.id, option.label
   end
   return tabs
 end
 
-local function layoutToggles(tabs, active, anchorPoint, x, y)
+-- Reiter nebeneinander; der erste hängt mit (point, anchor, relativePoint, x, y) am Ankerpunkt
+local function layoutToggles(tabs, active, point, anchor, relativePoint, x, y)
   for index, tab in ipairs(tabs) do
     tab:SetLabel(L[tab.labelKey])
+    tab:SetHeight(FILTER_HEIGHT)
     tab:SetActive(tab.id == active)
     tab:ClearAllPoints()
     if index == 1 then
-      tab:SetPoint(anchorPoint, panel, anchorPoint, x, y)
+      tab:SetPoint(point, anchor, relativePoint, x, y)
     else
       tab:SetPoint("LEFT", tabs[index - 1], "RIGHT", 4, 0)
     end
   end
 end
 
-local filterTabs = createToggles(FILTERS, function(id)
+local filterTabs = createToggles(panel, FILTERS, function(id)
   state.filter, state.selected = id, nil
   refresh()
 end)
-local compareTabs = createToggles(COMPARES, function(id)
-  state.compare = id
-  refresh()
-end)
-local compareLabel = panel:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 
 ---------------------------------------------------------------------------
 -- Liste der Läufe
@@ -151,17 +140,16 @@ listArea:SetScrollChild(listContent)
 local listRows = {}
 
 local function createListRow(index)
-  local row = CreateFrame("Button", nil, listContent)
-  row:SetSize(LIST_WIDTH, ROW_HEIGHT)
+  local row = Widgets.CreateListRow(listContent, ROW_HEIGHT)  -- mit Hover- und Auswahlgrund
+  row:SetWidth(LIST_WIDTH)
   row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
-  row.background = row:CreateTexture(nil, "BACKGROUND")
-  row.background:SetAllPoints()
-  row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  row.name = row.text
+  row.name:SetFontObject("GameFontNormal")
+  row.name:ClearAllPoints()
   row.name:SetPoint("TOPLEFT", 4, -3)
   row.badge = row:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
   row.badge:SetPoint("TOPRIGHT", -4, -4)
   row.name:SetPoint("RIGHT", row.badge, "LEFT", -4, 0)
-  row.name:SetJustifyH("LEFT")
   row.name:SetWordWrap(false)
   row.date = row:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
   row.date:SetPoint("BOTTOMLEFT", 4, 3)
@@ -209,8 +197,7 @@ local function renderList(records, indices, selectedIndex)
     row.badge:SetText(badgeOf(records, index))
     row.date:SetText(date(L.DATE_FORMAT, record.time))
     row.time:SetText(Format.Duration(InstanceRuns.Seconds(record)))
-    local r, g, b = Theme.RGB(index == selectedIndex and "accent" or "background")
-    row.background:SetColorTexture(r, g, b, index == selectedIndex and LIST_ROW_ALPHA or 0)
+    row:SetSelected(index == selectedIndex)
     row:Show()
   end
   for position = #indices + 1, #listRows do listRows[position]:Hide() end
@@ -232,27 +219,32 @@ runName:SetPoint("TOPLEFT")
 runName:SetJustifyH("LEFT")
 local runInfo = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 runInfo:SetPoint("TOPLEFT", runName, "BOTTOMLEFT", 0, -2)
--- Platz rechts für das Endboss-Porträt
-runName:SetWidth(DETAIL_WIDTH - HEADER_PORTRAIT_SIZE - SECTION_GAP)
-runInfo:SetWidth(DETAIL_WIDTH - HEADER_PORTRAIT_SIZE - SECTION_GAP)
 runInfo:SetJustifyH("LEFT")
 -- Endboss groß rechts im Kopf (Kopf und Kacheln lassen rechts oben Platz)
 local endBossPortrait = CreatureModel.Create(detail, HEADER_PORTRAIT_SIZE)
 endBossPortrait:SetPoint("TOPRIGHT")
+-- Knopf "Recap" (Primärknopf des Fensters): Dungeon-Recap des gewählten Laufs (abgeschlossen oder der laufende;
+-- UI/DungeonRecapWindow.lua), links neben dem Endboss-Porträt
+local RECAP_BUTTON_PADDING = 24
+local recapButton = Widgets.CreateButton(detail, 60, FILTER_HEIGHT, function()
+  ns.DungeonRecapWindow.Show(state.characterKey, state.selected)
+end)
+recapButton:SetPrimary(true)
+recapButton:SetPoint("TOPRIGHT", -(HEADER_PORTRAIT_SIZE + SECTION_GAP), 0)
+Widgets.AttachTooltip(recapButton, function() return L.DUNGEON_RECAP_BUTTON end, function() return L.DUNGEON_RECAP_BUTTON_TIP end)
 local emptyText = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 emptyText:SetPoint("TOPLEFT")
 
 local TILE_WIDTH = (DETAIL_WIDTH - (TILE_COLUMNS - 1) * TILE_GAP) / TILE_COLUMNS
 local tiles = {}
-for index = 1, 2 * TILE_COLUMNS do
+for index = 1, TILE_COLUMNS do
   local tile = CreateFrame("Frame", nil, detail)
   tile:SetSize(TILE_WIDTH, TILE_HEIGHT)
-  local column, line = (index - 1) % TILE_COLUMNS, math.floor((index - 1) / TILE_COLUMNS)
-  tile:SetPoint("TOPLEFT", runInfo, "BOTTOMLEFT", column * (TILE_WIDTH + TILE_GAP),
-    -SECTION_GAP - line * (TILE_HEIGHT + TILE_GAP))
+  tile:SetPoint("TOPLEFT", runInfo, "BOTTOMLEFT", (index - 1) * (TILE_WIDTH + TILE_GAP), -SECTION_GAP)
   local background = tile:CreateTexture(nil, "BACKGROUND")
   background:SetAllPoints()
-  background:SetColorTexture(1, 1, 1, 0.06)
+  background:SetColorTexture(Theme.RGB("buttonFace"))
+  background:SetAlpha(TILE_ALPHA)
   tile.label = tile:CreateFontString(nil, "OVERLAY", Theme.Font("note"))
   tile.label:SetTextColor(Theme.RGB("note"))
   tile.label:SetPoint("TOPLEFT", 6, -4)
@@ -267,20 +259,36 @@ for index = 1, 2 * TILE_COLUMNS do
   end
   tiles[index] = tile
 end
-local TILES_BOTTOM = SECTION_GAP + 2 * TILE_HEIGHT + TILE_GAP + SECTION_GAP
+-- Notizzeile unter den Kacheln (Kills, Geld, Quests, Gruppe: oft leer, deshalb keine eigenen Kacheln)
+local runNote = detail:CreateFontString(nil, "OVERLAY", Theme.Font("note"))
+runNote:SetTextColor(Theme.RGB("note"))
+runNote:SetPoint("TOPLEFT", tiles[1], "BOTTOMLEFT", 0, -4)
+runNote:SetJustifyH("LEFT")
+runNote:SetWordWrap(false)
+local TILES_BOTTOM = SECTION_GAP + TILE_HEIGHT + 4 + NOTE_HEIGHT + SECTION_GAP
 
--- Bosstabelle: (Porträt,) Name links, vier Zahlenspalten rechts; portraitSize nil = Kopfzeile ohne Porträt
-local NUMBER_COLUMNS = 4
+-- Vergleich (Bestzeit/Letzter) direkt über der Bosstabelle
+local compareLabel = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+compareLabel:SetHeight(COMPARE_ROW_HEIGHT)
+compareLabel:SetJustifyV("MIDDLE")
+compareLabel:SetPoint("TOPLEFT", runInfo, "BOTTOMLEFT", 0, -TILES_BOTTOM)
+local compareTabs = createToggles(detail, COMPARES, function(id)
+  state.compare = id
+  refresh()
+end)
+local TABLE_TOP = TILES_BOTTOM + COMPARE_ROW_HEIGHT + GAP
+
+-- Bosstabelle: (Porträt,) Name links, drei Zahlenspalten rechts (Split, Abstand, XP; Breite nach Inhalt, layoutColumns);
+-- portraitSize nil = Kopfzeile ohne Porträt
+local NUMBER_COLUMNS = 3
 local function createTableRow(fontObject, portraitSize)
   local row = CreateFrame("Frame", nil, detail)
   row:SetSize(DETAIL_WIDTH, portraitSize and BOSS_ROW_HEIGHT or TABLE_ROW_HEIGHT)
   row.cells = {}
   for column = NUMBER_COLUMNS, 1, -1 do
     local cell = row:CreateFontString(nil, "OVERLAY", fontObject)
-    cell:SetWidth(TABLE_NUMBER_WIDTH)
     cell:SetJustifyH("RIGHT")
     cell:SetWordWrap(false)  -- "nicht getötet" bleibt einzeilig statt die nächste Zeile zu überlappen
-    cell:SetPoint("RIGHT", row, "RIGHT", -(NUMBER_COLUMNS - column) * TABLE_NUMBER_WIDTH, 0)
     row.cells[column + 1] = cell
   end
   local nameLeft = 4
@@ -298,9 +306,28 @@ local function createTableRow(fontObject, portraitSize)
   return row
 end
 
+-- Zahlenspalten (Zellen 2 bis 4) der Zeilen nach dem breitesten Text je Spalte; leere Spalte = Breite 0 (ausgeblendet)
+local function layoutColumns(rows)
+  local right = 0
+  for column = NUMBER_COLUMNS + 1, 2, -1 do
+    local cells = {}
+    for _, row in ipairs(rows) do cells[#cells + 1] = row.cells[column] end
+    -- Erst alle zeigen: WidestText misst nur sichtbare Zellen, sonst bliebe eine einmal leere Spalte für immer weg
+    for _, cell in ipairs(cells) do cell:Show() end
+    local width = Widgets.WidestText(cells)
+    for index, cell in ipairs(cells) do
+      cell:SetShown(width > 0)
+      cell:SetWidth(width)
+      cell:ClearAllPoints()
+      cell:SetPoint("RIGHT", rows[index], "RIGHT", -right, 0)
+    end
+    if width > 0 then right = right + width + COLUMN_GAP end
+  end
+end
+
 local tableHeader = createTableRow(Theme.Font("note"))
 for _, cell in ipairs(tableHeader.cells) do cell:SetTextColor(Theme.RGB("note")) end  -- grau wie früher DisableSmall
-tableHeader:SetPoint("TOPLEFT", runInfo, "BOTTOMLEFT", 0, -TILES_BOTTOM)
+tableHeader:SetPoint("TOPLEFT", runInfo, "BOTTOMLEFT", 0, -TABLE_TOP)
 local bossRows = {}
 
 local lootTitle = detail:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -328,16 +355,18 @@ local function fillTiles(record, reference, compare)
   local timeNote = reference and string.format(L[compare.id == InstanceRuns.BEST and "DUNGEON_RUN_VS_BEST"
     or "DUNGEON_RUN_VS_LAST"], deltaText(InstanceRuns.Seconds(record), InstanceRuns.Seconds(reference))) or ""
   setTile(1, "DUNGEON_RUNS_TILE_TIME", Format.Duration(InstanceRuns.Seconds(record)), timeNote)
-  setTile(2, "DUNGEON_RUNS_TILE_DEATHS", tostring(counters.deaths or 0))
-  setTile(3, "DUNGEON_RUNS_TILE_KILLS", tostring(counters.kills or 0))
+  local rares = InstanceBosses.RaresKilled(record)
+  setTile(2, "DUNGEON_RUNS_TILE_BOSSES", InstanceBosses.ProgressText(record) or "-",
+    rares > 0 and colored("accent", string.format(L.DUNGEON_RUNS_RARES, rares)) or nil)
+  setTile(3, "DUNGEON_RUNS_TILE_DEATHS", tostring(counters.deaths or 0))
   setTile(4, "DUNGEON_RUNS_TILE_XP", Format.Number(record.xp or 0),
     string.format(L.DUNGEON_RUNS_XP_PER_HOUR, Format.Number(rate)))
-  local rares = InstanceBosses.RaresKilled(record)
-  setTile(5, "DUNGEON_RUNS_TILE_BOSSES", InstanceBosses.ProgressText(record) or "-",
-    rares > 0 and colored("accent", string.format(L.DUNGEON_RUNS_RARES, rares)) or nil)
-  setTile(6, "DUNGEON_RUNS_TILE_MONEY", counters.money and Format.Money(counters.money) or "-")
-  setTile(7, "DUNGEON_RUNS_TILE_QUESTS", counters.quests and tostring(counters.quests) or "-")
-  setTile(8, "DUNGEON_RUNS_TILE_GROUP", record.groupSize and tostring(record.groupSize) or "-")
+  -- Notizzeile: nur Werte, die der Lauf kennt
+  local parts = { L.DUNGEON_RUNS_TILE_KILLS .. " " .. (counters.kills or 0) }
+  if counters.money then parts[#parts + 1] = L.DUNGEON_RUNS_TILE_MONEY .. " " .. Format.Money(counters.money) end
+  if counters.quests then parts[#parts + 1] = L.DUNGEON_RUNS_TILE_QUESTS .. " " .. counters.quests end
+  if record.groupSize then parts[#parts + 1] = L.DUNGEON_RUNS_TILE_GROUP .. " " .. record.groupSize end
+  runNote:SetText(table.concat(parts, "  ·  "))
 end
 
 -- Bosse in Dungeon-Reihenfolge, danach besiegte Bosse außerhalb der Bossliste in Kill-Reihenfolge
@@ -360,15 +389,19 @@ local function rareSplits(record)
   return splits
 end
 
--- Tooltip einer Bosszeile: Name und bekannte Beute ab rar (Assist/BossLoot.lua); ohne Beute kein Tooltip
+-- Tooltip einer Bosszeile: Name, Vergleichszeit (row.referenceText) und bekannte Beute ab rar (Assist/BossLoot.lua);
+-- ohne beides kein Tooltip
 local function showBossTooltip(row)
-  if not (row.npcID or row.encounterID) then return end
+  if not (row.npcID or row.encounterID or row.referenceText) then return end
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-  GameTooltip:AddLine(row.cells[1]:GetText() or "")
+  -- Vergleichszeit hinter dem Namen: eine Zeile, die Beute-Zeilen darunter bleiben an ihrem Platz
+  GameTooltip:AddLine((row.cells[1]:GetText() or "") .. (row.referenceText and ("  " .. colored("muted", row.referenceText)) or ""))
   local function reload()
     if GameTooltip:IsOwned(row) then showBossTooltip(row) end
   end
-  if ns.BossLoot.AddLines(GameTooltip, ns.BossLoot.ForBoss(row.npcID, row.mapID, row.encounterID), reload) then
+  local hasLoot = (row.npcID or row.encounterID)
+    and ns.BossLoot.AddLines(GameTooltip, ns.BossLoot.ForBoss(row.npcID, row.mapID, row.encounterID), reload)
+  if hasLoot or row.referenceText then
     GameTooltip:Show()
   else
     GameTooltip:Hide()
@@ -404,43 +437,64 @@ local function setRowNpc(row, npcID, mapID, encounterID)
   row.loot:SetText(ns.BossLoot.IconLinks(ns.BossLoot.ForBoss(npcID, mapID, encounterID), LOOT_ICON_SIZE) or "")
 end
 
+-- Zeitenzeile "Bestzeit: 12:34" für den Tooltip einer Bosszeile (false ohne Vergleichszeit, nie nil: Rahmenfelder)
+local function referenceText(compare, referenceSplit)
+  if not referenceSplit then return false end
+  return L[compare.column] .. ": " .. Format.Duration(referenceSplit)
+end
+
+-- Status eines nicht besiegten Bosses: im laufenden Lauf "läuft" beim nächsten und "-" bei den übrigen (kein "nicht
+-- getötet", das wirkt dort wie ein Fehlschlag), sonst "nicht getötet"
+local function pendingText(record, id, nextID)
+  if not record.isCurrent then return colored("muted", L.DUNGEON_RUNS_NOT_KILLED) end
+  if id == nextID then return colored("accent", L.DUNGEON_RUNS_STATUS_RUNNING) end
+  return colored("muted", "-")
+end
+
 -- Bosstabelle füllen; Rückgabe: Höhe
 local function fillBosses(record, reference, compare, xpById)
   local cells = tableHeader.cells
+  local showXp = next(xpById) ~= nil  -- Höchststufe und Raids ohne XP: Spalte weglassen
   cells[1]:SetText(L.DUNGEON_RUNS_COLUMN_BOSS)
   cells[2]:SetText(L.DUNGEON_RUNS_COLUMN_SPLIT)
-  cells[3]:SetText(L[compare.column])
-  cells[4]:SetText(L.DUNGEON_RUNS_COLUMN_DIFF)
-  cells[5]:SetText(L.DUNGEON_RUNS_COLUMN_XP)
+  cells[3]:SetText(L.DUNGEON_RUNS_COLUMN_DIFF)
+  cells[4]:SetText(showXp and L.DUNGEON_RUNS_COLUMN_XP or "")
   local killed, splits = InstanceBosses.Killed(record), InstanceRuns.Splits(record)
   local referenceSplits = reference and InstanceRuns.Splits(reference) or {}
   local order = bossOrder(record)
+  local nextID
+  for _, id in ipairs(order) do
+    if not killed[id] and not InstanceBosses.IsRare(id) then nextID = id break end
+  end
+  local activeRows = { tableHeader }
   for index, id in ipairs(order) do
     local row = bossRow(index)
+    activeRows[#activeRows + 1] = row
     setRowNpc(row, InstanceBosses.NpcID(id), record.mapID, id)
     local name = InstanceBosses.Name(id) or tostring(id)
     if InstanceBosses.IsRare(id) then name = name .. colored("accent", " " .. L.DUNGEON_RUNS_RARE_TAG) end
     local split, referenceSplit = splits[id], referenceSplits[id]
     row.cells[1]:SetText(killed[id] and name or colored("muted", name))
-    row.cells[2]:SetText(killed[id] and (split and Format.Duration(split) or "?")
-      or colored("muted", L.DUNGEON_RUNS_NOT_KILLED))
-    row.cells[3]:SetText(referenceSplit and colored("muted", Format.Duration(referenceSplit)) or "-")
-    row.cells[4]:SetText(deltaText(split, referenceSplit))
-    row.cells[5]:SetText(xpById[id] and Format.Number(xpById[id]) or "")
+    row.cells[2]:SetText(killed[id] and (split and Format.Duration(split) or "?") or pendingText(record, id, nextID))
+    row.cells[3]:SetText(deltaText(split, referenceSplit))
+    row.cells[4]:SetText(xpById[id] and Format.Number(xpById[id]) or "")
+    row.referenceText = referenceText(compare, referenceSplit)
   end
   -- Rare ohne Encounter (nur besiegte, nie Fortschritt) unter den Bossen
   local rows, referenceRares = #order, rareSplits(reference)
   for _, rare in ipairs(InstanceBosses.Rares(record)) do
     rows = rows + 1
     local row, referenceSplit = bossRow(rows), referenceRares[rare.npcID]
+    activeRows[#activeRows + 1] = row
     setRowNpc(row, rare.npcID)
     row.cells[1]:SetText((rare.name or tostring(rare.npcID)) .. colored("accent", " " .. L.DUNGEON_RUNS_RARE_TAG))
     row.cells[2]:SetText(Format.Duration(rare.seconds))
-    row.cells[3]:SetText(referenceSplit and colored("muted", Format.Duration(referenceSplit)) or "-")
-    row.cells[4]:SetText(deltaText(rare.seconds, referenceSplit))
-    row.cells[5]:SetText("")
+    row.cells[3]:SetText(deltaText(rare.seconds, referenceSplit))
+    row.cells[4]:SetText("")
+    row.referenceText = referenceText(compare, referenceSplit)
   end
   for index = rows + 1, #bossRows do bossRows[index]:Hide() end
+  layoutColumns(activeRows)
   return TABLE_ROW_HEIGHT + rows * BOSS_ROW_HEIGHT
 end
 
@@ -490,7 +544,7 @@ local function renderDetail(records, index)
   emptyText:SetShown(not hasRecord)
   -- Läufe da, aber der Filter (Dungeons/Raids) lässt keinen übrig: anderer Text als "noch keine Läufe"
   emptyText:SetText(records and #records > 0 and L.DUNGEON_RUNS_EMPTY_FILTER or L.DUNGEON_RUNS_EMPTY)
-  for _, part in ipairs({ runName, runInfo, tableHeader, lootTitle, lootText, compareLabel, endBossPortrait }) do
+  for _, part in ipairs({ runName, runInfo, runNote, tableHeader, lootTitle, lootText, compareLabel, endBossPortrait, recapButton }) do
     part:SetShown(hasRecord)
   end
   for _, tile in ipairs(tiles) do tile:SetShown(hasRecord) end
@@ -503,6 +557,15 @@ local function renderDetail(records, index)
   local compare = state.compare == InstanceRuns.LAST and COMPARES[2] or COMPARES[1]
   local reference = InstanceRuns.Reference(records, index, compare.id)
   runName:SetText(record.name or "?")
+  recapButton:SetText(L.DUNGEON_RECAP_BUTTON)
+  recapButton:SetWidth(recapButton:GetTextWidth() + RECAP_BUTTON_PADDING)
+  recapButton:SetEnabled(record.isCurrent or InstanceRuns.IsCompleted(record))
+  -- Platz rechts für Recap-Knopf und Endboss-Porträt
+  local headWidth = DETAIL_WIDTH - HEADER_PORTRAIT_SIZE - recapButton:GetWidth() - 2 * SECTION_GAP
+  runName:SetWidth(headWidth)
+  runInfo:SetWidth(headWidth)
+  compareLabel:SetText(L.DUNGEON_RUNS_COMPARE)
+  layoutToggles(compareTabs, state.compare, "LEFT", compareLabel, "RIGHT", GAP, 0)
   CreatureModel.Set(endBossPortrait,
     InstanceBosses.NpcID(InstanceBosses.EndBoss(InstanceBosses.RunList(record))))
   runInfo:SetText(string.format(L.DUNGEON_RUNS_INFO, date(L.DATE_FORMAT, record.time), record.level or "?",
@@ -515,7 +578,7 @@ local function renderDetail(records, index)
   lootTitle:SetText(L.DUNGEON_RUNS_LOOT)
   local ownName = Format.NameWithoutRealm(state.characterKey)
   lootText:SetText(lootLines(InstanceRuns.Loot(state.characterKey, record, windowEnd), ownName))
-  local height = (runName:GetStringHeight() or 0) + 2 + (runInfo:GetStringHeight() or 0) + TILES_BOTTOM + tableHeight + SECTION_GAP
+  local height = (runName:GetStringHeight() or 0) + 2 + (runInfo:GetStringHeight() or 0) + TABLE_TOP + tableHeight + SECTION_GAP
     + (lootTitle:GetStringHeight() or 0) + 4 + (lootText:GetStringHeight() or 0)
   detail:SetHeight(math.max(1, height))
 end
@@ -528,15 +591,7 @@ local selectedIsCurrent = false
 refresh = function()
   if not state.characterKey then return end
   title:SetTitle(L.DUNGEON_RUNS_TITLE)
-  layoutToggles(filterTabs, state.filter, "TOPLEFT", PAD_X, -TABS_TOP)
-  layoutToggles(compareTabs, state.compare, "TOPRIGHT", -PAD_X - 160, -TABS_TOP)
-  compareLabel:SetText(L.DUNGEON_RUNS_COMPARE)
-  compareLabel:ClearAllPoints()
-  compareLabel:SetPoint("RIGHT", compareTabs[1], "LEFT", -GAP, 0)
-  -- Zweiter Reiter rechts am Rand: die Zeile hängt am ersten, deshalb Platz für den zweiten lassen
-  compareTabs[1]:ClearAllPoints()
-  compareTabs[1]:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD_X - compareTabs[2]:GetWidth() - 4,
-    -TABS_TOP)
+  layoutToggles(filterTabs, state.filter, "TOPLEFT", panel, "TOPLEFT", PAD_X, -TABS_TOP)
   local records = ns.History.GetInstanceLog(state.characterKey)
   local indices = visibleIndices(records)
   local selectedIndex
@@ -546,12 +601,7 @@ refresh = function()
   selectedIndex = selectedIndex or indices[1]
   state.selected = selectedIndex and records[selectedIndex].time or nil
   selectedIsCurrent = selectedIndex ~= nil and records[selectedIndex].isCurrent == true
-  recapButton:SetText(L.DUNGEON_RECAP_BUTTON)
-  recapButton:SetWidth(recapButton:GetTextWidth() + RECAP_BUTTON_PADDING)
-  local guideWidth = guideButton:IsShown() and guideButton:GetWidth() + HEADER_BUTTON_GAP or 0
-  windowHeader.actions:SetWidth(recapButton:GetWidth() + guideWidth)
-  local selectedRecord = selectedIndex and records[selectedIndex]
-  recapButton:SetEnabled(selectedRecord ~= nil and (selectedRecord.isCurrent or InstanceRuns.IsCompleted(selectedRecord)))
+  windowHeader.actions:SetWidth(guideButton:IsShown() and guideButton:GetWidth() or 1)
   renderList(records, indices, selectedIndex)
   renderDetail(records, selectedIndex)
 end
@@ -579,7 +629,8 @@ end
 -- Test-Zugriff: gewählter Lauf, Kacheln, Bosszeilen und Beutetext
 function InstanceRunWindow.Parts()
   return { selected = state.selected, tiles = tiles, bossRows = bossRows, loot = lootText, listRows = listRows,
-    info = runInfo, endBossPortrait = endBossPortrait }
+    info = runInfo, note = runNote, endBossPortrait = endBossPortrait, recapButton = recapButton,
+    compareTabs = compareTabs }
 end
 
 function InstanceRunWindow.SetCompare(id)

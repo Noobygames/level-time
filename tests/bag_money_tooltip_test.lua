@@ -41,6 +41,9 @@ wow.logout()
 wow.state.money = 70000
 wow.login({ name = "Kleintwink" })
 wow.logout()
+wow.state.money = 0
+wow.login({ name = "Pleitechar" })
+wow.logout()
 wow.state.money = 1000
 wow.login({ name = "Testchar" })
 expect("wieder der Hauptcharakter", addon.characterKey, mainKey)
@@ -51,4 +54,5 @@ local rich = lines:find(addon.History.DisplayName("Twinkine-" .. wow.state.realm
 local poor = lines:find(addon.History.DisplayName("Kleintwink-" .. wow.state.realm), 1, true)
 expectTrue("Twink mit meistem Gold zuerst", rich ~= nil and poor ~= nil and rich < poor)
 expectTrue("Gold des Twinks", lines:find(Format.Money(500000), 1, true) ~= nil)
-expectTrue("Summe aller Charaktere", lines:find(string.format(L.BAG_MONEY_ALL, 3) .. " = " .. Format.Money(571000), 1, true) ~= nil)
+expectTrue("Summe aller Charaktere", lines:find(string.format(L.BAG_MONEY_ALL, 4) .. " = " .. Format.Money(571000), 1, true) ~= nil)
+expect("Twink ohne Gold fehlt", lines:find(addon.History.DisplayName("Pleitechar-" .. wow.state.realm), 1, true), nil)

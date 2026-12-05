@@ -25,8 +25,7 @@ local LFGFilters = ns.LFGFilters
 local LFGSearch = {}
 ns.LFGSearch = LFGSearch
 
-LFGSearch.KIND_ALL, LFGSearch.KIND_GROUPS, LFGSearch.KIND_SOLO = LFGFilters.KIND_ALL, LFGFilters.KIND_GROUPS,
-  LFGFilters.KIND_SOLO
+LFGSearch.KIND_GROUPS, LFGSearch.KIND_SOLO = "groups", "solo"
 
 local cache = {}  -- resultID -> LFGData.Summary
 
@@ -160,6 +159,18 @@ end
 local function isSolo(summary)
   return summary.numMembers == 1
 end
+LFGSearch.IsSolo = isSolo
+
+-- Zahl aller Treffer der Suche vor Filtern (für "n ausgeblendet")
+function LFGSearch.TotalCount()
+  local _, ids = api().GetFilteredSearchResults()
+  local count = 0
+  -- Nur lesbare Treffer: unlesbare fallen in Results ohne Filter weg und gelten nicht als ausgeblendet
+  for _, resultID in ipairs(ids or {}) do
+    if LFGSearch.Summary(resultID) then count = count + 1 end
+  end
+  return count
+end
 
 -- Ergebnisliste nach { fitOnly, filters = LFGFilters.Get() }, neueste zuerst (mit filters.socialFirst Freunde/Gilde
 -- davor): { summary, ... }
@@ -197,7 +208,8 @@ end
 -- Einzelspieler kann man einladen (Blizzards Regel: nur allein oder als Leiter/Assistent); Gruppen nur anflüstern
 function LFGSearch.CanInvite(summary)
   if not summary or summary.delisted or not isSolo(summary) or not summary.leaderName then return false end
-  return not IsInGroup() or UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
+  return not IsInGroup() or UnitIsGroupLeader("player")
+    or (UnitIsGroupAssistant ~= nil and UnitIsGroupAssistant("player"))
 end
 
 ---------------------------------------------------------------------------

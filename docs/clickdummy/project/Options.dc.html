@@ -16,13 +16,17 @@ a{color:#ffd100}a:hover{color:#fff1a8}
 button,input{font-family:inherit}
 </style>
 </helmet>
-<div style="width: 1100px; height: 760px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
+<div style="width: 1000px; height: 680px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
   <div style="width: 100%; height: 100%; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column">
 
     <!-- Kopf: Titel, Suche, Schließen -->
     <div style="display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #333">
       <span style="font-size: 18px; font-weight: 700; color: #ffd100">Level Time</span>
-      <label style="display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: #aaa">
+      <label style="display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: #aaa; cursor: pointer">
+        <input type="checkbox" checked="{{advanced}}" onChange="{{toggleAdvanced}}" style="width: 18px; height: 18px; accent-color: #ffd100">
+        <span>Erweitert</span>
+      </label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #aaa">
         <span>Suchen</span>
         <input type="search" placeholder="Suchen …" value="{{query}}" onInput="{{onSearch}}" style="width: 240px; height: 32px; box-sizing: border-box; padding: 0 10px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
       </label>
@@ -78,10 +82,7 @@ button,input{font-family:inherit}
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
             <sc-for list="{{items}}" as="c" hint-placeholder-count="8">
               <sc-if value="{{c.isSec}}" hint-placeholder-val="{{ false }}">
-                <div style="grid-column: 1 / -1; margin-top: 10px; font-size: 14px; font-weight: 600; color: #ffd100; border-bottom: 1px solid #2c2c2c; padding-bottom: 3px"><span style="display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center; vertical-align: middle; margin-right: 4px">🔹</span>{{c.label}}<span style="color: #8a8a8a; font-weight: 400">{{c.advTag}}</span></div>
-              </sc-if>
-              <sc-if value="{{c.isHint}}" hint-placeholder-val="{{ false }}">
-                <div style="grid-column: 1 / -1; font-size: 12px; color: #c8c8c8; line-height: 1.45">{{c.label}}</div>
+                <div style="grid-column: 1 / -1; margin-top: 10px; font-size: 14px; font-weight: 600; color: #ffd100; border-bottom: 1px solid #2c2c2c; padding-bottom: 3px"><span style="display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center; vertical-align: middle; margin-right: 4px">🔹</span>{{c.label}}<span style="color: #8a8a8a; font-weight: 400">{{c.advTag}}</span><sc-if value="{{c.hasHelp}}" hint-placeholder-val="{{ false }}"><span title="{{c.help}}" style="margin-left: 8px; cursor: help; color: #ffd100; font-weight: 700">?</span></sc-if></div>
               </sc-if>
               <sc-if value="{{c.isSpecial}}" hint-placeholder-val="{{ false }}">
                 <div style="grid-column: 1 / -1; font-size: 13px; color: #c8c8c8; border: 1px dashed #4a4a4a; border-radius: 4px; padding: 8px 10px">{{c.label}}</div>
@@ -123,19 +124,16 @@ button,input{font-family:inherit}
       </div>
     </div>
 
-    <!-- Fuß -->
+    <!-- Fuß: wie im Spiel nur Layout bearbeiten (Primärknopf) und Zusammenfassung; Historie über Minimap-Knopf, neue Session per Shift+Rechtsklick auf das Hauptfenster -->
     <div style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid #333; font-size: 13px; flex-wrap: wrap">
-      <label style="display: flex; align-items: center; gap: 8px; cursor: pointer">
-        <input type="checkbox" checked="{{advanced}}" onChange="{{toggleAdvanced}}" style="width: 18px; height: 18px; accent-color: #ffd100">
-        <span>Erweitert</span>
-      </label>
-      <span style="color: #8a8a8a">Maus über einem Eintrag zeigt den Tooltip. (E) = nur im erweiterten Modus.</span>
-      <a href="History.dc.html" style="margin-left: auto">Verlauf öffnen</a>
+      <span style="color: #8a8a8a">Maus über einem Eintrag zeigt den Tooltip. (E) = nur im erweiterten Modus. „?“ am Abschnitt erklärt ihn.</span>
+      <button type="button" style="margin-left: auto; height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px; cursor: pointer">Zusammenfassung</button>
+      <button type="button" style="height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Layout bearbeiten</button>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":680}}'>
 class Component extends DCLogic {
   // Inhalt aus options-data.json (erzeugt von docs/clickdummy/gen/options.py aus UI/Options/*.lua)
   // Eintrag: [Art, Text, Tooltip, nur erweitert, Standard an]
@@ -178,9 +176,21 @@ class Component extends DCLogic {
     };
     const visible = (c) => (s.advanced || !c[3]) && !(isPresets && (c[1] === 'Knopfreihe' || c[1] === 'Voreinstellung'));
     const items = [];
+    let lastSec = null;
+    let waiting = [];
+    const addHelp = (sec, text) => { sec.help = sec.help ? sec.help + ' ' + text : text; sec.hasHelp = true; };
     intro.concat([sub]).forEach((u) => {
       const ui = page.subs.indexOf(u);
-      u.items.forEach((c, i) => { if (visible(c)) items.push(makeItem(c, s.page + '.' + ui + '.' + i)); });
+      u.items.forEach((c, i) => {
+        if (c[0] === 'hint') {
+          if (lastSec) addHelp(lastSec, c[1]); else waiting.push(c[1]);
+          return;
+        }
+        if (!visible(c)) return;
+        const item = makeItem(c, s.page + '.' + ui + '.' + i);
+        if (item.isSec) { lastSec = item; waiting.forEach((t) => addHelp(item, t)); waiting = []; }
+        items.push(item);
+      });
     });
     const query = s.query.trim().toLowerCase();
     const hits = [];

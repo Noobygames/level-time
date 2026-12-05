@@ -42,7 +42,15 @@ local view = addon.TableView.Create({ tab = "REVIEW_A", columns = wide,
   records = function() return { {} } end, footer = function() return {} end })
 local frame = view.Create(UIParent, 540, 300)
 frame:Render(addon.characterKey, true, true)
-local cells = wow.findFrame(function(f) local c = rawget(f, "cells") return c and #c == 4 end).cells
+-- Nur Zeilen dieser Tabelle (andere Fenster haben auch Zeilen mit 4 Zellen)
+local function inside(f)
+  while f do
+    if f == frame then return true end
+    f = f.GetParent and f:GetParent()
+  end
+  return false
+end
+local cells = wow.findFrame(function(f) local c = rawget(f, "cells") return c and #c == 4 and inside(f) end).cells
 local total = 0
 for _, cell in ipairs(cells) do total = total + cell:GetWidth() + 6 end
 expectTrue("Tabelle passt ins Fenster", total <= 540 - 6 - 8)

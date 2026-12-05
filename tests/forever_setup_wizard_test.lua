@@ -6,7 +6,7 @@ wow.runTimers()
 expect("keine Chatzeile", #wow.printed, 0)
 expect("Assistent beim ersten Start", LevelTimerSetup:IsShown(), true)
 expect("Schritte", table.concat(Wizard.State().steps, ","),
-  "language,presets,window,dungeons,quests,hints,timers,comfort,interface,graphics,finish")
+  "language,presets,window,dungeons,quests,hints,timers,comfort,interface,visuals,finish")
 expect("Hinweise standardmäßig an", LevelTimerDB.dungeonQuestZoneHint and LevelTimerDB.dungeonQuestAcceptHint, true)
 
 wow.click(L.SETUP_NEXT)
@@ -44,9 +44,12 @@ for _, toggle in ipairs(Wizard.State().toggles) do
   expectTrue("Tooltip " .. toggle.def.label, L[toggle.def.label .. "_TIP"] ~= toggle.def.label .. "_TIP")
 end
 
-for _ = 1, 6 do wow.click(L.SETUP_NEXT) end  -- Quests, Hinweise, Zeit-Anzeigen, Komfort, Oberfläche, Grafik
-expect("Grafik-Schritt", Wizard.State().step, "graphics")
-local ultra = Wizard.State().toggles[1]
+for _ = 1, 6 do wow.click(L.SETUP_NEXT) end  -- Quests, Hinweise, Zeit-Anzeigen, Komfort, Oberfläche, Optik
+expect("Optik-Schritt", Wizard.State().step, "visuals")
+local ultra
+for _, toggle in ipairs(Wizard.State().toggles) do
+  if toggle.def.label == "SETUP_GRAPHICS_RECOMMENDED" then ultra = toggle end
+end
 expect("Beyond Ultra aus", ultra:GetChecked() == true, false)
 ultra:SetChecked(true)
 ultra._scripts.OnClick(ultra)

@@ -20,7 +20,7 @@ expectTrue("Datentext angemeldet", dataObject ~= nil)
 expect("Typ", dataObject.type, "data source")
 
 addon.Broker.Refresh()
-expect("Text: Spielzeit und XP/h", dataObject.text, "30m 00s - 600 XP/h")
+expect("Text: Spielzeit und XP/h", dataObject.text, string.format(addon.L.TAB_LEVEL, 20) .. " - 30m 00s - 600 XP/h")
 
 -- Tooltip: eingeschaltete Zeilen mit Bezeichnung und Wert
 local lines = {}

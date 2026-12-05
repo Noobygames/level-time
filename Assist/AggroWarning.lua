@@ -81,7 +81,7 @@ end
 
 local function notifySelf()
   ns.Alerts.Notify({ title = L.NOTICE_AGGRO, text = L.WARN_AGGRO, icon = ns.Alerts.ICONS.aggro },
-    ns.Alerts.WARNING_COLOR)
+    ns.Alerts.WARNING_COLOR, { urgent = true })
 end
 
 -- Vorschau (Testen-Knopf): Aggro-Hinweis wie echt

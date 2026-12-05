@@ -1,4 +1,4 @@
--- Reiter Mitspieler des Gruppensuche-Fensters (UI/LFGWindow.lua, LT-392): letzte Mitspieler aus der Gruppenliste
+-- Unterer Abschnitt des Reiters Kontakte im Gruppensuche-Fenster (UI/LFGWindow.lua, LT-392, LT-584): letzte Mitspieler aus der Gruppenliste
 -- (Assist/LFGPlayers.lua), neueste zuerst, mit Bildlauf. Zeile: Klassensymbol, Name in Klassenfarbe, Rollensymbol;
 -- darunter letzter gemeinsamer Dungeon, Zeitpunkt und "!" für Abbrecher; rechts die Knöpfe + und - (Bewertung, noch
 -- einmal = zurücknehmen). Tooltip der Zeile: Stufe, Klasse, Rolle, Dungeon, zuletzt gesehen. Die Bewertung erscheint
@@ -18,7 +18,8 @@ local container = LFGWindow.playersContainer
 local PAD = LFGWindow.PAD
 local GAP = LFGWindow.GAP
 local SMALL_GAP = 4
-local TOP = 40               -- unter dem Porträtring
+local HEADER_TOP = 6
+local TOP = 28               -- unter der Abschnittsüberschrift
 local SCROLLBAR_SPACE = 24   -- Platz rechts für die Bildlaufleiste
 local ROW_HEIGHT = 32
 local ROW_GAP = 4
@@ -33,10 +34,15 @@ local RATE_COLORS = { [LFGPlayers.UP] = "good", [LFGPlayers.DOWN] = "bad" }
 local LEAVER_COLOR = "|cffff9a3c"
 
 local emptyText = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-emptyText:SetPoint("TOP", 0, -(TOP + 40))
+emptyText:SetPoint("TOP", 0, -(TOP + 20))
 emptyText:SetWidth(LFGWindow.WIDTH - 2 * PAD)
 emptyText:SetTextColor(Theme.RGB("muted"))
 parts.playersEmpty = emptyText
+
+local title = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+title:SetPoint("TOPLEFT", PAD, -HEADER_TOP)
+title:SetJustifyH("LEFT")
+parts.playersTitle = title
 
 local area = Widgets.CreateScrollArea(container, { step = ROW_HEIGHT + ROW_GAP, keepInRange = true })
 area:SetPoint("TOPLEFT", PAD, -TOP)
@@ -130,6 +136,7 @@ end
 
 local function refresh()
   local list = LFGPlayers.GetList()
+  title:SetText(L.LFG_TAB_PLAYERS)
   emptyText:SetText(#list == 0 and L.LFG_PLAYERS_EMPTY or "")
   for index = 1, math.max(#list, #rows) do
     local entry = list[index]
@@ -143,7 +150,7 @@ local function refresh()
   content:SetHeight(math.max(ROW_HEIGHT, #list * (ROW_HEIGHT + ROW_GAP)))
 end
 
-LFGWindow.RegisterTab(LFGWindow.TAB_PLAYERS, refresh)
+LFGWindow.RegisterTab(LFGWindow.TAB_CONTACTS, refresh)
 LFGPlayers.OnChange(function()
-  if LFGWindow.IsShown() and LFGWindow.State().tab == LFGWindow.TAB_PLAYERS then refresh() end
+  if LFGWindow.IsShown() and LFGWindow.State().tab == LFGWindow.TAB_CONTACTS then refresh() end
 end)

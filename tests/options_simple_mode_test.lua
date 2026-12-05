@@ -42,7 +42,7 @@ for _, entry in ipairs(calc) do
 end
 expectTrue("Seite Berechnung gefunden", calcPage ~= nil)
 expect("Berechnung fällt aus der Seitenleiste", calcPage.left:IsShown(), false)
-options.ShowPage("OPTIONS_PAGE_STAT_XP")
+options.ShowPage("OPTIONS_PAGE_VALUES")
 expect("XP-Seite bleibt", entryOf("STAT_XP_RATE").left:IsVisible(), true)
 
 -- Schalter einer Gruppe: der erweiterte fehlt, die übrigen rücken nach

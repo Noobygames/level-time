@@ -6,12 +6,12 @@ local TimerWindow = ns.TimerWindow
 local builder, addButton, addOutlineChooser = O.builder, O.addButton, O.addOutlineChooser
 local addPage, finishPage, addSection, addSlider, addToggles = O.addPage, O.finishPage, O.addSection, O.addSlider, O.addToggles
 local addChooser, addHint, addSubPage, finishSubPages, toggle = O.addChooser, O.addHint, O.addSubPage, O.finishSubPages, O.toggle
-local localized, advanced, requires, percent = O.localized, O.advanced, O.requires, O.percent
+local localized, advanced, requires, dependent, percent = O.localized, O.advanced, O.requires, O.dependent, O.percent
 local addVisibilityDropdown, addFrameScaleSlider = O.addVisibilityDropdown, O.addFrameScaleSlider
 
 -- Hintergrund des Fensters: Standard oder Chroma-Farbe für Streams
 local function addBackgroundChooser()
-  addChooser({ label = "WINDOW_BACKGROUND", setting = "windowBackground", choices = {
+  addChooser({ label = "WINDOW_BACKGROUND", setting = "windowBackground", advanced = true, choices = {
     { value = TimerWindow.BACKGROUND_DEFAULT, name = localized("BACKGROUND_DEFAULT") },
     { value = "green", name = localized("BACKGROUND_GREEN") },
     { value = "magenta", name = localized("BACKGROUND_MAGENTA") },
@@ -19,7 +19,7 @@ local function addBackgroundChooser()
 end
 
 -- Abkürzung zu den Layouts, die sich für OBS eignen (alle Layouts: Allgemein > Layout)
-local STREAM_LAYOUTS = { "text", "clock", "table" }
+local STREAM_LAYOUTS = { "text", "compact", "table" }
 local function addStreamLayoutChooser()
   local choices = {}
   for i, id in ipairs(STREAM_LAYOUTS) do
@@ -62,17 +62,18 @@ addPage("OPTIONS_TAB_STREAM_SPEEDRUN")
 -- Stream: alles, was nur für Streams gedacht ist (Speedrun hat einen eigenen Reiter), dazu Abkürzungen zu Layout und
 -- Kontur, die für OBS zählen (UX S18)
 addSubPage("OPTIONS_TAB_STREAM")
+addSection("SECTION_STREAM_MODE")
 addHint("STREAM_MODE_HINT")
 addToggles({
   { label = "STREAM_MODE", get = function() return ns.StreamMode.IsEnabled() end,
     set = function(checked) ns.StreamMode.SetEnabled(checked) end },
   toggle("STREAMER_PRIVACY", "streamerPrivacy"),
-  toggle("HIGHLIGHT_DEATHS", "highlightDeaths"),
+  advanced(toggle("HIGHLIGHT_DEATHS", "highlightDeaths")),
   -- Abkürzung zu "Minimap-Knopf anzeigen" (Allgemein > Minimap), umgekehrt formuliert
   { label = "STREAM_HIDE_MINIMAP", get = function(db) return db.minimap.hide end,
     set = function(checked) ns.SetMinimapHidden(checked) end, reset = O.minimapReset },
-  toggle("SHOW_DEATH_CARD", "showDeathCard"),
-  toggle("SHOW_MAX_LEVEL_CARD", "showMaxLevelCard"),
+  advanced(toggle("SHOW_DEATH_CARD", "showDeathCard")),
+  advanced(toggle("SHOW_MAX_LEVEL_CARD", "showMaxLevelCard")),
   toggle("OBS_SIGNAL", "obsSignal"),
   toggle("SHOW_SPELL_HISTORY", "showSpellHistory"),
 })
@@ -89,7 +90,7 @@ addSlider(requires({
 }, "obsSignal"))
 O.addFramePreview("OBS_SIGNAL_PREVIEW", "obsSignal")
 O.addFramePreview("SPELL_HISTORY_PREVIEW", "spellHistory")
-addSlider(requires({
+addSlider(dependent({
   label = "SPELL_HISTORY_COUNT",
   setting = "spellHistoryCount",
   min = 3,
@@ -112,6 +113,7 @@ addSlider(requires({
 }, "showSpellHistory"))
 builder.AddTextInput({
   label = "STREAM_LINK",
+  advanced = true,
   setting = "streamLink",
   width = 180,
   get = function(db) return db.streamLink end,
@@ -119,6 +121,7 @@ builder.AddTextInput({
 })
 addChooser({
   label = "STREAM_LINK_CHANNEL",
+  advanced = true,
   setting = "streamLinkChannel",
   choices = {
     { value = "off", name = localized("STREAM_LINK_CHANNEL_OFF") },
@@ -140,26 +143,27 @@ addSlider({
 })
 addButton("STREAM_LINK_COPY", function()
   if ns.StreamLink then ns.StreamLink.OpenCopy() end
-end)
+end, { advanced = true })
 addSection("SECTION_STREAM_OBS")
 addHint("STREAM_OBS_HINT")
 addStreamLayoutChooser()
 addBackgroundChooser()
-addOutlineChooser()
+addOutlineChooser(true)
 addSubPage("OPTIONS_PAGE_SPLIT_LIST")
 addSection("SECTION_SPLIT_LIST")
 addToggles({
   toggle("SHOW_SPLIT_LIST", "showSplitList"),
-  requires(toggle("SHOW_SPLIT_HEADER", "splitListHeader"), "showSplitList"),
-  requires(toggle("SHOW_SPLIT_TOTAL", "splitListShowTotal"), "showSplitList"),
-  requires(toggle("SHOW_SPLIT_PLAYED", "splitListShowPlayed"), "showSplitList"),
-  requires(toggle("SHOW_SPLIT_FORECAST", "splitListShowForecast"), "showSplitList"),
-  requires(toggle("SHOW_CUSTOM_SPLITS", "splitListShowCustom"), "showSplitList"),
+  dependent(toggle("SHOW_SPLIT_HEADER", "splitListHeader"), "showSplitList"),
+  dependent(toggle("SHOW_SPLIT_TOTAL", "splitListShowTotal"), "showSplitList"),
+  dependent(toggle("SHOW_SPLIT_PLAYED", "splitListShowPlayed"), "showSplitList"),
+  dependent(toggle("SHOW_SPLIT_FORECAST", "splitListShowForecast"), "showSplitList"),
+  dependent(toggle("SHOW_CUSTOM_SPLITS", "splitListShowCustom"), "showSplitList"),
 })
-addFrameScaleSlider("SPLIT_LIST_SIZE", "splitList", function(db) return db.showSplitList end)
+addFrameScaleSlider("SPLIT_LIST_SIZE", "splitList", function(db) return db.showSplitList end, true)
 O.addFramePreview("SPLIT_LIST_PREVIEW", "splitList")
 addVisibilityDropdown("SPLIT_LIST_VISIBILITY", "splitListVisibility")
-addSlider(requires({
+addVisibilityDropdown("SPLIT_LIST_VISIBILITY_MAX_LEVEL", "splitListVisibilityMaxLevel", ns.DisplayVisibility.MAX_LEVEL_MODES)
+addSlider(dependent({
   label = "SPLIT_LIST_ROWS",
   setting = "splitListRows",
   min = ns.SplitList.MIN_ROWS,
@@ -178,8 +182,8 @@ addSubPage("OPTIONS_PAGE_COMPARE")
 addSplitComparisonChooser()
 addToggles({
   advanced(toggle("PB_SAME_CLASS", "pbSameClass")),
-  toggle("GOLD_SPLIT_NOTICE", "goldSplitNotice"),
-  toggle("QUEST_SPLIT_NOTICE", "questSplitNotice"),
+  advanced(toggle("GOLD_SPLIT_NOTICE", "goldSplitNotice")),
+  advanced(toggle("QUEST_SPLIT_NOTICE", "questSplitNotice")),
   toggle("FRIEND_RACE", "friendRace"),
 })
 addSlider({
@@ -219,8 +223,8 @@ addSubPage("OPTIONS_PAGE_SCREENSHOTS")
 addSection("SECTION_SCREENSHOTS")
 addToggles({
   toggle("MILESTONE_SCREENSHOTS", "milestoneScreenshots"),
-  toggle("SCREENSHOT_FIRST_DUNGEON", "screenshotFirstDungeon"),
-  toggle("SCREENSHOT_EPIC_LOOT", "screenshotEpicLoot"),
+  advanced(toggle("SCREENSHOT_FIRST_DUNGEON", "screenshotFirstDungeon")),
+  advanced(toggle("SCREENSHOT_EPIC_LOOT", "screenshotEpicLoot")),
 })
 addSubPage("OPTIONS_PAGE_SSF")
 addSection("SECTION_SSF")

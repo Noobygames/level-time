@@ -1,7 +1,7 @@
 -- Sichtbarkeitsregeln der Anzeigen (Hauptfenster: windowVisibility, Split-Liste: splitListVisibility):
---   always, outOfCombat, inCombat, instanceOnly (in einer Instanz, auch Schlachtfeld/Arena), hideAtMaxLevel
---   (nur beim Leveln), mouseover (nur bei Mauskontakt).
--- Optional eine zweite Regel für die Höchststufe (Hauptfenster: windowVisibilityMaxLevel): sameAsLeveling (Standard,
+--   always, outOfCombat, inCombat, instanceOnly (in einer Instanz, auch Schlachtfeld/Arena), mouseover (nur bei
+--   Mauskontakt).
+-- Optional eine zweite Regel für die Höchststufe (windowVisibilityMaxLevel, splitListVisibilityMaxLevel): sameAsLeveling (Standard,
 -- es gilt die erste Regel), eine der Regeln oben oder hidden (ausgeblendet); greift, sobald nicht mehr gelevelt wird.
 -- Greift eine Regel nicht, wird die Anzeige auf fadeAlpha abgeblendet statt versteckt; nur bei 0 und einer Regel ohne
 -- Mauskontakt wird sie versteckt (eine unsichtbare Fläche soll keine Klicks schlucken). Im Edit-Modus immer voll.
@@ -13,6 +13,7 @@ ns.RegisterDefaults({
     windowVisibility = "always",
     windowVisibilityMaxLevel = "sameAsLeveling",
     splitListVisibility = "always",
+    splitListVisibilityMaxLevel = "sameAsLeveling",
     fadeAlpha = 0,
   },
   ranges = {
@@ -25,16 +26,15 @@ local DisplayVisibility = {
   OUT_OF_COMBAT = "outOfCombat",
   IN_COMBAT = "inCombat",
   INSTANCE_ONLY = "instanceOnly",
-  HIDE_AT_MAX_LEVEL = "hideAtMaxLevel",
   MOUSEOVER = "mouseover",
   SAME_AS_LEVELING = "sameAsLeveling",
   HIDDEN = "hidden",
 }
 DisplayVisibility.MODES = {
   DisplayVisibility.ALWAYS, DisplayVisibility.OUT_OF_COMBAT, DisplayVisibility.IN_COMBAT,
-  DisplayVisibility.INSTANCE_ONLY, DisplayVisibility.HIDE_AT_MAX_LEVEL, DisplayVisibility.MOUSEOVER,
+  DisplayVisibility.INSTANCE_ONLY, DisplayVisibility.MOUSEOVER,
 }
--- Auswahl für die Höchststufe: "wie beim Leveln", die Regeln ohne "nur beim Leveln" (dort sinnlos) und "ausgeblendet"
+-- Auswahl für die Höchststufe: "wie beim Leveln", die Regeln und "ausgeblendet" (früher die Regel "nur beim Leveln")
 DisplayVisibility.MAX_LEVEL_MODES = {
   DisplayVisibility.SAME_AS_LEVELING, DisplayVisibility.ALWAYS, DisplayVisibility.OUT_OF_COMBAT,
   DisplayVisibility.IN_COMBAT, DisplayVisibility.INSTANCE_ONLY, DisplayVisibility.MOUSEOVER, DisplayVisibility.HIDDEN,
@@ -55,7 +55,6 @@ local RULES = {
   [DisplayVisibility.OUT_OF_COMBAT] = function() return not state.inCombat end,
   [DisplayVisibility.IN_COMBAT] = function() return state.inCombat end,
   [DisplayVisibility.INSTANCE_ONLY] = function() return state.inInstance end,
-  [DisplayVisibility.HIDE_AT_MAX_LEVEL] = function() return ns.Experience.IsLeveling() end,
   [DisplayVisibility.HIDDEN] = function() return false end,
 }
 

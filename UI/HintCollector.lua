@@ -25,7 +25,7 @@ local Theme = ns.Theme
 
 ns.RegisterDefaults({
   settings = {
-    hintsCollect = false,   -- an: Erinnerungen in einem Fenster sammeln statt einzelner Karten (Opt-In)
+    hintsCollect = true,    -- an: Erinnerungen in einem Fenster sammeln statt einzelner Karten (gespeichertes false bleibt)
     hintsAutoClose = true,  -- aus: Fenster bleibt, bis es geschlossen wird
     hintsAutoCloseSeconds = 10,
   },
@@ -37,7 +37,7 @@ ns.RegisterDefaults({
 local Hints = { MIN_AUTO_CLOSE = 5, MAX_AUTO_CLOSE = 120, MAX_ENTRIES = 12 }
 ns.Hints = Hints
 
-local DEFAULT_POSITION = { "TOP", "TOP", 0, -220 }
+local DEFAULT_POSITION = { "TOP", "TOP", -330, -440 }  -- linke Spalte unter Lager/Essen/Schlafsack, nicht über der Spielfigur
 local PADDING = 12
 local MIN_WIDTH = 280
 local HEADER_HEIGHT = 40   -- Widgets.CreateWindowHeader

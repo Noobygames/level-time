@@ -31,7 +31,7 @@ expect("Bildlauf zurückgesetzt", killTable.offset, 0)
 
 -- Graphen: alle Diagramme anklickbar
 expectTrue("Reiter Graphen", wow.click("Graphen"))
-for _, chart in ipairs({ "Zeit je Level", "XP/h je Level", "Kills je Tag", "Häufigste Gegner", "Todesursachen", "XP/h je Zone",
+for _, chart in ipairs({ "Zeit je Level", "XP/h je Level", "Kills je Tag", "Häufigste Gegner", "Todesursachen",
   "Spielzeit je Tag", "Spielzeit je Woche", "XP der Session" }) do
   expectTrue("Diagramm " .. chart, wow.click(chart))
 end
@@ -67,3 +67,24 @@ LevelTimerDB.historyTab = ""  -- gemerkter Wert ändert sich beim Klick
 expectTrue("Reiter Sessions", wow.click(addon.L.HISTORY_GROUP_SESSIONS))
 expect("Reiter gemerkt", LevelTimerDB.historyTab, "HISTORY_TAB_SESSIONS")
 expect("Reiterwechsel ohne Apply", applies.count, 0)
+
+-- LT-586: Graphen über ein Dropdown "Diagramm" statt elf Unterreitern, mit "?" zur Erklärung
+addon.HistoryWindow.ShowView("CHART_PROGRESS")
+local chartButton = wow.findFrame(function(frame)
+  local label = rawget(frame, "label")
+  return label and label._text == string.format(addon.L.HISTORY_CHART_SELECT, addon.L.CHART_PROGRESS)
+    and frame._scripts.OnClick ~= nil
+end)
+expectTrue("Dropdown Diagramm zeigt die Wahl", chartButton ~= nil and chartButton:IsShown())
+local chartTab = wow.findFrame(function(frame)
+  local label = rawget(frame, "label")
+  return label and label._text == addon.L.CHART_LEVEL_TIME and frame._scripts.OnClick ~= nil
+end)
+expect("keine Unterreiter bei den Graphen", chartTab:IsShown(), false)
+chartButton._scripts.OnClick(chartButton, "LeftButton")
+expect("Liste mit allen Diagrammen", #addon.Dropdown.State().rows, #addon.HistoryWindow.Entries()[5].members)
+expect("aktuelles Diagramm markiert", addon.Dropdown.State().rows[#addon.Dropdown.State().rows].selected, true)
+addon.Dropdown.Close()
+addon.HistoryWindow.ShowView("HISTORY_TAB_LEVELS")
+expect("Dropdown nur bei den Graphen", chartButton:IsShown(), false)
+if LevelTimerHistory:IsShown() then SlashCmdList.LEVELTIMER("history") end

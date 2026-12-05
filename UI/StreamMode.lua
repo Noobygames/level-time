@@ -1,5 +1,5 @@
 -- Stream-Modus (/lt stream oder Einstellungen): schaltet eine Auswahl an Einstellungen für Streams
--- gemeinsam ein und stellt beim Ausschalten den vorherigen Stand wieder her.
+-- gemeinsam ein und stellt beim Ausschalten den vorherigen Stand wieder her (nur, was noch auf dem Preset-Wert steht).
 -- Der vorherige Stand liegt in db.streamBackup, übersteht also /reload und Logout.
 local _, ns = ...
 local L = ns.L
@@ -31,8 +31,9 @@ function StreamMode.SetEnabled(enabled)
       db[key] = value
     end
   else
+    -- Nur zurücksetzen, was noch auf dem Preset-Wert steht: zwischendurch selbst Geändertes bleibt
     for key, value in pairs(db.streamBackup) do
-      db[key] = value
+      if db[key] == StreamMode.PRESET[key] then db[key] = value end
     end
     db.streamBackup = nil
   end

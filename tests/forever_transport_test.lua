@@ -104,7 +104,7 @@ placeAt(1454, 0.45, 0.60)
 wow.state.moving = false
 tick()
 expectTrue("Minimap-Text sichtbar am Anleger", Display.Shown())
-local function clock(seconds) return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60) end
+local function clock(seconds) return addon.Format.Duration(seconds) end
 expect("Text: Abfahrt", Display.Text(),
   string.format(L.TRANSPORT_DEPARTS, "Orgrimmar > Tirisfal Glades", clock(math.floor(untilNext + 0.5))))
 

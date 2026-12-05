@@ -52,9 +52,9 @@ expect("Zeile Beutewert", row(1).value(Stats.SESSION), Format.Money(660))
 expect("Gold/h inkl. Beute", row(2).value(Stats.SESSION), Format.Money(addon.Money.PerHour(660, 600)))
 expect("ohne Instanz-Lauf", row(2).value(Stats.INSTANCE), "-")
 
--- Historie: Spalte Beutewert in Sessions > Kills & Items
+-- Historie: Spalte Beutewert in Sessions (CSV mit allen Spalten)
 SlashCmdList.LEVELTIMER("history")
-expectTrue("Sessions > Kills & Items", addon.HistoryWindow.ShowView("HISTORY_TAB_SESSION_KILLS"))
+expectTrue("Sessions (CSV mit allen Spalten)", addon.HistoryWindow.ShowView("HISTORY_TAB_SESSIONS"))
 local header = wow.shownTable():BuildCsv():match("^[^\n]*")
 expectTrue("Session-Tabelle hat Beutewert", header:find(L.HISTORY_LOOT_VALUE, 1, true) ~= nil)
 SlashCmdList.LEVELTIMER("history")

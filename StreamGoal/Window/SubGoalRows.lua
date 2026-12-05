@@ -1,6 +1,6 @@
 -- Teilziele einer Checkliste beim Bearbeiten im Reiter "Ziele" (UX G17): je laufendem Teilziel eine Zeile mit "Lösen",
--- darunter "Teilziel: [laufendes Ziel ▸] [Anhängen]" (Auswahl wie im Formular: Linksklick nächstes, Rechtsklick voriges
--- Ziel). Ohne passende laufende Ziele steht dort ein Hinweis. Ersetzt den Befehl /sg sub im Fenster (der bleibt).
+-- darunter "Teilziel: [laufendes Ziel ▸] [Anhängen]" (Auswahl wie im Formular: ein Klick öffnet die Liste der Ziele).
+-- Ohne passende laufende Ziele steht dort ein Hinweis. Ersetzt den Befehl /sg sub im Fenster (der bleibt).
 --   rows = SubGoalRows.Create(page, onChange); rows:Layout(goal, top, labelWidth) -> Höhe; rows:Hide()
 local _, ns = ...
 local LT = ns.LT
@@ -65,18 +65,21 @@ function SubGoalRows.Create(page, onChange)
     return err
   end
 
-  choiceButton = Widgets.CreateButton(page, CHOICE_WIDTH, Manager.BOX_HEIGHT + 2, nil)
+  choiceButton = Widgets.CreateButton(page, CHOICE_WIDTH, Manager.BOX_HEIGHT, nil)
   choiceButton.label:SetWordWrap(false)
-  choiceButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  choiceButton:SetScript("OnClick", function(_, mouseButton)
-    local count = #rows.candidates
-    if count == 0 then return end
-    local step = mouseButton == "RightButton" and -1 or 1
-    rows.choice = (rows.choice - 1 + step) % count + 1
-    showChoice()
+  choiceButton:SetScript("OnClick", function(self)
+    if #rows.candidates == 0 then return end
+    local entries = {}
+    for i, goal in ipairs(rows.candidates) do
+      entries[i] = { key = i, text = string.format("#%d  %s", goal.id, Goals.Title(goal)) }
+    end
+    LT.Dropdown.Open(self, { entries = entries, current = rows.choice, onPick = function(index)
+      rows.choice = index
+      showChoice()
+    end })
   end)
   Manager.AttachTooltip(choiceButton, function() return L.SG_SUBGOAL_CHOICE end, function()
-    return { { text = L.SG_SUBGOAL_CHOICE_TIP }, { text = L.SG_FORM_CHOICE_TIP, muted = true } }
+    return { { text = L.SG_SUBGOAL_CHOICE_TIP } }
   end)
   rows.choiceButton = choiceButton
   local attachButton = Manager.CreateButton(page, "SG_SUBGOAL_ATTACH", function() rows:Attach() end)
@@ -132,7 +135,7 @@ function SubGoalRows.Create(page, onChange)
         row.detach:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, y + 2)
         row.text:ClearAllPoints()
         row.text:SetPoint("TOPLEFT", CHILD_INDENT, y)
-        row.text:SetWidth(Manager.PAGE_WIDTH - CHILD_INDENT - row.detach:GetWidth() - Manager.BUTTON_GAP)
+        row.text:SetWidth(Manager.FORM_WIDTH - CHILD_INDENT - row.detach:GetWidth() - Manager.BUTTON_GAP)
         row.text:SetText(string.format("#%d  %s", child.id, Goals.Title(child)))
         row.text:Show()
         row.detach:Show()
@@ -158,7 +161,7 @@ function SubGoalRows.Create(page, onChange)
     none:SetShown(not any)
     if any then
       Manager.SetLabels({ attachButton })
-      self.maxChoiceWidth = Manager.PAGE_WIDTH - labelWidth - attachButton:GetWidth() - Manager.BUTTON_GAP
+      self.maxChoiceWidth = Manager.FORM_WIDTH - labelWidth - attachButton:GetWidth() - Manager.BUTTON_GAP
       showChoice()
       choiceButton:ClearAllPoints()
       choiceButton:SetPoint("TOPLEFT", labelWidth, y + 2)

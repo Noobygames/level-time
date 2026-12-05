@@ -26,9 +26,9 @@ local KIND_ORDER = { "new", "change", "fix" }
 local THANKS = { "mamo_derechte" }  -- Danksagung unten im Fenster
 local COLLAPSED_MARK, EXPANDED_MARK = "+", "-"
 
-local WIDTH, HEIGHT = 520, 440
+local WIDTH, HEIGHT = 520, 464
 local MARGIN = 16
-local TITLE_HEIGHT = 24
+local TITLE_HEIGHT = 48  -- Fensterkopf (40) plus Abstand
 local CHECK_HEIGHT = 26
 local THANKS_HEIGHT = 22
 local DAY_GAP = 6          -- Abstand zwischen zwei Tagen
@@ -102,15 +102,14 @@ panel:SetFrameStrata("DIALOG")
 panel:SetScript("OnDragStart", panel.StartMoving)
 panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 panel:Hide()
-Widgets.CreateCloseButton(panel)
 table.insert(UISpecialFrames, ns.GlobalName("Changelog"))  -- mit ESC schließen
 
-local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-title:SetPoint("TOP", 0, -MARGIN)
+local windowHeader = Widgets.CreateWindowHeader(panel, "")
+windowHeader:SetIcon("Interface\\Icons\\INV_Misc_Note_01")
 
 local CONTENT_WIDTH = WIDTH - 2 * MARGIN
 local area = Widgets.CreateScrollArea(panel, { step = SCROLL_STEP, keepInRange = true })
-area:SetPoint("TOPLEFT", MARGIN, -MARGIN - TITLE_HEIGHT)
+area:SetPoint("TOPLEFT", MARGIN, -TITLE_HEIGHT)
 area:SetPoint("BOTTOMRIGHT", -MARGIN, MARGIN + CHECK_HEIGHT + THANKS_HEIGHT)
 local content = CreateFrame("Frame", nil, area)
 content:SetSize(CONTENT_WIDTH, 1)
@@ -178,7 +177,7 @@ local function layoutDays()
 end
 
 refresh = function()
-  title:SetText(L.CHANGELOG_TITLE)
+  windowHeader:SetTitle(L.CHANGELOG_TITLE)
   layoutDays()
   thanks:SetText(string.format(L.CHANGELOG_THANKS, table.concat(THANKS, ", ")))
   hideCheck.label:SetText(L.CHANGELOG_DONT_SHOW)

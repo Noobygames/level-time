@@ -77,8 +77,7 @@ expect("Complete zählt 2 im neuen Lauf", compGoal.progress, 2)
 Manager.SelectKind("dungeon")
 local function widget(p) return Manager.FormWidget(p) end
 local function nextChoice(p)
-  local b = widget(p)
-  b._scripts.OnClick(b, "LeftButton")
+  expectTrue("Auswahl " .. p .. " gewählt", wow.dropdownPick(widget(p)))
 end
 
 -- Anfangs mode = "boss"

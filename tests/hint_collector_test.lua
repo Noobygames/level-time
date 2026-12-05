@@ -4,7 +4,8 @@ local Hints = addon.Hints
 local Alerts = addon.Alerts
 wow.login({ level = 20 })
 
-expect("Sammeln Standard aus (Opt-In)", addon.db.hintsCollect, false)
+expect("Sammeln Standard an", addon.db.hintsCollect, true)
+addon.Set("hintsCollect", false)
 Alerts.Notify({ title = "Lehrer", text = "einzeln", icon = Alerts.ICONS.trainer }, Alerts.REMINDER_COLOR, Alerts.COLLECT)
 expectTrue("ohne Sammeln: Karte statt Fenster", LevelTimerNotice:IsShown() and not Hints.IsShown())
 Alerts.Notify({ title = "Ränge", text = "Tabelle", rows = { { spellID = 1, name = "X", columns = {} } } },
@@ -165,3 +166,17 @@ expectTrue("neuer Text derselben Art kommt nicht", Hints.Entries()[#Hints.Entrie
 Hints.ClearHidden()
 Hints.Clear()
 addon.Dropdown.Open = openMenu
+
+-- Im Kampf: Karten und Hinweisfenster warten bis zum Kampfende (Notify hält standardmäßig zurück)
+Alerts.Clear()
+Hints.Clear()
+LevelTimerNotice:Hide()
+wow.state.inCombat = true
+Alerts.Notify({ text = "Kampf-Karte", key = "combatCard" }, Alerts.WARNING_COLOR)
+Alerts.Notify({ text = "Kampf-Hinweis", key = "combatHint" }, Alerts.REMINDER_COLOR, Alerts.COLLECT)
+expectTrue("im Kampf keine Karte", not LevelTimerNotice:IsShown())
+expectTrue("im Kampf kein Hinweisfenster", not Hints.IsShown())
+wow.state.inCombat = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expectTrue("nach dem Kampf: Karte", LevelTimerNotice:IsShown())
+expectTrue("nach dem Kampf: Hinweisfenster", Hints.IsShown())

@@ -2,10 +2,13 @@
 -- (Lib/Card.lua), nur solange die Uhr des Instanz-Laufs läuft. Titel = Instanz, große Zeile = Laufzeit und Abstand
 -- zur Bestzeit beim letzten Boss (Format.SplitDelta: Theme good = schneller, bad = langsamer) als kleine Zeile darunter.
 -- Die Karte hat feste Breite (CARD_WIDTH, kein Springen der Kante); darunter Tabellenzeilen über die ganze Breite: Name
--- links (Haken, ">" = nächster Boss, Rest gedämpft; Rar-Bosse und besiegte Rare mit "Rar", nie im Balken; eine Zeile mit
+-- links (Haken, ">" = nächster Boss, Rest gedämpft; Rar-Bosse und besiegte Rare mit "Rar", nie im Balken; echte Rare
+-- mit Spawn-Chance (InstanceBosses.IsRareSpawn) erst nach dem Kill; eine Zeile mit
 -- Auslassung), Split und Abstand zum Split der Bestzeit rechts in zwei Spalten, deren Breite der breiteste Text bestimmt.
--- Dann Beute-Symbole des nächsten Bosses (Assist/BossLoot.lua, mit Item-Tooltip) und die Fußzeile Kills, Tode, XP/h;
--- Balken = besiegte Bosse; im Symbolfeld das Porträt des nächsten Bosses
+-- Dann Beute-Symbole des nächsten Bosses (Assist/BossLoot.lua, mit Item-Tooltip); Kills, Tode und XP/h stehen im Recap.
+-- Haken und "›" (nächster Boss) stehen in einer eigenen 16-px-Spalte. Ab COLLAPSE_ABOVE_BOSSES Bossen bleiben nur der
+-- zuletzt besiegte Boss, der nächste und besiegte Rare, der Rest wird "+N weitere". Klickbar: beim Überfahren goldener
+-- Rahmen, der Bedienhinweis erscheint im Kampf nicht. Balken = besiegte Bosse; im Symbolfeld das Porträt des nächsten Bosses
 -- (Lib/CreatureModel.lua, nur mit NPC-ID). Vergleich = schnellster abgeschlossener Lauf derselben Instanz und Route;
 -- Zeiten ab der ersten Bewegung (InstanceRuns.lua).
 -- Position und Größe über Lib/Frames.lua (Id "dungeonRun", im Edit-Modus mit Beispiel-Lauf). Aktualisiert einmal je
@@ -31,8 +34,9 @@ ns.InstanceRunTracker = InstanceRunTracker
 
 local DEFAULT_POS = { "TOPRIGHT", "TOPRIGHT", -220, -220 }
 local CHECK_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t"
-local NEXT_MARK = ">"
-local SECONDS_PER_HOUR = 3600
+local NEXT_MARK = "›"
+local MARK_WIDTH = 16  -- eigene Spalte für Haken und nächsten Boss (unabhängig von der Schriftbreite)
+local BORDER_SIZE = 1
 local LOOT_ICON_SIZE = 16
 -- Beispiel für den Edit-Modus: Todesminen (Classic-Bossliste; ohne Liste nur Zeit und Werte)
 local SAMPLE_MAP, SAMPLE_DIFFICULTY = 36, 1
@@ -43,7 +47,7 @@ local ROW_HEIGHT = 16
 local LOOT_HEIGHT = 18  -- Zeile mit den 16-px-Beute-Symbolen
 local COLUMN_GAP = 8
 local CARD_WIDTH = 340  -- kleines Fenster nach DESIGN.md
-local COLLAPSE_ABOVE_BOSSES = 8  -- mehr Bosse: nur besiegte und der nächste, der Rest als "+N weitere"
+local COLLAPSE_ABOVE_BOSSES = 4  -- mehr Bosse: zuletzt besiegter, nächster und besiegte Rare, der Rest als "+N weitere"
 local PORTRAIT_SIZE = 48  -- Porträt des nächsten Bosses größer als das Standard-Symbol einer Karte
 -- X: diesen Lauf nicht mehr zeigen (dismissedRun = Startzeit des Laufs); ganz abschalten: showRunTracker
 local dismissedRun
@@ -52,6 +56,23 @@ local card = ns.Card.Create(ns.GlobalName("DungeonRun"), { iconSize = PORTRAIT_S
   dismissedRun = records and records[1] and records[1].time
   ns.InstanceRunTracker.Refresh()
 end })
+-- Goldener Rahmen beim Überfahren: zeigt, dass die Karte klickbar ist (Theme goldHover, 1 px)
+local hoverBorder = {}
+for _, edge in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+  { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+  local line = card.frame:CreateTexture(nil, "OVERLAY")
+  line:SetColorTexture(unpack(Theme.COLORS.goldHover))
+  line:SetPoint(edge[1])
+  line:SetPoint(edge[2])
+  if edge[3] then line:SetHeight(BORDER_SIZE) else line:SetWidth(BORDER_SIZE) end
+  line:Hide()
+  hoverBorder[#hoverBorder + 1] = line
+end
+local function setHoverBorder(shown)
+  for _, line in ipairs(hoverBorder) do line:SetShown(shown) end
+end
+card.frame:HookScript("OnEnter", function() setHoverBorder(true) end)
+card.frame:HookScript("OnLeave", function() setHoverBorder(false) end)
 ns.Widgets.EnableItemLinks(card.frame)  -- Beute-Symbole des nächsten Bosses mit Item-Tooltip
 -- Stern an unbestätigter Beute: Erklärzeile im Item-Tooltip
 card.frame:SetScript("OnHyperlinkEnter", function(self, link)
@@ -66,8 +87,8 @@ local portrait  -- Porträt des nächsten Bosses, beim ersten Bedarf angelegt
 local bossCount, expanded = 0, true  -- zuletzt gezeigter Lauf (für Layout())
 -- Fläche unter dem Kopf der Karte; die Textfelder hängen am Kartenrahmen (dort laufen die Item-Links)
 local content = CreateFrame("Frame", nil, card.frame)
-local rowPool, rowCount = {}, 0  -- Zeilen { name, split, delta } als Textfelder
-local lootLine, footerLine  -- Beute-Symbole, Fußzeile
+local rowPool, rowCount = {}, 0  -- Zeilen { mark, name, split, delta } als Textfelder
+local lootLine  -- Beute-Symbole
 local lastLines, lastNote = "", ""  -- zuletzt gesetzte Texte (für Lines())
 
 -- Erste n Bosse der Liste als bosses/splits-Text (Beispiel-Lauf)
@@ -110,37 +131,42 @@ local function rareName(name)
   return name .. " " .. Theme.Hex("accent") .. L.DUNGEON_RUNS_RARE_TAG .. "|r"
 end
 
-local function tableIndex(list, value)
-  for index, entry in ipairs(list) do
-    if entry == value then return index end
-  end
-end
-
--- Kompakt: besiegte Bosse und der nächste, der Rest als "+N weitere" (lines[i] gehört zu list[i])
-local function compact(lines, nextID, list)
-  if not nextID then return lines end
+-- Kompakt: nächster Boss (keep), zuletzt besiegter Boss (lastKilled) und besiegte Rare bleiben, der Rest wird zu
+-- "+N weitere"
+local function compact(lines, lastKilled)
   local result, hidden = {}, 0
-  for index, line in ipairs(lines) do
-    if index <= (tableIndex(list, nextID)) then result[#result + 1] = line else hidden = hidden + 1 end
+  for _, line in ipairs(lines) do
+    if line.keep or line == lastKilled or (line.killed and line.rare) then
+      result[#result + 1] = line
+    else
+      hidden = hidden + 1
+    end
   end
   if hidden > 0 then
-    result[#result + 1] = { name = Theme.Hex("muted") .. "   " .. string.format(L.DUNGEON_RUN_MORE_BOSSES, hidden) .. "|r" }
+    result[#result + 1] = { name = Theme.Hex("muted") .. string.format(L.DUNGEON_RUN_MORE_BOSSES, hidden) .. "|r" }
   end
   return result
 end
 
 -- Zeilen { name, split, delta } der Bossliste, Abstand zur Bestzeit beim zuletzt besiegten Boss (nil ohne Vergleich) und nächster Boss
 local function bossLines(record, best)
-  local list = InstanceBosses.RunList(record)
-  if not list then bossCount, expanded = 0, true return {}, nil, nil end
+  local fullList = InstanceBosses.RunList(record)
+  if not fullList then bossCount, expanded = 0, true return {}, nil, nil end
   local killed, splits = InstanceBosses.Killed(record), InstanceRuns.Splits(record)
+  local list = {}
+  for _, id in ipairs(fullList) do
+    if killed[id] or not InstanceBosses.IsRareSpawn(id) then list[#list + 1] = id end
+  end
   local bestSplits = best and InstanceRuns.Splits(best) or {}
   local lines, nextID, lastDelta, lastSplit = {}, nil, nil, -1
+  local lastKilled, lastKilledSplit  -- zuletzt besiegter Boss (nicht Rare), nach Split, sonst Listenreihenfolge
   for _, id in ipairs(list) do
     local name = InstanceBosses.Name(id) or "?"
     if InstanceBosses.IsRare(id) then name = rareName(name) end
     if killed[id] then
-      local split, line = splits[id], { name = CHECK_MARK .. " " .. name }
+      local split = splits[id]
+      local line = { mark = CHECK_MARK, name = name, killed = true, rare = InstanceBosses.IsRare(id) }
+      if not line.rare and (split or 0) >= (lastKilledSplit or 0) then lastKilled, lastKilledSplit = line, split end
       if split then
         line.split = Format.Duration(split)
         if bestSplits[id] then
@@ -151,16 +177,16 @@ local function bossLines(record, best)
       lines[#lines + 1] = line
     elseif not nextID and not InstanceBosses.IsRare(id) then
       nextID = id
-      lines[#lines + 1] = { name = Theme.Hex("accent") .. NEXT_MARK .. " " .. name .. "|r" }
+      lines[#lines + 1] = { mark = Theme.Hex("accent") .. NEXT_MARK .. "|r", name = name, keep = true }
     else
-      lines[#lines + 1] = { name = Theme.Hex("muted") .. "   " .. name .. "|r" }
+      lines[#lines + 1] = { name = Theme.Hex("muted") .. name .. "|r" }
     end
   end
   bossCount, expanded = #list, #list <= COLLAPSE_ABOVE_BOSSES
-  if not expanded then lines = compact(lines, nextID, list) end
+  if not expanded then lines = compact(lines, lastKilled) end
   -- Rare ohne Encounter: nur besiegte, unter der Bossliste
   for _, rare in ipairs(InstanceBosses.Rares(record)) do
-    lines[#lines + 1] = { name = CHECK_MARK .. " " .. rareName(rare.name or tostring(rare.npcID)),
+    lines[#lines + 1] = { mark = CHECK_MARK, name = rareName(rare.name or tostring(rare.npcID)),
       split = Format.Duration(rare.seconds) }
   end
   return lines, lastDelta, nextID
@@ -176,14 +202,6 @@ local function showPortrait(npcID)
   end
   portrait:SetShown(npcID ~= nil)
   CreatureModel.Set(portrait, npcID)
-end
-
--- Fußzeile nur, sobald ein Wert über 0 liegt (nil sonst)
-local function footer(record)
-  local rate = record.seconds > 0 and record.xp * SECONDS_PER_HOUR / record.seconds or 0
-  if record.counters.kills <= 0 and record.counters.deaths <= 0 and rate <= 0 then return nil end
-  return Theme.Hex("muted") .. string.format(L.DUNGEON_RUN_TRACKER_FOOTER, record.counters.kills,
-    record.counters.deaths, Format.Number(rate)) .. "|r"
 end
 
 -- Breite einer Spalte = breitester Text darin (0 = Spalte leer)
@@ -203,7 +221,7 @@ end
 -- Tabellenzeilen untereinander in die Fläche legen; Rückgabe: Höhe, Zeilenzahl bleibt in rowCount
 local function layoutRows(rows)
   while #rowPool < #rows do
-    local fields = { name = newText("LEFT"), split = newText("RIGHT"), delta = newText("RIGHT") }
+    local fields = { mark = newText("LEFT"), name = newText("LEFT"), split = newText("RIGHT"), delta = newText("RIGHT") }
     fields.name:SetTextColor(unpack(Theme.COLORS.text))
     rowPool[#rowPool + 1] = fields
   end
@@ -213,13 +231,18 @@ local function layoutRows(rows)
   local y, texts = 0, {}
   for index, fields in ipairs(rowPool) do
     local row = rows[index]
+    fields.mark:SetShown(row ~= nil)
     fields.name:SetShown(row ~= nil)
     fields.split:SetShown(row ~= nil and row.split ~= nil)
     fields.delta:SetShown(row ~= nil and row.delta ~= nil)
     if row then
+      Widgets.SetTextIfChanged(fields.mark, row.mark or "")
+      fields.mark:ClearAllPoints()
+      fields.mark:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+      fields.mark:SetWidth(MARK_WIDTH)
       Widgets.SetTextIfChanged(fields.name, row.name)
       fields.name:ClearAllPoints()
-      fields.name:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+      fields.name:SetPoint("TOPLEFT", content, "TOPLEFT", MARK_WIDTH, -y)
       fields.name:SetPoint("TOPRIGHT", content, "TOPRIGHT", row.split and -nameRight or 0, -y)
       if row.split then
         fields.split:ClearAllPoints()
@@ -231,7 +254,7 @@ local function layoutRows(rows)
         fields.delta:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -y)
         fields.delta:SetWidth(deltaWidth)
       end
-      texts[#texts + 1] = table.concat({ row.name, row.split or "", row.delta or "" }, "  ")
+      texts[#texts + 1] = table.concat({ row.mark or "", row.name, row.split or "", row.delta or "" }, "  ")
       y = y + ROW_HEIGHT + ROW_SPACING
     end
   end
@@ -250,16 +273,12 @@ local function layoutLine(field, text, y, height)
   return y + height + ROW_SPACING
 end
 
--- Bossreihen, Beute-Symbole und Fußzeile in der Fläche; Rückgabe: Höhe und die Texte (Zeilen, Beute, Fußzeile)
-local function layoutContent(rows, loot, footerText)
+-- Bossreihen und Beute-Symbole in der Fläche; Rückgabe: Höhe und die Texte (Zeilen, Beute)
+local function layoutContent(rows, loot)
   lootLine = lootLine or newText("LEFT")
-  footerLine = footerLine or newText("LEFT")
-  footerLine:SetTextColor(unpack(Theme.COLORS.muted))
   local y, texts = layoutRows(rows)
   y = layoutLine(lootLine, loot, y, LOOT_HEIGHT)
-  y = layoutLine(footerLine, footerText, y, ROW_HEIGHT)
   texts[#texts + 1] = loot
-  texts[#texts + 1] = footerText
   return math.max(0, y - ROW_SPACING), texts
 end
 
@@ -275,7 +294,7 @@ function InstanceRunTracker.Refresh()
   local loot = nextID and ns.BossLoot.IconLinks(ns.BossLoot.ForBoss(npcID, record.mapID, nextID), LOOT_ICON_SIZE)
   local note = delta and string.format(L.DUNGEON_RUN_VS_BEST, Format.SplitDelta(delta)) or nil
   -- Fläche zuerst, damit die Karte ihre Breite für die Spalten kennt; die Höhe geht dann in card.Set ein
-  local height, texts = layoutContent(rows, loot, footer(record))
+  local height, texts = layoutContent(rows, loot)
   lastLines, lastNote = table.concat(texts, "\n"), note or ""
   -- icon = Platzhalter, das Porträt liegt deckend darüber
   card.Set({ color = { Theme.RGB("accent") }, title = record.name or "?", time = true,
@@ -294,7 +313,7 @@ function InstanceRunTracker.Layout()
     collapseAbove = COLLAPSE_ABOVE_BOSSES, portraitBorder = portrait and portrait.border and true or false }
 end
 
--- Test-Zugriff: Texte der Zeilen, Beute und Fußzeile mit "\n" verbunden, und die Zeile unter der Zeit
+-- Test-Zugriff: Texte der Zeilen und Beute mit "\n" verbunden, und die Zeile unter der Zeit
 function InstanceRunTracker.Lines()
   return lastLines, lastNote
 end
@@ -306,7 +325,7 @@ end
 
 ns.Frames.Register({
   id = "dungeonRun", frame = card.frame, label = "EDIT_FRAME_DUNGEON_RUN", default = DEFAULT_POS,
-  settingsPage = "OPTIONS_PAGE_DUNGEON_RUNS", clickable = true, dragWhenUnlocked = true,
+  settingsPage = "OPTIONS_PAGE_DUNGEON_RUNS", clickable = true, noTipInCombat = true, dragWhenUnlocked = true,
   actionsTip = function() return L.DUNGEON_RUN_TRACKER_CLICK_TIP end,
   preview = function(on)
     previewing = on and true or false

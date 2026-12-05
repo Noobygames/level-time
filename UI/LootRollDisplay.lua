@@ -25,7 +25,7 @@ local Theme = ns.Theme
 local LootRollDisplay = {}
 ns.LootRollDisplay = LootRollDisplay
 
-local ICON_SIZE = 14
+local ICON_SIZE = 16
 local ICON_TEXT_GAP = 2
 local CELL_GAP = 8
 local CARD_LINE_SPACING = 4      -- Zeilenabstand auf der Karte (Item, darunter die Zähler)
@@ -118,7 +118,7 @@ local function createRow(parent)
     cell.icon:SetSize(ICON_SIZE, ICON_SIZE)
     cell.icon:SetPoint("LEFT", cell, "LEFT", 0, 0)
     setIcon(cell.icon, kind)
-    cell.text = cell:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
+    cell.text = cell:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
     cell.text:SetPoint("LEFT", cell.icon, "RIGHT", ICON_TEXT_GAP, 0)
     cell:SetScript("OnEnter", showTooltip)
     cell:SetScript("OnLeave", function() GameTooltip:Hide() end)

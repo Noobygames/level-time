@@ -41,6 +41,12 @@ expectTrue("Linksklick auf den Tracker öffnet", Window.IsShown())
 local current = addon.History.GetInstanceLog(addon.characterKey)[1]
 expectTrue("erster Boss im offenen Lauf", (current.bosses or ""):find(tostring(list[1]), 1, true) ~= nil)
 expect("Kachel Bosse mit Fortschritt", parts.tiles[1].value:GetText(), Bosses.ProgressText(current))
+-- Zwischenstand: Titel mit Fortschritt statt "besiegt", Porträt und Kachelnotiz zeigen den nächsten Boss
+local nextID = list[2]
+expectTrue("Titel: Zwischenstand", parts.header.title:GetText():find(Bosses.ProgressText(current), 1, true) ~= nil
+  and parts.header.title:GetText() ~= string.format(L.DUNGEON_RECAP_HEADER, current.name, Bosses.Name(list[1])))
+expect("Porträt: nächster Boss", parts.portrait.npcID, Bosses.NpcID(nextID))
+expect("Kachel Bosse: nächster", parts.tiles[1].note:GetText(), string.format(L.DUNGEON_RECAP_NEXT_BOSS, Bosses.Name(nextID)))
 
 -- Ziehen ist kein Klick, Rechtsklick bleibt den Einstellungen
 panel():Hide()

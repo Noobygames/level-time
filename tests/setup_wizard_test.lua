@@ -82,7 +82,7 @@ local shown = {}
 for _, check in ipairs(toggles) do
   if check:IsShown() then shown[#shown + 1] = check.def.label end
 end
-expect("Retail: nur Quest-Markierungen und Route", table.concat(shown, ","), "QUEST_MARKS_TOGGLE,SHOW_ROUTE_REPLAY")
+expect("Retail: nur Quest-Markierungen", table.concat(shown, ","), "QUEST_MARKS_TOGGLE")
 for _, check in ipairs(toggles) do
   expectTrue("Tooltip " .. check.def.label, L[check.def.label .. "_TIP"] ~= check.def.label .. "_TIP")
 end

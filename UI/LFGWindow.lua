@@ -5,7 +5,8 @@
 -- und Hintergründe von Blizzard; unser Detail hängt als Seitenfenster rechts daran. Von Blizzards Mixins kommt nichts
 -- mit (die rufen geschützte Funktionen), nur Vorlagen und Atlanten. Diese Datei: Rahmen, Reiter, gemeinsamer Zustand und
 -- Hilfen. Die Reiter melden sich mit LFGWindow.RegisterTab an: UI/LFGSearchTab.lua (Suchen) und UI/LFGOwnGroupTab.lua
--- (Eigene Gruppe). Scheitert der Aufbau beim Öffnen, öffnet Blizzards Fenster (der Spieler bleibt nie ohne Gruppensuche).
+-- (Eigene Gruppe), dazu UI/LFGWhisperTab.lua und UI/LFGPlayersTab.lua als zwei Abschnitte des Reiters Kontakte.
+-- Scheitert der Aufbau beim Öffnen, öffnet Blizzards Fenster (der Spieler bleibt nie ohne Gruppensuche).
 -- Suche, Einladen und Eintragen laufen nur aus dem Klick eines eigenen Knopfs (Hardware-Ereignis, kein Taint).
 local _, ns = ...
 if not ns.Client.IsForever() then return end
@@ -17,24 +18,24 @@ local LFGSearch = ns.LFGSearch
 local LFGWindow = {}
 ns.LFGWindow = LFGWindow
 
-local WIDTH, HEIGHT = 480, 600
+local WIDTH, HEIGHT = 480, 680  -- Höhe wie "Groß" (docs/clickdummy/DESIGN.md): Platz für sechs Karten
 local PAD = 16
 local TAB_X, TAB_Y = 19, 2  -- erster Reiter unter dem Rahmen wie bei Blizzards PVEFrame
 local MENU_HEIGHT = 300          -- Höhe der Auswahllisten, danach Bildlauf
 local PORTRAIT = "Interface\\ICONS\\INV_SideTab_GroupFinder_c60"  -- wie Blizzards Reiter Eigener Eintrag
 LFGWindow.PAD = PAD
 LFGWindow.WIDTH, LFGWindow.HEIGHT = WIDTH, HEIGHT
+LFGWindow.DETAIL_WIDTH, LFGWindow.DETAIL_SIDE = 330, 12  -- Seitenfenster rechts (Detail oder Filter) und sein Innenrand
 LFGWindow.CONTROL_HEIGHT = 28
 LFGWindow.GAP = 8
-LFGWindow.TAB_WHISPERS = 3  -- eigener Reiter (LT-389), nicht bei Blizzard
-LFGWindow.TAB_PLAYERS = 4   -- eigener Reiter (LT-392)
+LFGWindow.TAB_CONTACTS = 3  -- eigener Reiter (LT-584): Flüster-Verlauf (LT-389) und Mitspieler (LT-392), nicht bei Blizzard
 LFGWindow.TAB_SEARCH, LFGWindow.TAB_LISTING = 2, 1  -- wie Blizzards Reiter (LFGVanilla_ShowFrame(tab)): 1 Eintrag, 2 Suche
 LFGWindow.ROLE_ORDER = { "TANK", "HEALER", "DAMAGER" }
 -- Blizzards Rollen-Symbole der Gruppensuche (Atlanten)
 LFGWindow.ROLE_ATLAS = { TANK = "groupfinder-icon-role-large-tank", HEALER = "groupfinder-icon-role-large-heal",
   DAMAGER = "groupfinder-icon-role-large-dps" }
 LFGWindow.SOLO_ROLE_KEYS = { TANK = "tank", HEALER = "healer", DAMAGER = "dps" }
-local TAB_SEARCH, TAB_LISTING, TAB_WHISPERS = LFGWindow.TAB_SEARCH, LFGWindow.TAB_LISTING, LFGWindow.TAB_WHISPERS
+local TAB_SEARCH, TAB_LISTING, TAB_CONTACTS = LFGWindow.TAB_SEARCH, LFGWindow.TAB_LISTING, LFGWindow.TAB_CONTACTS
 
 local state = {
   tab = TAB_SEARCH, categoryID = nil, activityID = nil, fitOnly = false, moreOpen = false, results = {}, lines = {},
@@ -78,8 +79,7 @@ local function newTab(id, key, globalName)
 end
 newTab(TAB_LISTING, "LFG_TAB_LISTING")
 newTab(TAB_SEARCH, "LFG_TAB_SEARCH", "SEARCH")
-newTab(TAB_WHISPERS, "LFG_TAB_WHISPERS")
-newTab(LFGWindow.TAB_PLAYERS, "LFG_TAB_PLAYERS")
+newTab(TAB_CONTACTS, "LFG_TAB_CONTACTS")
 tabs[1]:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", TAB_X, TAB_Y)
 PanelTemplates_SetNumTabs(panel, #tabs)  -- reiht die weiteren Reiter an den ersten
 parts.tabs = tabs
@@ -90,7 +90,16 @@ local function newContainer()
   return frame
 end
 LFGWindow.searchContainer, LFGWindow.listingContainer = newContainer(), newContainer()
-LFGWindow.whisperContainer, LFGWindow.playersContainer = newContainer(), newContainer()
+LFGWindow.contactsContainer = newContainer()
+-- Kontakte: oben der Flüster-Verlauf, darunter die Mitspieler (jeder Abschnitt ein Rahmen, den die Reiterdateien füllen)
+LFGWindow.WHISPER_SECTION_HEIGHT = 200
+LFGWindow.whisperContainer = CreateFrame("Frame", nil, LFGWindow.contactsContainer)
+LFGWindow.whisperContainer:SetPoint("TOPLEFT")
+LFGWindow.whisperContainer:SetPoint("TOPRIGHT")
+LFGWindow.whisperContainer:SetHeight(LFGWindow.WHISPER_SECTION_HEIGHT)
+LFGWindow.playersContainer = CreateFrame("Frame", nil, LFGWindow.contactsContainer)
+LFGWindow.playersContainer:SetPoint("TOPLEFT", LFGWindow.whisperContainer, "BOTTOMLEFT")
+LFGWindow.playersContainer:SetPoint("BOTTOMRIGHT")
 
 ---------------------------------------------------------------------------
 -- Gemeinsame Hilfen der Reiter
@@ -198,7 +207,11 @@ function LFGWindow.PlaystyleLabel(playstyle)
   return GetGeneralPlaystyleString and GetGeneralPlaystyleString(playstyle) or tostring(playstyle)
 end
 
-function LFGWindow.RegisterTab(id, refresh) tabModules[id] = refresh end
+-- Mehrere Dateien können denselben Reiter füllen (Kontakte: Flüstern und Mitspieler)
+function LFGWindow.RegisterTab(id, refresh)
+  tabModules[id] = tabModules[id] or {}
+  table.insert(tabModules[id], refresh)
+end
 
 -- Nach jedem Neuaufbau (z. B. Seitenleiste neu anhängen, UI/LFGWindowLaunchers.lua)
 local afterRefresh = {}
@@ -216,10 +229,9 @@ function LFGWindow.Refresh()
   PanelTemplates_SetTab(panel, state.tab)
   LFGWindow.searchContainer:SetShown(state.tab == TAB_SEARCH)
   LFGWindow.listingContainer:SetShown(state.tab == TAB_LISTING)
-  LFGWindow.whisperContainer:SetShown(state.tab == TAB_WHISPERS)
-  LFGWindow.playersContainer:SetShown(state.tab == LFGWindow.TAB_PLAYERS)
+  LFGWindow.contactsContainer:SetShown(state.tab == TAB_CONTACTS)
   if parts.detail and state.tab ~= TAB_SEARCH then parts.detail:Hide() end  -- Seitenfenster gehört zur Suche
-  if tabModules[state.tab] then tabModules[state.tab]() end
+  for _, refresh in ipairs(tabModules[state.tab] or {}) do refresh() end
   for _, fn in ipairs(afterRefresh) do fn() end
 end
 

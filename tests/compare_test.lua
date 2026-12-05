@@ -33,7 +33,7 @@ expect("eingeloggter Charakter markiert", rows[1].isCurrent, true)
 expect("kein Durchschnitt ohne Daten", rows[3].averageLevelSeconds, nil)
 
 SlashCmdList.LEVELTIMER("history")
-expectTrue("Reiter Vergleich", wow.click("Vergleich"))
+expectTrue("Reiter Charaktere", wow.click(addon.L.HISTORY_TAB_CHARACTERS))
 
 -- Streamer-Datenschutz: kein Realm, andere Charaktere nur nummeriert (Reihenfolge wie die Auswahl)
 expect("ohne Datenschutz mit Realm", History.DisplayName("Langsam-Testrealm"), "Langsam - Testrealm")

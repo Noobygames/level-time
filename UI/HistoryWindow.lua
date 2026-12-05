@@ -1,7 +1,8 @@
--- Historie und Auswertung: Fenster mit Charakter-Auswahl, Reitern und Unterreitern.
+-- Historie und Auswertung: Fenster mit Charakter-Auswahl (Dropdown), Reitern und Unterreitern.
 -- Ansichten registrieren sich über HistoryWindow.AddView (HistoryTables.lua, HistoryCharts.lua, ...).
 -- Ansichten mit gleicher group teilen sich einen Reiter und erscheinen dort als Unterreiter; die Hauptreiter stehen in
 -- der Reihenfolge von HistoryWindow.TAB_ORDER (unbekannte dahinter), die Unterreiter in der Ladereihenfolge.
+-- Gruppen in SELECTOR_GROUPS (Graphen) zeigen statt der Unterreiter ein Dropdown mit "?" zur gewählten Ansicht.
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -14,26 +15,40 @@ local Widgets = ns.Widgets
 local History = ns.History
 
 local HistoryWindow = {
-  CONTENT_WIDTH = 540,   -- Platz, den jede Ansicht bekommt
-  CONTENT_HEIGHT = 290,
+  CONTENT_WIDTH = 960,   -- Platz, den jede Ansicht bekommt (DESIGN.md: großes Fenster)
+  CONTENT_HEIGHT = 560,
+  -- Tabellen der Historie: größere Zeilen, die Spalten füllen die Breite (TableView layout)
+  TABLE_LAYOUT = { rowHeight = 24, fill = true },
   -- Hauptreiter (UX W13): wenige Gruppen statt einer Reihe gleichrangiger Einzeltabellen
   TAB_ORDER = { "HISTORY_GROUP_LEVELS", "HISTORY_GROUP_SESSIONS", "HISTORY_GROUP_JOURNAL", "HISTORY_GROUP_ANALYSIS",
-    "HISTORY_TAB_CHARTS", "HISTORY_GROUP_SPEEDRUN", "HISTORY_TAB_ALTS", "HISTORY_TAB_COMPARE" },
+    "HISTORY_TAB_CHARTS", "HISTORY_GROUP_SPEEDRUN", "HISTORY_TAB_CHARACTERS" },
+  -- gemerkte Ansichten aus früheren Versionen (Einstellung historyTab) -> Ansicht, in die sie aufgegangen sind
+  VIEW_ALIASES = {
+    HISTORY_TAB_LEVEL_KILLS = "HISTORY_TAB_LEVELS", HISTORY_TAB_TIME_SPLIT = "HISTORY_TAB_LEVELS",
+    HISTORY_TAB_XP_SOURCES = "HISTORY_TAB_LEVELS", HISTORY_TAB_SESSION_KILLS = "HISTORY_TAB_SESSIONS",
+    HISTORY_TAB_ALTS = "HISTORY_TAB_CHARACTERS", HISTORY_TAB_COMPARE = "HISTORY_TAB_CHARACTERS",
+    CHART_ZONE_XP_RATE = "CHART_LEVEL_TIME",
+  },
 }
 ns.HistoryWindow = HistoryWindow
 
 local MARGIN = 16
-local HEADER_TOP = -14
-local CHARACTER_ROW_TOP = -40
+local CHARACTER_ROW_TOP = -44
 local TABS_TOP = -66
 local TAB_ROW_HEIGHT = 20     -- Hauptreiter, die nicht in eine Zeile passen, brechen in weitere Zeilen um
 local SUBTABS_TOP = -88       -- erste Unterreiter-Zeile bei einer Hauptreiter-Zeile
 local SUBTAB_ROW_HEIGHT = 18  -- zu viele Unterreiter für eine Zeile brechen in weitere Zeilen um
 local SUBTABS_TO_CONTENT = 22 -- Abstand von der ersten Unterreiter-Zeile zum Inhalt
-local ARROW_SIZE = 22
-local DELETE_BUTTON_WIDTH = 110
-local DELETE_BUTTON_HEIGHT = 20
-local CLOSE_BUTTON_GAP = 28  -- Platz für den Schließen-Knopf oben rechts
+local BUTTON_HEIGHT = 20
+local CHARACTER_BUTTON_MIN_WIDTH = 160
+local MENU_BUTTON_WIDTH = 34
+local MENU_BUTTON_GAP = 6
+local DROPDOWN_ARROW = "Interface\\Buttons\\Arrow-Down-Up"
+local DROPDOWN_ARROW_SIZE = 14
+local DROPDOWN_ARROW_INSET = 6
+local HELP_GAP = 6
+-- Gruppen mit Dropdown statt Unterreitern: Gruppe = Locale-Key der Beschriftung ("Diagramm: %s")
+local SELECTOR_GROUPS = { HISTORY_TAB_CHARTS = "HISTORY_CHART_SELECT" }
 local TAB_GAP = 12
 local SUBTAB_GAP = 10
 local UPDATE_INTERVAL = 1  -- Sekunden; hält laufende Einträge aktuell
@@ -75,6 +90,7 @@ end
 
 -- Reiter und Ansicht zum Locale-Key einer Ansicht
 local function findView(tabKey)
+  tabKey = HistoryWindow.VIEW_ALIASES[tabKey] or tabKey
   for _, entry in ipairs(entries) do
     for _, view in ipairs(entry.members) do
       if view.tab == tabKey then return entry, view end
@@ -120,7 +136,7 @@ end
 local function createEntry(tabKey)
   -- Unterreiter von links nach rechts, bei Platzmangel in die nächste Zeile (Position setzt layoutSubtabs, weil die
   -- Breite von der Sprache abhängt)
-  local entry = { tab = tabKey, members = {}, subtabs = ns.TabStrip.New(panel, {
+  local entry = { tab = tabKey, members = {}, selector = SELECTOR_GROUPS[tabKey], subtabs = ns.TabStrip.New(panel, {
     font = "GameFontHighlightSmall", left = MARGIN, top = SUBTABS_TOP, gap = SUBTAB_GAP,
     maxWidth = HistoryWindow.CONTENT_WIDTH, rowHeight = SUBTAB_ROW_HEIGHT,
   }) }
@@ -151,6 +167,9 @@ function HistoryWindow.ViewTip(view)
   local hint = view.hint
   if type(hint) == "function" then return hint(selectedCharacter or ns.characterKey) end
   if type(hint) == "string" then return optionalText(hint) end
+  local help = view.help  -- Tabellen: Erklärung der Ansicht (TableView help)
+  if type(help) == "function" then return help(selectedCharacter or ns.characterKey) end
+  if type(help) == "string" then return optionalText(help) end
   return nil
 end
 
@@ -166,9 +185,9 @@ end
 
 -- view = { tab = Locale-Key, group = Locale-Key (optional), hint = Locale-Key oder function(characterKey) (optional),
 --          allCharacters = true (optional: gilt für alle Charaktere, die Charakter-Auswahl ist dann aus; UX W18),
---          Create = function(parent, width, height) -> frame mit Render(characterKey, selectionChanged) }
+--          Create = function(parent, width, height, layout) -> frame mit Render(characterKey, selectionChanged) }
 function HistoryWindow.AddView(view)
-  view.frame = view.Create(content, HistoryWindow.CONTENT_WIDTH, HistoryWindow.CONTENT_HEIGHT)
+  view.frame = view.Create(content, HistoryWindow.CONTENT_WIDTH, HistoryWindow.CONTENT_HEIGHT, HistoryWindow.TABLE_LAYOUT)
   view.frame:Hide()
 
   local entry = view.group and entriesByGroup[view.group]
@@ -187,115 +206,119 @@ function HistoryWindow.AddView(view)
 end
 
 ---------------------------------------------------------------------------
--- Charakter-Auswahl: Pfeile blättern durch alle gespeicherten Charaktere
+-- Charakter-Auswahl: Dropdown "Charakter: Name (Level) v" und "..."-Menü (Löschen, Doppel-Eintrag)
 ---------------------------------------------------------------------------
-local characterName = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-characterName:SetPoint("TOP", 0, CHARACTER_ROW_TOP)
-
-local function stepCharacter(step)
-  local keys = History.GetCharacterKeys()
-  local index = 1
-  for i, key in ipairs(keys) do
-    if key == selectedCharacter then index = i end
+-- Knopf mit Pfeil rechts im Text; Breite folgt dem Text (setLabel)
+local function createDropdownButton(parent, onClick)
+  local button = Widgets.CreateButton(parent, CHARACTER_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, onClick)
+  local arrow = button:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture(DROPDOWN_ARROW)
+  arrow:SetSize(DROPDOWN_ARROW_SIZE, DROPDOWN_ARROW_SIZE)
+  arrow:SetPoint("RIGHT", -DROPDOWN_ARROW_INSET, 0)
+  button.label:ClearAllPoints()
+  button.label:SetPoint("CENTER", -DROPDOWN_ARROW_SIZE / 2, 0)
+  function button:SetLabel(text)
+    Widgets.SetButtonText(self, text, CHARACTER_BUTTON_MIN_WIDTH)
+    self:SetWidth(self:GetWidth() + DROPDOWN_ARROW_SIZE)
   end
-  selectedCharacter = keys[(index - 1 + step) % #keys + 1]
-  refresh()
+  return button
 end
 
-local previousButton = Widgets.CreateButton(panel, ARROW_SIZE, ARROW_SIZE, function() stepCharacter(-1) end)
-previousButton:SetText("<")
-previousButton:SetPoint("TOPLEFT", MARGIN, CHARACTER_ROW_TOP + 4)
-Widgets.AttachTooltip(previousButton, function() return L.HISTORY end, function() return L.HISTORY_PREVIOUS_CHARACTER_TIP end)
+local function colored(text, color)
+  return string.format("|cff%02x%02x%02x%s|r", math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5),
+    math.floor(color[3] * 255 + 0.5), text)
+end
 
-local nextButton = Widgets.CreateButton(panel, ARROW_SIZE, ARROW_SIZE, function() stepCharacter(1) end)
-nextButton:SetText(">")
-nextButton:SetPoint("TOPRIGHT", -MARGIN, CHARACTER_ROW_TOP + 4)
-Widgets.AttachTooltip(nextButton, function() return L.HISTORY end, function() return L.HISTORY_NEXT_CHARACTER_TIP end)
+local function characterEntryText(characterKey)
+  local character = History.GetCharacter(characterKey)
+  local text = string.format(L.HISTORY_CHARACTER, History.DisplayName(characterKey), character.currentLevel.level)
+  return colored(text, ns.Theme.ClassColor(character.class, NAME_COLOR))
+end
 
--- Liste aller Charaktere (UI/CharacterMenu.lua): Klick auf den Namen
-local menu = ns.CharacterMenu.Create(panel, {
-  name = ns.GlobalName("HistoryMenu"), anchor = characterName,
-  onSelect = function(characterKey)
-    selectedCharacter = characterKey
-    refresh()
-  end,
-})
-
-local nameButton = CreateFrame("Button", nil, panel)
-nameButton:SetAllPoints(characterName)
-nameButton:SetScript("OnClick", function() menu.Toggle() end)
-Widgets.AttachTooltip(nameButton, function() return L.HISTORY end, function() return L.HISTORY_CHARACTER_LIST_TIP end)
+local characterButton
+characterButton = createDropdownButton(panel, function()
+  if ns.Dropdown.IsOpen() then return ns.Dropdown.Close() end
+  local keyEntries = {}
+  for index, key in ipairs(History.GetCharacterKeys()) do
+    keyEntries[index] = { key = key, text = characterEntryText(key) }
+  end
+  ns.Dropdown.Open(characterButton, { entries = keyEntries, current = selectedCharacter or ns.characterKey,
+    onPick = function(characterKey)
+      selectedCharacter = characterKey
+      refresh()
+    end })
+end)
+characterButton:SetPoint("TOPLEFT", MARGIN, CHARACTER_ROW_TOP)
+Widgets.AttachTooltip(characterButton, function() return L.HISTORY end, function() return L.HISTORY_CHARACTER_LIST_TIP end)
 panel:HookScript("OnHide", function()
-  menu.Hide()
+  ns.Dropdown.Close()
 end)
 
 ---------------------------------------------------------------------------
--- Daten des gewählten Charakters löschen (mit Rückfrage)
+-- "..."-Menü: Daten des gewählten Charakters löschen, aufgehobener Doppel-Eintrag "Name-" zusammenführen oder verwerfen
+-- (Tracking/SplitEntry.lua, LT-414); alles mit Rückfrage. Ein Doppel-Eintrag steht als "!" am Menüknopf.
 ---------------------------------------------------------------------------
-local DELETE_POPUP = ns.PopupKey("DELETE_CHARACTER")
+local SplitEntry = ns.SplitEntry
+local MENU_DELETE, MENU_MERGE, MENU_DISCARD = "delete", "merge", "discard"
+local MENU_MARK, MENU_MARK_SPLIT = "...", "...!"  -- Beschriftung des Menüknopfs; "!" = Doppel-Eintrag vorhanden
 
-local confirmDelete = Widgets.ConfirmPopup(DELETE_POPUP, "DELETE_CHARACTER_CONFIRM", function(characterKey)
+local confirmDelete = Widgets.ConfirmPopup(ns.PopupKey("DELETE_CHARACTER"), "DELETE_CHARACTER_CONFIRM", function(characterKey)
   ns.DeleteCharacter(characterKey)
   refresh()
 end)
-
-local deleteButton = Widgets.CreateButton(panel, DELETE_BUTTON_WIDTH, DELETE_BUTTON_HEIGHT, function()
-  confirmDelete(History.DisplayName(selectedCharacter), selectedCharacter)
-end)
-deleteButton:SetPoint("TOPRIGHT", -(MARGIN + CLOSE_BUTTON_GAP), HEADER_TOP + 4)
-Widgets.AttachTooltip(deleteButton, function() return L.DELETE_CHARACTER end, function() return L.DELETE_CHARACTER_TIP end)
-
--- Aufgehobener Doppel-Eintrag "Name-" des gewählten Charakters (Tracking/SplitEntry.lua, LT-414): zusammenführen oder
--- verwerfen, beides mit Rückfrage; die Knöpfe erscheinen nur, wenn es so einen Eintrag gibt
-local SplitEntry = ns.SplitEntry
-local MERGE_POPUP = ns.PopupKey("MERGE_SPLIT_ENTRY")
-local DISCARD_POPUP = ns.PopupKey("DISCARD_SPLIT_ENTRY")
-local SPLIT_BUTTON_GAP = 6
-
-local confirmMerge = Widgets.ConfirmPopup(MERGE_POPUP, "SPLIT_MERGE_CONFIRM", function(characterKey)
+local confirmMerge = Widgets.ConfirmPopup(ns.PopupKey("MERGE_SPLIT_ENTRY"), "SPLIT_MERGE_CONFIRM", function(characterKey)
   SplitEntry.Merge(characterKey)
   refresh()
 end)
-local confirmDiscard = Widgets.ConfirmPopup(DISCARD_POPUP, "SPLIT_DISCARD_CONFIRM", function(characterKey)
+local confirmDiscard = Widgets.ConfirmPopup(ns.PopupKey("DISCARD_SPLIT_ENTRY"), "SPLIT_DISCARD_CONFIRM", function(characterKey)
   SplitEntry.Discard(characterKey)
   refresh()
 end)
 
-local mergeButton = Widgets.CreateButton(panel, DELETE_BUTTON_WIDTH, DELETE_BUTTON_HEIGHT, function()
-  confirmMerge(History.DisplayName(selectedCharacter), selectedCharacter,
-    ns.Format.Duration(SplitEntry.Seconds(SplitEntry.Find(selectedCharacter))))
-end)
-mergeButton:SetPoint("TOPRIGHT", deleteButton, "TOPLEFT", -SPLIT_BUTTON_GAP, 0)
-Widgets.AttachTooltip(mergeButton, function() return L.SPLIT_MERGE end, function() return L.SPLIT_MERGE_TIP end)
-
-local discardButton = Widgets.CreateButton(panel, DELETE_BUTTON_WIDTH, DELETE_BUTTON_HEIGHT, function()
-  confirmDiscard(History.DisplayName(selectedCharacter), selectedCharacter)
-end)
-discardButton:SetPoint("TOPRIGHT", mergeButton, "TOPLEFT", -SPLIT_BUTTON_GAP, 0)
-Widgets.AttachTooltip(discardButton, function() return L.SPLIT_DISCARD end, function() return L.SPLIT_DISCARD_TIP end)
-
-local function showSplitButtons(characterKey, allCharacters)
-  local shown = not allCharacters and SplitEntry.Find(characterKey) ~= nil
-  mergeButton:SetShown(shown)
-  discardButton:SetShown(shown)
-  Widgets.SetButtonText(mergeButton, L.SPLIT_MERGE, DELETE_BUTTON_WIDTH)
-  Widgets.SetButtonText(discardButton, L.SPLIT_DISCARD, DELETE_BUTTON_WIDTH)
+local function hasSplitEntry()
+  return not HistoryWindow.IsAllCharacters() and SplitEntry.Find(selectedCharacter or ns.characterKey) ~= nil
 end
 
--- Ansicht über alle Charaktere: Name durch "Alle Charaktere" ersetzt, Pfeile, Liste und Löschen aus (die Auswahl
--- bleibt für die anderen Ansichten erhalten)
+local function menuAction(action)
+  local characterKey = selectedCharacter or ns.characterKey
+  if action == MENU_DELETE then
+    confirmDelete(History.DisplayName(characterKey), characterKey)
+  elseif action == MENU_MERGE then
+    confirmMerge(History.DisplayName(characterKey), characterKey, ns.Format.Duration(SplitEntry.Seconds(SplitEntry.Find(characterKey))))
+  elseif action == MENU_DISCARD then
+    confirmDiscard(History.DisplayName(characterKey), characterKey)
+  end
+end
+
+local menuButton
+menuButton = Widgets.CreateButton(panel, MENU_BUTTON_WIDTH, BUTTON_HEIGHT, function()
+  if ns.Dropdown.IsOpen() then return ns.Dropdown.Close() end
+  local menuEntries = { { key = MENU_DELETE, text = L.DELETE_CHARACTER } }
+  if hasSplitEntry() then
+    table.insert(menuEntries, { key = MENU_MERGE, text = L.SPLIT_MERGE })
+    table.insert(menuEntries, { key = MENU_DISCARD, text = L.SPLIT_DISCARD })
+  end
+  ns.Dropdown.Open(menuButton, { entries = menuEntries, onPick = menuAction })
+end)
+menuButton:SetPoint("LEFT", characterButton, "RIGHT", MENU_BUTTON_GAP, 0)
+Widgets.AttachTooltip(menuButton, function() return L.HISTORY_MENU end, function()
+  local text = L.DELETE_CHARACTER_TIP
+  if hasSplitEntry() then text = text .. "\n" .. L.SPLIT_MERGE_TIP .. "\n" .. L.SPLIT_DISCARD_TIP end
+  return text
+end)
+
+-- Ansicht über alle Charaktere: Knopf zeigt "Alle Charaktere", Auswahl und Menü aus (die Auswahl bleibt für die
+-- anderen Ansichten erhalten)
 local function showCharacterName(characterKey, allCharacters)
-  for _, button in ipairs({ previousButton, nextButton, deleteButton }) do button:SetEnabled(not allCharacters) end
-  nameButton:EnableMouse(not allCharacters)
+  characterButton:SetEnabled(not allCharacters)
+  menuButton:SetEnabled(not allCharacters)
+  menuButton:SetText(hasSplitEntry() and MENU_MARK_SPLIT or MENU_MARK)
   if allCharacters then
-    menu.Hide()
-    characterName:SetText(L.HISTORY_ALL_CHARACTERS)
-    characterName:SetTextColor(unpack(NAME_COLOR))
+    ns.Dropdown.Close()
+    characterButton:SetLabel(L.HISTORY_ALL_CHARACTERS)
     return
   end
-  local character = History.GetCharacter(characterKey)
-  characterName:SetText(string.format(L.HISTORY_CHARACTER, History.DisplayName(characterKey), character.currentLevel.level))
-  characterName:SetTextColor(unpack(ns.Theme.ClassColor(character.class, NAME_COLOR)))
+  characterButton:SetLabel(string.format(L.HISTORY_CHARACTER_BUTTON, characterEntryText(characterKey)))
 end
 
 ---------------------------------------------------------------------------
@@ -308,8 +331,35 @@ local subtabsTop = SUBTABS_TOP
 -- Unterreiter einer Gruppe in Zeilen (TabStrip mit Umbruch). Erwartet gesetzte Beschriftungen (Breite); gibt die Zahl
 -- der Zeilen zurück.
 local function layoutSubtabs(entry)
+  if entry.selector then return 1 end  -- Dropdown statt Unterreitern: eine Zeile
   entry.subtabs:SetTop(subtabsTop)
   return entry.subtabs:Layout()
+end
+
+-- Dropdown "Diagramm: <Ansicht>" mit "?" für Gruppen aus SELECTOR_GROUPS (ein Satz Bedienelemente für alle Gruppen)
+local selectorButton, selectorHelp
+selectorButton = createDropdownButton(panel, function()
+  if ns.Dropdown.IsOpen() then return ns.Dropdown.Close() end
+  local choices = {}
+  for index, view in ipairs(selectedEntry.members) do choices[index] = { key = view.tab, text = L[view.tab] } end
+  ns.Dropdown.Open(selectorButton, { entries = choices, current = selectedEntry.selected.tab, onPick = function(tabKey)
+    local entry, view = findView(tabKey)
+    if entry then selectView(entry, view) end
+  end })
+end)
+selectorHelp = Widgets.CreateHelpIcon(panel, function() return L[selectedEntry.selected.tab] end,
+  function() return HistoryWindow.ViewTip(selectedEntry.selected) end)
+selectorHelp:SetPoint("LEFT", selectorButton, "RIGHT", HELP_GAP, 0)
+Widgets.AttachTooltip(selectorButton, function() return L.HISTORY end, function() return L.HISTORY_CHART_SELECT_TIP end)
+
+local function showSelector(entry)
+  local shown = entry.selector ~= nil
+  selectorButton:SetShown(shown)
+  selectorHelp:SetShown(shown)
+  if not shown then return end
+  selectorButton:ClearAllPoints()
+  selectorButton:SetPoint("TOPLEFT", MARGIN, subtabsTop)
+  selectorButton:SetLabel(string.format(L[entry.selector], L[entry.selected.tab]))
 end
 
 -- Inhalt unter die Unterreiter. Platz für die meisten Zeilen aller Gruppen, damit das Fenster
@@ -327,10 +377,8 @@ function refresh()
   end
 
   header:SetTitle(L.HISTORY)
-  Widgets.SetButtonText(deleteButton, L.DELETE_CHARACTER, DELETE_BUTTON_WIDTH)
   local selectedView = selectedEntry.selected
   showCharacterName(selectedCharacter, selectedView.allCharacters)
-  showSplitButtons(selectedCharacter, selectedView.allCharacters)
 
   local selectionChanged = rendered.view ~= selectedView or rendered.character ~= selectedCharacter
   rendered.view, rendered.character = selectedView, selectedCharacter
@@ -347,7 +395,7 @@ function refresh()
     local isSelectedEntry = entry == selectedEntry
 
     -- Unterreiter nur bei Gruppen mit mehreren Ansichten
-    local showSubtabs = isSelectedEntry and #entry.members > 1
+    local showSubtabs = isSelectedEntry and #entry.members > 1 and not entry.selector
     for _, view in ipairs(entry.members) do
       view.subtabButton:SetLabel(L[view.tab])
       view.subtabButton:SetActive(view == entry.selected)
@@ -361,6 +409,7 @@ function refresh()
     end
     subtabRows = math.max(subtabRows, layoutSubtabs(entry))
   end
+  showSelector(selectedEntry)
   placeContent(subtabRows)
 end
 

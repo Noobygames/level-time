@@ -30,7 +30,7 @@ Manager.Toggle("goals")
 -- Schließen-Kreuz: oben rechts innerhalb des Fensters
 ---------------------------------------------------------------------------
 local close = Manager.closeButton._points[1]
-expect("Kreuz oben rechts", close[1], "TOPRIGHT")
+expect("Kreuz rechts im Fensterkopf", close[1], "RIGHT")
 local closeX, closeY = close[#close - 1], close[#close]
 expectTrue("Kreuz nicht rechts hinaus", closeX <= 0)
 expectTrue("Kreuz nicht oben hinaus", closeY <= 0)
@@ -97,12 +97,12 @@ local deadline, points = Manager.FormWidget("deadline"), Manager.FormWidget("poi
 local reward = Manager.FormWidget("reward")
 expect("Zahl und Frist gleich breit", deadline:GetWidth(), amount:GetWidth())
 expect("Punkte so breit wie Zahlen", points:GetWidth(), amount:GetWidth())
-expect("Text bis zum Rand", rightEdge(text), CONTENT_WIDTH)
-expect("Belohnung bis zum Rand", rightEdge(reward), CONTENT_WIDTH)
+expect("Text bis zum Rand", rightEdge(text), Manager.FORM_WIDTH)
+expect("Belohnung bis zum Rand", rightEdge(reward), Manager.FORM_WIDTH)
 expect("Felder in einer Spalte", leftOf(text), leftOf(amount))
 expect("Zusätze in derselben Spalte", leftOf(reward), leftOf(amount))
 Manager.SelectKind("checklist")
-expect("Checkliste: Text bis zum Rand", rightEdge(Manager.FormWidget("text")), CONTENT_WIDTH)
+expect("Checkliste: Text bis zum Rand", rightEdge(Manager.FormWidget("text")), Manager.FORM_WIDTH)
 Manager.ToggleExtras(false)
 expect("wieder zugeklappt", Manager.ExtrasShown(), false)
 Manager.FormWidget("deadline"):SetText("2h")
@@ -143,14 +143,10 @@ end
 Manager.Toggle("goals")
 
 ---------------------------------------------------------------------------
--- Fußzeile: "Layout bearbeiten" startet den Edit-Modus von Level Time und schließt das Fenster
+-- Fußzeile: kein "Layout bearbeiten" mehr im Fenster (Einstellungen und Minimap-Knopf bieten es)
 ---------------------------------------------------------------------------
-local edit = Manager.editButton
-expect("Button heißt wie in Level Time", edit.label._text, addon.L.EDIT_MODE)
-edit._scripts.OnClick(edit)
-expect("Edit-Modus an", addon.EditMode.IsActive(), true)
-expect("Fenster zu", StreamGoalWindow:IsShown(), false)
-addon.EditMode.Leave()
+expect("kein Layout-Knopf in der Fußzeile", Manager.editButton, nil)
+StreamGoalWindow:Hide()
 
 ---------------------------------------------------------------------------
 -- Lange Sprachen: Kacheln bleiben in der Breite, ihr Name passt in die Kachel

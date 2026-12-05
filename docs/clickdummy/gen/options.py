@@ -25,6 +25,7 @@ def tip(k):
 SPECIAL = {
     'addTimerDisplayControls': 'Anzeige-Steuerung (anzeigen, fixieren, Größe)',
     'addVisibilityDropdown': 'Sichtbarkeit (Auswahl)',
+    'addAnnounceChooser': 'Level-Up-Ansage (Auswahl)',
     'addPreviewCycle': 'Vorschau durchschalten',
     'addOutlineChooser': 'Textumriss (Auswahl)',
     'addWorldRecordScopeChooser': 'Weltrekord-Bereich (Auswahl)',
@@ -48,12 +49,16 @@ for m in re.finditer(r'setting = "(\w+)", group = "(\w+)", label = "(\w+)"', ope
 GROUP_PAGE = [('STAT_GROUP_XP', 'OPTIONS_PAGE_STAT_XP'), ('STAT_GROUP_PROGRESS', 'OPTIONS_PAGE_STAT_PROGRESS'),
               ('STAT_GROUP_COMBAT', 'OPTIONS_PAGE_STAT_COMBAT'), ('STAT_GROUP_LOOT', 'OPTIONS_PAGE_STAT_LOOT'),
               ('STAT_GROUP_INSTANCE', 'OPTIONS_PAGE_STAT_INSTANCE'), ('STAT_GROUP_TIME_MONEY', 'OPTIONS_PAGE_STAT_TIME_MONEY')]
-order = ['MainWindow', 'Dungeons', 'Quests', 'Notifications', 'Comfort', 'Interface', 'StreamSpeedrun', 'General', 'Profiles']
+order = ['MainWindow', 'Dungeons', 'Quests', 'Notifications', 'TimeDisplays', 'Comfort', 'Interface', 'StreamSpeedrun', 'General', 'Profiles']
 pages = []
 state = {'page': None, 'sub': None}
 
 
+last = {'item': None}  # zuletzt angelegter Eintrag: "advanced = true" steht oft erst auf einer späteren Zeile
+
+
 def add(item):
+    last['item'] = item
     page = state['page']
     if page is None:
         return
@@ -66,6 +71,10 @@ def add(item):
 for name in order:
     pending = None
     inrow = False
+    # jede Datei beginnt ohne Seite: ihre Hilfsfunktionen vor addPage zählen nicht (sonst landen sie auf der letzten Seite
+    # der vorigen Datei); Profiles setzt den Reiter Allgemein fort
+    carried = state['page'] if name == 'Profiles' else None
+    state['page'], state['sub'] = None, None
     for line in open(os.path.join(root, 'UI/Options', name + '.lua'), encoding='utf-8').read().split('\n'):
         s = line.strip()
         if s.startswith('--'):
@@ -76,6 +85,8 @@ for name in order:
             pages.append(state['page'])
             state['sub'] = None
             continue
+        if state['page'] is None and carried and 'addSubPage(' in s:
+            state['page'] = carried
         if state['page'] is None:
             continue  # Hilfsfunktionen vor addPage; ihr Aufruf wird ein Spezial-Eintrag
         if 'addSubPage(STAT_GROUP_PAGES' in s:
@@ -88,7 +99,9 @@ for name in order:
             state['sub'] = {'label': T(m.group(1)), 'items': []}
             state['page']['subs'].append(state['sub'])
             continue
-        adv = 1 if ('advanced(' in s or 'advanced = true' in s) else 0
+        if last['item'] is not None and 'advanced = true' in s and 'label =' not in s:
+            last['item'][3] = 1
+        adv = 1 if re.search(r'advanced\(|dependent(All)?\(|advanced = true', s) else 0
         m = re.search(r'addSection\("(\w+)"', s)
         if m:
             add(['sec', T(m.group(1)), '', adv, 0]); continue

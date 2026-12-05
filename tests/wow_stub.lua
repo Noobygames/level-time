@@ -424,6 +424,28 @@ function wow.click(text, last)
   return false
 end
 
+-- Auswahlknopf mit Liste (ns.Dropdown) bedienen: Knopf klicken, dann den Eintrag mit dem Text text wählen; ohne text den
+-- Eintrag nach der aktuellen Wahl (am Ende der erste). Rückgabe: true, wenn ein Eintrag gewählt wurde
+function wow.dropdownPick(button, text, mouseButton)
+  button._scripts.OnClick(button, mouseButton or "LeftButton")
+  local rows = addon.Dropdown.State().rows
+  if not text then
+    for index, row in ipairs(rows) do
+      if row.selected then
+        local following = rows[index + 1] or rows[1]
+        text = following.text
+      end
+    end
+  end
+  local row = wow.findFrame(function(frame)
+    local label = rawget(frame, "label")
+    return rawget(frame, "index") ~= nil and label ~= nil and label._text == text and frame:IsShown()
+  end)
+  if not row then return false end
+  row._scripts.OnClick(row, "LeftButton")
+  return true
+end
+
 -- Steuerelement der Einstellungen zu einem Locale-Key klicken, eindeutig über den Suchindex (Tooltip <KEY>_TIP),
 -- auch wenn mehrere Buttons denselben Text haben (z.B. "Vorschau")
 function wow.clickOption(labelKey)
@@ -521,6 +543,26 @@ for line in io.lines(ADDON_DIR .. "/LevelTimer.toc") do
         return index(t, key)
       end
     end
+  end
+end
+
+-- Alerts.Notify schreibt für Einträge im Hinweisfenster und dringende Warnungen keine Chatzeile (Karten weiterhin).
+-- Die vielen Szenarien, die an den Hinweisen "Hinweis kam / kam nicht" prüfen, zählen weiter über wow.printed:
+-- Hinweisfenster-Einträge und dringende Warnungen landen hier zusätzlich, wie früher die Chatzeile.
+do
+  local notify = addon.Alerts.Notify
+  addon.Alerts.Notify = function(notices, color, options)
+    local list = (type(notices) == "string" or notices.text) and { notices } or notices
+    for _, entry in ipairs(list) do
+      if type(entry) == "string" then entry = { text = entry } end
+      local text = addon.Alerts.Resolve(entry.text)
+      local collected = options and options.collect and (entry.rows or addon.db.hintsCollect)
+      local urgent = options and options.urgent  -- dringende Warnungen: Karte ohne Chatzeile
+      if urgent or (collected and not addon.Hints.IsHidden(entry.hideKey or entry.key or text)) then
+        table.insert(wow.printed, text)
+      end
+    end
+    return notify(notices, color, options)
   end
 end
 

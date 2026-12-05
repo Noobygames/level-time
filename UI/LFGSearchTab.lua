@@ -1,7 +1,8 @@
 -- Reiter Suchen des Gruppensuche-Fensters (UI/LFGWindow.lua): Kategorie und Aktivität (Blizzards Auswahlliste, nach
--- Level sortiert, mit Level-Spanne), Suchen-Knopf, "Passend für mich" (Aktivitäten und Gruppen nach Level),
--- seltene Filter unter "Weitere Filter" (eigene Ansicht an Stelle der Liste, UI/LFGFilterView.lua) und die Ergebnisliste
--- mit Bildlaufleiste; Flüstern und Einladen unten im Fenster, das Detail der gewählten Gruppe hängt als Seitenfenster rechts.
+-- Level sortiert, mit Level-Spanne), Suchen-Knopf (gesperrt, solange die Suche läuft), "Passend für mich" (Aktivitäten
+-- und Gruppen nach Level), die Ergebnisliste mit Bildlaufleiste. Rechts hängt das Seitenfenster: Detail der gewählten
+-- Gruppe mit EINEM Aktionsknopf (Gruppe: Flüstern, Einzelspieler: Einladen) oder, per Knopf "Weitere Filter", die
+-- Filter (UI/LFGFilterView.lua) bei sichtbarer Liste. Ohne Treffer nennt die Liste, wie viele die Filter ausblenden.
 -- Keine Bewerbungen: Forever nutzt Blizzards Vanilla-Stil, dort flüstert man dem Leiter oder lädt Einzelspieler ein.
 local _, ns = ...
 if not ns.Client.IsForever() then return end
@@ -29,23 +30,29 @@ local FILTER_TOP = 60           -- unter dem Porträtring (der überdeckte bei 3
 local CARD_HEIGHT = 76          -- Blizzards LFGBrowseNestedSearchEntryTemplate (72) plus Abstand zur nächsten Karte
 local CARD_GAP = 4
 local SECTION_HEIGHT = 36       -- Blizzards LFGBrowseSearchEntryGroupingTemplate
-local LIST_HEIGHT = 352          -- Höhe der Liste (wie zuvor 11 Zeilen zu 32)
-local DETAIL_WIDTH = 330
+local LIST_HEIGHT = 512         -- Höhe der Liste (Fensterhöhe 680 minus Filterzeilen): sechs Karten
+local DETAIL_WIDTH, DETAIL_SIDE = LFGWindow.DETAIL_WIDTH, LFGWindow.DETAIL_SIDE
 local SCROLLBAR_SPACE = 14      -- Bildlaufleiste (8) plus Abstand
 local COLUMN_WIDTHS = { age = 56 }
-local LIST_GAP = 16              -- Abstand der Kopfzeile zur letzten Filterzeile (Trefferzahl steht darüber)
+local LIST_GAP = 16              -- Abstand der Kopfzeile zur letzten Filterzeile (Hinweiszeile steht darüber)
 local WHEEL_STEP = 3
 local ICON_SIZE = 18
 local ROLE_ICON_SIZE = 27       -- wie Blizzards Rollen-Symbole je Platz (LFGVanillaListGroupDataDisplayTemplate)
 local MAX_MEMBER_LINES = 10
 local MAX_QUEST_LINES = 8
-local FIT_ICON = { [LFGData.FITS] = "ReadyCheck-Ready", [LFGData.ABOVE] = "ReadyCheck-Waiting",
-  [LFGData.BELOW] = "ReadyCheck-Waiting" }
+-- Passung zum eigenen Level: passt (Haken), eigenes Level über der Spanne (Pfeil hoch), darunter (Pfeil runter)
+local FIT_ICON = { [LFGData.FITS] = "Interface\\RaidFrame\\ReadyCheck-Ready",
+  [LFGData.ABOVE] = "Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up",
+  [LFGData.BELOW] = "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up" }
+-- Mit dem Leiter geflüstert (Chat-Symbol) und geantwortet (zusätzlich Haken)
+local WHISPER_ICON = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up"
+local WHISPER_ICON_SIZE = 14
 local ROLE_ATLAS = LFGWindow.ROLE_ATLAS
 
 local function colored(color, text) return Theme.Hex(color) .. text .. "|r" end
 local function icon(atlas, size) return string.format("|A:%s:%d:%d|a", atlas, size or ICON_SIZE, size or ICON_SIZE) end
-local function readyIcon(name) return string.format("|TInterface\\RaidFrame\\%s:%d|t", name, ICON_SIZE) end
+local function textureIcon(path, size) return string.format("|T%s:%d|t", path, size or ICON_SIZE) end
+local function readyIcon(name) return textureIcon("Interface\\RaidFrame\\" .. name) end
 
 local function levelRange(summary)
   return summary.levelLow == summary.levelHigh and tostring(summary.levelLow)
@@ -62,7 +69,10 @@ background:SetPoint("BOTTOMRIGHT", -BACKGROUND_INSET, 4)
 ---------------------------------------------------------------------------
 -- Filterzeile
 ---------------------------------------------------------------------------
-local categoryDropdown = LFGWindow.NewDropdown(searchTab, 140, function()
+local CATEGORY_WIDTH, SEARCH_WIDTH = 130, 90
+-- Die Aktivität nimmt den Rest der Zeile bis zum Suchen-Knopf (lange Namen mit Level-Spanne)
+local ACTIVITY_WIDTH = LFGWindow.WIDTH - 2 * PAD - CATEGORY_WIDTH - SEARCH_WIDTH - 2 * GAP
+local categoryDropdown = LFGWindow.NewDropdown(searchTab, CATEGORY_WIDTH, function()
   return entriesOf(LFGSearch.Categories())
 end, function() return state.categoryID end, function(id)
   state.categoryID, state.activityID = id, nil
@@ -72,7 +82,7 @@ categoryDropdown:SetPoint("TOPLEFT", searchTab, "TOPLEFT", PAD, -FILTER_TOP)
 Widgets.AttachTooltip(categoryDropdown, function() return L.LFG_CATEGORY end, function() return L.LFG_CATEGORY_TIP end)
 
 -- Aktivitäten nach Level aufsteigend mit Level-Spanne; "Passend für mich" zeigt nur die zum Level passenden
-local activityDropdown = LFGWindow.NewDropdown(searchTab, 168, function()
+local activityDropdown = LFGWindow.NewDropdown(searchTab, ACTIVITY_WIDTH, function()
   local entries = LFGWindow.ActivityEntries(state.categoryID, state.fitOnly)
   table.insert(entries, 1, { key = 0, text = L.LFG_ALL_ACTIVITIES })
   return entries
@@ -81,9 +91,18 @@ end, function() return state.activityID or 0 end, function(id)
   LFGWindow.Refresh()
 end)
 activityDropdown:SetPoint("LEFT", categoryDropdown, "RIGHT", GAP, 0)
-Widgets.AttachTooltip(activityDropdown, function() return L.LFG_ACTIVITY end, function() return L.LFG_ACTIVITY_TIP end)
+-- Der Tooltip nennt den gewählten Eintrag ungekürzt (die Auswahlliste schneidet lange Namen ab)
+local function chosenActivityText()
+  for _, entry in ipairs(activityDropdown.entriesFn()) do
+    if entry.key == (state.activityID or 0) then return entry.text end
+  end
+end
+Widgets.AttachTooltip(activityDropdown, function() return L.LFG_ACTIVITY end, function()
+  local chosen = chosenActivityText()
+  return chosen and (chosen .. "\n" .. L.LFG_ACTIVITY_TIP) or L.LFG_ACTIVITY_TIP
+end)
 
-local searchButton = newButton(searchTab, 90, "LFG_SEARCH_BUTTON", function()
+local searchButton = newButton(searchTab, SEARCH_WIDTH, "LFG_SEARCH_BUTTON", function()
   local activityIDs = state.activityID and { state.activityID }
   if not activityIDs and state.fitOnly then  -- Passend für mich: nur Aktivitäten, die zum Level passen
     local _, fitting = LFGWindow.ActivityEntries(state.categoryID, true)
@@ -92,7 +111,7 @@ local searchButton = newButton(searchTab, 90, "LFG_SEARCH_BUTTON", function()
   end
   -- Zustand vor dem Aufruf setzen: das Ergebnisereignis kann schon während Search eintreffen
   state.status, state.offset, state.selected, state.results, state.lines = "searching", 0, nil, {}, {}
-  state.moreOpen = false  -- nach der Suche zählt die Liste
+  state.hidden = 0
   state.searchToken = (state.searchToken or 0) + 1
   if LFGSearch.Search(state.categoryID, activityIDs) then
     local token = state.searchToken
@@ -105,6 +124,7 @@ local searchButton = newButton(searchTab, 90, "LFG_SEARCH_BUTTON", function()
     LFGWindow.Refresh()
   else
     state.status = "start"
+    LFGWindow.Refresh()
   end
 end, "SEARCH")
 searchButton:SetPoint("TOPRIGHT", -PAD, -FILTER_TOP)
@@ -122,21 +142,9 @@ local moreButton = newButton(searchTab, 150, "LFG_MORE_FILTERS", function()
 end)
 moreButton:SetPoint("TOPRIGHT", searchButton, "BOTTOMRIGHT", 0, -GAP)
 
--- Weitere Filter: eigene Ansicht an Stelle der Liste (UI/LFGFilterView.lua)
-local filterView = ns.LFGFilterView.Create(searchTab, state, function() LFGWindow.Refresh() end)
-
 -- Zahl der aktiven weiteren Filter (Abweichungen vom Standard)
 local function activeExtraFilters()
   return LFGSearch.ExtraLanguages() + LFGFilters.ActiveCount(LFGFilters.Get())
-end
-
--- Rollenabfrage an die eigene Gruppe wie Blizzards Knopf (nur Leiter oder Assistent)
-local rolePollButton = newButton(searchTab, 110, "LFG_ROLE_POLL", function()
-  if InitiateRolePoll then InitiateRolePoll() end
-end, "ROLE_POLL")
-rolePollButton:SetPoint("RIGHT", moreButton, "LEFT", -GAP, 0)
-local function canRolePoll()
-  return InitiateRolePoll ~= nil and IsInGroup() and (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player"))
 end
 
 ---------------------------------------------------------------------------
@@ -144,14 +152,17 @@ end
 -- der eigenen Lage, LFGSearch.Sections), je Treffer eine gerahmte Karte wie Blizzards "Suche nach Gruppe"
 -- (LFGBrowseNestedSearchEntryTemplate): Krone und Leitername in Klassenfarbe, Aktivität und Level-Spanne, Spielstil
 -- oder Kommentar, rechts je Platz ein Rollen-Symbol (Einzelspieler: angebotene Rollen), Alter und Passung.
--- Flüstern und Einladen stehen unten im Fenster und wirken auf die gewählte Karte.
+-- Der Aktionsknopf im Seitenfenster wirkt auf die gewählte Karte.
 ---------------------------------------------------------------------------
 local listWidth = LFGWindow.WIDTH - 2 * PAD - SCROLLBAR_SPACE
-local header = CreateFrame("Frame", nil, searchTab)  -- Anker der Liste unter den Filtern, trägt die Trefferzahl
+local header = CreateFrame("Frame", nil, searchTab)  -- Anker der Liste unter den Filtern, trägt die Hinweiszeile
 header:SetSize(listWidth, 1)
-local countText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local countText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- "n ausgeblendet"
 countText:SetPoint("BOTTOMRIGHT", header, "TOPRIGHT", -4, 2)
 countText:SetTextColor(Theme.RGB("muted"))
+local hintText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- ohne Auswahl: Hinweis
+hintText:SetPoint("BOTTOMLEFT", header, "TOPLEFT", 4, 2)
+hintText:SetTextColor(Theme.RGB("muted"))
 
 -- Abschnittsnamen wie Blizzards Liste (LFG_LIST_CATEGORY_*), sonst unsere
 local SECTION_TEXTS = { [LFGSearch.KIND_GROUPS] = { "LFG_LIST_CATEGORY_GROUPS", "LFG_KIND_GROUPS" },
@@ -261,7 +272,7 @@ local function createRow(index)
     if self.section then
       state.collapsed[self.section] = not state.collapsed[self.section]
     else
-      state.selected = self.resultID
+      state.selected, state.moreOpen = self.resultID, false  -- Detail statt Filter
     end
     LFGWindow.Refresh()
   end)
@@ -278,6 +289,14 @@ local function createRow(index)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.activity:GetText() or "", Theme.RGB("accent"))
     if summary.comment and summary.comment ~= "" then GameTooltip:AddLine(summary.comment, 1, 1, 1, true) end
+    if summary.fit and LFGTooltip.FIT_TEXTS[summary.fit] then  -- Passung zum eigenen Level (Symbol rechts)
+      local r, g, b = Theme.RGB(LFGTooltip.FIT_COLORS[summary.fit] or "muted")
+      GameTooltip:AddLine(string.format(L[LFGTooltip.FIT_TEXTS[summary.fit]], summary.ownLevel), r, g, b)
+    end
+    local whispered = ns.LFGWhispers.Status(summary.leaderName)
+    if whispered then
+      GameTooltip:AddLine(whispered == "replied" and L.LFG_REPLIED_TIP or L.LFG_WHISPERED_TIP, Theme.RGB("muted"))
+    end
     if (summary.friends or 0) + (summary.guild or 0) > 0 then
       local r, g, b = Theme.RGB("success")
       GameTooltip:AddLine(string.format(L.LFG_SOCIAL, summary.friends, summary.guild), r, g, b)
@@ -312,7 +331,14 @@ end
 local function fitSymbol(summary)
   if not summary.levelLow then return "" end
   if summary.delisted or summary.noXpLow then return readyIcon("ReadyCheck-NotReady") end
-  return FIT_ICON[summary.fit] and readyIcon(FIT_ICON[summary.fit]) or ""
+  return FIT_ICON[summary.fit] and textureIcon(FIT_ICON[summary.fit]) or ""
+end
+
+-- Kleines Symbol hinter dem Leiternamen, wenn über die Gruppensuche mit ihm geflüstert wurde (mit Haken: geantwortet)
+local function whisperMark(summary)
+  local status = ns.LFGWhispers.Status(summary.leaderName)
+  if not status then return "" end
+  return " " .. textureIcon(WHISPER_ICON, WHISPER_ICON_SIZE) .. (status == "replied" and readyIcon("ReadyCheck-Ready") or "")
 end
 
 -- Titel fürs Seitenfenster: Gruppenname oder Aktivität, mit Leiter
@@ -372,7 +398,7 @@ local function fillCard(row, summary)
   local leader = summary.members[1]
   local name = summary.leaderName or "?"
   local marker = ns.LFGPlayers.Marker(summary.leaderName)  -- Bewertung/Abbrecher (LT-392)
-  row.title:SetText(marker .. ((summary.numMembers or 0) > 1 and (LEADER_ICON .. name) or name))
+  row.title:SetText(marker .. ((summary.numMembers or 0) > 1 and (LEADER_ICON .. name) or name) .. whisperMark(summary))
   if summary.delisted then
     row.title:SetTextColor(Theme.RGB("muted"))  -- RGB liefert drei Werte: nie in and/or
   else
@@ -401,7 +427,6 @@ scrollBar:SetPoint("TOPLEFT", header, "BOTTOMRIGHT", SCROLLBAR_SPACE - 8, 0)
 scrollBar:SetHeight(LIST_HEIGHT)
 
 header:SetPoint("TOPRIGHT", moreButton, "BOTTOMRIGHT", -SCROLLBAR_SPACE, -LIST_GAP)
-filterView.frame:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
 
 local emptyText = searchTab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 emptyText:SetPoint("TOP", header, "BOTTOM", 0, -48)
@@ -409,8 +434,16 @@ emptyText:SetWidth(listWidth - 2 * PAD)
 emptyText:SetTextColor(Theme.RGB("muted"))
 parts.emptyText = emptyText
 
+-- Leere Liste, weil Filter oder "Passend für mich" alles ausblenden: Knopf setzt beides zurück
+local resetFiltersButton = newButton(searchTab, 160, "LFG_FILTER_RESET", function()
+  LFGFilters.Reset()
+  state.fitOnly, state.offset = false, 0
+  LFGWindow.Refresh()
+end, "RESET")
+resetFiltersButton:SetPoint("TOP", emptyText, "BOTTOM", 0, -GAP)
+
 function refreshList()
-  local lines = state.moreOpen and {} or state.lines  -- offene Filteransicht ersetzt die Liste
+  local lines = state.lines
   state.offset = math.max(0, math.min(state.offset or 0, maxOffset(lines)))
   local y, used = 0, 0
   for lineIndex = state.offset + 1, #lines do
@@ -430,12 +463,16 @@ function refreshList()
   end
   scrollBar:SetRange(maxOffset(lines))  -- blendet die Leiste ohne Bildlauf selbst aus
   scrollBar:SetOffsetSilently(state.offset)
-  local total = #state.results
-  countText:SetText(total > 0 and string.format(L.LFG_COUNT_SPLIT, state.counts[LFGSearch.KIND_GROUPS],
-    state.counts[LFGSearch.KIND_SOLO]) or "")
-  local message = (total == 0 and not state.moreOpen) and L[({ start = "LFG_STATE_START",
-    searching = "LFG_STATE_SEARCHING", failed = "LFG_STATE_FAILED", done = "LFG_STATE_NONE" })[state.status]] or ""
+  local total, hidden = #state.results, state.hidden or 0
+  countText:SetText(hidden > 0 and string.format(L.LFG_HIDDEN_COUNT, hidden) or "")
+  hintText:SetText((total > 0 and not state.selected and not state.moreOpen) and L.LFG_SELECT_HINT or "")
+  local message = total == 0 and L[({ start = "LFG_STATE_START", searching = "LFG_STATE_SEARCHING",
+    failed = "LFG_STATE_FAILED", done = "LFG_STATE_NONE" })[state.status]] or ""
+  local filteredAway = total == 0 and state.status == "done" and hidden > 0
+  if filteredAway then message = string.format(L.LFG_STATE_HIDDEN, hidden) end
   emptyText:SetText(message)
+  resetFiltersButton:SetShown(filteredAway)
+  LFGWindow.Retext(resetFiltersButton)
 end
 
 -- Treffer neu zusammenstellen (nach Suche oder Filter); ohne fertige Suche leer
@@ -443,6 +480,7 @@ local function collectResults()
   local sections = state.status == "done"
     and LFGSearch.Sections({ fitOnly = state.fitOnly, filters = LFGFilters.Get() }) or {}
   state.lines, state.results, state.counts = buildLines(sections)
+  state.hidden = state.status == "done" and math.max(0, LFGSearch.TotalCount() - #state.results) or 0
 end
 
 searchTab:EnableMouseWheel(true)
@@ -452,7 +490,7 @@ end)
 ---------------------------------------------------------------------------
 -- Detail rechts
 ---------------------------------------------------------------------------
--- Seitenfenster rechts am Fenster (wie Blizzards Seitenfenster), nur sichtbar, solange eine Gruppe gewählt ist
+-- Seitenfenster rechts am Fenster (wie Blizzards Seitenfenster), sichtbar bei gewählter Karte (Detail) oder offenen Filtern
 local DETAIL_TOP = 34           -- unter dem Titel des Seitenfensters
 local detail = CreateFrame("Frame", nil, LFGWindow.panel, "PortraitFrameTemplate")
 detail:SetSize(DETAIL_WIDTH, LFGWindow.HEIGHT)
@@ -462,12 +500,17 @@ if detail.SetBorder then detail:SetBorder("ButtonFrameTemplateNoPortrait") end
 if detail.SetPortraitShown then detail:SetPortraitShown(false) end
 if type(detail.CloseButton) == "table" then
   detail.CloseButton:SetScript("OnClick", function()
-    state.selected = nil
+    state.selected, state.moreOpen = nil, false
     LFGWindow.Refresh()
   end)
 end
 detail:Hide()
 parts.detail = detail
+
+-- Weitere Filter: Ansicht im Seitenfenster, die Liste bleibt sichtbar (UI/LFGFilterView.lua)
+local filterView = ns.LFGFilterView.Create(detail, state, function() LFGWindow.Refresh() end)
+filterView.frame:SetPoint("TOPLEFT", detail, "TOPLEFT", DETAIL_SIDE, -DETAIL_TOP)
+filterView.frame:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -DETAIL_SIDE, DETAIL_SIDE)
 
 -- Kennzahlen als Label-Wert-Zeilen über dem Text: Level, offene Rollen, Alter
 local DETAIL_FIELD_HEIGHT = 20
@@ -488,16 +531,19 @@ detailText:SetJustifyV("TOP")
 detailText:SetSpacing(2)
 parts.detailText = detailText
 
--- Aktionen unten im Fenster wie Blizzards SendMessageButton / GroupInviteButton, wirken auf die gewählte Karte
-local whisperButton = newButton(searchTab, 100, "LFG_WHISPER", function()
+-- Ein Aktionsknopf unten rechts im Seitenfenster wie Blizzards SendMessageButton / GroupInviteButton: bei Gruppen
+-- Flüstern, bei Einzelspielern Einladen (beide übereinander, je nach Karte einer sichtbar)
+local ACTION_WIDTH = 140
+local whisperButton = newButton(detail, ACTION_WIDTH, "LFG_WHISPER", function()
   LFGSearch.Whisper(state.selected and LFGSearch.Summary(state.selected))
+  LFGWindow.Refresh()  -- Flüster-Symbol auf der Karte
 end, "SEND_MESSAGE")
-whisperButton:SetPoint("BOTTOMLEFT", PAD, PAD)
-local inviteButton = newButton(searchTab, 100, "LFG_INVITE", function()
+whisperButton:SetPoint("BOTTOMRIGHT", -DETAIL_SIDE, DETAIL_SIDE)
+local inviteButton = newButton(detail, ACTION_WIDTH, "LFG_INVITE", function()
   local summary = state.selected and LFGSearch.Summary(state.selected)
   if LFGSearch.CanInvite(summary) then C_PartyInfo.InviteUnit(summary.leaderName) end
 end, "GROUP_INVITE")
-inviteButton:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+inviteButton:SetPoint("BOTTOMRIGHT", -DETAIL_SIDE, DETAIL_SIDE)
 
 local function memberLine(member)
   local color = Theme.ClassColor(member.class, { 1, 1, 1 })
@@ -563,10 +609,17 @@ local DETAIL_FIELDS = { { "level", "LFG_COL_LEVEL" }, { "open", "LFG_COL_ROLES" 
 
 local function refreshDetail()
   local summary = state.selected and LFGSearch.Summary(state.selected)
-  detail:SetShown(summary ~= nil)
-  if summary and detail.SetTitle then detail:SetTitle(titleOf(summary)) end
+  local filters = state.moreOpen
+  if filters then summary = nil end  -- Filter gehen vor dem Detail; die Auswahl bleibt erhalten
+  detail:SetShown(filters or summary ~= nil)
+  if detail.SetTitle then detail:SetTitle(filters and L.LFG_FILTER_TITLE or (summary and titleOf(summary)) or "") end
+  filterView.frame:SetShown(filters)
+  if filters then filterView.Refresh() end
   retext(whisperButton)
   retext(inviteButton)
+  local solo = summary ~= nil and LFGSearch.IsSolo(summary)
+  whisperButton:SetShown(summary ~= nil and not solo)
+  inviteButton:SetShown(solo)
   whisperButton:SetEnabled(summary ~= nil and summary.leaderName ~= nil and not summary.delisted)
   inviteButton:SetEnabled(LFGSearch.CanInvite(summary))
   local values = summary and detailFieldValues(summary) or {}
@@ -587,6 +640,7 @@ local function refreshDetail()
   detailText:SetPoint("TOPLEFT", previous or detail, previous and "BOTTOMLEFT" or "TOPLEFT", previous and 0 or 12,
     previous and -8 or -DETAIL_TOP)
   detailText:SetPoint("RIGHT", -12, 0)
+  detailText:SetShown(summary ~= nil)
   if summary then detailText:SetText(table.concat(detailLines(summary), "\n")) end
 end
 
@@ -604,10 +658,7 @@ LFGWindow.RegisterTab(LFGWindow.TAB_SEARCH, function()
   fitCheck:SetChecked(state.fitOnly)
   retext(searchButton)
   retext(moreButton, string.format(L.LFG_MORE_FILTERS, activeExtraFilters()))
-  retext(rolePollButton)
-  rolePollButton:SetEnabled(canRolePoll())
-  filterView.frame:SetShown(state.moreOpen)
-  if state.moreOpen then filterView.Refresh() end
+  searchButton:SetEnabled(state.status ~= "searching")  -- bis Ergebnis oder Zeitlimit
   if state.status == "done" or state.status == "failed" or state.status == "start" then
     collectResults()
   end
@@ -618,11 +669,15 @@ end)
 parts.searchButton, parts.whisperButton, parts.inviteButton = searchButton, whisperButton, inviteButton
 parts.categoryDropdown, parts.activityDropdown = categoryDropdown, activityDropdown
 parts.fitCheck, parts.moreButton, parts.filterView = fitCheck, moreButton, filterView
-parts.scrollBar, parts.header, parts.countText, parts.rolePollButton = scrollBar, header, countText, rolePollButton
+parts.scrollBar, parts.header, parts.countText, parts.hintText = scrollBar, header, countText, hintText
+parts.resetFiltersButton = resetFiltersButton
 
 local function refreshIfShown()
   if LFGWindow.IsShown() then LFGWindow.Refresh() end
 end
+ns.LFGWhispers.OnChange(function()  -- Flüster-Symbol auf den Karten
+  if state.tab == LFGWindow.TAB_SEARCH then refreshIfShown() end
+end)
 ns.RegisterEvent("LFG_LIST_SEARCH_RESULTS_RECEIVED", function()
   state.status = "done"
   refreshIfShown()

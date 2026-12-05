@@ -122,6 +122,12 @@ function InstanceBosses.IsRare(encounterID)
   return rares ~= nil and rares[encounterID] == true
 end
 
+-- Echter Rare mit Spawn-Chance (Teil der Rar-Bosse, im Tracker erst nach dem Kill)?
+function InstanceBosses.IsRareSpawn(encounterID)
+  local spawns = guideTable("rareSpawns")
+  return spawns ~= nil and spawns[encounterID] == true
+end
+
 -- Endboss einer Bossliste: ein Boss aus endBosses, sonst der letzte, der kein Rar-Boss ist (nil ohne Liste)
 function InstanceBosses.EndBoss(list)
   if not list then return nil end

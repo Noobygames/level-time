@@ -32,8 +32,8 @@ local Frames = {
 ns.Frames = Frames
 
 -- Standardpositionen der Anzeigen, die sonst übereinander lägen (nur für nie verschobene Anzeigen; wer verschoben hat,
--- behält die eigene Stelle). Ein Eintrag hier ersetzt das default der Anmeldung. Spalten am oberen Rand: Mitte
--- (Einblendung -160, Hinweise -220), links die Zeit-Anzeigen (Lagerfeuer/Essen/Schlafsack), rechts Flug und Dungeonquests.
+-- behält die eigene Stelle). Ein Eintrag hier ersetzt das default der Anmeldung. Spalten am oberen Rand: links die
+-- Zeit-Anzeigen (Lagerfeuer/Essen/Schlafsack), rechts Flug und Dungeonquests.
 Frames.DEFAULT_SLOTS = {
   camp = { "TOP", "TOP", -330, -230 },
   food = { "TOP", "TOP", -330, -300 },
@@ -293,11 +293,13 @@ function Frames.ActionsText(id)
 end
 
 -- actionsTip = true (nur der Bedienhinweis) oder function() -> Erklärung davor (nil = nur der Hinweis); Titel aus
--- actionsTitle() oder dem Namen der Anzeige. Im Edit-Modus kein Tooltip, dort erklärt die Leiste die Gesten
+-- actionsTitle() oder dem Namen der Anzeige; noTipInCombat = im Kampf kein Tooltip. Im Edit-Modus kein Tooltip (die Leiste erklärt)
 local function attachActionsTip(reg)
   local title = reg.actionsTitle or function() return ns.L[reg.label] end
   Widgets.AttachTooltip(reg.frame, title, function()
     if ns.EditMode and ns.EditMode.IsActive() then return nil end
+    -- mehrzeiliger Hinweis stört im Kampf
+    if reg.noTipInCombat and UnitAffectingCombat("player") then return nil end
     local actions = Frames.ActionsText(reg.id)
     local intro = type(reg.actionsTip) == "function" and reg.actionsTip() or nil
     if not intro then return actions end

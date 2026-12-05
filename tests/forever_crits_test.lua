@@ -69,3 +69,9 @@ local sample = CritCounter.LastSample()
 expect("Probe: Betrag geheim", sample.amountSecret, true)
 expect("Probe: zugeordnet", sample.attributed, true)
 expect("keine Lua-Fehler", #wow.errors, 0)
+
+-- Beträge sind im Kampf geheim: Höchstwert/Rekord-Zeilen und die Rekord-Einblendung gibt es auf Forever nicht
+expect("Forever: keine Beträge", CritCounter.HasAmounts(), false)
+expect("keine Zeile Höchster Crit", addon.WindowModel.IsRowAvailable("ROW_CRIT_MAX"), false)
+expect("keine Zeile Crit-Rekord", addon.WindowModel.IsRowAvailable("ROW_CRIT_RECORD"), false)
+expectTrue("Crit-Zeile bleibt", addon.WindowModel.IsRowAvailable("ROW_CRITS"))

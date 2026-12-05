@@ -8,7 +8,7 @@ local LFGFilters = addon.LFGFilters
 -- vor PLAYER_LOGIN (Auswahlliste beim Laden): Standard statt Fehler
 local savedDb = addon.db
 addon.db = nil
-expect("Filter vor Login", LFGFilters.Get().kind, LFGFilters.KIND_ALL)
+expect("Filter vor Login", LFGFilters.Get().hideDelisted, true)
 addon.db = savedDb
 
 wow.login({ level = 22 })
@@ -62,14 +62,15 @@ toggle(view.socialCheck, false)
 expect("ohne Freunde zuerst: neueste oben", LFGWindow.State().lines[2].summary.resultID, 1)
 toggle(view.socialCheck, true)
 
--- Gruppen nach Rolle: Heiler frei -> nur Gruppe 1; zusätzlich "hat Heiler" -> keine Gruppe
+-- Filter und Liste gleichzeitig sichtbar, Suche lässt die Filter offen (LT-584)
+expect("Filter im Seitenfenster", parts.detail:IsShown(), true)
+expect("Liste bleibt bei offenen Filtern", parts.rows[2]:IsShown(), true)
+expect("Filter: nur Rolle frei, kein 'hat Rolle'", #view.groupChecks, 3)
+
+-- Gruppen nach Rolle: Heiler frei -> nur Gruppe 1 (Gruppe 2 hat schon einen Heiler)
 toggle(view.groupChecks[2], true)  -- Heiler frei
 expect("Heiler frei", shownIDs(), "ids 1,3,4")
-toggle(view.groupChecks[5], true)  -- hat Heiler
-expect("Heiler frei und hat Heiler: keine Gruppe", shownIDs(), "ids 3,4")
 toggle(view.groupChecks[2], false)
-expect("nur hat Heiler", shownIDs(), "ids 2,3,4")
-toggle(view.groupChecks[5], false)
 
 -- Einzelspieler nach Rolle und Level
 toggle(view.playerChecks[2], true)  -- Heiler
@@ -82,6 +83,10 @@ expect("Weitere Filter zählt Level", parts.moreButton:GetText():find("(1)", 1, 
 view.levelMinBox:SetText("")
 view.levelMinBox._scripts.OnEditFocusLost(view.levelMinBox)
 
+-- Klassen, Level und Sprachen stecken eingeklappt unter "Erweitert"
+expect("Klassen eingeklappt", view.classChecks[1]:IsShown(), false)
+click(view.advancedButton)
+expect("Klassen aufgeklappt", view.classChecks[1]:IsShown(), true)
 -- Symbole vor Rollen und Klassen
 expectTrue("Rollen-Symbol", view.groupChecks[2].textFn():find("|A:groupfinder-icon-role-large-heal", 1, true) ~= nil)
 expectTrue("Klassen-Symbol", view.classChecks[1].textFn():find("UI-CHARACTERCREATE-CLASSES:16:16:0:0:256:256:0:64:0:64|t", 1, true) ~= nil)
@@ -98,7 +103,8 @@ click(view.resetButton)
 expect("Zurücksetzen", shownIDs(), "ids 1,2,3,4")
 expect("Zurücksetzen: Klassen wieder an", view.classChecks[1]:GetChecked(), true)
 
--- Rollenabfrage nur als Leiter in einer Gruppe
+-- Rollenabfrage (Reiter Eigene Gruppe) nur als Leiter in einer Gruppe
+LFGWindow.SetTab(LFGWindow.TAB_LISTING)
 expect("allein keine Rollenabfrage", parts.rolePollButton:IsEnabled(), false)
 wow.state.inGroup = true
 wow.state.groupLeader = true
@@ -108,13 +114,21 @@ wow.lfgCalls = {}
 click(parts.rolePollButton)
 expect("Rollenabfrage gestartet", wow.lfgCalls[1][1], "InitiateRolePoll")
 wow.state.inGroup, wow.state.groupLeader = nil, nil
+LFGWindow.SetTab(LFGWindow.TAB_SEARCH)
+
+-- Filter alt gespeicherter Stände: entfernte Felder (Art, hat Rolle) filtern nicht mehr heimlich
+addon.db.lfgFilters.kind, addon.db.lfgFilters.hasRoles = "solo", { HEALER = true }
+LFGWindow.Refresh()
+expect("alte Felder wirken nicht", shownIDs(), "ids 1,2,3,4")
 
 -- Such-Timeout: ohne Antwort nach 15 s "gescheitert", neue Suche danach möglich
 wow.timers = {}
 click(parts.searchButton)
 expect("Suche läuft", LFGWindow.State().status, "searching")
+expect("Suchen gesperrt, solange die Suche läuft", parts.searchButton:IsEnabled(), false)
 wow.runTimers()
 expect("Timeout", LFGWindow.State().status, "failed")
+expect("Suchen nach Timeout wieder frei", parts.searchButton:IsEnabled(), true)
 expect("Timeout-Hinweis", parts.emptyText:GetText(), L.LFG_STATE_FAILED)
 click(parts.searchButton)
 wow.fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")

@@ -40,11 +40,9 @@ button{font-family:inherit}
           </button>
         </sc-for>
         </div>
-        <span style="color: #888; font-size: 11px">Klick: Kartenpunkt setzen oder entfernen · {{zoneCount}}</span>
-        <!-- Knöpfe unter der Liste: der Titel behält die volle Breite -->
-        <div style="display: flex; justify-content: flex-end; gap: 6px">
-          <button type="button" onClick="{{zoneAll}}" title="Für alle Quests der Liste einen Kartenpunkt setzen" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">Alle markieren</button>
-          <button type="button" onClick="{{zoneNone}}" title="Alle Kartenpunkte dieser Liste entfernen" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">Alle löschen</button>
+        <!-- Ein Umschalter unter der Liste (Alle markieren / Alle entfernen); die Klickwirkung steht im Tooltip der Zeile -->
+        <div style="display: flex; justify-content: flex-end">
+          <button type="button" onClick="{{zoneToggle}}" title="{{zoneToggleTip}}" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">{{zoneToggleText}}</button>
         </div>
       </div>
     </sc-if>
@@ -76,10 +74,7 @@ button{font-family:inherit}
         <span style="color: #888; font-size: 11px">Grau = später verfügbar (Level oder Vorquest fehlt) · {{acceptCount}}</span>
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap">
           <label title="Diesen Hinweis für Maraudon nicht mehr zeigen (Einstellungen: Dungeonquest-Hinweise)" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #c8c8c8; cursor: pointer"><input type="checkbox" />Für diesen Dungeon nicht mehr anzeigen</label>
-          <span style="display: flex; gap: 6px">
-            <button type="button" onClick="{{acceptAll}}" title="Für alle Quests der Liste einen Kartenpunkt setzen" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">Alle markieren</button>
-            <button type="button" onClick="{{acceptNone}}" title="Alle Kartenpunkte dieser Liste entfernen" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">Alle löschen</button>
-          </span>
+          <button type="button" onClick="{{acceptToggle}}" title="{{acceptToggleTip}}" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; cursor: pointer; font-size: 11px">{{acceptToggleText}}</button>
         </div>
       </div>
     </sc-if>
@@ -165,7 +160,7 @@ class Component extends DCLogic {
       ['Ein Bündnis mit den Zentauren (ab Level 45)', 'Schritt 1/4', 'Smeed Narbenbart', 'Desolace (56, 59)', false],
       ['Der Fluch der Theradras (Vorquest fehlt)', 'Schritt 4/7', 'Questgeber', 'Desolace (29, 62)', false]
     ];
-    // Zeilenklick schaltet den Kartenpunkt, Alle markieren/löschen setzen die ganze Liste
+    // Zeilenklick schaltet nur den Kartenpunkt (die Karte öffnet mit Umschalt-Klick), der Umschalter setzt/entfernt die ganze Liste
     const toggle = (key, i, place) => () => {
       const pins = { ...s[key] };
       const on = !pins[i];
@@ -174,11 +169,13 @@ class Component extends DCLogic {
     };
     const all = (key, list) => () => this.setState({ [key]: Object.fromEntries(list.map((_, i) => [i, true])), picked: list.length + ' Kartenpunkte gesetzt' });
     const none = (key) => () => this.setState({ [key]: {}, picked: 'Alle Kartenpunkte entfernt' });
+    const allOn = (key, list) => Object.keys(s[key]).length === list.length;
+    const toggleAll = (key, list) => (allOn(key, list) ? none(key) : all(key, list));
     const row = (key, i, giver, place, available, step) => {
       const on = !!s[key][i];
-      return { giver, place, pick: toggle(key, i, place), stepText: step ? ' · ' + step : '', mark: on ? '◆' : '◇', markColor: on ? GOLD : MUTED,
+      return { giver, place, pick: toggle(key, i, place), stepText: step ? ' · ' + step : '', mark: '◆', markColor: on ? GOLD : '#555',
         color: available ? WHITE : GRAY, bg: on ? '#3a2e0c' : 'transparent',
-        tip: on ? 'Kartenpunkt gesetzt, Klick entfernt ihn' : 'Klick setzt einen Kartenpunkt' };
+        tip: on ? 'Klick: Kartenpunkt entfernen. Umschalt+Klick: Karte öffnen' : 'Klick: Kartenpunkt setzen. Umschalt+Klick: auch die Karte öffnen' };
     };
     const count = (key) => Object.keys(s[key]).length + ' markiert';
     return {
@@ -189,8 +186,11 @@ class Component extends DCLogic {
       openAccept: () => this.setState({ acceptOpen: true }),
       zoneRows: ZONE.map(([title, instance, step, giver, place, ok], i) => ({ title, instance, step, ...row('zonePins', i, giver, place, ok, step) })),
       acceptRows: ACCEPT.map(([title, step, giver, place, ok], i) => ({ title, step, ...row('acceptPins', i, giver, place, ok, step) })),
-      zoneAll: all('zonePins', ZONE), zoneNone: none('zonePins'), zoneCount: count('zonePins'),
-      acceptAll: all('acceptPins', ACCEPT), acceptNone: none('acceptPins'), acceptCount: count('acceptPins')
+      zoneToggle: toggleAll('zonePins', ZONE), zoneToggleText: allOn('zonePins', ZONE) ? 'Alle entfernen' : 'Alle markieren',
+      zoneToggleTip: allOn('zonePins', ZONE) ? 'Alle Kartenpunkte dieser Liste entfernen' : 'Für alle Quests der Liste einen Kartenpunkt setzen und die Karte öffnen',
+      acceptToggle: toggleAll('acceptPins', ACCEPT), acceptToggleText: allOn('acceptPins', ACCEPT) ? 'Alle entfernen' : 'Alle markieren',
+      acceptToggleTip: allOn('acceptPins', ACCEPT) ? 'Alle Kartenpunkte dieser Liste entfernen' : 'Für alle Quests der Liste einen Kartenpunkt setzen und die Karte öffnen',
+      acceptCount: count('acceptPins')
     };
   }
 }

@@ -50,6 +50,7 @@ local MIN_COLUMN_WIDTH = 144
 local SCROLL_TOP = CONTENT_TOP + 8  -- Oberkante des scrollbaren Bereichs unter den Reitern
 local SCROLL_STEP = 40               -- Pixel je Mausrad-Raste
 local MAX_SCREEN_FRACTION = 0.9      -- höher als dieser Anteil des Bildschirms wird das Fenster nicht
+local MAX_PANEL_HEIGHT = 680         -- und nie höher als DESIGN.md erlaubt; der Inhalt scrollt
 local BUTTON_ROW_GAP = 6          -- Abstand zwischen Buttons einer Zeile
 local BUTTON_ROW_MIN_WIDTH = 60
 local BUTTON_TEXT_PADDING = Widgets.BUTTON_TEXT_PADDING  -- Rand im Button links und rechts zusammen
@@ -59,7 +60,6 @@ local ROW_SECTION = 24
 local ROW_CHECKBOX = 26
 local ROW_SLIDER = 44
 local ROW_CHOOSER = 26
-local ROW_HINT = 30
 local SECTION_GAP = 8
 local MAX_CHOOSER_TABS = 4   -- mehr Möglichkeiten zeigt AddChooser als Auswahlliste (AddDropdown) statt als Reiter
 local DROPDOWN_ARROW = "Interface\\Buttons\\Arrow-Down-Up"
@@ -217,6 +217,8 @@ function OptionsBuilder.New(options)
   local itemsOf = {}           -- [Seite] = { Eintrag, ... } in Reihenfolge
   local currentItem            -- Eintrag, der gerade angelegt wird
   local sectionOf = {}         -- [Seite] = Abschnitts-Eintrag, unter dem neue Einträge landen
+  local sectionHeaders = {}    -- [Seite] = { header, labelKey, hints } des letzten Abschnitts (AddHint)
+  local pendingHints = {}      -- [Seite] = Hinweis-Schlüssel vor dem ersten Abschnitt
   local collapsed = {}         -- [Abschnitts-Eintrag] = true: eingeklappt (nur bis /reload)
 
   local function beginItem(definition, isSection)
@@ -626,6 +628,10 @@ function OptionsBuilder.New(options)
     header:SetIcon(ns.OptionsIcons[labelKey])
     index(localized(labelKey), nil, header)
     addRow(header, ROW_SECTION, true)
+    item.hints = {}  -- Hinweis-Schlüssel des "?" am Kopf (AddHint, Tests)
+    sectionHeaders[page] = { header = header, labelKey = labelKey, hints = item.hints }
+    for _, hintKey in ipairs(pendingHints[page] or {}) do builder.AddHint(hintKey) end
+    pendingHints[page] = nil
     local collapsible = itemOptions and itemOptions.collapsible
     local function text()
       if not collapsible then return L[labelKey] end
@@ -758,6 +764,7 @@ function OptionsBuilder.New(options)
     table.insert(footerButtons, button)
     addTooltip(button, labelKey .. "_TIP", localized(labelKey))
     addRefresher(function() setMeasuredText(button, "SetText", L[labelKey]) end, nil)
+    return button
   end
 
   -- Auswahl als Zeile von Reitern: chooser = { label = Locale-Key, setting, choices = { { value, name() }, ... },
@@ -883,20 +890,27 @@ function OptionsBuilder.New(options)
     endItem()
   end
 
-  -- options = { advanced } optional
-  function builder.AddHint(labelKey, itemOptions)
-    beginItem(itemOptions)
-    local hint = page:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
-    hint:SetTextColor(unpack(Widgets.COLORS.muted))
-    hint:SetJustifyH("LEFT")
-    addRow(hint, ROW_HINT, true)
-    onRefresh(function() hint:SetText(L[labelKey]) end)
-    endItem()
+  -- Erklärung als "?" am Kopf des letzten Abschnitts der Seite (Tooltip) statt als dauerhafter Text; mehrere Hinweise
+  -- eines Abschnitts stehen untereinander im selben Tooltip. Steht der Hinweis vor dem ersten Abschnitt, gehört er zu
+  -- diesem. Hinweis ohne Abschnitt auf der Seite: AddSection davor setzen.
+  function builder.AddHint(labelKey)
+    local section = sectionHeaders[page]
+    if not section then
+      pendingHints[page] = pendingHints[page] or {}
+      table.insert(pendingHints[page], labelKey)
+      return
+    end
+    table.insert(section.hints, labelKey)
+    section.header:SetHelp(function() return L[section.labelKey] end, function()
+      local texts = {}
+      for i, key in ipairs(section.hints) do texts[i] = L[key] end
+      return table.concat(texts, "\n\n")
+    end)
   end
 
   -- Höher als der Bildschirm wird das Fenster nicht; der Rest scrollt (Mausrad)
   local function maxPanelHeight()
-    return math.floor(UIParent:GetHeight() * MAX_SCREEN_FRACTION / panel:GetScale())
+    return math.min(MAX_PANEL_HEIGHT, math.floor(UIParent:GetHeight() * MAX_SCREEN_FRACTION / panel:GetScale()))
   end
 
   -- Nach dem letzten Baustein: Höhe für die längste Seite, damit das Fenster beim Reiterwechsel

@@ -3,8 +3,8 @@
 -- in der Reihenfolge der .toc:
 --   Ziele (neues Ziel, laufende Ziele) | Bingo (Schein selbst füllen) | Glücksrad (was das Rad ziehen darf, Drehen) |
 --   Sammlung (Pakete und Vorlagen, Teilen und Importieren) | Historie
--- Fußzeile: links "Ziel-Karten anzeigen", rechts "Layout bearbeiten" und "Einstellungen" (öffnet die Unterseite
--- der Einstellungen, die zur gezeigten Seite gehört).
+-- Fußzeile: links "Ziel-Karten anzeigen", rechts "Einstellungen" (öffnet die Unterseite der Einstellungen, die zur
+-- gezeigten Seite gehört; das Layout der Karten bearbeitet man dort bzw. mit Umschalt + Rechtsklick am Minimap-Knopf).
 -- Seite = { key, label (Locale-Key, Tooltip aus <label>_TIP), settingsPage, refresh(), render() }: refresh setzt Texte
 -- und Anordnung (Sprache!), render die Daten; beide laufen beim Zeigen, render auch nach Änderungen der Ziele.
 local _, ns = ...
@@ -19,13 +19,14 @@ local Manager = {}
 ns.Manager = Manager
 
 local MARGIN = 16
-local CONTENT_WIDTH = 600
+local CONTENT_WIDTH = 928       -- Fenster 960 breit: Ziele links als Liste, rechts das Formular
 local PAGE_HEIGHT = 520
-local PAGE_TOP = -66
-local PAGE_TABS_TOP = -40
+local PAGE_TOP = -76
+local PAGE_TABS_TOP = -48
+local LIST_WIDTH = 380            -- Seite "Ziele": laufende Ziele links, Formular rechts daneben
+local COLUMN_GAP = 24
 local FOOTER_HEIGHT = 34
 local PAGE_TAB_GAP = 14
-local FOOTER_BUTTON_GAP = 6
 local FOOTER_BUTTON_MIN_WIDTH = 90
 local DEFAULT_PAGE = "goals"
 -- Frühere Seitennamen (Befehle, gespeicherte Aufrufe anderer Dateien): "packs" ist jetzt ein Teil der Sammlung
@@ -33,9 +34,15 @@ local PAGE_ALIASES = { packs = "collection" }
 
 -- Maße, die alle Seiten teilen (gleiche Zeilen, Felder und Knöpfe auf jeder Seite)
 Manager.PAGE_WIDTH, Manager.PAGE_HEIGHT = CONTENT_WIDTH, PAGE_HEIGHT
-Manager.ROW = 26              -- Höhe einer Zeile mit Feld oder Knopf
-Manager.BOX_HEIGHT = 20
-Manager.BUTTON_HEIGHT = 22
+Manager.LIST_WIDTH = LIST_WIDTH
+Manager.FORM_WIDTH = CONTENT_WIDTH - LIST_WIDTH - COLUMN_GAP
+Manager.COLUMN_GAP = COLUMN_GAP
+-- Die Tabellen der anderen Seiten wachsen mit der breiteren Seite: dieses Maß kommt auf ihre Titelspalte (der Rest
+-- bleibt für Bildlaufleiste und Ränder)
+Manager.EXTRA_WIDTH = CONTENT_WIDTH - 600 - 40
+Manager.ROW = 32              -- Höhe einer Zeile mit Feld oder Knopf (DESIGN.md)
+Manager.BOX_HEIGHT = 28
+Manager.BUTTON_HEIGHT = 28
 Manager.BOX_BORDER = 6        -- InputBoxTemplate zeichnet seinen Rand links außerhalb
 Manager.BUTTON_GAP = 6
 Manager.LABEL_GAP = 8         -- Beschriftung zum Feld daneben
@@ -181,11 +188,12 @@ panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 panel:Hide()
 table.insert(UISpecialFrames, "StreamGoalWindow")  -- mit ESC schließen
 panel:HookScript("OnHide", clearErrors)  -- ein alter Fehler soll beim nächsten Öffnen nicht mehr dastehen
-Manager.closeButton = Widgets.CreateCloseButton(panel)  -- innen oben rechts wie bei den Fenstern von Level Time
 Manager.panel = panel
 
-local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-title:SetPoint("TOP", 0, -14)
+-- Fensterkopf wie bei Level Time: Titel links in Gold, Schließen-Kreuz rechts
+local windowHeader = Widgets.CreateWindowHeader(panel, "")
+Manager.closeButton = windowHeader.close
+local title = windowHeader.title
 
 local pages = {}      -- [key] = Seite (siehe Kopf) samt frame und tab
 local pageOrder = {}
@@ -265,14 +273,6 @@ end)
 settingsButton:SetPoint("BOTTOMRIGHT", -MARGIN, 12)
 Widgets.AttachTooltip(settingsButton, function() return L.SG_SETTINGS end, function() return L.SG_SETTINGS_TIP end)
 Manager.settingsButton = settingsButton
--- Edit-Modus von Level Time (alle Anzeigen samt Ziel-Karten verschieben und skalieren); das Fenster geht dafür zu,
--- damit es die Karten nicht verdeckt (im Kampf startet der Modus nicht, dann bleibt es offen)
-local editButton = Widgets.CreateButton(panel, FOOTER_BUTTON_MIN_WIDTH, Manager.BUTTON_HEIGHT, function()
-  if LT.EditMode.Enter() then panel:Hide() end
-end)
-editButton:SetPoint("BOTTOMRIGHT", settingsButton, "BOTTOMLEFT", -FOOTER_BUTTON_GAP, 0)
-Widgets.AttachTooltip(editButton, function() return L.EDIT_MODE end, function() return L.EDIT_MODE_TIP end)
-Manager.editButton = editButton
 
 ---------------------------------------------------------------------------
 -- Anzeige aufbauen
@@ -287,7 +287,6 @@ function Manager.Refresh()
   trackerCheck.label:SetText(L.SG_SHOW_TRACKER)
   trackerCheck:SetChecked(ns.db.settings.showTracker)
   Widgets.SetButtonText(settingsButton, L.SG_SETTINGS, FOOTER_BUTTON_MIN_WIDTH)
-  Widgets.SetButtonText(editButton, L.EDIT_MODE, FOOTER_BUTTON_MIN_WIDTH)
   showPage(shownPage)
 end
 

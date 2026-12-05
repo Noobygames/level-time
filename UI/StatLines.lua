@@ -5,6 +5,8 @@
 -- sample (optional, sonst aus der Wert-Art) = Funktion -> breitester üblicher Wert, für den das Fenster Platz hält.
 -- available (optional) = Funktion; false, wenn der Client den Wert nicht liefern kann (Zeile und
 -- Schalter entfallen dann).
+-- detail (optional, an einer Zeile) = true: Einzelwert einer mehrzeiligen Stat, nur mit der Einstellung statDetails als
+-- Zeile (sonst steht er im Tooltip der ersten Zeile).
 -- pvp (optional) = true: PvP-Wert, im Hauptfenster in Dungeons und Schlachtzügen ausgeblendet (WindowModel).
 local _, ns = ...
 
@@ -185,6 +187,22 @@ local function xpShare(source)
   end)
 end
 
+-- Hauptquelle der XP des Bereichs: "Kills (80%)"; die Aufteilung steht im Zeilen-Tooltip (und mit statDetails als Zeilen)
+local XP_SOURCE_ROWS = { kills = "ROW_XP_KILLS", quests = "ROW_XP_QUESTS", explore = "ROW_XP_EXPLORE",
+  gather = "ROW_XP_GATHER", other = "ROW_XP_OTHER" }
+local XP_SOURCE_ORDER = { "kills", "quests", "explore", "gather", "other" }
+local function xpMainSource(scope)
+  local sources = Experience.GetSources(scope)
+  if sources.total <= 0 then return NO_VALUE end
+  local best = XP_SOURCE_ORDER[1]
+  for _, source in ipairs(XP_SOURCE_ORDER) do
+    if sources[source] > sources[best] then best = source end
+  end
+  local key = XP_SOURCE_ROWS[best]
+  return string.format("%s (%s)", ns.WindowModel.ShortLabel(key), Format.Percent(sources[best], sources.total))
+end
+samples[xpMainSource] = function() return string.format("%s (%s)", ns.WindowModel.ShortLabel("ROW_XP_QUESTS"), SAMPLE_PERCENT) end
+
 -- Anteil der XP an einem Ort (Zähler aus XpSources.lua) an der XP des Bereichs
 local function xpContextShare(counterName)
   return sampled(Sample.percent, function(scope)
@@ -238,6 +256,9 @@ local function moneyBalanceTip(scope)
     .. string.format(ns.L.MONEY_TIP_SPENT, Format.Money(Stats.Spent(scope)))
 end
 ns.MoneyBalanceTip = moneyBalanceTip  -- auch für den Gold-Tooltip der Taschen (UI/BagMoneyTooltip.lua)
+
+-- Summe aller Ausgaben des Bereichs
+local spentTotal = sampled(Sample.money, function(scope) return Format.Money(Stats.Spent(scope)) end)
 
 -- Ruf je Stunde im Bereich (Spielzeit wie bei XP/h)
 local function reputationRate(scope)
@@ -359,6 +380,16 @@ local function critRecord()
   return ns.CritCounter.RecordText("damage") or NO_VALUE
 end
 
+-- Höchster Crit und Rekord nur, wo der Client Beträge liefert (Kampflog); Forever/Retail melden sie im Kampf geheim
+local critRows = {
+  { label = "ROW_CRITS", value = sampled(Sample.count, crits) },
+  { label = "ROW_CRIT_RATE", value = sampled(Sample.percent, critRate) },
+}
+if ns.CritCounter.HasAmounts() then
+  table.insert(critRows, { label = "ROW_CRIT_MAX", value = sampled(Sample.count, critMax) })
+  table.insert(critRows, globalRow("ROW_CRIT_RECORD", critRecord))
+end
+
 ns.STAT_LINES = {
   { setting = "showXpRate", group = "STAT_GROUP_XP", label = "STAT_XP_RATE", rows = { { label = "ROW_XP_RATE", value = xpRate } } },
   { setting = "showRecentXpRate", group = "STAT_GROUP_XP", label = "STAT_RECENT_XP_RATE",
@@ -396,12 +427,7 @@ ns.STAT_LINES = {
     { label = "ROW_HONOR", value = counter(Stats.HONOR_GAINED) },
     { label = "ROW_HONOR_RATE", value = perHour(Stats.HONOR_GAINED) },
   } },
-  { setting = "showCrits", group = "STAT_GROUP_COMBAT", label = "STAT_CRITS", rows = {
-    { label = "ROW_CRITS", value = sampled(Sample.count, crits) },
-    { label = "ROW_CRIT_RATE", value = sampled(Sample.percent, critRate) },
-    { label = "ROW_CRIT_MAX", value = sampled(Sample.count, critMax) },
-    globalRow("ROW_CRIT_RECORD", critRecord),
-  } },
+  { setting = "showCrits", group = "STAT_GROUP_COMBAT", label = "STAT_CRITS", rows = critRows },
   { setting = "showSpecialKills", group = "STAT_GROUP_COMBAT", label = "STAT_SPECIAL_KILLS", rows = {
     { label = "ROW_ELITE_KILLS", value = counter(Stats.ELITE_KILLS) },
     { label = "ROW_RARE_KILLS", value = counter(Stats.RARE_KILLS) },
@@ -426,11 +452,12 @@ ns.STAT_LINES = {
   { setting = "showDeathless", group = "STAT_GROUP_COMBAT", label = "STAT_DEATHLESS",
     rows = { globalRow("ROW_DEATHLESS", timeWithoutDeath) } },
   { setting = "showXpSources", group = "STAT_GROUP_XP", label = "STAT_XP_SOURCES", rows = {
-    { label = "ROW_XP_KILLS", value = xpShare("kills") },
-    { label = "ROW_XP_QUESTS", value = xpShare("quests") },
-    { label = "ROW_XP_EXPLORE", value = xpShare("explore") },
-    { label = "ROW_XP_GATHER", value = xpShare("gather") },
-    { label = "ROW_XP_OTHER", value = xpShare("other") },
+    { label = "ROW_XP_MAIN_SOURCE", value = xpMainSource },
+    { label = "ROW_XP_KILLS", value = xpShare("kills"), detail = true },
+    { label = "ROW_XP_QUESTS", value = xpShare("quests"), detail = true },
+    { label = "ROW_XP_EXPLORE", value = xpShare("explore"), detail = true },
+    { label = "ROW_XP_GATHER", value = xpShare("gather"), detail = true },
+    { label = "ROW_XP_OTHER", value = xpShare("other"), detail = true },
   } },
   { setting = "showXpContext", group = "STAT_GROUP_XP", label = "STAT_XP_CONTEXT", rows = {
     { label = "ROW_XP_WORLD", value = xpContextShare(Stats.XP_WORLD) },
@@ -471,31 +498,49 @@ ns.STAT_LINES = {
   { setting = "showMoney", group = "STAT_GROUP_TIME_MONEY", label = "STAT_MONEY", rows = {
     { label = "ROW_MONEY", value = moneyBalance, tip = moneyBalanceTip } } },
   { setting = "showSpending", group = "STAT_GROUP_TIME_MONEY", label = "STAT_SPENDING", rows = {
-    { label = "ROW_SPENT_REPAIR", value = money(Stats.SPENT_REPAIR) },
-    { label = "ROW_SPENT_MERCHANT", value = money(Stats.SPENT_MERCHANT) },
-    { label = "ROW_SPENT_TAXI", value = money(Stats.SPENT_TAXI) },
-    { label = "ROW_SPENT_TRAINER", value = money(Stats.SPENT_TRAINER) },
-    { label = "ROW_SPENT_OTHER", value = money(Stats.SPENT_OTHER) },
-    { label = "ROW_JUNK_INCOME", value = money(Stats.MONEY_JUNK) },
+    { label = "ROW_SPENT_TOTAL", value = spentTotal },
+    { label = "ROW_SPENT_REPAIR", value = money(Stats.SPENT_REPAIR), detail = true },
+    { label = "ROW_SPENT_MERCHANT", value = money(Stats.SPENT_MERCHANT), detail = true },
+    { label = "ROW_SPENT_TAXI", value = money(Stats.SPENT_TAXI), detail = true },
+    { label = "ROW_SPENT_TRAINER", value = money(Stats.SPENT_TRAINER), detail = true },
+    { label = "ROW_SPENT_OTHER", value = money(Stats.SPENT_OTHER), detail = true },
+    { label = "ROW_JUNK_INCOME", value = money(Stats.MONEY_JUNK), detail = true },
   } },
   { setting = "showReputation", group = "STAT_GROUP_TIME_MONEY", label = "STAT_REPUTATION", rows = {
     { label = "ROW_REPUTATION", value = function(scope) return Format.Number(Stats.Get(scope, Stats.REPUTATION)) end },
     { label = "ROW_REPUTATION_RATE", value = reputationRate },
   } },
   { setting = "showIncome", group = "STAT_GROUP_TIME_MONEY", label = "STAT_INCOME", rows = {
-    { label = "ROW_INCOME_LOOT", value = money(Stats.INCOME_LOOT) },
-    { label = "ROW_INCOME_QUEST", value = money(Stats.INCOME_QUEST) },
-    { label = "ROW_INCOME_MERCHANT", value = money(Stats.INCOME_MERCHANT) },
-    { label = "ROW_INCOME_MAIL", value = money(Stats.INCOME_MAIL) },
-    { label = "ROW_INCOME_AUCTION", value = money(Stats.INCOME_AUCTION) },
-    { label = "ROW_INCOME_TRADE", value = money(Stats.INCOME_TRADE) },
-    { label = "ROW_INCOME_OTHER", value = money(Stats.INCOME_OTHER) },
+    { label = "ROW_INCOME_TOTAL", value = money(Stats.MONEY_EARNED) },
+    { label = "ROW_INCOME_LOOT", value = money(Stats.INCOME_LOOT), detail = true },
+    { label = "ROW_INCOME_QUEST", value = money(Stats.INCOME_QUEST), detail = true },
+    { label = "ROW_INCOME_MERCHANT", value = money(Stats.INCOME_MERCHANT), detail = true },
+    { label = "ROW_INCOME_MAIL", value = money(Stats.INCOME_MAIL), detail = true },
+    { label = "ROW_INCOME_AUCTION", value = money(Stats.INCOME_AUCTION), detail = true },
+    { label = "ROW_INCOME_TRADE", value = money(Stats.INCOME_TRADE), detail = true },
+    { label = "ROW_INCOME_OTHER", value = money(Stats.INCOME_OTHER), detail = true },
     { label = "ROW_GOLD_PER_HOUR", value = goldPerHour },
   } },
 }
 
+-- Mehrzeilige Stats: die erste Zeile ist die Zusammenfassung, ihr Tooltip nennt die Einzelwerte (detail = true)
+local function detailTip(stat)
+  return function(scope)
+    local lines = {}
+    for _, row in ipairs(stat.rows) do
+      if row.detail then table.insert(lines, ns.L[row.label] .. ": " .. row.value(scope)) end
+    end
+    return table.concat(lines, "\n")
+  end
+end
+
 for _, stat in ipairs(ns.STAT_LINES) do
-  for _, row in ipairs(stat.rows) do row.sample = row.sample or samples[row.value] end
+  local hasDetails = false
+  for _, row in ipairs(stat.rows) do
+    row.sample = row.sample or samples[row.value]
+    hasDetails = hasDetails or row.detail == true
+  end
+  if hasDetails then stat.rows[1].tip = stat.rows[1].tip or detailTip(stat) end
 end
 
 -- Gruppen für die Einstellungen: nur die Reihenfolge der Abschnitte (weicht von der Reihenfolge der Zeilen ab);

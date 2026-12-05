@@ -112,13 +112,22 @@ expect("Würfelglück", awards[Recap.LOOT_LUCK].value, 2)
 expect("Schnellster Boss", awards[Recap.FASTEST_BOSS].encounterID, list[1])
 expect("MVP (Schaden plus Heilung)", Recap.Mvp(players), "Lunaria")
 
+-- Übersicht: höchstens 4 Highlights (MVP zuerst), 5 Kacheln, Gruppengröße in der Infozeile, nur ein Fußknopf
+expectTrue("höchstens 4 Highlights", parts.awardRows[4] ~= nil and parts.awardRows[5] == nil)
+expect("MVP zuerst", parts.awardRows[1].label:GetText(), L.DUNGEON_RECAP_AWARD_MVP)
+expect("Kacheln: 5", #parts.tiles, 5)
+expectTrue("Infozeile mit Gruppengröße", parts.info:GetText():find(string.format(L.DUNGEON_RECAP_GROUP_SIZE, 3), 1, true) ~= nil)
+expectTrue("Run-Fenster-Knopf da, kein Schließen-Knopf (X und Esc schließen)", parts.runsButton:IsShown()
+  and not wow.click("Schließen") and not wow.click("Close") and L.DUNGEON_RECAP_CLOSE == "DUNGEON_RECAP_CLOSE")
+
 -- Reiter
 Window.SetTab("group")
 expectTrue("Gruppe: Zeile mit Porträt der Gruppeneinheit", parts.playerRows[1]:IsShown()
   and parts.playerRows[1].portrait._portraitUnit == "party2")
 expect("Gruppe: Schaden", parts.playerRows[1].cells[1]:GetText(), "3.0k")
 Window.SetTab("loot")
-expectTrue("Beute: Würfe", parts.loot:GetText():find("[Helm]", 1, true) ~= nil)
+expectTrue("Beute: Würfe als Zeilen", parts.lootRows[1]:IsShown() and parts.lootRows[1].text:GetText():find("[Helm]", 1, true) ~= nil)
+expect("Beute: Link für den Tooltip", parts.lootRows[1].link, "[Helm]")
 Window.SetTab("enemies")
 expect("Gegner: Gnarl", parts.mobRows[1].name:GetText(), "Gnarl")
 expectTrue("Gegner: Boss schneller als im ersten Lauf", parts.bossRows[1].second:GetText():find("Arrow-Up-Up", 1, true) ~= nil)

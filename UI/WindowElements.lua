@@ -141,8 +141,9 @@ end
 ---------------------------------------------------------------------------
 -- Elemente eines Fensters
 ---------------------------------------------------------------------------
--- tabs = { Reiter Level, Session, Instanz } (Buttons mit SetLabel/SetActive, von TimerWindow); el.watchHover(frame)
--- optional: neue Mausflächen (Zeilen, Kacheln) anmelden, z.B. bei der Sichtbarkeitsregel "bei Mauskontakt"
+-- tabs = { Reiter Level, Session, Instanz } (Buttons mit SetLabel/SetActive, von TimerWindow); el.onScopeClick()
+-- optional: Klick auf die Bereichszeile; el.watchHover(frame) optional: neue Mausflächen (Zeilen, Kacheln) anmelden,
+-- z.B. bei der Sichtbarkeitsregel "bei Mauskontakt"
 function WindowElements.New(window, tabs)
   local el = setmetatable({
     window = window, tabs = tabs, rows = {}, tiles = {}, tabTexts = {},
@@ -187,6 +188,30 @@ function Elements:Row(index)
   row.hover:Hide()
   self.rows[index] = row
   return row
+end
+
+-- Klickfläche über der Bereichszeile (Layouts ohne Reiter): Linksklick ruft el.onScopeClick (Bereich weiterschalten),
+-- Ziehen und Rechtsklick gehen an das Fenster weiter. anchor = Text, den sie bedeckt.
+function Elements:PlaceScopeButton(anchor)
+  local button = self.scopeButton
+  if not button then
+    button = CreateFrame("Button", nil, self.window)
+    forwardMouse(button, self.window)
+    button:SetFrameLevel(self.xpBar.hover:GetFrameLevel() + 1)  -- im Layout "xpbar" liegt der Balken darunter
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("OnClick", function() if self.onScopeClick then self.onScopeClick() end end)
+    Widgets.AttachTooltip(button, function() return ns.WindowModel.ScopeText(ns.db.windowScope) end,
+      function() return L.SCOPE_CYCLE_TIP end)
+    if self.watchHover then self.watchHover(button) end
+    self.scopeButton = button
+  end
+  button:ClearAllPoints()
+  button:SetAllPoints(anchor)
+  button:Show()
+end
+
+function Elements:HideScopeButton()
+  if self.scopeButton then self.scopeButton:Hide() end
 end
 
 -- Tooltip-Daten einer Zeile oder Kachel (Zeile aus model.rows, nil = kein Tooltip) und Mausfläche zeigen
@@ -234,6 +259,7 @@ function Elements:HideAll()
   self.time:Hide()
   self.big:Hide()
   self.sub:Hide()
+  self:HideScopeButton()
   for _, field in ipairs(self.fields) do field:Hide() end
   self.xpBar:SetShown(false)
   self:HideRowsFrom(1)

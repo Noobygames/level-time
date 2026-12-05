@@ -127,8 +127,10 @@ BuffReminder.Check()
 wow.state.inCombat, wow.state.aurasSecret = true, true
 wow.state.instance = { name = "Die Todesminen", type = "party" }
 wow.state.buffs = {}
+addon.Alerts.Clear()
 BuffReminder.Check()
 expect("im Kampf im Dungeon: sofort beim Wegfall", shown(armorText), 1)
+expect("im Kampf als Karte sichtbar, nicht zurückgehalten", LevelTimerNotice:IsShown() and LevelTimerNotice.body:GetText(), armorText)
 BuffReminder.Check()
 expect("fehlt weiter: Pause gilt", shown(armorText), 1)
 wow.state.buffs = { { name = "Frostrüstung", spellId = FROST_ARMOR } }

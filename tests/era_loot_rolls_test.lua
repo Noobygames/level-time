@@ -76,9 +76,9 @@ expect("zweiter Wurf wartet auf 3", LootRolls.Counts(second).waiting, 3)
 expect("Namen je Wahl", table.concat(LootRolls.NamesOf(first, "pass"), ","), "Tok,Vex")
 expect("wartende Namen aus der Gruppe", table.concat(LootRolls.NamesOf(second, "waiting"), ","), "Testchar,Tok,Vex")
 expectTrue("Zählerzeile mit Symbolen",
-  Display.CountsLine(first):find("UI-GroupLoot-Dice-Up:14:14|t 2", 1, true) ~= nil)
+  Display.CountsLine(first):find("UI-GroupLoot-Dice-Up:16:16|t 2", 1, true) ~= nil)
 expectTrue("Karte ohne Nullen", Display.CountsLine(second):find("|t 0", 1, true) == nil)
-expectTrue("Sanduhr in der Zeile", Display.CountsLine(second):find("mini-hourglass:14:14|t 3", 1, true) ~= nil)
+expectTrue("Sanduhr in der Zeile", Display.CountsLine(second):find("mini-hourglass:16:16|t 3", 1, true) ~= nil)
 
 -- Zähler unter Blizzards Fenster; Ersatzkarte nur für Würfe ohne sichtbares Fenster
 GroupLootFrame1.rollID = 2

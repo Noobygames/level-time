@@ -1,6 +1,6 @@
--- Einstellungsfenster mit Reitern: Hauptfenster, Dungeons, Quests, Hinweise & Warnungen, Komfort, Oberfläche,
--- Stream & Speedrun, Allgemein; alle mit Seitenleiste (Kategorien als Unterseiten). Darunter auf allen Reitern: Historie,
--- Layout bearbeiten, Zusammenfassung, Neue Session. Oben links die Suche über alle Einstellungen (OptionsBuilder).
+-- Einstellungsfenster mit Reitern: Hauptfenster, Dungeons, Quests, Hinweise & Warnungen, Zeit-Anzeigen, Komfort,
+-- Oberfläche, Stream & Speedrun, Allgemein; alle mit Seitenleiste (Kategorien als Unterseiten). Darunter auf allen
+-- Reitern: Layout bearbeiten, Zusammenfassung. Oben links die Suche über alle Einstellungen (OptionsBuilder).
 -- Nur der Inhalt; Aufbau, Tooltips, Breite und Aktualisierung übernimmt Lib/OptionsBuilder.lua.
 -- Dies ist der gemeinsame Teil (Builder, Hilfsbausteine); jeder Reiter steht in einer eigenen Datei in UI/Options/.
 local _, ns = ...
@@ -55,6 +55,15 @@ local function requiresAll(definition, ...)
   return definition
 end
 
+-- Unteroption: requires + nur im Modus "Erweitert" ("Einfach" zeigt nur die Hauptschalter einer Seite)
+local function dependent(definition, ...)
+  return advanced(requires(definition, ...))
+end
+
+local function dependentAll(definition, ...)
+  return advanced(requiresAll(definition, ...))
+end
+
 local function percent(value)
   return value .. "%"
 end
@@ -86,7 +95,7 @@ local function addFramePreview(label, id)
   addButton(label, function() ns.Frames.Preview(id) end)
 end
 
--- Knopf "Testen" mit mehreren Beispielen: jeder Klick löst den nächsten Schritt aus (Funktion aus steps(), z.B. ein
+-- Knopf "Vorschau: <Was>" mit mehreren Beispielen: jeder Klick löst den nächsten Schritt aus (Funktion aus steps(), z.B. ein
 -- Hinweis wie echt); die Einblendungen warten höchstens zu viert, daher nicht alle auf einmal
 local function addPreviewCycle(label, steps)
   local index = 0
@@ -139,6 +148,7 @@ ns.OptionsCore = {
   addChooser = addChooser, addDropdown = builder.AddDropdown, addFramePreview = addFramePreview, addPreviewCycle = addPreviewCycle,
   addHint = addHint, addSubPage = addSubPage, finishSubPages = finishSubPages,
   toggle = toggle, localized = localized, advanced = advanced, requires = requires, requiresAll = requiresAll,
+  dependent = dependent, dependentAll = dependentAll,
   percent = percent, toPercent = toPercent, addOutlineChooser = addOutlineChooser, minimapReset = minimapReset,
   addVisibilityDropdown = addVisibilityDropdown, addFrameScaleSlider = addFrameScaleSlider,
 }

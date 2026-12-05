@@ -14,10 +14,9 @@ local function y(param)
   local point = widget(param)._points[1]
   return point[#point]
 end
--- Auswahl weiterschalten (Linksklick: nächster Wert)
+-- Auswahl weiterschalten (Liste öffnen, nächsten Wert wählen)
 local function nextChoice(param)
-  local button = widget(param)
-  button._scripts.OnClick(button, "LeftButton")
+  expectTrue("Auswahl " .. param .. " gewählt", wow.dropdownPick(widget(param)))
 end
 local function errorShown() return Manager.errorText._text end
 

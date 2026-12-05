@@ -18,7 +18,7 @@ local Theme = LT.Theme
 local KindPicker = {}
 ns.KindPicker = KindPicker
 
-local TILE_HEIGHT = 20
+local TILE_HEIGHT = 28
 local TILE_GAP = 3
 local ICON_SIZE = 14
 local ICON_INSET = 4            -- Abstand des Symbols vom linken Rand (hinter dem Farbstreifen)
@@ -165,7 +165,7 @@ function KindPicker.Create(parent, spec)
     for kind, tile in pairs(self.tiles) do
       if not shown[kind] then tile:Hide() end
     end
-    local width = Manager.PAGE_WIDTH
+    local width = Manager.FORM_WIDTH
     local starts = KindPicker.Rows(widths, width)
     self.needed, self.columns, self.rows = {}, 0, #starts
     for index, kind in ipairs(kinds) do self.needed[kind] = widths[index] end

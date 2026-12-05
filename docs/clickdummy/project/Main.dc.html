@@ -22,16 +22,19 @@ button{font-family:inherit}
   <div style="position: absolute; left: 0; top: 0; right: 0; height: 56px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #f4f1ea; color: #222; font-size: 13px; flex-wrap: wrap">
     <strong style="margin-right: 8px">Clickdummy</strong>
     <span style="color: #555">Layout:</span>
-    <sc-for list="{{layouts}}" as="item" hint-placeholder-count="7">
+    <sc-for list="{{layouts}}" as="item" hint-placeholder-count="6">
       <button type="button" onClick="{{item.pick}}" style="{{item.style}}">{{item.label}}</button>
     </sc-for>
+    <sc-if value="{{isCompact}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{toggleBigTime}}" style="{{bigTimeStyle}}">Große Zeit</button>
+    </sc-if>
     <button type="button" onClick="{{toggleAlert}}" style="margin-left: 12px; height: 32px; padding: 0 12px; border: 1px solid #8a6d00; background: #fff4c2; color: #3d3000; border-radius: 6px; cursor: pointer">Level-Up testen</button>
     <a href="Options.dc.html" style="margin-left: auto; color: #1a4fa0">Einstellungen</a>
     <a href="History.dc.html" style="color: #1a4fa0">Verlauf</a>
     <a href="Displays.dc.html" style="color: #1a4fa0">Weitere Anzeigen</a>
   </div>
 
-  <div style="position: absolute; left: 24px; bottom: 20px; font-size: 13px; color: #9fb3a8">Spielwelt (Platzhalter). Rechtsklick aufs Hauptfenster öffnet im Spiel die Einstellungen.</div>
+  <div style="position: absolute; left: 24px; bottom: 20px; font-size: 13px; color: #9fb3a8">Spielwelt (Platzhalter). Rechtsklick aufs Hauptfenster öffnet im Spiel die Einstellungen, Shift+Rechtsklick setzt den gewählten Bereich zurück (Session, Instanz, immer mit Rückfrage).</div>
 
   <!-- Einblendung (Alerts.lua, Stil Banner) -->
   <sc-if value="{{showAlert}}" hint-placeholder-val="{{ false }}">
@@ -48,23 +51,33 @@ button{font-family:inherit}
   <div style="position: absolute; right: 36px; top: 84px; width: 170px; height: 170px; border-radius: 50%; background: #3c5a44; border: 4px solid #6b5a2e; box-sizing: border-box"></div>
   <button type="button" aria-label="Level Time Minimap-Knopf" onClick="{{toggleMenu}}" style="position: absolute; right: 162px; top: 197px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #c9a227; background: #1a1a1a; color: #ffd100; font-weight: 700; font-size: 13px; cursor: pointer">LT</button>
   <sc-if value="{{showMenu}}" hint-placeholder-val="{{ false }}">
-    <div style="position: absolute; right: 84px; top: 250px; width: 260px; box-sizing: border-box; padding: 10px 12px; background: rgba(0,0,0,0.9); border: 1px solid #555; border-radius: 4px; font-size: 13px; display: flex; flex-direction: column; gap: 6px">
+    <div style="position: absolute; right: 84px; top: 250px; width: 280px; box-sizing: border-box; padding: 10px 12px; background: rgba(0,0,0,0.9); border: 1px solid #555; border-radius: 4px; font-size: 13px; display: flex; flex-direction: column; gap: 6px">
       <span style="color: #ffd100; font-weight: 600">Level Time</span>
       <a href="Options.dc.html">Linksklick: Einstellungen</a>
-      <a href="History.dc.html">Shift+Linksklick: Verlauf</a>
-      <span style="color: #bbb">Rechtsklick: Hauptfenster an/aus</span>
+      <a href="History.dc.html">Shift+Linksklick: Historie</a>
+      <a href="Displays.dc.html">Strg+Linksklick: Dungeon Guide</a>
+      <span style="color: #bbb">Rechtsklick: Fenster ein/aus</span>
+      <span style="color: #bbb">Shift+Rechtsklick: Layout bearbeiten</span>
+      <span style="color: #bbb">Ziehen: Knopf verschieben</span>
     </div>
   </sc-if>
 
   <!-- Hauptfenster (TimerWindow.lua) -->
   <div style="position: absolute; left: 470px; top: 150px; min-width: 300px; box-sizing: border-box; padding: 8px 10px 10px; background: rgba(0,0,0,{{bgAlpha}}); border: 1px solid #4a4a4a; border-radius: 4px; display: flex; flex-direction: column; gap: 6px">
-    <div style="display: flex; gap: 14px; font-size: 13px; border-bottom: 1px solid #333; padding-bottom: 4px">
-      <sc-for list="{{tabs}}" as="item" hint-placeholder-count="3">
-        <button type="button" onClick="{{item.pick}}" style="{{item.style}}">{{item.label}}</button>
-      </sc-for>
-    </div>
+    <sc-if value="{{hasTabs}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 14px; font-size: 13px; border-bottom: 1px solid #333; padding-bottom: 4px">
+        <sc-for list="{{tabs}}" as="item" hint-placeholder-count="3">
+          <button type="button" onClick="{{item.pick}}" style="{{item.style}}">{{item.label}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
 
-    <sc-if value="{{isClock}}" hint-placeholder-val="{{ false }}">
+    <!-- Layouts ohne Reiter: Klick auf die Bereichszeile schaltet Level, Session, Instanz weiter -->
+    <sc-if value="{{hasScopeLine}}" hint-placeholder-val="{{ false }}">
+      <button type="button" title="Klick: nächster Bereich (Level, Session, Instanz)" onClick="{{cycleScope}}" style="background: none; border: 0; padding: 0; cursor: pointer; font-size: 13px; color: #ffd100; font-weight: 600; text-align: center">{{scopeLabel}}</button>
+    </sc-if>
+
+    <sc-if value="{{isBigTime}}" hint-placeholder-val="{{ false }}">
       <div style="font-size: 44px; font-weight: 700; text-align: center; padding: 6px 0; font-variant-numeric: tabular-nums">{{time}}</div>
     </sc-if>
 
@@ -81,7 +94,7 @@ button{font-family:inherit}
     <sc-if value="{{isXpBar}}" hint-placeholder-val="{{ false }}">
       <div style="position: relative; width: 520px; height: 26px; background: #2a2a2a; border-radius: 3px; overflow: hidden">
         <div style="height: 26px; width: {{xpPercent}}%; background: #7a4fd6"></div>
-        <span style="position: absolute; left: 10px; top: 4px; font-size: 13px; font-weight: 600">{{xpBarText}}</span>
+        <button type="button" title="Klick: nächster Bereich (Level, Session, Instanz)" onClick="{{cycleScope}}" style="position: absolute; left: 10px; top: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #f2f2f2; font-family: inherit; font-size: 13px; font-weight: 600">{{xpBarText}}</button>
       </div>
     </sc-if>
 
@@ -132,17 +145,17 @@ button{font-family:inherit}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["table","bar","compact","text","clock","xpbar","tiles"],"default":"table"},"bgAlpha":{"editor":"range","min":0,"max":1,"step":0.05,"default":0.8},"$preview":{"width":1280,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["table","bar","compact","text","xpbar","tiles"],"default":"table"},"bgAlpha":{"editor":"range","min":0,"max":1,"step":0.05,"default":0.8},"$preview":{"width":1280,"height":760}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { tab: 'level', layout: null, showAlert: false, showMenu: false };
+    this.state = { tab: 'level', layout: null, bigTime: false, showAlert: false, showMenu: false };
   }
   renderVals() {
     const GOOD = '#5fa8ff', BAD = '#ff9a3c', PLAIN = '#f2f2f2';
     const LAYOUTS = [
       ['table', 'Tabelle'], ['bar', 'Leiste'], ['compact', 'Kompakt'], ['text', 'Text'],
-      ['clock', 'Uhr'], ['xpbar', 'XP-Balken'], ['tiles', 'Kacheln']
+      ['xpbar', 'XP-Balken'], ['tiles', 'Kacheln']
     ];
     // Beispielwerte je Bereich (Reiter Level | Session | Instanz)
     const DATA = {
@@ -168,21 +181,31 @@ class Component extends DCLogic {
       (on ? '#1a4fa0; background: #1a4fa0; color: #fff' : '#bbb; background: #fff; color: #222');
     const tabStyle = (on) => 'background: none; border: 0; padding: 2px 0; cursor: pointer; font-size: 13px; color: ' +
       (on ? '#ffd100; font-weight: 600' : '#8a8a8a');
-    const tabs = [['level', 'Level 23'], ['session', 'Session'], ['instance', 'Instanz']].map(([id, label]) => ({
+    const SCOPES = [['level', 'Level 23'], ['session', 'Session'], ['instance', 'Instanz']];
+    const tabs = SCOPES.map(([id, label]) => ({
       label, style: tabStyle(id === tab), pick: () => this.setState({ tab: id })
     }));
+    const scopeLabel = SCOPES.find(([id]) => id === tab)[1];
+    // Reiter nur in Tabelle, Leiste und Kacheln; die schmalen Layouts zeigen die ersten drei Werte
+    const hasTabs = layout === 'table' || layout === 'bar' || layout === 'tiles';
+    const narrow = layout === 'compact' || layout === 'xpbar';
+    const shownRows = (narrow ? data.rows.slice(0, 3) : data.rows);
     return {
       layouts: LAYOUTS.map(([id, label]) => ({ label, style: pill(id === layout), pick: () => this.setState({ layout: id }) })),
       tabs,
-      rows: data.rows.map(([label, short, value, color]) => ({ label, short, value, color })),
+      rows: shownRows.map(([label, short, value, color]) => ({ label, short, value, color })),
+      hasTabs, scopeLabel, hasScopeLine: layout === 'compact' || layout === 'text',
+      cycleScope: () => this.setState({ tab: SCOPES[(SCOPES.findIndex(([id]) => id === tab) + 1) % SCOPES.length][0] }),
+      toggleBigTime: () => this.setState({ bigTime: !this.state.bigTime }),
+      bigTimeStyle: pill(this.state.bigTime),
       time: data.time,
       xpPercent: data.xp,
-      xpBarText: 'Level 23 · ' + data.xp + ' % · Level-Up in ' + data.eta,
+      xpBarText: scopeLabel + ' · ' + data.xp + ' % · Level-Up in ' + data.eta,
       bgAlpha: this.props.bgAlpha ?? 0.8,
       isTable: layout === 'table', isCompact: layout === 'compact', isText: layout === 'text', isBar: layout === 'bar',
-      isClock: layout === 'clock', isXpBar: layout === 'xpbar', isTiles: layout === 'tiles',
-      showTimeLine: layout !== 'clock' && layout !== 'xpbar',
-      showSmallXp: layout !== 'xpbar' && layout !== 'clock',
+      isBigTime: layout === 'compact' && this.state.bigTime, isXpBar: layout === 'xpbar', isTiles: layout === 'tiles',
+      showTimeLine: layout !== 'xpbar' && !(layout === 'compact' && this.state.bigTime),
+      showSmallXp: layout !== 'xpbar',
       showAlert: this.state.showAlert, showMenu: this.state.showMenu,
       toggleAlert: () => this.setState({ showAlert: !this.state.showAlert }),
       toggleMenu: () => this.setState({ showMenu: !this.state.showMenu })

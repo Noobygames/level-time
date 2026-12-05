@@ -9,7 +9,7 @@ LevelTimerDB = {
 }
 wow.login()
 local db = LevelTimerDB
-expect("Schema", db.schemaVersion, 9)
+expect("Schema", db.schemaVersion, 10)
 expect("Leiste gewinnt", db.windowLayout, "bar")
 expect("alter Schlüssel weg", db.horizontalLayout, nil)
 expect("alter Schlüssel weg (kompakt)", db.compactMode, nil)

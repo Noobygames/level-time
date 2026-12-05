@@ -37,7 +37,11 @@ expectNear("Zeit gespeichert", addon.character.zoneStats["Westfall"].seconds, 30
 
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Zonen", wow.click("Zonen"))
-expectTrue("Diagramm XP/h/Zone", wow.click("XP/h je Zone"))
+-- LT-586: XP/h je Zone steht in der Tabelle, es gibt kein zweites Diagramm dazu
+local charts = addon.HistoryWindow.ShowView("CHART_LEVEL_TIME") and addon.HistoryWindow.Entries()
+for _, entry in ipairs(charts) do
+  for _, view in ipairs(entry.members) do expectTrue("kein Zonen-Diagramm", view.tab ~= "CHART_ZONE_XP_RATE") end
+end
 
 -- Die laufende Zone steht nach dem Login in der Liste, auch ohne XP, Kill oder Tod
 wow.logout()

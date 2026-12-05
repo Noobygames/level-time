@@ -1,7 +1,7 @@
--- Einrichtungsassistent (LT-301, Nachfolger der Willkommenskarte): bis zu zwölf Schritte mit den wichtigsten
+-- Einrichtungsassistent (LT-301, Nachfolger der Willkommenskarte): bis zu elf Schritte mit den wichtigsten
 -- Einstellungen, in der Reihenfolge der Einstellungs-Reiter (LT-350): Sprache, Hauptfenster (Werte, Layout), Dungeons,
 -- Quests, Hinweise & Warnungen, Zeit-Anzeigen (Lagerfeuer, Essen, Schlafsack, Flug), Komfort, Oberfläche,
--- Beute-Glitzer, Grafik (Beyond Ultra, nur Forever), Fertig.
+-- Optik (Beute-Glitzer, Beyond Ultra nur Forever), Fertig. "Assistent beenden" schließt ihn in jedem Schritt.
 -- Ein Schalter mit set statt keys entscheidet selbst, was Ein/Aus bewirkt; preview = { label, run } setzt einen
 -- Vorschau-Knopf rechts in seine Zeile, step.preview einen Knopf unter die Schalter. Schalter erscheinen nur, wo es das Feature im
 -- laufenden Client gibt (IsAvailable); Schritte ohne Schalter entfallen. Alles wirkt sofort über ns.Set.
@@ -26,7 +26,7 @@ local ROW_HEIGHT = 32
 local CONTROL_HEIGHT = 32
 local CHECK_LABEL_INSET = 34   -- Kästchen (26) plus Abstand und Rand im Vergleich zur Zeilenbreite
 local DOT_GAP = 8
-local MAX_STEPS = 12
+local MAX_STEPS = 11
 local BUTTON_MIN_WIDTH = 80
 local LOGIN_DELAY = 8          -- Sekunden nach dem Login, bis der Assistent erscheinen darf
 local RETRY_DELAY = 5          -- erneut prüfen, solange Kampf oder Level-Up-Fenster blockieren
@@ -101,7 +101,6 @@ local STEPS = {
     { label = "QUEST_TARGETS_TAKE_TOGGLE", keys = { "questTargetsTake" }, available = available("QuestTargets", "IsAvailable") },
     { label = "QUEST_TARGETS_PARTY_TOGGLE", keys = { "questTargetsParty" }, available = available("QuestTargets", "IsAvailable") },
     { label = "BAG_HINTS_TOGGLE", keys = { "bagHints" }, available = available("BagQuestMarks", "IsAvailable") },
-    { label = "SHOW_ROUTE_REPLAY", keys = { "routeReplay" } },
   } },
   { id = "hints", icon = ICON .. "Ability_ThunderClap", title = "SETUP_STEP_HINTS", text = "SETUP_STEP_HINTS_TEXT", toggles = {
     { label = "ALERT_TOGGLE_ELITE_SPOTTED", keys = { "alertEliteSpotted" } },
@@ -132,8 +131,10 @@ local STEPS = {
     { label = "HIDE_ZONE_TEXT", keys = { "hideZoneText" } },
     { label = "MAP_COORDS_TOGGLE", keys = { "mapCoordinates" } },
   } },
-  -- Beute-Glitzer: Quest-Gegenstände (Forever-CVar) und Annähern per Soft-Targeting, Vorschau unter den Schaltern
-  { id = "sparkles", icon = 2855, title = "SETUP_STEP_SPARKLES", text = "SETUP_STEP_SPARKLES_TEXT", toggles = {
+  -- Optik: Beute-Glitzer (Quest-Gegenstände per Forever-CVar, Annähern per Soft-Targeting; Vorschau unter den Schaltern)
+  -- und Beyond Ultra (nur Forever). Einschalten setzt die empfohlenen Werte (Standardwerte = Client-Werte, sonst sähe
+  -- man nichts); wer schon eigene Regler eingestellt hat (Assistent erneut über /lt setup), behält sie
+  { id = "visuals", icon = ICON .. "Spell_Holy_Dizzy", title = "SETUP_STEP_VISUALS", text = "SETUP_STEP_VISUALS_TEXT", toggles = {
     { label = "LOOT_SPARKLE_QUEST_ITEMS", keys = { "lootSparkleQuestItems" },
       available = available("LootSparkles", "HasQuestItemSparkle") },
     { label = "LOOT_SPARKLE_ORE", keys = { "lootSparkleOre" }, available = available("LootSparkles", "CanSoftTarget") },
@@ -141,11 +142,6 @@ local STEPS = {
     { label = "LOOT_SPARKLE_CHESTS", keys = { "lootSparkleChests" }, available = available("LootSparkles", "CanSoftTarget") },
     { label = "LOOT_SPARKLE_CORPSES", keys = { "lootSparkleCorpses" },
       available = available("LootSparkles", "CanSoftTarget") },
-  }, preview = { label = "LOOT_SPARKLE_PREVIEW", run = function() ns.LootSparkle.Preview() end,
-    available = available("LootSparkles", "CanSoftTarget") } },
-  -- Beyond Ultra: Einschalten setzt die empfohlenen Werte (Standardwerte = Client-Werte, sonst sähe man nichts);
-  -- wer schon eigene Regler eingestellt hat (Assistent erneut über /lt setup), behält sie
-  { id = "graphics", icon = 6196, title = "SETUP_STEP_GRAPHICS", text = "SETUP_STEP_GRAPHICS_TEXT", toggles = {
     { label = "SETUP_GRAPHICS_RECOMMENDED", keys = { "foreverGraphics" }, available = available("ForeverGraphics", "IsAvailable"),
       set = function(on)
         if on and not ns.ForeverGraphics.IsCustomized() then
@@ -156,7 +152,8 @@ local STEPS = {
       end },
     { label = "GRAPHICS_PAUSE_INSTANCES", keys = { "graphicsPauseInstances" },
       available = available("ForeverGraphics", "IsAvailable") },
-  } },
+  }, preview = { label = "LOOT_SPARKLE_PREVIEW", run = function() ns.LootSparkle.Preview() end,
+    available = available("LootSparkles", "CanSoftTarget") } },
   { id = "finish", icon = "Interface\\RaidFrame\\ReadyCheck-Ready", title = "SETUP_STEP_FINISH", text = "SETUP_STEP_FINISH_TEXT",
     note = "SETUP_STEP_FINISH_NOTE",
     finish = true, always = true },
@@ -262,7 +259,7 @@ for i = 1, SUMMARY_LINES do
   summaryLines[i] = line
 end
 
--- Fuß: Überspringen links, Fortschrittspunkte in der Mitte, Zurück und Weiter (Primär) rechts
+-- Fuß: Assistent beenden links, Fortschrittspunkte in der Mitte, Zurück und Weiter (Primär) rechts
 local skipButton = actionButton("SETUP_SKIP", close)
 skipButton:SetPoint("BOTTOMLEFT", PADDING, (FOOTER_HEIGHT - CONTROL_HEIGHT) / 2)
 local nextButton = actionButton("SETUP_NEXT", function()

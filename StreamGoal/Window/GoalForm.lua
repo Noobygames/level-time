@@ -4,8 +4,8 @@
 --   Feld: { type = "text", param, label, numeric optional, short optional, links optional } | { type = "choice", param,
 --         label, values = { Wert, ... }, labels = { [Wert] = Locale-Key } } | { type = "check", param, label } |
 --         { type = "amount", label } (die Zahl an dieser Stelle statt spec.amount, z.B. hinter der Modus-Auswahl)
---   Jede Zeile hat einen Tooltip: Erklärung aus L[tip] (Feld tip bzw. spec.amountTip, sonst <label>_TIP), bei einer
---   Auswahl darunter gedämpft der Klick-Hinweis (SG_FORM_CHOICE_TIP). Gleiche Beschriftung mit anderer Bedeutung je Art
+--   Jede Zeile hat einen Tooltip: Erklärung aus L[tip] (Feld tip bzw. spec.amountTip, sonst <label>_TIP). Eine Auswahl
+--   ist ein Knopf mit dem gewählten Wert, der die Auswahlliste (ns.Dropdown) öffnet. Gleiche Beschriftung mit anderer Bedeutung je Art
 --   (z.B. "Anzahl" beim Besitz) bekommt ein eigenes tip.
 --   Jedes Feld darf showIf = { [param einer Auswahl] = Wert } haben: es steht nur da, solange die Auswahl diesen Wert
 --   hat (Arten mit Modus zeigen so nur die Felder des gewählten Modus); versteckte Felder liest Read nicht.
@@ -43,11 +43,9 @@ function GoalForm.TipKey(row)
   return row.tip or (row.labelKey .. "_TIP")
 end
 
--- Tooltip-Zeilen einer Zeile für Manager.AttachTooltip: Erklärung, bei einer Auswahl gedämpft der Klick-Hinweis
+-- Tooltip-Zeilen einer Zeile für Manager.AttachTooltip: die Erklärung
 function GoalForm.TipLines(row)
-  local lines = { { text = L[GoalForm.TipKey(row)] } }
-  if row.field and row.field.type == "choice" then table.insert(lines, { text = L.SG_FORM_CHOICE_TIP, muted = true }) end
-  return lines
+  return { { text = L[GoalForm.TipKey(row)] } }
 end
 
 -- Überschrift des Tooltips: die Beschriftung der Zeile
@@ -55,21 +53,18 @@ local function tipTitle(row)
   return L[row.field and row.field.label or row.labelKey]
 end
 
--- Auswahl: Linksklick nächster, Rechtsklick voriger Wert; der Text folgt sofort
+-- Auswahl: Knopf mit dem gewählten Wert, ein Klick öffnet die Liste aller Werte; der Text folgt sofort
 local function createChoice(form, row)
   local field = row.field
-  local button = Widgets.CreateButton(form.frame, CHOICE_WIDTH, Manager.BOX_HEIGHT + 2, nil)
-  button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  button:SetScript("OnClick", function(_, mouseButton)
-    local values = field.values
-    local index = 1
-    for i, value in ipairs(values) do
-      if value == form.choices[field.param] then index = i end
-    end
-    local step = mouseButton == "RightButton" and -1 or 1
-    form.choices[field.param] = values[(index - 1 + step) % #values + 1]
-    form:SetTexts()
-    if form.onChange then form.onChange(form) end
+  local button = Widgets.CreateButton(form.frame, CHOICE_WIDTH, Manager.BOX_HEIGHT, nil)
+  button:SetScript("OnClick", function(self)
+    local entries = {}
+    for i, value in ipairs(field.values) do entries[i] = { key = value, text = L[field.labels[value]] } end
+    LT.Dropdown.Open(self, { entries = entries, current = form.choices[field.param], onPick = function(value)
+      form.choices[field.param] = value
+      form:SetTexts()
+      if form.onChange then form.onChange(form) end
+    end })
   end)
   return button
 end
@@ -77,7 +72,7 @@ end
 -- Formular auf parent bauen; onEnter läuft bei Enter in einem Textfeld, onChange(form) nach einer neuen Auswahl
 function GoalForm.Build(parent, spec, onEnter, onChange)
   local form = { frame = CreateFrame("Frame", nil, parent), rows = {}, choices = {}, spec = spec, onChange = onChange }
-  form.frame:SetSize(Manager.PAGE_WIDTH, 1)
+  form.frame:SetSize(Manager.FORM_WIDTH, 1)
   form.frame:Hide()
   local function addRow(row)
     if row.labelKey then row.label = Manager.CreateLabel(form.frame) end
@@ -199,7 +194,7 @@ function GoalForm.Build(parent, spec, onEnter, onChange)
       elseif shown then
         row.widget:SetPoint("TOPLEFT", labelWidth + (row.box and Manager.BOX_BORDER or 0), row.y + (row.box and 0 or 2))
       end
-      if row.fullWidth then row.widget:SetWidth(Manager.PAGE_WIDTH - labelWidth - Manager.BOX_BORDER) end
+      if row.fullWidth then row.widget:SetWidth(Manager.FORM_WIDTH - labelWidth - Manager.BOX_BORDER) end
     end
   end
 

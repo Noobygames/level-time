@@ -108,7 +108,7 @@ talentsText:SetJustifyH("LEFT")
 local abilitiesLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 abilitiesLabel:SetJustifyH("LEFT")
 
-local trainerHintText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+local trainerHintText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 trainerHintText:SetJustifyH("LEFT")
 
 local classQuestText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -116,6 +116,13 @@ classQuestText:SetJustifyH("LEFT")
 
 local dungeonText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 dungeonText:SetJustifyH("LEFT")
+
+-- Klick auf die Dungeon-Zeile öffnet den Dungeon Guide (bei mehreren Dungeons erst eine Auswahl); das Level-Up-Fenster
+-- schließt dabei, weil der Guide sonst dahinter erscheint
+local dungeonButton = CreateFrame("Button", nil, frame)
+dungeonButton:SetAllPoints(dungeonText)
+local dungeonMaps = {}  -- { { mapID, name }, ... } der angezeigten Zeile
+local hide  -- unten definiert
 
 -- Checkbox unten: automatisches Schließen (gleich mit der Einstellung levelUpAutoClose)
 local autoCloseCheck = Widgets.CreateCheckbox(frame, function(checked) ns.Set("levelUpAutoClose", checked) end)
@@ -287,8 +294,10 @@ end
 -- Zeile "Neue Dungeons: Wehklagen (3 Quests), ..." für Dungeons, deren Level-Bereich mit diesem Level beginnt; nil ohne
 local function dungeonsText(level)
   local parts = {}
+  dungeonMaps = {}
   for _, entry in ipairs(ns.InstanceInfo.StartingAt(level)) do
     local name = ns.InstanceInfo.MapName(entry.mapID)
+    table.insert(dungeonMaps, { mapID = entry.mapID, name = name })
     local quests = 0
     if ns.DungeonQuests then
       for _, quest in ipairs(ns.DungeonQuests.OwnQuests(entry.mapID)) do
@@ -316,6 +325,7 @@ local function layout(level, gains, abilities)
   trainerHintText:Hide()
   classQuestText:Hide()
   dungeonText:Hide()
+  dungeonButton:Hide()
   hideRows()
   divider:SetShown(not compact and #gainRows > 0)
 
@@ -340,7 +350,10 @@ local function layout(level, gains, abilities)
   local classQuest = ns.ClassQuests.Text(level)
   if classQuest then top = layoutHint(classQuestText, classQuest, top, width) end
   local dungeons = dungeonsText(level)
-  if dungeons then top = layoutHint(dungeonText, dungeons, top, width) end
+  if dungeons then
+    top = layoutHint(dungeonText, dungeons, top, width)
+    dungeonButton:Show()
+  end
   autoCloseCheck.label:SetText(L.LEVEL_UP_AUTO_CLOSE)
   autoCloseCheck:SetChecked(ns.db.levelUpAutoClose)
   width = math.max(width, 2 * PADDING + math.min(#abilities, ABILITIES_PER_ROW) * (ABILITY_SIZE + ABILITY_GAP))
@@ -357,10 +370,30 @@ local function duration()
   return math.max(LevelUpWindow.MIN_DURATION, math.min(LevelUpWindow.MAX_DURATION, ns.db.levelUpDuration))
 end
 
-local function hide()
+function hide()
   override = nil
   frame:Hide()
 end
+
+local function openGuide(mapID)
+  hide()
+  ns.DungeonGuide.ShowMap(mapID)
+end
+
+dungeonButton:SetScript("OnClick", function()
+  if override == MOVING or #dungeonMaps == 0 then return end
+  if #dungeonMaps == 1 then return openGuide(dungeonMaps[1].mapID) end
+  local choices = {}
+  for index, dungeon in ipairs(dungeonMaps) do choices[index] = { key = dungeon.mapID, text = dungeon.name } end
+  ns.Dropdown.Open(dungeonButton, { entries = choices, onPick = openGuide })
+end)
+Widgets.AttachTooltip(dungeonButton, function() return ns.DISPLAY_NAME end, function() return L.LEVEL_UP_DUNGEON_TIP end)
+
+-- Sichtbar schließen (Linksklick auf das Fenster tut es auch); im Edit-Modus bleibt das Beispiel stehen
+local closeButton = Widgets.CreateCloseButton(frame)
+closeButton:SetScript("OnClick", function()
+  if override ~= MOVING then hide() end
+end)
 
 local function display(level, gains, abilities, overrideKind)
   layout(level, gains, abilities)

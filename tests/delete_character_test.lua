@@ -12,7 +12,8 @@ expectTrue("Zweitchar gespeichert", LevelTimerStatsDB.characters["Zweitchar-Test
 
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Timeline", wow.click("Verlauf"))
-expectTrue("Löschen-Knopf", wow.click("Daten löschen"))
+expectTrue("Menü", wow.click("..."))
+expectTrue("Löschen im Menü", wow.click("Daten löschen"))
 expect("Rückfrage für eingeloggten Charakter", wow.popup.data, "Zweitchar-Testrealm")
 StaticPopupDialogs[wow.popup.name].OnAccept(nil, wow.popup.data)
 expect("eigene Kills zurückgesetzt", Stats.Get(Stats.LEVEL, Stats.PVE_KILLS), 0)

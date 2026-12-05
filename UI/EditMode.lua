@@ -35,8 +35,9 @@ local GRID_CENTER_ALPHA = 0.35
 local TOOLBAR_PADDING = 12
 local TOOLBAR_TEXT_LINE = 14  -- Höhe je Textzeile der Leiste (Titel, zwei Hinweiszeilen)
 local TOOLBAR_BUTTON_WIDTH = 90
-local BUTTON_HEIGHT = 22
-local BUTTON_GAP = 6
+local BUTTON_HEIGHT = 28
+local BUTTON_GAP = 8
+local DESTRUCTIVE_GAP = 24  -- "Alle zurücksetzen" steht abgesetzt links von den übrigen Knöpfen
 local CHECK_GAP = 4  -- Abstand Schalter zur Knopfzeile
 local POPUP_WIDTH = 220
 local POPUP_PADDING = 10
@@ -334,12 +335,6 @@ local function toolbarButton(labelKey, onClick)
   return button
 end
 
-local gridButton = toolbarButton("EDIT_MODE_GRID", function()
-  -- Ohne Apply: das Raster betrifft nur den Edit-Modus und wird hier direkt umgeschaltet
-  ns.db.editGrid = not ns.db.editGrid
-  updateGrid()
-end)
-Widgets.AttachTooltip(gridButton, function() return L.EDIT_MODE_GRID end, function() return L.EDIT_MODE_GRID_TIP end)
 -- Position und Größe aller Anzeigen zurücksetzen, nur nach Rückfrage (Knopf und /lt reset): lässt sich nicht
 -- rückgängig machen
 local confirmResetAll = Widgets.ConfirmPopup(ns.PopupKey("RESET_ALL_FRAMES"), "RESET_ALL_CONFIRM", function()
@@ -355,7 +350,14 @@ end
 local resetAllButton = toolbarButton("EDIT_MODE_RESET_ALL", EditMode.ConfirmResetAll)
 Widgets.AttachTooltip(resetAllButton, function() return L.EDIT_MODE_RESET_ALL end,
   function() return L.EDIT_MODE_RESET_ALL_TIP end)
-toolbarButton("EDIT_MODE_DONE", function() EditMode.Leave() end)
+local gridButton = toolbarButton("EDIT_MODE_GRID", function()
+  -- Ohne Apply: das Raster betrifft nur den Edit-Modus und wird hier direkt umgeschaltet
+  ns.db.editGrid = not ns.db.editGrid
+  updateGrid()
+end)
+Widgets.AttachTooltip(gridButton, function() return L.EDIT_MODE_GRID end, function() return L.EDIT_MODE_GRID_TIP end)
+local doneButton = toolbarButton("EDIT_MODE_DONE", function() EditMode.Leave() end)
+doneButton:SetPrimary(true)  -- ein Primärknopf je Fenster, rechts
 
 -- Schalter über der Knopfzeile, untereinander und mittig: definition = { label, tip (Locale-Schlüssel), get(db),
 -- set(checked), available() }; nicht verfügbare fehlen. Liefert die Prüfbox.
@@ -411,12 +413,12 @@ local function layoutToolbar()
     Widgets.SetButtonText(button, L[button.labelKey], TOOLBAR_BUTTON_WIDTH)
     width = width + button:GetWidth()
   end
-  width = width + BUTTON_GAP * (#toolbarButtons - 1)
+  width = width + BUTTON_GAP * (#toolbarButtons - 2) + DESTRUCTIVE_GAP
   local previous
   for _, button in ipairs(toolbarButtons) do
     button:ClearAllPoints()
     if previous then
-      button:SetPoint("LEFT", previous, "RIGHT", BUTTON_GAP, 0)
+      button:SetPoint("LEFT", previous, "RIGHT", previous == toolbarButtons[1] and DESTRUCTIVE_GAP or BUTTON_GAP, 0)
     else
       button:SetPoint("BOTTOMLEFT", toolbar, "BOTTOM", -width / 2, TOOLBAR_PADDING)
     end

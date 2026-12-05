@@ -4,9 +4,12 @@
 -- ns.InstanceGuide = {
 --   levels     = { [Karten-ID] = { MinLevel, MaxLevel } }   (Tabelle "Dungeon Levels" der Wowhead-Forever-Übersicht,
 --                Stand 2026-11-14; je Karte die weiteste Spanne aller Flügel),
---   entrances  = { [Karten-ID] = { { uiMapID, x, y }, ... } }       (x, y 0-1 auf der Zonenkarte),
+--   entrances  = { [Karten-ID] = { { uiMapID, x, y[, Flügel] }, ... } }  (x, y 0-1 auf der Zonenkarte; Flügel = Index in
+--                wings, wenn dieser Eingang nur in einen Flügel führt: Hinweis beim Betreten, History/InstanceWings.lua),
 --   bossLevels = { [encounterID] = Level },
 --   rareBosses = { [encounterID] = true }   optionale Rar-Bosse der Bosslisten (nicht nötig für "abgeschlossen"),
+--   rareSpawns = { [encounterID] = true }   davon echte Rare mit Spawn-Chance (Wowhead-Forever-Journal "(Rare)"):
+--                im Tracker erst nach dem Kill,
 --   wings      = { [Karten-ID] = { { encounterID, ... }, ... } }   Flügel einer Karte, letzter Boss = Endboss des Flügels,
 --   encounterAliases = { [encounterID] = encounterID }   weitere IDs desselben Bosses -> eine gemeinsame ID der Gruppe,
 --   bossNames  = { [encounterID] = Name (enUS) }   Namen, die in ns.BossData fehlen,
@@ -63,12 +66,12 @@ ns.InstanceGuide = {
     [90] = { { 1426, 0.243, 0.398 }, },
     [109] = { { 1435, 0.695, 0.535 }, },
     [129] = { { 1413, 0.5, 0.92 }, },
-    [189] = { { 1420, 0.826, 0.338 }, { 1420, 0.855, 0.315 }, },  -- zweiter: Waffenkammer (im Spiel bestätigt)
+    [189] = { { 1420, 0.826, 0.338 }, { 1420, 0.855, 0.315, 3 }, },  -- zweiter: Waffenkammer (im Spiel bestätigt)
     [209] = { { 1446, 0.387, 0.2 }, },
     [229] = { { 1427, 0.348, 0.84 }, },
     [230] = { { 1427, 0.348, 0.84 }, },
     [289] = { { 1422, 0.697, 0.732 }, },
-    [329] = { { 1423, 0.3, 0.15 }, { 1423, 0.44, 0.19 }, },
+    [329] = { { 1423, 0.3, 0.15, 1 }, { 1423, 0.44, 0.19, 2 }, },  -- Haupttor (Lebend), östlich Dienstboteneingang (Untot)
     [349] = { { 1443, 0.291, 0.625 }, },
     [389] = { { 1454, 0.526, 0.49 }, },
     [429] = { { 1444, 0.59, 0.45 }, },
@@ -329,6 +332,18 @@ ns.InstanceGuide = {
     [3511] = true,
     [3676] = true,  -- Miner Johnson (Todesminen)
   },
+  -- Echte Rare unter den Rar-Bossen (spawnen nur mit Chance, Wowhead-Forever-Journal "(Rare)", docs/research/wowhead-forever,
+  -- oder im Spiel bestätigt);
+  -- beschworene und immer vorhandene optionale Bosse fehlen hier
+  rareSpawns = {
+    [473] = true,   -- Herdsänger Forresten (Stratholme)
+    [2783] = true,  -- Ragglesnout (Hügel der Klingenhauer)
+    [2794] = true,  -- Tsu'zee (Düsterbruch)
+    [2799] = true,  -- Skul (Stratholme)
+    [2800] = true,  -- Stonespine (Stratholme)
+    [3676] = true,  -- Miner Johnson (Todesminen)
+    [3408] = true,  -- Lordaeron Captain (Ruinen von Lordaeron, im Spiel bestätigt)
+  },
   -- Flügel mit gemeinsamer Karten-ID: IDs wie in ns.BossData; Event-Bosse ohne Flügel (Stratholme 2795-2797) fehlen
   wings = {
     [189] = {  -- Scharlachrotes Kloster
@@ -343,7 +358,7 @@ ns.InstanceGuide = {
     },
     [329] = {  -- Stratholme
       { 2799, 2797, 473, 472, 474, 2798, 476, 2796, 475, 477, 478 },  -- Lebend: Balnazzar
-      { 2795, 479, 2800, 480, 481, 482, 483, 484 },                   -- Untot: Baron Totenschwur
+      { 480, 479, 2795, 2800, 481, 482, 483, 484 },                   -- Untot: Baron Totenschwur
     },
     [429] = {  -- Düsterbruch
       { 2792, 343, 344, 345, 346 },                 -- Ost: Alzzin
@@ -438,7 +453,7 @@ ns.InstanceGuide = {
     [109] = { 3582, 3588, 3587, 3583, 3589, 3586, 3585, 3584 },
     -- Stratholme: Lebend-Seite, dann Untot-Seite (wie wings); gilt vor dem ersten Kill
     [329] = { 2799, 2797, 473, 472, 474, 2798, 476, 2796, 475, 477, 478,
-      2795, 479, 2800, 480, 481, 482, 483, 484 },
+      480, 479, 2795, 2800, 481, 482, 483, 484 },
     -- Ab hier Reihenfolge der Wowhead-Forever-Dungeonguides (Stand 2026-12-04)
     -- Tiefschwarze Grotte: Kelris, Feuer-Ereignis, dann der optionale Serra'kis unter Wasser
     [48] = { 2916, 2915, 2914, 2913, 2911, 2912, 2910 },

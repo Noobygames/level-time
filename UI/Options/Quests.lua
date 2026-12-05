@@ -3,7 +3,7 @@ local _, ns = ...
 local O = ns.OptionsCore
 local builder, addSection, addSlider, addToggles, addSubPage = O.builder, O.addSection, O.addSlider, O.addToggles, O.addSubPage
 local addPage, finishPage, finishSubPages = O.addPage, O.finishPage, O.finishSubPages
-local toggle, advanced, requires, percent, toPercent = O.toggle, O.advanced, O.requires, O.percent, O.toPercent
+local toggle, advanced, dependent, percent, toPercent = O.toggle, O.advanced, O.dependent, O.percent, O.toPercent
 
 local QUEST_EXCLUDE_WIDTH = 200  -- Eingabefeld für die eigene Sperrliste der Quest-Automatik
 
@@ -15,12 +15,12 @@ addToggles({
   toggle("AUTO_ACCEPT_QUESTS", "autoAcceptQuests"),
   -- "Geteilte Quests ablehnen" (Komfort) gewinnt: dann ausgegraut statt still wirkungslos
   (function()
-    local definition = toggle("AUTO_ACCEPT_SHARED", "autoAcceptShared")
+    local definition = advanced(toggle("AUTO_ACCEPT_SHARED", "autoAcceptShared"))
     definition.enabled = function(db) return not db.declineSharedQuests end
     return definition
   end)(),
   toggle("AUTO_TURN_IN", "autoTurnIn"),
-  requires(toggle("AUTO_CHOOSE_REWARD", "autoChooseReward"), "autoTurnIn"),
+  dependent(toggle("AUTO_CHOOSE_REWARD", "autoChooseReward"), "autoTurnIn"),
   toggle("SKIP_GOSSIP", "skipGossip"),
   toggle("COMFORT_DIALOG_KEYS", "dialogKeys"),
 })
@@ -36,11 +36,11 @@ addSubPage("OPTIONS_PAGE_QUEST_LEARNING")
 addSection("SECTION_QUEST_LEARNING", { collapsible = true })
 addToggles({
   toggle("QUEST_LEARNING_TOGGLE", "questLearning"),
-  toggle("LIBRARY_BOOKS_TOGGLE", "libraryBooks"),
+  advanced(toggle("LIBRARY_BOOKS_TOGGLE", "libraryBooks")),
   toggle("QUEST_MAP_TOGGLE", "questMap"),
-  requires(toggle("QUEST_MINIMAP_TOGGLE", "questMinimap"), "questMap"),
+  dependent(toggle("QUEST_MINIMAP_TOGGLE", "questMinimap"), "questMap"),
   toggle("QUEST_ARROW_TOGGLE", "questArrow"),
-  toggle("ALT_QUEST_GIVERS_TOGGLE", "altQuestGivers"),
+  advanced(toggle("ALT_QUEST_GIVERS_TOGGLE", "altQuestGivers")),
   toggle("BAG_HINTS_TOGGLE", "bagHints", ns.BagQuestMarks.IsAvailable),
 })
 addSubPage("OPTIONS_PAGE_QUEST_LOG")
@@ -59,12 +59,12 @@ addToggles({
   toggle("QUEST_LOG_REWARDS_TOGGLE", "questLogRewards"),
   toggle("QUEST_ITEM_TOGGLE", "questItemButton"),
   toggle("QUEST_TARGET_TOGGLE", "questTargetButton"),
-  advanced(requires(toggle("QUEST_TARGET_MARKER_TOGGLE", "questTargetMarker"), "questTargetButton")),
-  advanced(requires(toggle("QUEST_ZONE_ONLY_TOGGLE", "questButtonsZoneOnly"), "questItemButton", "questTargetButton")),
+  dependent(toggle("QUEST_TARGET_MARKER_TOGGLE", "questTargetMarker"), "questTargetButton"),
+  dependent(toggle("QUEST_ZONE_ONLY_TOGGLE", "questButtonsZoneOnly"), "questItemButton", "questTargetButton"),
   toggle("QUEST_TRACKER_TOGGLE", "questTracker", ns.QuestTracker.IsAvailable),
-  toggle("REWARD_HINT_TOGGLE", "rewardHint"),
-  toggle("QUEST_EFFICIENCY_TOGGLE", "questEfficiencyTooltip"),
-  toggle("QUEST_ITEM_TOOLTIP_TOGGLE", "questItemTooltip"),
+  advanced(toggle("REWARD_HINT_TOGGLE", "rewardHint")),
+  advanced(toggle("QUEST_EFFICIENCY_TOGGLE", "questEfficiencyTooltip")),
+  advanced(toggle("QUEST_ITEM_TOOLTIP_TOGGLE", "questItemTooltip")),
   toggle("BAG_QUEST_MARKS_TOGGLE", "bagQuestItemMarks"),
 })
 O.addFramePreview("QUEST_ITEM_PREVIEW", "questItem")
@@ -86,10 +86,10 @@ if ns.QuestMarks.IsAvailable() then
   addSubPage("OPTIONS_PAGE_QUEST_MARKS")
   addSection("SECTION_QUEST_MARKS")
   addToggles({ toggle("QUEST_MARKS_TOGGLE", "questMarks"),
-    requires(toggle("QUEST_MARK_PROGRESS_TOGGLE", "questMarkProgress"), "questMarks"),
-    requires(toggle("QUEST_TARGETS_TAKE_TOGGLE", "questTargetsTake", ns.QuestTargets.IsAvailable), "questMarks"),
-    requires(toggle("QUEST_TARGETS_PARTY_TOGGLE", "questTargetsParty", ns.QuestTargets.IsAvailable), "questMarks") })
-  addSlider(requires({
+    dependent(toggle("QUEST_MARK_PROGRESS_TOGGLE", "questMarkProgress"), "questMarks"),
+    dependent(toggle("QUEST_TARGETS_TAKE_TOGGLE", "questTargetsTake", ns.QuestTargets.IsAvailable), "questMarks"),
+    dependent(toggle("QUEST_TARGETS_PARTY_TOGGLE", "questTargetsParty", ns.QuestTargets.IsAvailable), "questMarks") })
+  addSlider(dependent({
     label = "QUEST_MARK_SCALE",
     advanced = true,
     setting = "questMarkScale",

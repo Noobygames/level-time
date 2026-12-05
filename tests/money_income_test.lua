@@ -100,8 +100,8 @@ LevelTimerStatsDB.characters["Alt-Testrealm"] = nil
 addon.Set("showIncome", true)
 local stat
 for _, line in ipairs(addon.STAT_LINES) do if line.setting == "showIncome" then stat = line end end
-expect("Beute-Zeile", stat.rows[1].value(Stats.SESSION), "170c")
-expect("Gold/h-Zeile", type(stat.rows[8].value(Stats.SESSION)), "string")
+expect("Beute-Zeile", stat.rows[2].value(Stats.SESSION), "170c")
+expect("Gold/h-Zeile", type(stat.rows[9].value(Stats.SESSION)), "string")
 
 -- Historie: Reiter Geld zeigt die Zeiträume und das Gold aller Charaktere
 SlashCmdList.LEVELTIMER("history")

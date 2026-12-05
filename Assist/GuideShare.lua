@@ -5,6 +5,7 @@
 -- (GroupChat.Locked, z.B. im Bosskampf) gibt es nur eine Zeile im eigenen Chat.
 --   GuideShare.Messages(unit)  Nachrichten für einen Gegner aus DungeonGuide.Pages (nil ohne Mechaniken)
 --   GuideShare.Share(unit)     senden (bzw. Hinweis im eigenen Chat)
+--   GuideShare.SharePage(units) alle Gegner einer Seite nacheinander senden (PageMessages liefert die Zeilen)
 local _, ns = ...
 local L = ns.L
 local GroupChat = ns.GroupChat
@@ -25,8 +26,20 @@ function GuideShare.Messages(unit)
   return messages
 end
 
-function GuideShare.Share(unit)
-  local messages = GuideShare.Messages(unit)
+-- Nachrichten aller Gegner einer Seite hintereinander (nil, wenn keiner Mechaniken hat)
+function GuideShare.PageMessages(units)
+  local all
+  for _, unit in ipairs(units) do
+    local messages = GuideShare.Messages(unit)
+    if messages then
+      all = all or {}
+      for _, message in ipairs(messages) do all[#all + 1] = message end
+    end
+  end
+  return all
+end
+
+local function send(messages, label)
   if not messages then return end
   local chatType = GroupChat.PartyChannel()
   if not chatType then
@@ -37,10 +50,19 @@ function GuideShare.Share(unit)
     ns.Print(L.GUIDE_SHARE_LOCKED)
     return
   end
-  ns.Debug("guide", "share %s: %s lines", unit.name, #messages)
+  ns.Debug("guide", "share %s: %s lines", label, #messages)
   GroupChat.SendWithLinks(messages[1], chatType)
   for index = 2, #messages do queue[#queue + 1] = messages[index] end
   ns.RefreshTasks()
+end
+
+function GuideShare.Share(unit)
+  send(GuideShare.Messages(unit), unit.name)
+end
+
+-- Alle Gegner einer Seite (units wie DungeonGuide.Pages)
+function GuideShare.SharePage(units)
+  send(GuideShare.PageMessages(units), "page")
 end
 
 ns.Every(SEND_INTERVAL, function()

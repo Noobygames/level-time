@@ -6,7 +6,7 @@ local O = ns.OptionsCore
 local addPage, finishPage, finishSubPages = O.addPage, O.finishPage, O.finishSubPages
 local addSection, addSlider, addToggles, addChooser, addButton = O.addSection, O.addSlider, O.addToggles, O.addChooser, O.addButton
 local addSubPage, toggle, localized, advanced, requires = O.addSubPage, O.toggle, O.localized, O.advanced, O.requires
-local requiresAll = O.requiresAll
+local requiresAll, dependent = O.requiresAll, O.dependent
 local addFrameScaleSlider, percent = O.addFrameScaleSlider, O.percent
 
 local REPORT_LOOT_MAX = 10  -- höchstens so viele Gegenstände im Instanzbericht
@@ -19,12 +19,12 @@ if ns.DungeonQuests.IsAvailable() then
   addToggles({
     toggle("DUNGEON_QUEST_ZONE_HINT_TOGGLE", "dungeonQuestZoneHint"),
     toggle("DUNGEON_QUEST_ACCEPT_HINT_TOGGLE", "dungeonQuestAcceptHint"),
-    toggle("DUNGEON_QUEST_HINT_AUTOCLOSE_TOGGLE", "dungeonQuestHintAutoClose"),
+    advanced(toggle("DUNGEON_QUEST_HINT_AUTOCLOSE_TOGGLE", "dungeonQuestHintAutoClose")),
     toggle("INSTANCE_QUEST_CHECK_TOGGLE", "instanceQuestCheck", ns.InstanceQuestCheck.IsAvailable),
     toggle("DUNGEON_QUEST_GIVERS_TOGGLE", "dungeonQuestGivers", ns.DungeonQuestGivers.IsAvailable),
-    toggle("DUNGEON_QUEST_TRIVIAL_NEARBY_TOGGLE", "dungeonQuestTrivialNearby", ns.TrivialChainGivers.IsAvailable),
-    toggle("DUNGEON_QUEST_TRIVIAL_TRACKING_TOGGLE", "dungeonQuestTrivialTracking", ns.TrivialChainGivers.CanTrack),
-    requires(toggle("DUNGEON_QUEST_MINIMAP_TOGGLE", "dungeonQuestMinimap", ns.DungeonQuestMinimap.IsAvailable),
+    advanced(toggle("DUNGEON_QUEST_TRIVIAL_NEARBY_TOGGLE", "dungeonQuestTrivialNearby", ns.TrivialChainGivers.IsAvailable)),
+    advanced(toggle("DUNGEON_QUEST_TRIVIAL_TRACKING_TOGGLE", "dungeonQuestTrivialTracking", ns.TrivialChainGivers.CanTrack)),
+    dependent(toggle("DUNGEON_QUEST_MINIMAP_TOGGLE", "dungeonQuestMinimap", ns.DungeonQuestMinimap.IsAvailable),
       "dungeonQuestGivers"),
     advanced(requiresAll(toggle("DUNGEON_QUEST_MINIMAP_EDGE_TOGGLE", "dungeonQuestMinimapEdge",
       ns.DungeonQuestMinimap.IsAvailable), "dungeonQuestGivers", "dungeonQuestMinimap")),
@@ -35,6 +35,7 @@ if ns.DungeonQuests.IsAvailable() then
     ns.DungeonQuestHints.ClearHidden()
     ns.ApplySettings()  -- Zahl im Knopf neu
   end, {
+    advanced = true,
     text = function() return string.format(L.DUNGEON_QUEST_HINT_RESTORE, ns.DungeonQuestHints.HiddenCount()) end,
     enabled = function() return ns.DungeonQuestHints.HiddenCount() > 0 end,
   })
@@ -69,17 +70,17 @@ addSection("SECTION_DUNGEON_RUNS", { collapsible = true })
 addToggles({
   toggle("DUNGEON_RUN_TRACKER_TOGGLE", "showRunTracker"),
   toggle("DUNGEON_RECAP_AUTO_OPEN_TOGGLE", "dungeonRecapAutoOpen"),
-  toggle("INSTANCE_COMPLETED_CHAT_TOGGLE", "instanceCompletedChat"),
+  advanced(toggle("INSTANCE_COMPLETED_CHAT_TOGGLE", "instanceCompletedChat")),
 })
-addFrameScaleSlider("DUNGEON_RUN_TRACKER_SCALE", "dungeonRun", function(db) return db.showRunTracker end)
+addFrameScaleSlider("DUNGEON_RUN_TRACKER_SCALE", "dungeonRun", function(db) return db.showRunTracker end, true)
 O.addFramePreview("DUNGEON_RUN_TRACKER_PREVIEW", "dungeonRun")
 addButton("DUNGEON_RUNS_OPEN", function() ns.InstanceRunWindow.Show() end)
 -- Instanzbericht und Reset-Ansage im Gruppenchat; "Testen" schreibt nur in den eigenen Chat
 addSection("SECTION_INSTANCE_REPORT", { collapsible = true })
 addToggles({
   toggle("INSTANCE_REPORT_TOGGLE", "announceInstanceReport"),
-  requires(toggle("INSTANCE_REPORT_LOOT_TOGGLE", "instanceReportLoot"), "announceInstanceReport"),
-  toggle("ANNOUNCE_INSTANCE_RESET", "announceInstanceReset"),
+  dependent(toggle("INSTANCE_REPORT_LOOT_TOGGLE", "instanceReportLoot"), "announceInstanceReport"),
+  advanced(toggle("ANNOUNCE_INSTANCE_RESET", "announceInstanceReset")),
 })
 addChooser(requiresAll({
   label = "INSTANCE_REPORT_LOOT_QUALITY",
@@ -141,7 +142,7 @@ addToggles({
   toggle("ANNOUNCE_GROUP_JOIN_TOGGLE", "announceGroupJoin"),
   toggle("LOW_MANA_TOGGLE", "announceLowMana"),
   toggle("CC_ANNOUNCE_TOGGLE", "announceControlLoss"),
-  toggle("CC_OVER_TOGGLE", "announceControlOver"),
+  advanced(toggle("CC_OVER_TOGGLE", "announceControlOver")),
   toggle("HEALER_AGGRO_TOGGLE", "announceHealerAggro"),
 })
 addSlider(requires({
@@ -167,7 +168,7 @@ addSubPage("OPTIONS_PAGE_LOOT_ROLLS")
 addSection("SECTION_LOOT_ROLLS")
 addToggles({
   toggle("LOOT_ROLL_COUNTS_TOGGLE", "lootRollCounts"),
-  requires(toggle("LOOT_ROLL_NAMES_TOGGLE", "lootRollNames"), "lootRollCounts"),
+  dependent(toggle("LOOT_ROLL_NAMES_TOGGLE", "lootRollNames"), "lootRollCounts"),
   toggle("LOOT_ROLL_SUMMARY_TOGGLE", "lootRollSummary"),
   advanced(toggle("LOOT_ROLL_JOURNAL_TOGGLE", "lootRollJournal")),
   toggle("LOOT_ROLL_HISTORY_TOGGLE", "lootRollHistory"),

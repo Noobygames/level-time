@@ -99,3 +99,13 @@ expect("blendet aus, noch sichtbar", card:IsShown(), true)
 wow.advance(1)
 card._scripts.OnUpdate(card, 0.1)
 expect("nach Ablauf versteckt", card:IsShown(), false)
+
+-- LT-588: Seltene/Elite/Beute werden im Kampf zurückgehalten, "gesichtet" nicht; Standardpositionen nicht über dem
+-- Hauptfenster (oben mittig): Einblendung in der Mitte, Hinweisfenster in der linken Spalte unter den Zeit-Anzeigen
+expect("Seltene getötet: hold", addon.Alerts.KINDS.rare.inCombat, "hold")
+expect("Elite getötet: hold", addon.Alerts.KINDS.elite.inCombat, "hold")
+expect("Beute: hold", addon.Alerts.KINDS.loot.inCombat, "hold")
+expect("Seltene gesichtet: sofort", addon.Alerts.KINDS.rareSpotted.inCombat, nil)
+expect("Einblendung mittig statt oben", addon.Frames.GetPosition("alert"), "CENTER")
+local _, _, hintsX = addon.Frames.GetPosition("hints")
+expectTrue("Hinweisfenster links statt oben mittig", hintsX ~= nil and hintsX < 0)

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "C:\\Users\\theel\\AppData\\Roaming\\uv\\tools\\code-review-graph\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "code_review_graph",
+        "serve"
+      ],
+      "cwd": "C:\\Users\\theel\\git\\github.com\\Noobygames\\wow-statistics",
+      "type": "stdio"
+    },
+    "wow-api": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@nighthawk42/wow-api-mcp@0.2.15"],
+      "env": { "WOW_API_MCP_FLAVOR": "forever" },
+      "type": "stdio"
+    }
+  }
+}

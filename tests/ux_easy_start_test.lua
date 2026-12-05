@@ -180,7 +180,6 @@ LevelTimerHistory:Hide()
 -- W20: Layout „XP-Balken“ wächst mit seinen Texten statt sie überlappen zu lassen
 ---------------------------------------------------------------------------
 addon.Set("xpbarWidth", addon.WindowLayouts.XpBar.MIN_WIDTH)
-addon.Set("compactRows", "ROW_XP_RATE,ROW_LEVEL_ETA,ROW_PVE_KILLS")
 addon.Set("windowLayout", "xpbar")
 wow.update(1)
 local fields = addon.TimerWindow.Elements().fields

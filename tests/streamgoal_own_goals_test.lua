@@ -19,7 +19,8 @@ wow.login({ level = 10 })
 SlashCmdList.STREAMGOAL("")
 Manager.SelectKind("kills")
 Manager.FormWidget("amount"):SetText("7")
-expectTrue("Knopf Als eigenes Ziel", wow.click(L.SG_FORM_SAVE_OWN))
+expect("kein Knopf Als Vorlage im Formular neuer Ziele", Manager.saveOwnButton, nil)
+Manager.SaveFormAsOwn()  -- Vorlagen-Modus (Bingo: Neues Ziel fürs Feld) speichert so
 expect("nichts angelegt", #Goals.Active(), 0)
 local own = Library.Entries()[1]
 expect("Art gespeichert", own.kind, "kills")
@@ -57,14 +58,8 @@ expect("alle aus", #Wheel.Pool(), 0)
 expectTrue("Alle an", wow.click(L.SG_WHEEL_ALL_ON))
 expect("alle an", #Wheel.Pool(), #items)
 
--- Einstellungen des Rads direkt auf der Seite (dieselben wie im Einstellungsfenster)
-local levelUpCheck = WheelView.checks[1]
-levelUpCheck:SetChecked(true)
-levelUpCheck._scripts.OnClick(levelUpCheck)
-expect("Level-Up-Drehen an", StreamGoalDB.settings.wheelOnLevelUp, true)
-levelUpCheck:SetChecked(false)
-levelUpCheck._scripts.OnClick(levelUpCheck)
-expect("Level-Up-Drehen aus", StreamGoalDB.settings.wheelOnLevelUp, false)
+-- Die Einstellungen des Rads stehen nur im Einstellungsfenster, nicht noch einmal auf der Seite
+expect("keine Einstellungen auf der Rad-Seite", WheelView.checks, nil)
 
 -- Freier Text in der Sammlung
 Manager.Toggle("collection")
@@ -154,9 +149,8 @@ BingoEditor.Select(1)
 BingoEditor.Assign(Pool.OwnKey(own.id))
 expect("springt zum nächsten Feld", BingoEditor.Selected(), 2)
 BingoEditor.Assign("p:text2")
-BingoEditor.textBox:SetText("Tanzen in Ogrimmar")
-expectTrue("Text ins Feld", wow.click(L.SG_BINGO_EDIT_TEXT))
-local dance = Library.Entries()[#Library.Entries()]
+local dance = Library.AddText("Tanzen in Ogrimmar")
+BingoEditor.Assign(Pool.OwnKey(dance.id))
 expect("Text als eigenes Ziel", dance.params.text, "Tanzen in Ogrimmar")
 expect("im Feld 3", BingoEditor.Draft().picks[3], Pool.OwnKey(dance.id))
 expect("Feld zeigt den Text", StreamGoalBingoEditorCell3.text._text, "Tanzen in Ogrimmar")

@@ -101,8 +101,10 @@ StreamGoalOptions:Hide()
 ---------------------------------------------------------------------------
 SlashCmdList.STREAMGOAL("")
 local second = Goals.Active()[1]
-expectTrue("Abbrechen-Knopf", wow.click(L.SG_CANCEL, true))
-expect("noch nicht abgebrochen", Goals.Get(Goals.Active()[#Goals.Active()].id).status, Goals.ACTIVE)
+local lastGoal = Goals.Active()[#Goals.Active()]
+local lastRow = streamGoal.Manager.ActiveRow(lastGoal.id)
+expectTrue("Aufgeben im Rechtsklick-Menü", wow.dropdownPick(lastRow.hover, L.SG_CANCEL, "RightButton"))
+expect("noch nicht abgebrochen", Goals.Get(lastGoal.id).status, Goals.ACTIVE)
 expect("Rückfrage", wow.popup.name, "STREAMGOAL_CANCEL")
 acceptPopup()
 expect("nach Rückfrage abgebrochen", #Goals.Active(), 2)

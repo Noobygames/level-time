@@ -47,3 +47,6 @@ dist/
 
 # Lokale Kopie von Blizzards UI-Code und API-Doku (make api-docs)
 .cache/
+
+# Lokale Agent-Anweisungen
+GEMINI.md

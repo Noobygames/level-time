@@ -41,7 +41,7 @@ expect("Anzahl lange nicht gespielt", Alts.LongAwayCount(records), 1)
 
 -- Reiter im Historie-Fenster rendert ohne Fehler
 SlashCmdList.LEVELTIMER("history")
-expectTrue("Reiter Twinks", wow.click(addon.L.HISTORY_TAB_ALTS))
+expectTrue("Reiter Charaktere", wow.click(addon.L.HISTORY_TAB_CHARACTERS))
 expectTrue("gilt für alle Charaktere", addon.HistoryWindow.IsAllCharacters())
 
 -- Logout merkt sich /played und Uhrzeit

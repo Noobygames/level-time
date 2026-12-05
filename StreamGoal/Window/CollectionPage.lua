@@ -25,13 +25,13 @@ ns.CollectionView = CollectionView
 
 local SECTION_TOP = -28          -- unter der Zeile mit den Unterreitern
 local SECTION_TAB_GAP = 14
-local BOTTOM_HEIGHT = 86          -- Eingabezeile, Fehlerzeile und Hinweis (bis drei Zeilen) unter Liste bzw. Tabelle
-local ERROR_HEIGHT = 16
+local ERROR_HEIGHT = 18
+local BOTTOM_HEIGHT = Manager.ROW + ERROR_HEIGHT + 4  -- Eingabezeile und Fehlerzeile unter Liste bzw. Tabelle
+local packsMore  -- "N von M sichtbar", wenn nicht alle Pakete in die Liste passen (steht im "?")
 local LABEL_INSET = 4             -- Text einer Zeile mittig zu den Knöpfen
 local ROW_BUTTON_MIN_WIDTH = 80
 local LABEL_BUTTON_GAP = 12
 local NAME_BOX_WIDTH = 160
-local HINT_GAP = 8
 local SECTIONS = {
   { key = "packs", label = "SG_SECTION_PACKS" },
   { key = "own", label = "SG_SECTION_OWN" },
@@ -61,9 +61,23 @@ function CollectionView.SelectSection(key)
   CollectionView.Render()
 end
 
+-- Erklärung der Pakete samt Hinweis auf nicht sichtbare Zeilen (Tests)
+function CollectionView.PacksHelpText()
+  return packsMore and (L.SG_PACKS_HINT .. " " .. packsMore) or L.SG_PACKS_HINT
+end
+
 function CollectionView.Section()
   return shownSection
 end
+
+-- "?" hinter den Unterreitern: die Erklärung des gezeigten Abschnitts statt eines Dauertexts unter der Liste
+local helpIcon = Widgets.CreateHelpIcon(page, function()
+  return L[sections[shownSection].label]
+end, function()
+  if shownSection ~= "packs" then return L.SG_OWN_HINT end
+  return CollectionView.PacksHelpText()
+end)
+CollectionView.helpIcon = helpIcon
 
 -- Ein Import für Pakete und Vorlagen
 local importButton = Manager.CreateButton(page, "SG_IMPORT", function()
@@ -73,7 +87,7 @@ CollectionView.importButton = importButton
 local shareOwnButton = Manager.CreateButton(page, "SG_OWN_SHARE", function() Sharing.ShareOwn() end)
 CollectionView.shareOwnButton = shareOwnButton
 
--- Eine Fehlerzeile für beide Abschnitte (gleicher unterer Aufbau), zwischen Eingabezeile und Hinweis
+-- Eine Fehlerzeile für beide Abschnitte (gleicher unterer Aufbau), unter der Eingabezeile
 local errorLine = Manager.CreateErrorLine(page)
 errorLine:SetPoint("TOPLEFT", page, "BOTTOMLEFT", 0, BOTTOM_HEIGHT - Manager.ROW - 2)
 CollectionView.errorLine = errorLine  -- Tests: gezeigter Fehler
@@ -194,8 +208,6 @@ end
 
 local saveButton = Manager.CreateButton(packsFrame, "SG_PACK_SAVE", function() CollectionView.SavePack() end)
 CollectionView.nameLabel, CollectionView.saveButton = nameLabel, saveButton
-local packsHint = Manager.CreateHint(packsFrame)
-packsHint:SetPoint("TOPLEFT", packsFrame, "BOTTOMLEFT", 0, BOTTOM_HEIGHT - Manager.ROW - HINT_GAP - ERROR_HEIGHT)
 
 local function renderPacks()
   local list = Packs.List()
@@ -226,11 +238,7 @@ local function renderPacks()
   Manager.SetLabels({ saveButton })
   saveButton:ClearAllPoints()
   saveButton:SetPoint("LEFT", nameBox, "RIGHT", Manager.BUTTON_GAP, 0)
-  local hint = L.SG_PACKS_HINT
-  if #list > visibleRows then
-    hint = hint .. " " .. string.format(L.SG_PACKS_MORE, visibleRows, #list)
-  end
-  packsHint:SetText(hint)
+  packsMore = #list > visibleRows and string.format(L.SG_PACKS_MORE, visibleRows, #list) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -289,7 +297,7 @@ end
 local ownView = LT.TableView.Create({
   tab = "SG_TAB_COLLECTION",
   columns = {
-    { header = "SG_COL_GOAL", width = 340, align = "LEFT", value = function(item) return Pool.Title(item) end },
+    { header = "SG_COL_GOAL", width = 340 + Manager.EXTRA_WIDTH, align = "LEFT", value = function(item) return Pool.Title(item) end },
     { header = "SG_COL_KIND", width = 130, align = "LEFT",
       value = function(item) return L[Goals.GetKind(item.kind).label] end },
     { header = "SG_COL_SAVED", width = 100, align = "LEFT",
@@ -342,8 +350,6 @@ function CollectionView.AddText()
 end
 
 local addTextButton = Manager.CreateButton(ownFrame, "SG_OWN_ADD_TEXT", function() CollectionView.AddText() end)
-local ownHint = Manager.CreateHint(ownFrame)
-ownHint:SetPoint("TOPLEFT", ownFrame, "BOTTOMLEFT", 0, BOTTOM_HEIGHT - Manager.ROW - HINT_GAP - ERROR_HEIGHT)
 
 local function renderOwn()
   local chosen = CollectionView.SelectedOwn()
@@ -357,7 +363,6 @@ local function renderOwn()
   Manager.SetLabels({ addTextButton })
   local buttons = Manager.AlignRight({ addTextButton }, ownFrame, "BOTTOMRIGHT", BOTTOM_HEIGHT - Manager.ROW)
   Manager.FitBox(textLabel, textBox, buttons)
-  ownHint:SetText(L.SG_OWN_HINT)
   ownTable:Render(nil, false, true)
 end
 
@@ -376,6 +381,8 @@ function CollectionView.Render()
     left = left + entry.tab:GetWidth() + SECTION_TAB_GAP
     entry.frame:SetShown(section.key == shownSection)
   end
+  helpIcon:ClearAllPoints()
+  helpIcon:SetPoint("TOPLEFT", left, -4)
   Manager.SetLabels({ importButton, shareOwnButton })
   Manager.AlignRight({ importButton, shareOwnButton }, page, "TOPRIGHT", 0)
   shareOwnButton:SetShown(shownSection == "own")

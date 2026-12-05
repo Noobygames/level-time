@@ -107,3 +107,45 @@ expect("Teilen ohne Lua-Fehler", #wow.errors, 0)
 -- LT-569: das Dungeonbild nimmt Platz vom Bildlauf, das Fenster behält seine Höhe
 local guidePanel = _G[addon.GlobalName("DungeonGuide")]
 expect("Guide-Fenster behält seine Höhe mit Banner", guidePanel:GetHeight(), 520)
+
+-- LT-588: Position rechts, Kampf klappt auf den Kopf zusammen, Seite teilen, Seitenliste, Banner nur auf Seite 1
+expect("Standardposition rechts", select(1, addon.Frames.GetPosition("dungeonGuide")), "RIGHT")
+Guide.ShowMap(36)
+Window.ShowPage(1)
+wow.fire("PLAYER_REGEN_DISABLED")
+expectTrue("Kampf: eingeklappt", Window.IsCollapsed())
+expectTrue("Kampf: nur der Kopf", guidePanel:GetHeight() < 100)
+wow.fire("PLAYER_REGEN_ENABLED")
+expectTrue("Kampfende: wieder aufgeklappt", not Window.IsCollapsed())
+expect("Kampfende: volle Höhe", guidePanel:GetHeight(), 520)
+Window.Hide()
+wow.fire("PLAYER_REGEN_DISABLED")
+expectTrue("geschlossen bleibt zu: nicht eingeklappt", not Window.IsCollapsed())
+wow.fire("PLAYER_REGEN_ENABLED")
+
+Guide.ShowMap(36)
+Window.ShowPage(1)
+wow.sentChat = {}
+wow.state.inGroup = true
+local pageLines = addon.GuideShare.PageMessages(select(2, Window.Current())[1].units)
+expectTrue("Seite teilen: Zeilen aller Gegner", pageLines ~= nil and #pageLines > 1)
+expectTrue("Knopf Seite teilen", wow.click(L.GUIDE_SHARE_PAGE))
+expect("Seite teilen: erste Zeile sofort", #wow.sentChat, 1)
+for _ = 2, #pageLines do wow.update(1.1) end
+expect("Seite teilen: alle Zeilen", #wow.sentChat, #pageLines)
+wow.state.inGroup = false
+
+-- Klick auf den Seitentitel: Liste aller Seiten, besiegte Bosse markiert, Auswahl blättert
+local listed
+local realOpen = addon.Dropdown.Open
+addon.Dropdown.Open = function(_, options) listed = options end
+local _, allPages = Window.Current()
+allPages[2].units[1].killed = true
+Window.PageButton():GetScript("OnClick")(Window.PageButton())
+addon.Dropdown.Open = realOpen
+expect("Seitenliste: alle Seiten", #listed.entries, #allPages)
+expectTrue("Seitenliste: besiegter Boss markiert", listed.entries[2].text:find(L.DUNGEON_GUIDE_KILLED, 1, true) ~= nil)
+expectTrue("Seitenliste: unbesiegte ohne Markierung", not listed.entries[1].text:find(L.DUNGEON_GUIDE_KILLED, 1, true))
+listed.onPick(3)
+expect("Auswahl blättert", (Window.Current()), 3)
+expect("Seitenliste ohne Lua-Fehler", #wow.errors, 0)

@@ -1,9 +1,11 @@
--- "Weitere Filter" des Reiters Suchen (UI/LFGSearchTab.lua): eigene Ansicht an Stelle der Trefferliste, bis man sie
--- wieder zuklappt oder sucht. Abschnitte mit Überschrift (Tooltip) und Blizzard-Kästchen, die bei Platzmangel umbrechen;
--- Auswahl immer per Haken, nie nur per Farbe. Texte aus Blizzards Client-Sprache, wo es sie gibt (LFGWindow.Text).
--- Abschnitte (LT-347, LT-352): Anzeige (Art, aufgelöste, Freunde/Gilde zuerst), Gruppen nach Rolle, Spieler nach Rolle
--- und Level, Klassen, Spielstil, Sprachen; Zurücksetzen. Die Regeln stehen in Assist/LFGFilters.lua (gespeichert pro
--- Account), die Sprachen in Assist/LFGSearch.lua; diese Datei baut nur die Bedienung.
+-- Filter des Reiters Suchen (UI/LFGSearchTab.lua), angezeigt im Seitenfenster rechts, solange der Spieler sie öffnet
+-- ("Filter"-Knopf): die Trefferliste bleibt sichtbar und die Änderungen wirken sofort. Die Ansicht läuft in einem
+-- Bildlauf (Platz fr/es), Zurücksetzen steht fest darunter. Abschnitte mit Überschrift (Tooltip) und Blizzard-Kästchen,
+-- die bei Platzmangel umbrechen; Auswahl immer per Haken, nie nur per Farbe. Texte aus Blizzards Client-Sprache, wo es
+-- sie gibt (LFGWindow.Text). Abschnitte (LT-347, LT-352, LT-584): Anzeige (aufgelöste), Sortierung (Freunde/Gilde
+-- zuerst), Gruppen nach Rolle, Einzelspieler nach Rolle, Spielstil; eingeklappt unter "Erweitert": Level von-bis,
+-- Klassen, Sprachen. Die Regeln stehen in Assist/LFGFilters.lua (gespeichert pro Account), die Sprachen in
+-- Assist/LFGSearch.lua; diese Datei baut nur die Bedienung.
 local _, ns = ...
 if not ns.Client.IsForever() then return end
 
@@ -20,15 +22,11 @@ local SECTION_GAP = 8
 local ITEM_GAP = 12              -- Abstand zwischen zwei Kästchen einer Zeile
 local CHECK_WIDTH = 26 + Widgets.CHECKBOX_LABEL_GAP  -- Kästchen plus Abstand zur Beschriftung
 local CLASS_COLUMNS = 4
-local DROPDOWN_WIDTH = 160
 local LEVEL_BOX_WIDTH = 36
 local MAX_LEVEL_DIGITS = 2
+local SCROLLBAR_SPACE = 22       -- Bildlaufleiste samt Abstand rechts neben dem Inhalt
+local MIN_DROPDOWN_WIDTH = 80
 local ROLE_TEXTS = ns.LFGTooltip.ROLE_TEXTS
-local KIND_ENTRIES = {
-  { key = LFGFilters.KIND_ALL, text = function() return L.LFG_KIND_ALL end },
-  { key = LFGFilters.KIND_GROUPS, text = function() return LFGWindow.Text("LFG_LIST_CATEGORY_GROUPS", "LFG_KIND_GROUPS") end },
-  { key = LFGFilters.KIND_SOLO, text = function() return LFGWindow.Text("LFG_LIST_CATEGORY_SOLO_PLAYERS", "LFG_KIND_SOLO") end },
-}
 
 local LABEL_ICON_SIZE = 16
 local CLASS_ICONS = Widgets.CLASS_ICONS
@@ -52,19 +50,31 @@ end
 local LFGFilterView = {}
 ns.LFGFilterView = LFGFilterView
 
--- Baut die Ansicht in parent; onChange() nach jeder Änderung (Liste neu filtern). Rückgabe: { frame, Refresh, parts }
+-- Baut die Ansicht in parent (das Seitenfenster; die Lage setzt der Aufrufer); onChange() nach jeder Änderung (Liste
+-- neu filtern). Rückgabe: { frame (Wurzel), Refresh, parts }
 function LFGFilterView.Create(parent, state, onChange)
-  local frame = CreateFrame("Frame", nil, parent)
-  frame:Hide()
-  local view = { frame = frame, parts = {} }
-  local width = LFGWindow.WIDTH - 2 * LFGWindow.PAD
-  frame:SetWidth(width)
-  local headers, checks = {}, {}
+  local root = CreateFrame("Frame", nil, parent)
+  root:Hide()
+  local view = { frame = root, parts = {} }
+  local width = LFGWindow.DETAIL_WIDTH - 2 * LFGWindow.DETAIL_SIDE - SCROLLBAR_SPACE
   local function filters() return LFGFilters.Get() end
   local function changed()
     state.offset = 0
     onChange()
   end
+
+  local resetButton = LFGWindow.NewButton(root, 120, "LFG_FILTER_RESET", function()
+    LFGFilters.Reset()
+    changed()
+  end, "RESET")
+  resetButton:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, 0)
+  local area = Widgets.CreateScrollArea(root, { step = ROW_HEIGHT })
+  area:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+  area:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -SCROLLBAR_SPACE, CONTROL_HEIGHT + GAP)
+  local frame = CreateFrame("Frame", nil, area)
+  frame:SetSize(width, ROW_HEIGHT)
+  area:SetScrollChild(frame)
+  local headers, checks = {}, {}
 
   -- Überschrift eines Abschnitts mit Tooltip L[key .. "_TIP"]
   local function header(key)
@@ -99,6 +109,7 @@ function LFGFilterView.Create(parent, state, onChange)
     holder.text:SetText(L[holder.key])
     holder:ClearAllPoints()
     holder:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -top)
+    holder:Show()
     return top + HEADER_HEIGHT + 4
   end
 
@@ -112,39 +123,28 @@ function LFGFilterView.Create(parent, state, onChange)
   end
 
   -- Kästchen nebeneinander ab x/top, Umbruch, wenn die Breite (gemessen, fr/es länger) nicht reicht; Rückgabe neues y
-  local function flow(list, top, startX)
-    local x, rowY = startX or 0, top
+  local function flow(list, top)
+    local x, rowY = 0, top
     for _, check in ipairs(list) do
       check.label:SetText(check.textFn())
       local itemWidth = CHECK_WIDTH + math.ceil(check.label:GetStringWidth())
       if x > 0 and x + itemWidth > width then x, rowY = 0, rowY + ROW_HEIGHT end
       x = x + show(check, x, rowY) + ITEM_GAP
     end
-    return rowY + ROW_HEIGHT, x
+    return rowY + ROW_HEIGHT
   end
 
-  local function newDropdown(entriesFn, get, set, key)
-    local dropdown = LFGWindow.NewDropdown(frame, DROPDOWN_WIDTH, entriesFn, get, function(value)
-      set(value)
-      changed()
-    end)
-    Widgets.AttachTooltip(dropdown, function() return L[key] end, function() return L[key .. "_TIP"] end)
-    return dropdown
-  end
-
-  -- Anzeige: Art (Auswahlliste), aufgelöste Gruppen, Freunde/Gilde zuerst
+  -- Anzeige: aufgelöste Gruppen
   local showHeader = header("LFG_FILTER_SHOW")
-  local kindDropdown = newDropdown(function()
-    local entries = {}
-    for _, entry in ipairs(KIND_ENTRIES) do entries[#entries + 1] = { key = entry.key, text = entry.text() } end
-    return entries
-  end, function() return filters().kind end, function(kind) filters().kind = kind end, "LFG_KIND")
   local delistedCheck = newCheck("LFG_HIDE_DELISTED", nil, function() return filters().hideDelisted end,
     function(checked) filters().hideDelisted = checked end)
+
+  -- Sortierung (kein Filter, ordnet die Liste): Freunde/Gilde zuerst
+  local sortHeader = header("LFG_FILTER_SORT")
   local socialCheck = newCheck("LFG_SOCIAL_FIRST", nil, function() return filters().socialFirst end,
     function(checked) filters().socialFirst = checked end)
 
-  -- Gruppen nach Rolle: Rolle frei (eine reicht), hat Tank/Heiler (alle gewählten)
+  -- Gruppen nach Rolle: Rolle frei (eine gewählte reicht)
   local groupHeader = header("LFG_FILTER_GROUP_ROLES")
   local groupChecks = {}
   for _, role in ipairs(LFGFilters.ROLES) do
@@ -152,19 +152,42 @@ function LFGFilterView.Create(parent, state, onChange)
       function() return withRoleIcon(role, string.format(L.LFG_FILTER_OPEN_ROLE_FMT, roleName(role))) end,
       "openRoles", role))
   end
-  for _, role in ipairs(LFGFilters.HAS_ROLES) do
-    table.insert(groupChecks, setCheck("LFG_FILTER_HAS_ROLE",
-      function() return withRoleIcon(role, string.format(L.LFG_FILTER_HAS_ROLE_FMT, roleName(role))) end,
-      "hasRoles", role))
-  end
 
-  -- Einzelspieler nach Rolle und Level
+  -- Einzelspieler nach angebotener Rolle
   local playerHeader = header("LFG_FILTER_PLAYERS")
   local playerChecks = {}
   for _, role in ipairs(LFGFilters.ROLES) do
     table.insert(playerChecks, setCheck("LFG_FILTER_PLAYER_ROLE", function() return withRoleIcon(role, roleName(role)) end,
       "playerRoles", role))
   end
+
+  -- Spielstil (Alle oder einer von Blizzards Spielstilen): Beschriftung, daneben die Auswahl über die Restbreite
+  local playstyleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  local playstyleDropdown = LFGWindow.NewDropdown(frame, width, function()
+    local entries = { { key = false, text = L.LFG_KIND_ALL } }
+    for _, playstyle in ipairs(LFGWindow.PLAYSTYLE_ORDER) do
+      table.insert(entries, { key = playstyle, text = LFGWindow.PlaystyleLabel(playstyle) })
+    end
+    return entries
+  end, function() return filters().playstyle end, function(playstyle)
+    filters().playstyle = playstyle
+    changed()
+  end)
+  Widgets.AttachTooltip(playstyleDropdown, function() return L.LFG_FILTER_PLAYSTYLE end,
+    function() return L.LFG_FILTER_PLAYSTYLE_TIP end)
+
+  -- Erweitert (eingeklappt): Level von-bis der Einzelspieler, Klassen, Sprachen
+  local advancedButton = CreateFrame("Button", nil, frame)
+  advancedButton:SetSize(width, HEADER_HEIGHT)
+  advancedButton.text = advancedButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  advancedButton.text:SetPoint("LEFT")
+  advancedButton:SetScript("OnClick", function()
+    state.filterAdvanced = not state.filterAdvanced
+    view.Refresh()
+  end)
+  Widgets.AttachTooltip(advancedButton, function() return L.LFG_FILTER_ADVANCED end,
+    function() return L.LFG_FILTER_ADVANCED_TIP end)
+
   local levelLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   local function levelBox(field)
     local box = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
@@ -197,17 +220,6 @@ function LFGFilterView.Create(parent, state, onChange)
       function(checked) filters().hiddenClasses[class] = (not checked) or nil end))
   end
 
-  -- Spielstil (Alle oder einer von Blizzards Spielstilen)
-  local playstyleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  local playstyleDropdown = newDropdown(function()
-    local entries = { { key = false, text = L.LFG_KIND_ALL } }
-    for _, playstyle in ipairs(LFGWindow.PLAYSTYLE_ORDER) do
-      table.insert(entries, { key = playstyle, text = LFGWindow.PlaystyleLabel(playstyle) })
-    end
-    return entries
-  end, function() return filters().playstyle end, function(playstyle) filters().playstyle = playstyle end,
-    "LFG_FILTER_PLAYSTYLE")
-
   -- Sprachen: je Sprache ein Kästchen mit Blizzards Namen; Pflichtsprachen sind immer an
   local languageHeader = header("LFG_LANGUAGES")
   local languageChecks = {}
@@ -221,31 +233,10 @@ function LFGFilterView.Create(parent, state, onChange)
     return languageChecks[index]
   end
 
-  local resetButton = LFGWindow.NewButton(frame, 120, "LFG_FILTER_RESET", function()
-    LFGFilters.Reset()
-    changed()
-  end, "RESET")
-
-  function view.Refresh()
-    for _, check in ipairs(checks) do check:Hide() end
-    -- Anzeige
-    local y = place(showHeader, 0)
-    LFGWindow.RefreshDropdown(kindDropdown, L.LFG_KIND_ALL)
-    kindDropdown:ClearAllPoints()
-    kindDropdown:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -y)
-    local checksBottom = flow({ delistedCheck, socialCheck }, y + (CONTROL_HEIGHT - ROW_HEIGHT) / 2, DROPDOWN_WIDTH + GAP)
-    y = math.max(y + CONTROL_HEIGHT, checksBottom) + SECTION_GAP
-    -- Gruppen nach Rolle
-    y = flow(groupChecks, place(groupHeader, y)) + SECTION_GAP
-    -- Spieler: Rollen, dann Level von - bis in derselben Zeile, falls Platz
-    local rowEnd
-    y, rowEnd = flow(playerChecks, place(playerHeader, y))
+  local function placeLevelRow(y)
     levelLabel:SetText(L.LFG_FILTER_LEVEL)
-    local levelWidth = math.ceil(levelLabel:GetStringWidth()) + 2 * LEVEL_BOX_WIDTH + 3 * GAP + GAP
-    local levelY, levelX = y - ROW_HEIGHT, rowEnd
-    if levelX + levelWidth > width then levelX, levelY, y = 0, y, y + ROW_HEIGHT end
     levelLabel:ClearAllPoints()
-    levelLabel:SetPoint("LEFT", frame, "TOPLEFT", levelX, -(levelY + ROW_HEIGHT / 2))
+    levelLabel:SetPoint("LEFT", frame, "TOPLEFT", 0, -(y + ROW_HEIGHT / 2))
     levelMinBox:ClearAllPoints()
     levelMinBox:SetPoint("LEFT", levelLabel, "RIGHT", GAP + 4, 0)
     levelDash:ClearAllPoints()
@@ -255,8 +246,11 @@ function LFGFilterView.Create(parent, state, onChange)
     for _, box in ipairs({ levelMinBox, levelMaxBox }) do
       if not (box.HasFocus and box:HasFocus()) then box:SetText(filters()[box.field] and tostring(filters()[box.field]) or "") end
     end
-    y = y + SECTION_GAP
-    -- Klassen in festen Spalten; so viele Spalten (höchstens CLASS_COLUMNS), wie der breiteste Name samt Symbol zulässt
+    return y + ROW_HEIGHT + SECTION_GAP
+  end
+
+  -- Klassen in festen Spalten; so viele Spalten (höchstens CLASS_COLUMNS), wie der breiteste Name samt Symbol zulässt
+  local function placeClasses(y)
     y = place(classHeader, y)
     local widest = 0
     for _, check in ipairs(classChecks) do widest = math.max(widest, show(check, 0, y)) end
@@ -266,21 +260,10 @@ function LFGFilterView.Create(parent, state, onChange)
       local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
       show(check, column * columnWidth, y + row * ROW_HEIGHT)
     end
-    y = y + math.ceil(#classChecks / columns) * ROW_HEIGHT + SECTION_GAP
-    -- Spielstil, rechts daneben Zurücksetzen
-    LFGWindow.Retext(resetButton)
-    resetButton:ClearAllPoints()
-    resetButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -y)
-    playstyleLabel:SetText(L.LFG_FILTER_PLAYSTYLE)
-    playstyleLabel:ClearAllPoints()
-    playstyleLabel:SetPoint("LEFT", frame, "TOPLEFT", 0, -(y + CONTROL_HEIGHT / 2))
-    LFGWindow.RefreshDropdown(playstyleDropdown, L.LFG_KIND_ALL)
-    playstyleDropdown:ClearAllPoints()
-    playstyleDropdown:SetPoint("LEFT", playstyleLabel, "RIGHT", GAP, 0)
-    playstyleDropdown:SetShown(#LFGWindow.PLAYSTYLE_ORDER > 0)
-    playstyleLabel:SetShown(#LFGWindow.PLAYSTYLE_ORDER > 0)
-    y = y + CONTROL_HEIGHT + SECTION_GAP
-    -- Sprachen
+    return y + math.ceil(#classChecks / columns) * ROW_HEIGHT + SECTION_GAP
+  end
+
+  local function placeLanguages(y)
     y = place(languageHeader, y)
     local list = {}
     for index, language in ipairs(LFGSearch.Languages()) do
@@ -290,12 +273,47 @@ function LFGFilterView.Create(parent, state, onChange)
       check:SetEnabled(not language.fixed)
       list[#list + 1] = check
     end
-    frame:SetHeight(flow(list, y))
+    return flow(list, y)
   end
 
-  view.parts.kindDropdown, view.parts.delistedCheck, view.parts.socialCheck = kindDropdown, delistedCheck, socialCheck
+  function view.Refresh()
+    for _, check in ipairs(checks) do check:Hide() end
+    for _, holder in ipairs(headers) do holder:Hide() end
+    local open = state.filterAdvanced == true
+    for _, widget in ipairs({ levelLabel, levelMinBox, levelDash, levelMaxBox }) do widget:SetShown(open) end
+    local y = place(showHeader, 0)
+    y = flow({ delistedCheck }, y) + SECTION_GAP
+    y = flow({ socialCheck }, place(sortHeader, y)) + SECTION_GAP
+    y = flow(groupChecks, place(groupHeader, y)) + SECTION_GAP
+    y = flow(playerChecks, place(playerHeader, y)) + SECTION_GAP
+    local styleShown = #LFGWindow.PLAYSTYLE_ORDER > 0
+    playstyleLabel:SetShown(styleShown)
+    playstyleDropdown:SetShown(styleShown)
+    if styleShown then
+      playstyleLabel:SetText(L.LFG_FILTER_PLAYSTYLE)
+      playstyleLabel:ClearAllPoints()
+      playstyleLabel:SetPoint("LEFT", frame, "TOPLEFT", 0, -(y + CONTROL_HEIGHT / 2))
+      LFGWindow.RefreshDropdown(playstyleDropdown, L.LFG_KIND_ALL)
+      playstyleDropdown:SetWidth(math.max(MIN_DROPDOWN_WIDTH, width - math.ceil(playstyleLabel:GetStringWidth()) - GAP))
+      playstyleDropdown:ClearAllPoints()
+      playstyleDropdown:SetPoint("LEFT", playstyleLabel, "RIGHT", GAP, 0)
+      y = y + CONTROL_HEIGHT + SECTION_GAP
+    end
+    advancedButton.text:SetText((open and "- " or "+ ") .. L.LFG_FILTER_ADVANCED)  -- ASCII: jede Schrift kann es
+    advancedButton:ClearAllPoints()
+    advancedButton:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -y)
+    y = y + HEADER_HEIGHT + 4
+    if open then
+      y = placeLanguages(placeClasses(placeLevelRow(y)))
+    end
+    frame:SetHeight(y)
+    LFGWindow.Retext(resetButton)
+  end
+
+  view.parts.delistedCheck, view.parts.socialCheck, view.parts.advancedButton = delistedCheck, socialCheck, advancedButton
   view.parts.groupChecks, view.parts.playerChecks, view.parts.classChecks = groupChecks, playerChecks, classChecks
   view.parts.levelMinBox, view.parts.levelMaxBox, view.parts.playstyleDropdown = levelMinBox, levelMaxBox, playstyleDropdown
   view.parts.languageChecks, view.parts.headers, view.parts.resetButton = languageChecks, headers, resetButton
+  view.parts.content = frame
   return view
 end

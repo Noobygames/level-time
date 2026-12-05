@@ -40,18 +40,19 @@ for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
       points[1][1] == "BOTTOMLEFT" and points[2][1] == "BOTTOMRIGHT")
     expect(language .. " " .. key .. ": Zeilen", lines, math.max(1, needed))
     expectTrue(language .. " " .. key .. ": höchstens " .. MAX_HINT_LINES .. " Zeilen", needed <= MAX_HINT_LINES)
-    expect(language .. " " .. key .. ": Summenzeile über dem Hinweis", footer._points[1][3], lines * HINT_LINE_HEIGHT)
+    expect(language .. " " .. key .. ": Summenzeile über dem Hinweis", footer._points[1][3],
+      addon.TableView.BOTTOM_BAR_HEIGHT + lines * HINT_LINE_HEIGHT)
   end
 end
 addon.Set("language", "deDE")
 
--- In der Historie: Quests > Abgabe hat einen zweizeiligen Hinweis (englisch)
+-- In der Historie: Quests > Abgabe, der Hinweis bricht erst um, wenn er nicht in die Breite passt (englisch)
 addon.Set("language", "enUS")
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Quests", wow.click(addon.L.HISTORY_GROUP_ANALYSIS))
 expectTrue("Unterreiter Abgabe", wow.click(addon.L.HISTORY_TAB_TURN_IN))
 local turnIn = wow.shownTable()
-expect("Abgabe: Hinweis in zwei Zeilen", turnIn:HintLines(), 2)
+expect("Abgabe: Zeilen des Hinweises", turnIn:HintLines(), math.max(1, math.ceil(#L.TURN_IN_HINT * 6 / (WIDTH - 6))))
 
 ---------------------------------------------------------------------------
 -- W11: Abgabe ohne Quests bzw. für andere Charaktere, Filter ohne Treffer

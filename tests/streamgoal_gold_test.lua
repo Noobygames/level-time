@@ -50,7 +50,7 @@ expect("Einnahmen erreicht", earnGoal.status, Goals.DONE)
 -- Formular: Gold und Art
 SlashCmdList.STREAMGOAL("")
 expectTrue("Kachel Gold", wow.click(L.SG_KIND_GOLD))
-expectTrue("Art umschalten", wow.click(L.SG_FORM_GOLD_EARN))
+expectTrue("Art umschalten", wow.dropdownPick(streamGoal.Manager.FormWidget("mode"), L.SG_FORM_GOLD_OWN))
 local form = streamGoal.Manager
 expect("gewählte Art", form.SelectedKind(), "gold")
 form.FormWidget("amount"):SetText("50")

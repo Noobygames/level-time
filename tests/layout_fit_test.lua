@@ -80,12 +80,21 @@ checkOptions("frFR")
 checkOptions("esES")
 
 ---------------------------------------------------------------------------
--- Historie: Unterreiter der Graphen bleiben in der Breite, der Inhalt rückt nach unten
+-- Historie: Unterreiter (hier Speedrun) bleiben in der Breite, der Inhalt rückt nach unten
 ---------------------------------------------------------------------------
 addon.Set("language", "deDE")
 SlashCmdList.LEVELTIMER("history")
 local history = LevelTimerHistory
-expectTrue("Reiter Graphen", wow.click(L.HISTORY_TAB_CHARTS))
+expectTrue("Reiter Speedrun", wow.click(L.HISTORY_GROUP_SPEEDRUN))
+-- lange Beschriftungen der Unterreiter erzwingen den Umbruch (das Fenster ist breit genug für die normalen)
+local speedrunKeys = { "HISTORY_TAB_RUNS", "HISTORY_TAB_RECORDS", "HISTORY_TAB_PERSONAL_RECORDS",
+  "HISTORY_TAB_WORLD_RECORDS", "HISTORY_TAB_QUEST_SPLITS" }
+local savedLabels = {}
+for _, key in ipairs(speedrunKeys) do
+  savedLabels[key] = addon.locales.deDE[key]
+  addon.locales.deDE[key] = string.rep("Sehr langer Unterreiter ", 3)
+end
+addon.ApplySettings()
 
 local SUBTABS_TOP = addon.HistoryWindow.SubtabsTop()
 local SINGLE_ROW_HEIGHT = -SUBTABS_TOP + 22 + addon.HistoryWindow.CONTENT_HEIGHT + 16  -- eine Unterreiter-Zeile
@@ -105,7 +114,7 @@ wow.findFrame(function(frame)
   end
   return false
 end)
-expectTrue("Unterreiter gefunden", #subtabs > 5)
+expectTrue("Unterreiter gefunden", #subtabs >= #speedrunKeys)
 
 local wrapped = false
 for _, subtab in ipairs(subtabs) do
@@ -115,6 +124,8 @@ for _, subtab in ipairs(subtabs) do
 end
 expectTrue("Unterreiter brechen in eine zweite Zeile um", wrapped)
 expectTrue("Fenster wächst mit den Zeilen", history:GetHeight() > SINGLE_ROW_HEIGHT)
+for _, key in ipairs(speedrunKeys) do addon.locales.deDE[key] = savedLabels[key] end
+addon.ApplySettings()
 
 -- Hauptreiter: in jeder Sprache innerhalb der Inhaltsbreite (umbrechen statt über den Rand), die Unterreiter
 -- beginnen unter der letzten Hauptreiter-Zeile
@@ -130,19 +141,25 @@ for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
 end
 -- Lange Beschriftungen erzwingen den Umbruch: mehrere Zeilen, Unterreiter rücken nach unten
 local chartsLabel = addon.locales.enUS.HISTORY_TAB_CHARTS
-addon.locales.enUS.HISTORY_TAB_CHARTS = string.rep("Long chart tab name ", 4)
+addon.locales.enUS.HISTORY_TAB_CHARTS = string.rep("Long chart tab name ", 12)
 addon.Set("language", "enUS")
 addon.ApplySettings()
 expectTrue("Hauptreiter brechen um", addon.HistoryWindow.SubtabsTop() < SUBTABS_TOP)
 addon.locales.enUS.HISTORY_TAB_CHARTS = chartsLabel
 addon.Set("language", "deDE")
 
--- Buttons mit übersetztem Text werden so breit wie ihr Text (Historie: Daten löschen, Profil speichern)
+-- Buttons mit übersetztem Text werden so breit wie ihr Text (Historie: Charakter-Dropdown, Profil speichern)
 for _, language in ipairs({ "frFR", "esES", "deDE", "enUS" }) do
   addon.Set("language", language)
-  SlashCmdList.LEVELTIMER("history")
-  local deleteButton = wow.findFrame(function(frame) return frame._text == addon.L.DELETE_CHARACTER end)
-  expectTrue(language .. ": Löschen-Button passt", deleteButton and deleteButton:GetWidth() >= deleteButton:GetTextWidth())
+  if not LevelTimerHistory:IsShown() then SlashCmdList.LEVELTIMER("history") end
+  addon.HistoryWindow.ShowView("HISTORY_TAB_LEVELS")  -- eine Ansicht mit Charakter-Auswahl
+  local prefix = addon.L.HISTORY_CHARACTER_BUTTON:match("^(.-)%%s")
+  local characterButton = wow.findFrame(function(frame)
+    local label = rawget(frame, "label")
+    return label and label._text and label._text:sub(1, #prefix) == prefix and frame._scripts.OnClick ~= nil
+  end)
+  expectTrue(language .. ": Charakter-Dropdown passt", characterButton
+    and characterButton:GetWidth() >= characterButton:GetTextWidth())
   SlashCmdList.LEVELTIMER("config")
   local saveButton = wow.findFrame(function(frame) return frame._text == addon.L.PROFILE_SAVE end)
   expectTrue(language .. ": Speichern-Button passt", saveButton and saveButton:GetWidth() >= saveButton:GetTextWidth())
@@ -192,7 +209,10 @@ local function checkToolbar(language)
     local cells = rawget(frame, "cells")
     return cells and rawget(frame, "_parent") == view and cells[2]._text == addon.L.HISTORY_CHARACTER_NAME
   end)
-  local last = header.cells[#header.cells]
+  local last
+  for _, cell in ipairs(header.cells) do
+    if cell:IsShown() then last = cell end  -- abgewählte Spalten haben Breite 0
+  end
   expectTrue(language .. ": Spalten passen", last._points[1][2] + last:GetWidth() <= width - SCROLLBAR_ROOM)
 end
 

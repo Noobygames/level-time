@@ -2,6 +2,9 @@
 -- Forever: Kloster, Stratholme, Düsterbruch, Schwarzfelsspitze) teilen sich eine Karten-ID; InstanceBosses kennt den
 -- Flügel sonst erst nach dem ersten Boss. Ergebnis ist der Hinweis run.wing (ein Boss-Kill geht immer vor,
 -- InstanceBosses.BossWing). Quellen:
+--   0. Eingang: letzter Ort draußen (alle OUTDOOR_SECONDS, C_Map.GetPlayerMapPosition, wie der Sammler im Extractor)
+--      nahe einem Eingang mit Flügel-Spalte in ns.InstanceGuide.entrances (z.B. Stratholme-Dienstboteneingang = Untot);
+--      sprachunabhängig und ohne Gelerntes. Nach /reload drinnen oder Teleport hinein fehlt der Ort: kein Hinweis.
 --   1. Unterzone (GetSubZoneText, ZoneScriptDocumentation; im Debug-Log 2026-11-16 in Forever-Instanzen lesbar, z.B.
 --      "Die Kapelle des Kreuzfahrers" in der Kathedrale); Wechsel über ZONE_CHANGED / ZONE_CHANGED_INDOORS
 --   2. Aktivitäten des eigenen Gruppensuche-Eintrags (LFG_LIST_ACTIVE_ENTRY_UPDATE, C_LFGList.GetActiveEntryInfo und
@@ -19,6 +22,9 @@ local InstanceWings = {}
 ns.InstanceWings = InstanceWings
 
 local AMBIGUOUS = 0
+local OUTDOOR_SECONDS = 5
+local ENTRANCE_RADIUS = 0.05  -- Kartenanteil um einen Eingang (Koordinaten im Guide sind gerundet)
+local ENTRANCE_MAP, ENTRANCE_X, ENTRANCE_Y, ENTRANCE_WING = 1, 2, 3, 4
 local HAS_LFG = C_LFGList ~= nil and C_LFGList.GetActiveEntryInfo ~= nil and C_LFGList.GetActivityInfoTable ~= nil
 
 -- Im Lauf seenRun gesehen und noch nicht gelernt: { subzones = { [Text] = true }, npcs = { [NPC-ID] = true } }
@@ -47,6 +53,44 @@ end
 local function asHint(wing)
   return wing ~= AMBIGUOUS and wing or nil
 end
+
+-- Eingänge mit Flügel je Zonenkarte: { [uiMapID] = { { mapID, x, y, wing }, ... } }
+local wingEntrances = {}
+for mapID, entrances in pairs(ns.InstanceGuide.entrances or {}) do
+  for _, entrance in ipairs(entrances) do
+    local wing = entrance[ENTRANCE_WING]
+    if wing then
+      local uiMapID = entrance[ENTRANCE_MAP]
+      wingEntrances[uiMapID] = wingEntrances[uiMapID] or {}
+      table.insert(wingEntrances[uiMapID], { mapID, entrance[ENTRANCE_X], entrance[ENTRANCE_Y], wing })
+    end
+  end
+end
+
+-- Eingang beim letzten Blick draußen: { mapID, wing } oder nil (fern jedem Eingang mit Flügel)
+local lastEntrance
+
+-- Nächster Eingang mit Flügel im Radius um den Spieler, sonst nil
+local function nearEntrance()
+  local uiMapID = ns.MapDirection.PlayerMap()
+  local candidates = uiMapID and wingEntrances[uiMapID]
+  if not candidates then return nil end
+  local x, y = ns.MapDirection.XY(C_Map.GetPlayerMapPosition(uiMapID, "player"))
+  if not x then return nil end
+  local best, bestDistance = nil, ENTRANCE_RADIUS
+  for _, entrance in ipairs(candidates) do
+    local dx, dy = x - entrance[2], y - entrance[3]
+    local distance = math.sqrt(dx * dx + dy * dy)
+    if distance <= bestDistance then best, bestDistance = entrance, distance end
+  end
+  return best and { mapID = best[1], wing = best[4] } or nil
+end
+
+-- Drinnen bleibt der letzte Ort draußen stehen
+ns.Every(OUTDOOR_SECONDS, function()
+  if IsInInstance() then return end
+  lastEntrance = nearEntrance()
+end)
 
 -- Offener, laufender Lauf auf einer Karte mit Flügeln, sonst nil
 local function wingRun()
@@ -103,6 +147,7 @@ local function update(run)
   end
   if run.wing then return end
   local wing, source
+  if lastEntrance and lastEntrance.mapID == run.mapID then wing, source = lastEntrance.wing, "entrance" end
   for _, activityID in ipairs(runActivities(run)) do
     if not wing then wing, source = asHint(db.activities[activityID]), "activity " .. activityID end
   end
@@ -161,7 +206,7 @@ if HAS_LFG then
 end
 
 -- Für den Debug-Check LT318.wings.state: gemerkte Aktivitäten, aktuelle Unterzone, noch nicht gelernte Unterzonen und
--- Gegner sowie die Zahl der gelernten Unterzonen und Gegner je Karte
+-- Gegner, die Zahl der gelernten Unterzonen und Gegner je Karte sowie der Eingang beim letzten Blick draußen
 function InstanceWings.State()
   local db = LevelTimerStatsDB and LevelTimerStatsDB.instanceWings or {}
   local function counts(byMap)
@@ -178,5 +223,6 @@ function InstanceWings.State()
   local pendingNpcs = 0
   for _ in pairs(seen.npcs) do pendingNpcs = pendingNpcs + 1 end
   return { listed = listed, subZone = currentSubZone() or false, pendingZones = pendingZones, pending = pendingNpcs,
-    learned = counts(db.npcs), learnedZones = counts(db.subzones), zones = db.subzones or {} }
+    learned = counts(db.npcs), learnedZones = counts(db.subzones), zones = db.subzones or {},
+    entrance = lastEntrance or false }
 end

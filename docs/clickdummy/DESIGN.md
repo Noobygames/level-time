@@ -89,7 +89,8 @@ Vorhanden, nutzen statt neu bauen:
 - Fensterrahmen: `Widgets.CreatePanel` / `Theme.ApplyPanel`
 - Close: `Widgets.CreateCloseButton`
 - Reiter: `Widgets.CreateTab`, `Lib/TabStrip.lua`
-- Button: `Widgets.CreateButton`
+- Button: `Widgets.CreateButton`, Primärbutton `button:SetPrimary(true)`
+- Hilfe "?": `Widgets.CreateHelpIcon`, `header:SetHelp(title, text)`
 - Abschnittskopf: `Widgets.CreateSectionHeader`
 - Checkbox / Slider: `Widgets.CreateCheckbox` / `Widgets.CreateSlider`, `OptionsBuilder`
 - Dropdown: `Lib/Dropdown.lua`
@@ -106,7 +107,6 @@ Vorhanden, nutzen statt neu bauen:
 Neu zu extrahieren (noch nicht vorhanden):
 
 - WindowHeader (Titel, Aktionen, Close)
-- Primärbutton-Variante
 - Chip (an / aus)
 - Listenzeile mit Hover und Auswahl
 - Label-Wert-Zeile

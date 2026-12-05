@@ -26,15 +26,12 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
     <sc-if value="{{open}}" hint-placeholder-val="true">
       <div style="width: 440px; height: 520px; position: relative; box-sizing: border-box; background: rgba(8,8,10,0.94); border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column">
         <div style="height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px 0 12px; border-bottom: 1px solid #333">
-          <span style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #ffd100; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #555; border-radius: 4px; background: #1d1d1d; font-size: 12px; flex: none">📜</span>Dungeon Guide: {{dungeon.name}}</span>
+          <span onClick="{{togglePick}}" title="Dungeon wählen (nach Levelbereich sortiert)" style="cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 700; color: #ffd100; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #555; border-radius: 4px; background: #1d1d1d; font-size: 12px; flex: none">📜</span>Dungeon Guide: {{dungeon.name}}</span>
           <button type="button" onClick="{{close}}" style="width: 22px; height: 22px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #eee; cursor: pointer; flex: none">×</button>
         </div>
-        <!-- Dungeonwahl: Knopf mit gezeigtem Dungeon, Liste nach Levelbereich sortiert, vorausgewählt: passender/nächster Dungeon -->
-        <div style="padding: 4px 12px 0">
-          <button type="button" onClick="{{togglePick}}" title="Dungeon wählen (nach Levelbereich sortiert)" style="width: 100%; height: 24px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #eee; cursor: pointer"><span>{{dungeon.name}} <span style="color: #8a8a8a">{{dungeon.range}}</span></span><span style="color: #8a8a8a">▾</span></button>
-        </div>
+        <!-- Dungeonwahl: Klick auf den Titel öffnet die Liste (nach Levelbereich sortiert, vorausgewählt: passender/nächster Dungeon) -->
         <sc-if value="{{pickOpen}}" hint-placeholder-val="false">
-          <div style="position: absolute; top: 72px; left: 12px; right: 12px; z-index: 2; background: rgba(8,8,10,0.98); border: 1px solid #555; border-radius: 3px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12px">
+          <div style="position: absolute; top: 44px; left: 12px; right: 12px; z-index: 2; background: rgba(8,8,10,0.98); border: 1px solid #555; border-radius: 3px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12px">
             <sc-for list="{{dungeons}}" as="d" hint-placeholder-count="10">
               <button type="button" onClick="{{d.pick}}" style="display: flex; justify-content: space-between; height: 22px; align-items: center; padding: 0 6px; background: {{d.bg}}; border: 0; border-radius: 3px; color: {{d.color}}; cursor: pointer"><span>{{d.name}}</span><span style="color: #8a8a8a">{{d.range}}</span></button>
             </sc-for>
@@ -43,6 +40,7 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
         <div style="display: flex; align-items: center; gap: 12px; padding: 4px 12px">
           <button type="button" onClick="{{prev}}" title="Vorherige Seite" style="width: 28px; height: 26px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: {{prevColor}}; cursor: pointer">&lt;</button>
           <span style="flex: 1; text-align: center; font-weight: 700; color: #ffd100">{{page.title}} <span style="color: #8a8a8a; font-weight: 400">{{pageNo}}</span></span>
+          <button type="button" title="Postet die Mechaniken aller Gegner dieser Seite in den Gruppenchat" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; font-size: 12px; cursor: pointer">Seite teilen</button>
           <button type="button" onClick="{{next}}" title="Nächste Seite" style="width: 28px; height: 26px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: {{nextColor}}; cursor: pointer">&gt;</button>
         </div>
         <!-- Seite mit Bildlauf: je Gegner Porträt mit Goldrahmen (Boss 96 px, Trash 48 px), Name, Level/besiegt, Zeilen mit Zaubersymbol -->
@@ -66,7 +64,6 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
         </div>
         <div style="height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px 8px">
           <label style="display: flex; align-items: center; gap: 6px; font-size: 13px"><input type="checkbox" />Nicht mehr automatisch anzeigen</label>
-          <span style="color: #8a8a8a; font-size: 11px">/lt guide</span>
         </div>
       </div>
     </sc-if>
@@ -78,7 +75,8 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
   <section style="display: flex; flex-direction: column; gap: 6px; max-width: 460px; font-size: 13px; color: #ccc">
     <span style="font-size: 12px; color: #9fb3a8">Seiten</span>
     <span>Dungeonliste: nach Levelbereich sortiert, Dungeons mit Flügeln (Stratholme, Düsterbruch, Kloster, Schwarzfelsspitze) ein Eintrag; ohne Instanz ist der zum Level passende Dungeon vorgewählt (sonst der nächste höhere)</span>
-    <span>Seiten statt Reiter: Blättern mit &lt; &gt;</span>
+    <span>Seiten statt Reiter: Blättern mit &lt; &gt;, Klick auf den Seitentitel öffnet die Liste aller Seiten (besiegte Bosse markiert)</span>
+    <span>Teilen je Gegner erscheint nur beim Überfahren, „Seite teilen“ sendet alle Gegner der Seite; im Kampf klappt das Fenster auf den Kopf zusammen</span>
     <span>1. Trash: alle Gegner der Instanz mit Tipps (auch Rare), kleines Porträt je Gegner</span>
     <span>2.–n. je Boss der Bossliste (mit erkanntem Flügel nur dessen Bosse), großes Porträt, Level, „besiegt“</span>
     <span>Bosse ohne eigenen Encounter (Sneeds Schredder) stehen auf der Seite des zugehörigen Bosses</span>

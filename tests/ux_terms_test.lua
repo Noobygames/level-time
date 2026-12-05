@@ -88,15 +88,14 @@ expect("ohne Erklärung der Sortier-Hinweis", addon.TableView.HeaderTip({ header
   L.TABLE_SORT_HINT)
 
 ---------------------------------------------------------------------------
--- W5: Graphen mit Hinweiszeile; W24: Werkzeugknöpfe mit Tooltip
+-- W5: Graphen mit Hinweis im ?; W24: Werkzeugknöpfe mit Tooltip
 ---------------------------------------------------------------------------
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Graphen", wow.click(L.HISTORY_TAB_CHARTS))
 expectTrue("Diagramm Zeit je Level", wow.click(L.CHART_LEVEL_TIME))
-local hint = wow.findFrame(function(frame)
-  return rawget(frame, "hint") ~= nil and frame.hint._text == L.CHART_LEVEL_TIME_HINT
-end)
-expectTrue("Hinweis unter dem Diagramm", hint ~= nil)
+-- LT-586: die Erklärung steht im "?" neben dem Diagramm-Dropdown, nicht dauerhaft unter dem Diagramm
+local chartView = addon.HistoryWindow.Entries()[5].selected
+expect("Hinweis des Diagramms im ?", addon.HistoryWindow.ViewTip(chartView), L.CHART_LEVEL_TIME_HINT)
 
 expectTrue("Reiter Speedrun", wow.click(L.HISTORY_GROUP_SPEEDRUN))
 expectTrue("Läufe", wow.click(L.HISTORY_TAB_RUNS))

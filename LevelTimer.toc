@@ -340,7 +340,6 @@ UI\WindowElements.lua
 UI\BagMoneyTooltip.lua
 UI\Layouts\Layouts.lua
 UI\Layouts\Bar.lua
-UI\Layouts\Clock.lua
 UI\Layouts\XpBar.lua
 UI\Layouts\Tiles.lua
 UI\DisplayVisibility.lua
@@ -354,7 +353,6 @@ Lib\Export.lua
 Lib\TableOrder.lua
 Lib\TableView.lua
 Lib\OptionsBuilder.lua
-UI\CharacterMenu.lua
 UI\HistoryWindow.lua
 UI\InstanceRunWindow.lua
 History\InstanceRecap.lua
@@ -383,6 +381,7 @@ UI\Options\MainWindow.lua
 UI\Options\Dungeons.lua
 UI\Options\Quests.lua
 UI\Options\Notifications.lua
+UI\Options\TimeDisplays.lua
 UI\Options\Comfort.lua
 UI\Options\Interface.lua
 UI\Options\StreamSpeedrun.lua

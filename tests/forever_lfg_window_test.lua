@@ -180,10 +180,15 @@ expect("drei freie Plätze", emptySlots, 3)
 expectTrue("Karte höher als Kopf", parts.rows[2]:GetHeight() > parts.rows[1]:GetHeight())
 expect("Kopf ohne Kartenteile", parts.rows[1].title:IsShown(), false)
 expect("Karte ohne Kopfteile", parts.rows[2].sectionLabel:IsShown(), false)
--- Ohne Auswahl: Flüstern und Einladen unten im Fenster aus, kein Seitenfenster
-expect("ohne Auswahl kein Flüstern", parts.whisperButton:IsEnabled(), false)
-expect("ohne Auswahl kein Einladen", parts.inviteButton:IsEnabled(), false)
-expect("Flüstern unten im Fenster", parts.whisperButton:GetParent(), LFGWindow.searchContainer)
+-- Ohne Auswahl: kein Seitenfenster, keine grauen Knöpfe, stattdessen ein Hinweis (LT-584)
+expect("ohne Auswahl kein Seitenfenster", parts.detail:IsShown(), false)
+expect("ohne Auswahl kein Flüstern", parts.whisperButton:IsShown(), false)
+expect("ohne Auswahl kein Einladen", parts.inviteButton:IsShown(), false)
+expect("Aktionsknopf im Seitenfenster", parts.whisperButton:GetParent(), parts.detail)
+expect("Hinweis ohne Auswahl", parts.hintText:GetText(), L.LFG_SELECT_HINT)
+expect("Rollenabfrage im Reiter Eigene Gruppe", parts.rolePollButton:GetParent(), LFGWindow.listingContainer)
+expect("drei Reiter", #parts.tabs, 3)
+expect("Fensterhöhe 680", LFGWindow.HEIGHT, 680)
 expect("keine Karte gewählt", parts.rows[2].selected, false)
 -- In einer Gruppe sucht man Leute: Einzelspieler oben
 wow.state.inGroup = true
@@ -219,16 +224,19 @@ parts.fitCheck._scripts.OnClick(parts.fitCheck)
 expect("ohne Filter wieder fünf Zeilen", parts.rows[5]:IsShown(), true)
 
 -- LT-347: Trefferzahl getrennt nach Gruppen und Einzelspielern, Abschnittskopf mit Tooltip
-expect("Zahl getrennt", parts.countText:GetText(), string.format(L.LFG_COUNT_SPLIT, 1, 2))
+expect("nichts ausgeblendet: keine Zahl", parts.countText:GetText(), "")
 parts.rows[1]._scripts.OnEnter(parts.rows[1])
 expectTrue("Kopf erklärt Einklappen", table.concat(GameTooltip._lines or {}, " "):find(L.LFG_SECTION_TIP, 1, true) ~= nil)
 
--- Weitere Filter: eigene Ansicht an Stelle der Liste, Art als Auswahlliste, Sprachen als Kästchen
+-- Weitere Filter: Ansicht im Seitenfenster, die Liste bleibt; Sprachen unter "Erweitert"
 click(parts.moreButton)
 local view = parts.filterView.parts
 expect("Filteransicht offen", parts.filterView.frame:IsShown(), true)
-expect("Liste weg bei offenen Filtern", parts.rows[1]:IsShown(), false)
+expect("Filter im Seitenfenster", parts.detail:IsShown(), true)
+expect("Liste bleibt bei offenen Filtern", parts.rows[1]:IsShown(), true)
 expect("kein Suchhinweis über den Filtern", parts.emptyText:GetText(), "")
+expect("Sprachen eingeklappt", view.languageChecks[1], nil)
+click(view.advancedButton)
 expect("Pflichtsprache nicht abwählbar", view.languageChecks[1]:IsEnabled(), false)
 expect("Sprache als Haken", view.languageChecks[2]:GetChecked(), true)
 view.languageChecks[2]:SetChecked(false)
@@ -236,16 +244,25 @@ view.languageChecks[2]._scripts.OnClick(view.languageChecks[2])
 expect("Sprache abgewählt", addon.LFGSearch.Languages()[2].enabled, false)
 view.languageChecks[2]:SetChecked(true)
 view.languageChecks[2]._scripts.OnClick(view.languageChecks[2])
-view.kindDropdown.pick("groups")
-expectTrue("Weitere Filter zählt Sprache und Art", parts.moreButton:GetText():find("(2)", 1, true) ~= nil)
+view.groupChecks[1]:SetChecked(true)  -- Tank frei: Gruppe 7 hat einen Tank, bleibt aber wegen Schaden frei? nein: weg
+view.groupChecks[1]._scripts.OnClick(view.groupChecks[1])
+expectTrue("Weitere Filter zählt Sprache und Rolle", parts.moreButton:GetText():find("(2)", 1, true) ~= nil)
+expect("Tank frei: Gruppe 7 weg", parts.rows[1].section, "solo")
+expect("Tank frei: nur Einzelspieler", parts.rows[2]:IsShown() and parts.rows[2].section == false, true)
+-- Alles ausgeblendet: Hinweis mit Zahl und Knopf zum Zurücksetzen (statt "Keine Gruppen gefunden")
+view.playerChecks[1]:SetChecked(false)
+LFGWindow.State().fitOnly = false
+addon.LFGFilters.Get().levelMin = 99
+LFGWindow.Refresh()
+expect("alles ausgeblendet: Zahl", parts.emptyText:GetText(), string.format(L.LFG_STATE_HIDDEN, 3))
+expect("alles ausgeblendet: Knopf", parts.resetFiltersButton:IsShown(), true)
+expect("oben: n ausgeblendet", parts.countText:GetText(), string.format(L.LFG_HIDDEN_COUNT, 3))
+click(parts.resetFiltersButton)
+expect("Zurücksetzen: Treffer wieder da", #LFGWindow.State().results, 3)
+expect("Zurücksetzen: Knopf weg", parts.resetFiltersButton:IsShown(), false)
 click(parts.moreButton)
 expect("Filteransicht zu", parts.filterView.frame:IsShown(), false)
-expect("nur Gruppen: Kopf und eine Karte", parts.rows[3]:IsShown(), false)
-expect("nur Gruppen: Gruppe 7", parts.rows[2].resultID, 7)
-view.kindDropdown.pick("solo")
-expect("nur Einzelspieler: Kopf Einzelspieler oben", parts.rows[1].section, "solo")
-expect("nur Einzelspieler: Gruppe 7 weg", parts.rows[4]:IsShown(), false)
-view.kindDropdown.pick("all")
+expect("Filteransicht zu: kein Seitenfenster", parts.detail:IsShown(), false)
 
 -- Mit Treffern schließen und wieder öffnen (LT-309: die Titel-Farbe warf hier, das Fenster blieb zu)
 LFGWindow.Hide()
@@ -268,12 +285,13 @@ expectTrue("Passend unter der Kategorie", fitAnchor.relative == searchCategory
 local moreAnchor = anchorOf(parts.moreButton)
 expectTrue("Weitere Filter unter Suchen", moreAnchor.relative == parts.searchButton and moreAnchor.y < 0)
 expectTrue("Kopf unter Weitere Filter", anchorOf(parts.header).relative == parts.moreButton)
-expectTrue("Filteransicht unter dem Kopf", anchorOf(parts.filterView.frame).relative == parts.header)
+expectTrue("Filteransicht im Seitenfenster", anchorOf(parts.filterView.frame).relative == parts.detail)
 -- Viele Sprachen: Kästchen brechen um und bleiben in der Breite
 wow.state.lfgLanguages.available = { "enUS", "deDE", "frFR", "esES", "ruRU", "ptBR", "itIT", "koKR", "zhCN", "zhTW",
   "esMX", "ptPT", "enGB", "nlNL" }
 click(parts.moreButton)
-local filterWidth = LFGWindow.WIDTH - 2 * LFGWindow.PAD
+view = parts.filterView.parts
+local filterWidth = LFGWindow.DETAIL_WIDTH - 2 * LFGWindow.DETAIL_SIDE
 local wrapped, firstY = false, nil
 for _, check in ipairs(view.languageChecks) do
   local anchor = anchorOf(check)
@@ -303,6 +321,12 @@ local sent = wow.sentChat[#wow.sentChat]
 expect("Flüstern: Standardvorlage an den Leiter", sent.chatType, "WHISPER")
 expectTrue("Flüstern: Level und Dungeon ersetzt", sent.message:find("22", 1, true) and sent.message:find("Die Todesminen", 1, true))
 expectTrue("Flüstern: keine offenen Platzhalter", not sent.message:find("{", 1, true))
+-- LT-584: eine Gruppe zeigt nur Flüstern, Symbol auf der Karte erst nach dem Flüstern, Haken nach der Antwort
+expect("Gruppe: Flüstern sichtbar", parts.whisperButton:IsShown(), true)
+expect("Gruppe: Einladen unsichtbar", parts.inviteButton:IsShown(), false)
+expectTrue("Karte: Flüster-Symbol", parts.rows[2].title:GetText():find("UI-ChatIcon-Chat-Up", 1, true) ~= nil)
+expectTrue("Karte: noch keine Antwort", parts.rows[2].title:GetText():find("ReadyCheck-Ready", 1, true) == nil)
+expect("Flüster-Status angeflüstert", addon.LFGWhispers.Status("Brakkus"), "whispered")
 addon.Set("lfgWhisperTemplate", "{level} {class}  {dungeon} {unbekannt}")
 expectTrue("Vorlage: eigener Text", addon.LFGSearch.WhisperText(addon.LFGSearch.Summary(7)):find("22 .+ Die Todesminen {unbekannt}") ~= nil)
 addon.Set("lfgWhisperTemplate", "Hallo! {class} ({role}), Level {level}.")
@@ -311,8 +335,9 @@ addon.Set("lfgWhisperTemplate", string.rep("ä", 200))
 local long = addon.LFGSearch.WhisperText()
 expectTrue("Vorlage: höchstens 255 Bytes, kein halbes Zeichen", #long <= 255 and #long % 2 == 0)
 addon.Set("lfgWhisperTemplate", "")
-expect("Gruppe nicht einladbar", parts.inviteButton:IsEnabled(), false)
 parts.rows[5]._scripts.OnClick(parts.rows[5], "LeftButton")
+expect("Einzelspieler: Einladen sichtbar", parts.inviteButton:IsShown(), true)
+expect("Einzelspieler: Flüstern unsichtbar", parts.whisperButton:IsShown(), false)
 expect("Einzelspieler einladbar", parts.inviteButton:IsEnabled(), true)
 click(parts.inviteButton)
 expect("Einladung", wow.socialActions[#wow.socialActions][1], "invite")
@@ -322,6 +347,7 @@ expect("Einladung an den Leiter", wow.socialActions[#wow.socialActions][2], "Gar
 LFGWindow.SetTab(1)
 expect("kein Eintrag", parts.listingStatus:GetText(), L.LFG_LISTING_NONE)
 expect("ohne Aktivität kein Eintragen", parts.postButton:IsEnabled(), false)
+expect("Grund im Hinweis", parts.listingNotice:GetText(), L.LFG_NOTICE_NO_ACTIVITY)
 expect("Kategorie vorbelegt", LFGWindow.State().listingCategoryID, 2)
 expect("Liste nur mit passender Aktivität", parts.activityRows[1].activityID, 900)
 expect("Liste: Schattenfang passt auch", parts.activityRows[2].activityID, 901)
@@ -386,7 +412,7 @@ local searchFrame = LFGWindow.searchContainer
 searchFrame._scripts.OnMouseWheel(searchFrame, -1)
 expect("Mausrad scrollt drei Zeilen", LFGWindow.State().offset, 3)
 searchFrame._scripts.OnMouseWheel(searchFrame, -10)
-expect("Mausrad endet am Listenende", LFGWindow.State().offset, #LFGWindow.State().lines - 5)  -- in Gruppe: 3 Karten, Kopf Gruppen, 1 Karte
+expect("Mausrad endet am Listenende", LFGWindow.State().offset, #LFGWindow.State().lines - 7)  -- 512 px Liste: sieben Zeilen am Ende
 
 -- Flüster-Verlauf (LT-389): nur angeflüsterte Leiter, neueste zuerst, Obergrenze, Klick öffnet den Chat
 local Whispers = addon.LFGWhispers
@@ -396,7 +422,9 @@ wow.fire("CHAT_MSG_WHISPER_INFORM", sent.message, "Brakkus")
 wow.fire("CHAT_MSG_WHISPER", "Ja, komm mit", "Brakkus-Realm")
 expect("Verlauf: Senden und Antwort", #Whispers.GetEntries(), 2)
 expect("Verlauf: neueste zuerst", Whispers.GetEntries()[1].text, "Ja, komm mit")
-LFGWindow.SetTab(LFGWindow.TAB_WHISPERS)
+expect("Flüster-Status geantwortet", Whispers.Status("Brakkus"), "replied")
+LFGWindow.SetTab(LFGWindow.TAB_CONTACTS)
+expect("Reiter Kontakte zeigt Flüstern", LFGWindow.contactsContainer:IsShown(), true)
 expect("Reiter Flüstern zeigt Zeilen", parts.whisperRows[2]:IsShown(), true)
 expect("Reiter: Kopf der Antwort", parts.whisperRows[1].head:GetText():find("Von Brakkus-Realm", 1, true) ~= nil, true)
 click(parts.whisperRows[1])
@@ -500,7 +528,7 @@ wow.state.units.raid1, wow.state.units.raid2, wow.state.units.raid3 = nil, nil, 
 wow.state.units.player = playerUnit
 wow.fire("GROUP_ROSTER_UPDATE")
 wow.state.instance = nil
-LFGWindow.SetTab(LFGWindow.TAB_PLAYERS)
+LFGWindow.SetTab(LFGWindow.TAB_CONTACTS)
 expect("Reiter Mitspieler zeigt Zeilen", parts.playersRows[2]:IsShown(), true)
 local brakkusRow = parts.playersRows[1].entry.name == "Brakkus" and parts.playersRows[1] or parts.playersRows[2]
 expect("Zeile: Dungeon in der zweiten Zeile", brakkusRow.detail:GetText():find("Die Todesminen", 1, true) ~= nil, true)
@@ -517,12 +545,12 @@ LFGWindow.State().selected = nil
 expect("Prüfung: Gruppenlisten-Namen lesbar", Players.Stats().rosterSecret, 0)
 wow.state.inGroup = false
 
--- Zurück wechselt zur Suche, Seitenfenster gehört zur Suche
+-- Seitenfenster gehört zur Suche; Eigene Gruppe hat keinen Zurück-Knopf mehr
 LFGWindow.State().selected = 7
 LFGWindow.SetTab(1)
 expect("Seitenfenster nur im Reiter Suchen", parts.detail:IsShown(), false)
-click(parts.backButton)
-expect("Zurück öffnet die Suche", LFGWindow.State().tab, 2)
+expect("kein Zurück-Knopf", parts.backButton, nil)
+LFGWindow.SetTab(2)
 
 -- LT-541: Edit-Modus zeigt nur für das offene Fenster einen Rahmen (es hat keine Vorschau)
 LFGWindow.Hide()

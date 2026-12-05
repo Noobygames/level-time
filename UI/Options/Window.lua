@@ -1,22 +1,17 @@
 -- Optionen: Fußknöpfe auf allen Reitern, Fertigstellen des Fensters und die Öffnen-Funktionen.
 local _, ns = ...
 local O = ns.OptionsCore
-local Widgets = ns.Widgets
 local builder, addFooterButton = O.builder, O.addFooterButton
 
-addFooterButton("HISTORY", function() ns.ToggleHistory() end)
--- Edit-Modus auf allen Reitern: verschieben, skalieren und zurücksetzen aller Anzeigen (UI/EditMode.lua)
+-- Fußleiste auf allen Reitern: nur noch Layout und Zusammenfassung. Historie öffnet der Minimap-Knopf, eine neue Session
+-- startet Shift+Rechtsklick auf das Hauptfenster (mit Rückfrage) oder /lt newsession.
+-- Edit-Modus: verschieben, skalieren und zurücksetzen aller Anzeigen (UI/EditMode.lua); der Primärknopf des Fensters
 addFooterButton("EDIT_MODE", function()
   builder.panel:Hide()  -- Platz für die Anzeigen
   ns.EditMode.Enter()
-end)
+end):SetPrimary(true)
+-- Die Zusammenfassung hat sonst nur /lt recap als Weg (und die Auto-Anzeige bei Tod und Maximalstufe)
 addFooterButton("RECAP_TITLE", function() ns.ToggleRecap() end)
--- Neue Session nur nach Rückfrage (archiviert sofort und setzt die Werte zurück); /lt newsession ist schon eindeutig
-local NEW_SESSION_POPUP = ns.PopupKey("NEW_SESSION")
-local confirmNewSession = Widgets.ConfirmPopup(NEW_SESSION_POPUP, "NEW_SESSION_CONFIRM", function() ns.StartNewSession() end)
-addFooterButton("NEW_SESSION", function()
-  confirmNewSession(ns.Format.Duration(ns.Stats.GetSeconds(ns.Stats.SESSION) or 0))
-end)
 
 builder.Finish()
 ns.RegisterApply(builder.RefreshIfShown)

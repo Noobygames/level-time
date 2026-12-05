@@ -23,8 +23,9 @@ SlashCmdList.STREAMGOAL("")
 
 ---------------------------------------------------------------------------
 -- G15: Kacheln in jeder Sprache ohne Überlappung, Name passt hinein; Seite passt auch im ungünstigsten Fall
+-- (Kacheln in der rechten Spalte, Liste links)
 ---------------------------------------------------------------------------
-local TILE_HEIGHT = 20
+local TILE_HEIGHT = 28
 for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
   addon.Set("language", language)
   Manager.Toggle("goals")
@@ -50,8 +51,9 @@ for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
   for _, kind in ipairs({ "reputation", "kills", "item", "custom" }) do
     Manager.SelectKind(kind)
     Manager.ToggleExtras(true)
-    expectTrue(language .. ": " .. kind .. " mit Zusätzen passt in die Seite",
-      Manager.ActiveBottom() >= -Manager.PAGE_HEIGHT)
+    expectTrue(language .. ": " .. kind .. " mit Zusätzen lässt Platz für Fehler- und Knopfzeile",
+      Manager.FormBottom() >= Manager.FormLimit())
+    expectTrue(language .. ": volle Liste passt in die Seite", Manager.ActiveBottom() >= -Manager.PAGE_HEIGHT)
     Manager.ToggleExtras(false)
   end
 end
@@ -66,16 +68,19 @@ SlashCmdList.STREAMGOAL("add custom Ragnaros lgen")
 local text = Goals.Active()[1]
 Manager.RenderActive()
 local row = Manager.ActiveRow(text.id)
-expectTrue("Zeile hat Bearbeiten", row ~= nil and row.edit:IsShown())
-expect("Bearbeiten beschriftet", row.edit.label._text, L.SG_EDIT)
-expectTrue("Text der Zeile neben den Knöpfen",
-  row.text:GetWidth() + row.edit:GetWidth() + row.cancel:GetWidth() + row.plus:GetWidth() <= WIDTH)
-click(row.edit)
+expectTrue("Zeile ist ein Knopf", row ~= nil and row.hover:IsShown())
+expectTrue("Zeile 28 bis 32 hoch", row.hover:GetHeight() >= 28 and row.hover:GetHeight() <= 32)
+expect("keine Knöpfe Bearbeiten, Teilen, Abbrechen mehr in der Zeile", row.edit == nil and row.share == nil
+  and row.cancel == nil, true)
+expectTrue("Zeile samt + und - links der Formularspalte",
+  row.hover:GetWidth() + row.plus:GetWidth() + Manager.BUTTON_GAP <= Manager.LIST_WIDTH)
+click(row.hover)
 expect("bearbeitet", Manager.EditingGoal(), text)
 expect("Überschrift nennt das Ziel", Manager.formHeader.label._text,
   string.format(L.SG_EDIT_TITLE, text.id, "Ragnaros lgen"))
 expect("Kacheln ausgeblendet", Manager.KindTile("level"):IsShown(), false)
-expect("Hinweis statt Kacheln", Manager.editHint:IsShown(), true)
+expect("Erklärung im Fragezeichen der Überschrift", Manager.formHelp:IsShown(), true)
+expect("Erklärungstext", Manager.EditHintText(), L.SG_EDIT_HINT)
 expect("Zusätze offen", Manager.ExtrasForm().frame:IsShown(), true)
 expect("Speichern sichtbar", Manager.saveEditButton:IsShown(), true)
 expect("Hinzufügen versteckt", Manager.addButton:IsShown(), false)
@@ -122,7 +127,7 @@ expect("Belohnung weg", text.reward, nil)
 -- Wiederholung beim Bearbeiten
 Manager.EditGoal(text.id)
 local repeatButton = Manager.FormWidget("repeatPeriod")
-click(repeatButton)
+expectTrue("Wiederholung gewählt", wow.dropdownPick(repeatButton))
 click(Manager.saveEditButton)
 expect("täglich", text.recur and text.recur.period, "daily")
 
@@ -193,7 +198,7 @@ expect("Item bleibt", item.params.itemId, 2589)
 SlashCmdList.STREAMGOAL("add rule nodeath")
 local rule = Goals.Active()[4]
 Manager.EditGoal(rule.id)
-expect("Regel: Hinweis nur Zusätze", Manager.editHint._text, L.SG_EDIT_HINT_EXTRAS)
+expect("Regel: Hinweis nur Zusätze", Manager.EditHintText(), L.SG_EDIT_HINT_EXTRAS)
 Manager.FormWidget("points"):SetText("5")
 click(Manager.saveEditButton)
 expect("Regel: Punkte", rule.points, 5)
@@ -210,7 +215,7 @@ Manager.EditGoal(list.id)
 local sub = Manager.subGoals
 expect("Teilziel-Auswahl", sub.choiceButton:IsShown(), true)
 expect("erstes laufendes Ziel zur Wahl", sub:Candidate(), level)
-click(sub.choiceButton)
+expectTrue("Teilziel gewählt", wow.dropdownPick(sub.choiceButton))
 expect("nächstes Ziel", sub:Candidate(), kills)
 click(sub.attachButton)
 expect("angehängt", kills.parentId, list.id)

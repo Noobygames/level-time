@@ -86,3 +86,7 @@ expect("keine Lua-Fehler", #wow.errors, 0)
 expect("Session-Höchstwert", Stats.Get(Stats.SESSION, Stats.CRIT_MAX_DAMAGE), 2000)
 expect("Summe nimmt Maximum", addon.History.Summarize({
   { counters = { critMaxDamage = 5 } }, { counters = { critMaxDamage = 9 } } }).counters.critMaxDamage, 9)
+
+-- Era liest Beträge aus dem Kampflog: Höchstwert und Rekord bleiben
+expect("Era: Beträge", addon.CritCounter.HasAmounts(), true)
+expectTrue("Zeile Crit-Rekord", addon.WindowModel.IsRowAvailable("ROW_CRIT_RECORD"))

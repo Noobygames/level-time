@@ -2,7 +2,7 @@
 -- ein Modell (UI/WindowModel.lua) an:
 --   Layouts.Register(id, {
 --     label = Locale-Key für die Auswahl,
---     source = WindowModel.VISIBLE (eingeschaltete Zeilen) oder WindowModel.CHOSEN (compactRows),
+--     source = WindowModel.VISIBLE (eingeschaltete Zeilen) oder WindowModel.CHOSEN (die ersten Zeilen davon),
 --     alwaysXpBar = true: Balken auch ohne showXpBar (Layout "xpbar"),
 --     background = false: ohne Grund und Rand (Chroma-Farbe bleibt),
 --     Build(el, model, db) -> Höhe: Anker, Schriften, Sichtbarkeit; nur bei geänderter Struktur (Apply, andere
@@ -18,7 +18,7 @@ local _, ns = ...
 ns.RegisterDefaults({
   settings = {
     windowLayout = "table",
-    compactRows = "ROW_XP_RATE",
+    bigTime = false,  -- Layout "compact": Spielzeit groß
     textLabels = true,
   },
 })
@@ -29,13 +29,13 @@ local Elements = ns.WindowElements
 local Layouts = {
   DEFAULT = "table",
   ORDER = {},
-  PADDING_X = 20,
+  PADDING_X = 16,
   PADDING_Y = 8,
-  LINE_GAP = 3,
+  LINE_GAP = 4,
   TABLE_GAP = 4,     -- Abstand zwischen Zeit, Balken und Zeilen
-  TAB_GAP = 10,
+  TAB_GAP = 8,
   COLUMN_GAP = 16,   -- Mindestabstand zwischen Bezeichnung und Wert
-  INLINE_GAP = 6,    -- Layout "text": Wert direkt hinter der Bezeichnung
+  INLINE_GAP = 8,    -- Layout "text": Wert direkt hinter der Bezeichnung
   TAB_EXTRA_HEIGHT = 4,
 }
 ns.WindowLayouts = Layouts
@@ -133,20 +133,27 @@ end
 ---------------------------------------------------------------------------
 -- Zeilen-Layouts: Zeit oben, darunter Zeilen (Bezeichnung links, Wert rechts oder direkt dahinter)
 --   options = { label, source, tabs, xpBar, inline, outlined, short, minWidth, background, labels(db),
---               scopeLine (ohne Reiter: kleine Zeile mit dem Bereich über der Zeit, "Level 25"/"Session"; UX W7) }
+--               scopeLine (ohne Reiter: kleine Zeile mit dem Bereich über der Zeit, "Level 25"/"Session"; UX W7;
+--               ein Klick darauf schaltet den Bereich weiter), bigTime(db) (Zeit in großer Schrift) }
 ---------------------------------------------------------------------------
 function Layouts.Stack(options)
   local layout = { label = options.label, source = options.source, background = options.background }
   local function labelsShown(db) return not options.labels or options.labels(db) end
   -- Bereichszeile nur, wo Bezeichnungen gezeigt werden (Layout "text" ohne Bezeichnungen bleibt reine Zahl)
   local function scopeShown(db) return options.scopeLine and labelsShown(db) end
+  local function bigTimeShown(db) return options.bigTime and options.bigTime(db) end
+  -- Zeit in normaler oder großer Schrift: das jeweils andere Element bleibt versteckt
+  local function timeElement(el, db) return bigTimeShown(db) and el.big or el.time end
 
   function layout.Build(el, model, db)
     local outlined = options.outlined
     el:SetRowFonts(Theme.Font("label", outlined), Theme.Font("small", outlined))
-    el.time:SetFontObject(Theme.Font("number", outlined))
-    el.time:SetJustifyH(options.inline and "LEFT" or "CENTER")
-    Layouts.FixTimeWidth(el.time, el.dayDigits)
+    local time = timeElement(el, db)
+    el.time:SetShown(false)
+    el.big:SetShown(false)
+    if time == el.time then time:SetFontObject(Theme.Font("number", outlined)) end
+    time:SetJustifyH(options.inline and "LEFT" or "CENTER")
+    Layouts.FixTimeWidth(time, el.dayDigits)
 
     local y = Layouts.PADDING_Y
     if options.tabs then y = y + Layouts.PlaceTabsCentered(el, y) end
@@ -160,18 +167,20 @@ function Layouts.Stack(options)
         el.sub:SetPoint("TOP", el.window, "TOP", 0, -y)
       end
       el.sub:Show()
+      el:PlaceScopeButton(el.sub)
       y = y + fontSize(el.sub) + Layouts.LINE_GAP
     else
       el.sub:Hide()
+      el:HideScopeButton()
     end
-    el.time:ClearAllPoints()
+    time:ClearAllPoints()
     if options.inline then
-      el.time:SetPoint("TOPLEFT", el.window, "TOPLEFT", Layouts.PADDING_X, -y)
+      time:SetPoint("TOPLEFT", el.window, "TOPLEFT", Layouts.PADDING_X, -y)
     else
-      el.time:SetPoint("TOP", el.window, "TOP", 0, -y)
+      time:SetPoint("TOP", el.window, "TOP", 0, -y)
     end
-    el.time:Show()
-    y = y + fontSize(el.time) + Layouts.TABLE_GAP
+    time:Show()
+    y = y + fontSize(time) + Layouts.TABLE_GAP
     if options.xpBar then
       y = Layouts.PlaceXpBar(el, model, y, Layouts.PADDING_X)
     else
@@ -208,7 +217,7 @@ function Layouts.Stack(options)
   function layout.Render(el, model, db)
     local changed = options.tabs and el:RenderTabs(model) or false
     if scopeShown(db) then changed = setText(el.sub, model.scopeText or "") or changed end
-    changed = setText(el.time, model.time.text) or changed
+    changed = setText(timeElement(el, db), model.time.text) or changed
     for index, data in ipairs(model.rows) do
       local row = el.rows[index]
       changed = setText(row.label, options.short and data.shortLabel or data.label) or changed
@@ -219,7 +228,7 @@ function Layouts.Stack(options)
 
   function layout.Measure(el, model, db)
     local padding = 2 * Layouts.PADDING_X
-    local width = math.max(options.minWidth or 0, el.time:GetWidth() + padding)
+    local width = math.max(options.minWidth or 0, timeElement(el, db):GetWidth() + padding)
     if options.tabs then width = math.max(width, Layouts.CenteredTabsWidth(el)) end
     if scopeShown(db) then width = math.max(width, el.sub:GetStringWidth() + padding) end
     local labels = labelsShown(db)
@@ -242,9 +251,11 @@ Layouts.Register("table", Layouts.Stack({
   label = "LAYOUT_TABLE", source = WindowModel.VISIBLE, tabs = true, xpBar = true, minWidth = MIN_WIDTH,
 }))
 
--- Kompakt: Bereich, Zeit, XP-Balken und bis zu drei gewählte Werte (compactRows), ohne Reiter
+-- Kompakt: Bereich (Klick schaltet weiter), Zeit (mit bigTime groß, wie eine Uhr), XP-Balken und die ersten drei
+-- eingeschalteten Werte, ohne Reiter
 Layouts.Register("compact", Layouts.Stack({
   label = "LAYOUT_COMPACT", source = WindowModel.CHOSEN, xpBar = true, minWidth = MIN_WIDTH, scopeLine = true,
+  bigTime = function(db) return db.bigTime end,
 }))
 
 -- Nur Text (OBS): ohne Grund und Rand, Schrift mit Kontur, Bezeichnungen (Kurzform) abschaltbar (textLabels)

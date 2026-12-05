@@ -14,7 +14,7 @@ wow.login()
 expect("Ansage aus", LevelTimerDB.levelUpAnnounce, "off")
 expect("Profil mit /sagen aus", LevelTimerDB.profiles.Stream.levelUpAnnounce, "off")
 expect("anderes Profil bleibt", LevelTimerDB.profiles.Gilde.levelUpAnnounce, "guild")
-expect("Schema aktuell", LevelTimerDB.schemaVersion, 9)
+expect("Schema aktuell", LevelTimerDB.schemaVersion, 10)
 -- Migration v8: Glitzerstil "aura" (alter Standard) wird zum neuen Standard "finder", andere Wahlen bleiben
 expect("Glitzerstil: alter Standard wird Zielsucher", LevelTimerDB.lootSparkleStyle, "finder")
 expect("Glitzerstil im Profil: alter Standard wird Zielsucher", LevelTimerDB.profiles.Stream.lootSparkleStyle, "finder")

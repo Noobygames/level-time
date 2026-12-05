@@ -47,7 +47,8 @@ Alerts.COLORS = {
 Alerts.WARNING_COLOR = Theme.COLORS.warning   -- Hinweise beim Leveln (fehlende Buffs, Taschen, ...)
 Alerts.REMINDER_COLOR = Alerts.COLORS.levelUp   -- Hinweise zum Level-Up (Lehrer)
 
-Alerts.DEFAULT_POSITION = { "TOP", "TOP", 0, -160 }
+-- Unterhalb der Bildschirmmitte statt am oberen Rand: dort liegt das Hauptfenster (variable Höhe)
+Alerts.DEFAULT_POSITION = { "CENTER", "CENTER", 0, 100 }
 local DEFAULT_POSITION = Alerts.DEFAULT_POSITION
 
 local frame = CreateFrame("Frame", ns.GlobalName("Alert"), UIParent)
@@ -134,6 +135,7 @@ end
 local queue = {}  -- { message, color, sound, notice, sample } der wartenden Einblendungen, älteste zuerst
 local current     -- die gerade sichtbare echte Einblendung (gleicher Aufbau), nil bei Beispielen oder nichts
 local held = {}   -- Einblendungen aus dem Kampf: { message, color, options }, kommen nach dem Kampf
+local heldHints = {}  -- Einträge für das Hinweisfenster aus dem Kampf
 
 -- Der Raid-Warnton; auch für andere Anzeigen (z.B. Lagerfeuer), wenn der Spieler Ton eingeschaltet hat
 function Alerts.PlaySound()
@@ -197,11 +199,21 @@ ns.SetUpdateScript(frame, "Alerts", fade)
 ns.SetUpdateScript(notice.frame, "AlertNotice", fade)
 
 -- Hinweise mit diesem key verwerfen: wartende fallen weg, eine gerade gezeigte Karte endet sofort (z.B. Buff wieder da)
+local function matchesKey(spec, key)
+  return spec ~= nil and (spec.key == key or spec.hideKey == key)
+end
+
 function Alerts.DismissKey(key)
   if key == nil then return end
   for index = #queue, 1, -1 do
-    local spec = queue[index][4]
-    if spec and (spec.key == key or spec.hideKey == key) then table.remove(queue, index) end
+    if matchesKey(queue[index][4], key) then table.remove(queue, index) end
+  end
+  -- auch im Kampf zurückgehaltene Karten und Hinweisfenster-Einträge, sonst erscheinen sie nach dem Kampf veraltet
+  for index = #held, 1, -1 do
+    if matchesKey(held[index][3].notice, key) then table.remove(held, index) end
+  end
+  for index = #heldHints, 1, -1 do
+    if matchesKey(heldHints[index], key) then table.remove(heldHints, index) end
   end
   local spec = current and current[4]
   if spec and (spec.key == key or spec.hideKey == key) and notice.frame:IsShown() then shownAt = -math.huge end
@@ -285,6 +297,7 @@ end
 function Alerts.Clear()
   queue = {}
   held = {}
+  heldHints = {}
   current = nil
   if not moving then
     frame:Hide()
@@ -309,8 +322,10 @@ end
 -- wenn der Spieler das will (hintsCollect); Einträge mit Tabelle (rows, z.B. alte Zauberränge) passen in keine Karte
 Alerts.COLLECT = { collect = true }
 
--- Hinweis an den Spieler: jede Nachricht als Chatzeile und als Karte (mehrere warten nacheinander) oder, mit
--- options.collect, als Zeile im gemeinsamen Hinweisfenster. notices = Text, { text, title, icon, rows, header } oder
+-- Hinweis an den Spieler: jede Nachricht als Karte (mehrere warten nacheinander; im Kampf zurückgehalten, options.combat
+-- ändert das) oder, mit options.collect, als Zeile im gemeinsamen Hinweisfenster. Karten verschwinden nach kurzer Zeit
+-- (und können aus der vollen Warteschlange fallen), daher steht ihr Text zusätzlich im Chat; Einträge im Hinweisfenster
+-- bleiben stehen und brauchen keine Chatzeile. notices = Text, { text, title, icon, rows, header } oder
 -- eine Liste davon; icon siehe Alerts.ICONS
 function Alerts.Notify(notices, color, options)
   if type(notices) == "string" or notices.text then notices = { notices } end
@@ -320,14 +335,24 @@ function Alerts.Notify(notices, color, options)
     -- Per Rechtsklick ausgeblendete Erinnerungen (Hints.HideKey) erscheinen gar nicht mehr, auch nicht im Chat.
     -- hideKey: Art des Hinweises, wenn mehrere gleichzeitig eigene keys brauchen (key ersetzt im Fenster)
     if not (options and options.collect and ns.Hints.IsHidden(entry.hideKey or entry.key or text)) then
-      ns.Print(text)
       if options and options.collect and (entry.rows or ns.db.hintsCollect) then
-        ns.Hints.Add(entry)
+        -- Das Hinweisfenster öffnet sich nicht mitten im Kampf, sondern danach
+        if ns.InCombat() and options.combat ~= "skip" then
+          heldHints[#heldHints + 1] = entry
+        else
+          ns.Hints.Add(entry)
+        end
       else
         -- Erinnerungen als Karte: per Rechtsklick ausblendbar wie im Hinweisfenster
         local card = Alerts.NoticeCard(entry)
         if options and options.collect then card.hideKey = entry.hideKey or entry.key or text end
-        Alerts.Show(text, color, { notice = card })
+        -- Dringende Warnungen (urgent: Aggro, Fallen, ...) gelten nur im Moment: keine Chatzeile (Aggro kam sonst alle
+        -- paar Sekunden in den Chat)
+        if not (options and options.urgent) then ns.Print(text) end
+        -- Im Kampf warten Erinnerungen bis danach; dringende Warnungen kommen sofort
+        local combat = "hold"
+        if options and options.urgent then combat = nil elseif options and options.combat then combat = options.combat end
+        Alerts.Show(text, color, { notice = card, combat = combat })
       end
     end
   end
@@ -343,6 +368,9 @@ ns.OnLogout(function() moving = false end)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   local waiting = held
   held = {}
+  local hints = heldHints
+  heldHints = {}
+  for _, entry in ipairs(hints) do ns.Hints.Add(entry) end
   if #waiting > 0 then ns.Debug("alert", "combat over, showing %s held", #waiting) end
   for _, entry in ipairs(waiting) do
     local options = entry[3]

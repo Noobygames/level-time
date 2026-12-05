@@ -155,7 +155,7 @@ expectTrue("später verfügbare dabei", mutedCount > 0)
 expectTrue("214 wartet auf Vorquest", byQuest[214] ~= nil and byQuest[214].muted)
 expect("keine Dungeonquest: nichts", Hints.AcceptEntries(999999), nil)
 
--- Klick auf eine Zeile: Kartenpunkt und Karte auf der Zone
+-- Klick auf eine Zeile: nur der Kartenpunkt, die Karte bleibt zu; Umschalt-Klick öffnet sie auf der Zone
 local row
 local rows, rowEntries = Hint.Rows()
 for _, candidate in ipairs(rows) do
@@ -164,7 +164,13 @@ end
 expectTrue("Zeile 168", row ~= nil)
 if row then row:GetScript("OnClick")(row) end
 expect("Kartenpunkt", Hint.Waypoint() and Hint.Waypoint().uiMapID, 1453)
-expect("Karte geöffnet", opened[1], 1453)
+expect("Karte bleibt zu", #opened, 0)
+expectTrue("Zeichen farbig bei gesetztem Punkt", row.pinMark:IsShown())
+row:GetScript("OnClick")(row)  -- Punkt wieder weg
+wow.state.shiftDown = true
+row:GetScript("OnClick")(row)
+wow.state.shiftDown = false
+expect("Umschalt-Klick: Karte geöffnet", opened[1], 1453)
 
 -- Klick auf eine Zeile schaltet den Kartenpunkt: mehrere gleichzeitig, erneuter Klick entfernt ihn
 expect("ein Punkt", Hint.PinCount(), 1)
@@ -178,9 +184,9 @@ other:GetScript("OnClick")(other)
 expect("zwei Punkte", Hint.PinCount(), 2)
 row:GetScript("OnClick")(row)
 expect("Klick entfernt", Hint.PinCount(), 1)
-expectTrue("Markierung weg", not row.pinMark:IsShown())
+expectTrue("Zeichen bleibt (grau) ohne Punkt", row.pinMark:IsShown())
 
--- Alle markieren / Alle löschen
+-- Alle markieren / Alle entfernen (ein Umschalter)
 Hint.ClearAll()
 expect("alle gelöscht", Hint.PinCount(), 0)
 local openedBefore = #opened

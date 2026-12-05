@@ -1,5 +1,5 @@
 -- Gold-Tooltip in den Taschen: Überfahren des Goldbetrags im Rucksack zeigt Einnahmen und Ausgaben dieser Session
--- (wie der Tooltip der Gold-Zeile, ns.MoneyBalanceTip), darunter das Gold der Twinks (character.money, Stand beim
+-- (wie der Tooltip der Gold-Zeile, ns.MoneyBalanceTip), darunter das Gold der Twinks mit Gold (character.money, Stand beim
 -- letzten Logout; meistes Gold zuerst, höchstens MAX_ALTS; Namen über History.DisplayName, also mit
 -- Streamer-Datenschutz) und die Summe aller Charaktere (Money.TotalGold).
 -- Blizzards Goldanzeige: ContainerFrame1MoneyFrame (Rucksack, alle Clients) und ContainerFrameCombinedBags.MoneyFrame
@@ -21,7 +21,8 @@ local function altsByGold()
   local alts = {}
   for _, key in ipairs(ns.History.GetCharacterKeys()) do
     local character = ns.History.GetCharacter(key)
-    if key ~= ns.characterKey and character and type(character.money) == "number" then
+    -- Ohne Gold kein Eintrag: alte Test- oder gelöschte Charaktere (gleicher Vorname, anderer Realm) sähen wie Doppel aus
+    if key ~= ns.characterKey and character and type(character.money) == "number" and character.money > 0 then
       alts[#alts + 1] = { key = key, money = character.money }
     end
   end
