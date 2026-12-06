@@ -30,7 +30,7 @@ local LABEL_GAP = 2
 local setText = Elements.SetText
 local fontSize = Layouts.FontSize
 
-local layout = { label = "LAYOUT_TILES", source = WindowModel.VISIBLE }
+local layout = { label = "LAYOUT_TILES", source = WindowModel.VISIBLE, secretSafe = true }
 
 local function columnsOf(db, count)
   local columns = math.max(Tiles.MIN_COLUMNS, math.min(Tiles.MAX_COLUMNS, math.floor(db.tileColumns or 1)))
@@ -84,7 +84,7 @@ function layout.Render(el, model)
   changed = setText(first.label, model.scopeText or "") or changed
   for index, data in ipairs(model.rows) do
     local tile = el.tiles[index + 1]
-    changed = setText(tile.value, data.value) or changed
+    changed = setText(tile.value, data.value, data.secret) or changed
     changed = setText(tile.label, data.shortLabel) or changed
   end
   return changed

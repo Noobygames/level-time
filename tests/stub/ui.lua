@@ -152,6 +152,18 @@ function SetOverrideBindingClick(owner, _, key, buttonName, mouseClick)
   wow.overrideBindings[owner] = wow.overrideBindings[owner] or {}
   wow.overrideBindings[owner][key] = { buttonName = buttonName, mouseClick = mouseClick or "LeftButton" }
 end
+function SetOverrideBinding(owner, _, key, action)
+  protected("SetOverrideBinding")
+  wow.overrideBindings[owner] = wow.overrideBindings[owner] or {}
+  wow.overrideBindings[owner][key] = { action = action }
+end
+-- Eigene Tasten des Spielers: wow.state.bindingKeys[aktion] = "KEY"
+function GetBindingKey(action) return (wow.state.bindingKeys or {})[action] end
+-- Geheime Zahlen bleiben geheim (im Client gibt AbbreviateNumbers einen geheimen Text zurück)
+function AbbreviateNumbers(value)
+  if value == wow.SECRET then return wow.SECRET end
+  return tostring(value)
+end
 function ClearOverrideBindings(owner)
   protected("ClearOverrideBindings")
   if owner then

@@ -73,6 +73,7 @@ addToggles({
   { label = "STREAM_HIDE_MINIMAP", get = function(db) return db.minimap.hide end,
     set = function(checked) ns.SetMinimapHidden(checked) end, reset = O.minimapReset },
   advanced(toggle("SHOW_DEATH_CARD", "showDeathCard")),
+  advanced(dependent(toggle("SHOW_DEATH_CARD_BG", "showDeathCardInBattleground"), "showDeathCard")),
   advanced(toggle("SHOW_MAX_LEVEL_CARD", "showMaxLevelCard")),
   toggle("OBS_SIGNAL", "obsSignal"),
   toggle("SHOW_SPELL_HISTORY", "showSpellHistory"),

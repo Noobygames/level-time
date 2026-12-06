@@ -28,6 +28,7 @@ button{font-family:inherit}
     <sc-if value="{{isCompact}}" hint-placeholder-val="{{ false }}">
       <button type="button" onClick="{{toggleBigTime}}" style="{{bigTimeStyle}}">Große Zeit</button>
     </sc-if>
+    <button type="button" onClick="{{toggleBattleground}}" style="{{battlegroundStyle}}">Im Schlachtfeld</button>
     <button type="button" onClick="{{toggleAlert}}" style="margin-left: 12px; height: 32px; padding: 0 12px; border: 1px solid #8a6d00; background: #fff4c2; color: #3d3000; border-radius: 6px; cursor: pointer">Level-Up testen</button>
     <a href="Options.dc.html" style="margin-left: auto; color: #1a4fa0">Einstellungen</a>
     <a href="History.dc.html" style="color: #1a4fa0">Verlauf</a>
@@ -149,7 +150,7 @@ button{font-family:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { tab: 'level', layout: null, bigTime: false, showAlert: false, showMenu: false };
+    this.state = { tab: 'level', layout: null, bigTime: false, battleground: false, showAlert: false, showMenu: false };
   }
   renderVals() {
     const GOOD = '#5fa8ff', BAD = '#ff9a3c', PLAIN = '#f2f2f2';
@@ -174,14 +175,28 @@ class Component extends DCLogic {
         ['Kills (PvE)', 'Kills', '64', PLAIN], ['Tode', 'Tode', '0', PLAIN], ['Beinahe-Tode', 'Beinahe', '1', BAD]
       ] }
     };
+    // Im Schlachtfeld heißt der dritte Reiter "Schlachtfeld" (Schaden, Heilung, Ehre ... der laufenden Partie). Geheime
+    // Werte der Rangliste (Forever: Schaden, Heilung, Todesstöße, Tode, Ehrenhafte Siege) zeigen nur Tabelle, Kompakt,
+    // Text und Kacheln; Leiste und XP-Balken lassen sie weg.
+    const bg = this.state.battleground;
+    const BG_SECRET = true;
+    const BG_ROWS = [
+      ['Schaden', 'Schaden', '482,3k', PLAIN, BG_SECRET], ['Heilung', 'Heilung', '12,4k', PLAIN, BG_SECRET],
+      ['Erhaltene Ehre', 'Ehre', '318', PLAIN], ['Ehre/h', 'Ehre/h', '1.520', PLAIN],
+      ['Todesstöße', 'TS', '9', PLAIN, BG_SECRET], ['Tode', 'Tode', '3', BAD, BG_SECRET],
+      ['Ehrenhafte Siege', 'EHS', '21', PLAIN, BG_SECRET], ['Marken', 'Marken', '2', PLAIN], ['Ruf', 'Ruf', '35', PLAIN]
+    ];
     const layout = this.state.layout || this.props.layout || 'table';
     const tab = this.state.tab;
-    const data = DATA[tab];
+    const secretOk = layout !== 'bar' && layout !== 'xpbar';
+    const data = bg && tab === 'instance'
+      ? { time: '12:34', xp: 73, eta: '14:10', rows: BG_ROWS.filter((row) => secretOk || !row[4]) }
+      : DATA[tab];
     const pill = (on) => 'height: 32px; padding: 0 10px; border-radius: 6px; cursor: pointer; border: 1px solid ' +
       (on ? '#1a4fa0; background: #1a4fa0; color: #fff' : '#bbb; background: #fff; color: #222');
     const tabStyle = (on) => 'background: none; border: 0; padding: 2px 0; cursor: pointer; font-size: 13px; color: ' +
       (on ? '#ffd100; font-weight: 600' : '#8a8a8a');
-    const SCOPES = [['level', 'Level 23'], ['session', 'Session'], ['instance', 'Instanz']];
+    const SCOPES = [['level', 'Level 23'], ['session', 'Session'], ['instance', bg ? 'Schlachtfeld' : 'Instanz']];
     const tabs = SCOPES.map(([id, label]) => ({
       label, style: tabStyle(id === tab), pick: () => this.setState({ tab: id })
     }));
@@ -196,6 +211,8 @@ class Component extends DCLogic {
       rows: shownRows.map(([label, short, value, color]) => ({ label, short, value, color })),
       hasTabs, scopeLabel, hasScopeLine: layout === 'compact' || layout === 'text',
       cycleScope: () => this.setState({ tab: SCOPES[(SCOPES.findIndex(([id]) => id === tab) + 1) % SCOPES.length][0] }),
+      toggleBattleground: () => this.setState({ battleground: !this.state.battleground, tab: this.state.battleground ? this.state.tab : 'instance' }),
+      battlegroundStyle: pill(bg),
       toggleBigTime: () => this.setState({ bigTime: !this.state.bigTime }),
       bigTimeStyle: pill(this.state.bigTime),
       time: data.time,

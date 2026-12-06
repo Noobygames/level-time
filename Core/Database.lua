@@ -45,6 +45,7 @@ local CHARACTER_DEFAULTS = {
   rollLog = {},         -- abgeschlossene Gruppen-Würfe um Beute, älteste zuerst (siehe RollLog.lua)
   critRecord = {},      -- Crit-Rekord: damage/heal = { amount, spell, time } (siehe CritCounter.lua)
   professionCooldowns = {},  -- Berufs-Cooldowns: Schlüssel -> Bereit-Zeit time() (siehe ProfessionCooldowns.lua)
+  battlegrounds = {},   -- beendete Schlachtfeld-Partien, älteste zuerst (siehe BattlegroundHistory.lua)
   zoneStats = {},       -- Spielzeit, XP, Kills und Tode je Zone (siehe Zones.lua)
   questStarts = {},     -- /played bei Annahme je Quest-ID, bis zur Abgabe (QuestSplits.lua)
   customSplits = {},    -- eigene Splits { name, played, time, level }, älteste zuerst (CustomSplits.lua)

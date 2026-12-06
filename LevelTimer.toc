@@ -321,6 +321,15 @@ Assist\CombatPlates.lua
 Assist\Sounds.lua
 Assist\RaidRestrictions.lua
 Assist\ReadyTimer.lua
+Assist\BattlegroundStatus.lua
+Assist\BattlegroundShare.lua
+Assist\BattlegroundMarks.lua
+Tracking\BattlegroundHistory.lua
+UI\BattlegroundDisplay.lua
+UI\CaptureBar.lua
+UI\BattlegroundOverview.lua
+UI\BattlegroundMapTimers.lua
+Assist\BattlegroundKey.lua
 Assist\AddonList.lua
 Assist\ChatColors.lua
 Assist\StreamLink.lua
@@ -334,6 +343,7 @@ Assist\TrackerCollapse.lua
 Assist\SwingTimer.lua
 Assist\InstanceResetAnnounce.lua
 Assist\HardcoreSafeguard.lua
+UI\BattlegroundRows.lua
 UI\WindowModel.lua
 UI\XpTooltip.lua
 UI\WindowElements.lua

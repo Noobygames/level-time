@@ -48,9 +48,10 @@ function WindowElements.RowTip(data)
   if data.stat then table.insert(parts, L[data.stat.label .. "_TIP"]) end
   -- Zeilen mit eigenem Zusatz (z.B. Gold-Bilanz: Einnahmen und Ausgaben) für den gewählten Bereich
   if data.definition and data.definition.tip and ns.db then table.insert(parts, data.definition.tip(ns.db.windowScope)) end
-  if data.value == Format.PENDING then
+  -- geheime Werte (Rangliste im Schlachtfeld) nie vergleichen
+  if not data.secret and data.value == Format.PENDING then
     table.insert(parts, L.ROW_PENDING_TIP)
-  elseif data.value == Format.NO_VALUE then
+  elseif not data.secret and data.value == Format.NO_VALUE then
     table.insert(parts, L.ROW_NO_VALUE_TIP)
   end
   if #parts == 0 then return nil end
@@ -290,8 +291,14 @@ function Elements:RenderTabs(model)
   return changed
 end
 
--- Text setzen; true, wenn er sich geändert hat
-function WindowElements.SetText(fontString, text)
+-- Text setzen; true, wenn er sich geändert hat. secret (Zeile aus der Rangliste im Schlachtfeld) oder ein geheimer
+-- Text: nur SetText, ohne Vergleich und ohne Merken (der nächste normale Text wird sicher gesetzt)
+function WindowElements.SetText(fontString, text, secret)
+  if secret or ns.IsSecret(text) then
+    fontString:SetText(text)
+    Widgets.ForgetText(fontString)
+    return false
+  end
   return Widgets.SetTextIfChanged(fontString, text)
 end
 

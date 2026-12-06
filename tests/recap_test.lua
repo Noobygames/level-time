@@ -104,3 +104,14 @@ wow.state.dead = false
 expect("Nachruf automatisch bei Tod geöffnet", LevelTimerRecap:IsShown(), true)
 expect("Modus ist Tod", RecapWindow.GetMode(), RecapWindow.MODE_DEATH)
 LevelTimerRecap:Hide()
+
+-- Im Schlachtfeld nur mit eigener Einstellung (Standard aus)
+wow.state.instance = { name = "Arathibecken", type = "pvp" }
+wow.fire("PLAYER_DEAD")
+expect("Schlachtfeld: kein Nachruf", LevelTimerRecap:IsShown(), false)
+addon.Set("showDeathCardInBattleground", true)
+wow.fire("PLAYER_DEAD")
+expect("Schlachtfeld mit Einstellung: Nachruf", LevelTimerRecap:IsShown(), true)
+LevelTimerRecap:Hide()
+addon.Set("showDeathCardInBattleground", false)
+wow.state.instance = nil

@@ -432,6 +432,37 @@ probeEvents.Add("UNIT_THREAT_SITUATION_UPDATE", "player", function()
     onTarget = onTarget, shouldBeSecret = call("C_Secrets.ShouldUnitThreatStateBeSecret", "player") } })
 end)
 
+-- LT597.bg.messages: Systemmeldungen im Schlachtfeld (Flaggen, Ziele) im genauen Wortlaut je Client; höchstens
+-- MAX_BG_MESSAGES Zeilen je Sitzung, geheimer Text als "<secret>"
+local MAX_BG_MESSAGES = 200
+local bgMessages = 0
+for _, event in ipairs({ "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORDE", "CHAT_MSG_BG_SYSTEM_NEUTRAL" }) do
+  probeEvents.Add(event, nil, function(text)
+    if not DebugLog.IsEnabled() or bgMessages >= MAX_BG_MESSAGES then return end
+    bgMessages = bgMessages + 1
+    write({ area = "event", probe = "LT597.bg.messages", event = event, text = ns.IsSecret(text) and "<secret>" or text,
+      map = (call("GetInstanceInfo")) })
+  end)
+end
+
+-- LT594.bg.pois: Ziele im Schlachtfeld (AREA_POIS_UPDATED): je Ziel nur, wenn sich Symbol (textureIndex) oder Restzeit
+-- seit der letzten Zeile geändert haben; höchstens MAX_BG_POIS Zeilen je Sitzung
+local MAX_BG_POIS = 300
+local bgPoiLines = 0
+local bgPoiLast = {}
+probeEvents.Add("AREA_POIS_UPDATED", nil, function()
+  if not DebugLog.IsEnabled() or bgPoiLines >= MAX_BG_POIS then return end
+  for _, point in ipairs(ns.BattlegroundStatus.Points()) do
+    local key = tostring(point.textureIndex) .. "/" .. tostring(point.seconds)
+    if bgPoiLast[point.id] ~= key and bgPoiLines < MAX_BG_POIS then
+      bgPoiLast[point.id] = key
+      bgPoiLines = bgPoiLines + 1
+      write({ area = "event", probe = "LT594.bg.pois", id = point.id, name = point.name,
+        textureIndex = point.textureIndex, atlasName = point.atlasName, seconds = point.seconds })
+    end
+  end
+end)
+
 -- 300/316: gewirkte Zauber des Spielers, als Zählung je Spell-ID im Schnappschuss (einzeln wären es zu viele Zeilen)
 local castCounts = {}
 probeEvents.Add("UNIT_SPELLCAST_SUCCEEDED", "player", function(_, _, spellId)

@@ -1,0 +1,95 @@
+-- Schlachtfeld-Verlauf (LT-596, WoW Forever): eine Partie = ein Eintrag, geheime Endwerte als nil, Nachfüllen späterer
+-- Werte, Sieg/Niederlage aus Sieger und Fraktion, Tabellen im Verlauf.
+local L = addon.L
+local History = addon.BattlegroundHistory
+local state = wow.state
+
+wow.login({ level = 20 })
+local HORDE, ALLIANCE = 0, 1
+state.faction = "Alliance"
+local own = state.name
+local function score(values)
+  local info = { name = own, faction = ALLIANCE, classToken = state.class }
+  for key, value in pairs(values) do info[key] = value end
+  return info
+end
+local function poll() wow.advance(3) wow.update(3) end
+
+-- Partie läuft: noch kein Eintrag
+state.instance = { name = "Warsongschlucht", type = "pvp" }
+state.itemCounts = { [20558] = 2 }
+state.reputation = { [890] = 1000, [730] = 500 }
+wow.fire("PLAYER_ENTERING_WORLD")
+state.matchState = 3
+state.scores = { score({ killingBlows = wow.SECRET, deaths = wow.SECRET }) }
+poll()
+expect("laufend: kein Eintrag", #History.GetAll(), 0)
+
+-- Ende: Winner Allianz, Werte teils geheim
+state.matchState, state.matchDuration, state.battlefieldWinner = 5, 1234, ALLIANCE
+state.itemCounts = { [20558] = 5 }
+state.reputation = { [890] = 1035, [730] = 500 }
+state.scores = { score({ killingBlows = 7, deaths = wow.SECRET, honorableKills = 12, honorGained = 345,
+  damageDone = wow.SECRET, healingDone = 800 }) }
+wow.fire("PVP_MATCH_COMPLETE", ALLIANCE, 1234)
+local match = History.GetAll()[1]
+expect("ein Eintrag", #History.GetAll(), 1)
+expect("Karte", match.map, "Warsongschlucht")
+expect("Fraktion", match.faction, "Alliance")
+expect("Sieg", match.result, "win")
+expect("Dauer", match.duration, 1234)
+expect("KB gelesen", match.kb, 7)
+expect("Tode geheim = nil", match.deaths, nil)
+expect("Schaden geheim = nil", match.damage, nil)
+expect("Heilung", match.healing, 800)
+expect("Ehre", match.honor, 345)
+expect("Marken seit Beginn", match.marks, 3)
+expect("Ruf seit Beginn", match.rep, 35)
+
+-- mehrfach melden/pollen: weiter ein Eintrag; später lesbare Werte füllen nach, bekannte bleiben
+state.scores = { score({ killingBlows = wow.SECRET, deaths = 4, damageDone = 9000, honorableKills = 12 }) }
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+poll()
+expect("immer noch ein Eintrag", #History.GetAll(), 1)
+expect("Tode nachgefüllt", match.deaths, 4)
+expect("Schaden nachgefüllt", match.damage, 9000)
+state.reputation = { [890] = 1045, [730] = 500 }  -- Ruf kommt kurz nach dem Ende
+poll()
+expect("Ruf nachgeführt", match.rep, 45)
+expect("KB bleibt trotz geheimem Wert", match.kb, 7)
+
+-- neue Partie (neuer Welteintritt) verloren: zweiter Eintrag
+wow.fire("PLAYER_ENTERING_WORLD")
+state.instance = { name = "Arathibecken", type = "pvp" }
+wow.fire("PLAYER_ENTERING_WORLD")
+state.matchState, state.battlefieldWinner = 3, nil
+poll()
+expect("neue Partie läuft", #History.GetAll(), 1)
+state.matchState, state.battlefieldWinner = 5, HORDE
+state.scores = { score({ killingBlows = 1, deaths = 2, honorableKills = 3, honorGained = 10, damageDone = 4, healingDone = 5 }) }
+poll()
+expect("zwei Einträge", #History.GetAll(), 2)
+expect("Niederlage", History.GetAll()[2].result, "loss")
+expect("Karte 2", History.GetAll()[2].map, "Arathibecken")
+
+-- /reload im beendeten Schlachtfeld: keine zweite Buchung derselben Partie
+wow.fire("PLAYER_ENTERING_WORLD")
+poll()
+expect("nach /reload weiter zwei Einträge", #History.GetAll(), 2)
+
+-- Bilanz je Schlachtfeld
+local summary = History.Summaries()
+expect("zwei Schlachtfelder", #summary, 2)
+local wsg = summary[1].map == "Warsongschlucht" and summary[1] or summary[2]
+expect("WSG Partien", wsg.matches, 1)
+expect("WSG Siegquote", wsg.winRate, 1)
+expect("WSG Serie", wsg.streak, 1)
+expectNear("WSG Ehre/h", wsg.honorPerHour, 345 * 3600 / 1234, 0.01)
+
+-- Tabellen im Verlauf
+SlashCmdList.LEVELTIMER("history")
+expectTrue("Reiter Journal", wow.click(L.HISTORY_GROUP_JOURNAL))
+expectTrue("Unterreiter Schlachtfelder", wow.click(L.HISTORY_TAB_BATTLEGROUNDS))
+expectTrue("Reiter Auswertung", wow.click(L.HISTORY_GROUP_ANALYSIS))
+expectTrue("Unterreiter Bilanz", wow.click(L.HISTORY_TAB_BG_SUMMARY))
+expect("keine Lua-Fehler", #wow.errors, 0)

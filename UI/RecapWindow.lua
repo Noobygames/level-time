@@ -11,6 +11,7 @@ local History = ns.History
 ns.Database.RegisterDefaults({
   settings = {
     showDeathCard = false,
+    showDeathCardInBattleground = false,  -- im Schlachtfeld stirbt man ständig
     showMaxLevelCard = false,
   },
 })
@@ -282,9 +283,9 @@ end)
 
 -- Automatische Einblendung beim Tod oder Max-Level
 ns.RegisterEvent("PLAYER_DEAD", function()
-  if ns.db and ns.db.showDeathCard then
-    RecapWindow.ShowMode(RecapWindow.MODE_DEATH)
-  end
+  if not (ns.db and ns.db.showDeathCard) then return end
+  if ns.BattlegroundStatus.IsInBattleground() and not ns.db.showDeathCardInBattleground then return end
+  RecapWindow.ShowMode(RecapWindow.MODE_DEATH)
 end)
 
 -- Bei PLAYER_LEVEL_UP liefert UnitLevel noch das alte Level: GameRulesUtil.IsPlayerAtEffectiveMaxLevel

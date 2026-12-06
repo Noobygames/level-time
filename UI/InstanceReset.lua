@@ -1,5 +1,5 @@
 -- Instanz-Reiter des Hauptfensters (Roadmap 219, aus TimerWindow.lua): automatisch zum Reiter Instanz wechseln
--- (Einstellung autoInstanceTab) und die Rückfrage zum Zurücksetzen des laufenden Instanz-Laufs
+-- (Einstellung autoInstanceTab, im Schlachtfeld autoBattlegroundTab) und die Rückfrage zum Zurücksetzen des laufenden Instanz-Laufs
 -- (Instances.ConfirmReset: Shift+Rechtsklick auf den Instanz-Reiter oder auf das Fenster im Bereich Instanz,
 -- /lt resetinstance) sowie die Rückfrage für eine neue Session (ns.ConfirmNewSession: Shift+Rechtsklick auf den
 -- Session-Reiter oder auf das Fenster im Bereich Session).
@@ -9,26 +9,42 @@ local Widgets = ns.Widgets
 local Stats = ns.Stats
 
 ---------------------------------------------------------------------------
--- Automatisch zum Reiter Instanz wechseln (Einstellung autoInstanceTab): beim Betreten hin, beim Verlassen
--- zurück zum vorigen Reiter, außer man hat inzwischen selbst gewechselt
+-- Automatisch zum Reiter Instanz wechseln (Einstellung autoInstanceTab) bzw. im Schlachtfeld zum Reiter Schlachtfeld
+-- (autoBattlegroundTab, derselbe dritte Reiter): beim Betreten hin, beim Verlassen zurück zum vorigen Reiter, außer
+-- man hat inzwischen selbst gewechselt. Ein gemeinsamer Merker, da man nie in beidem zugleich ist.
 ---------------------------------------------------------------------------
-local scopeBeforeInstance
+local scopeBefore
 
-ns.InstanceCopy.OnEnter(function()
-  if not ns.db.autoInstanceTab or scopeBeforeInstance or ns.db.windowScope == Stats.INSTANCE then return end
-  scopeBeforeInstance = ns.db.windowScope
+local function switchIn(setting)
+  if not ns.db[setting] or scopeBefore or ns.db.windowScope == Stats.INSTANCE then return end
+  scopeBefore = ns.db.windowScope
   ns.Set("windowScope", Stats.INSTANCE)
-end)
+end
 
-ns.InstanceCopy.OnLeave(function()
-  local previous = scopeBeforeInstance
-  scopeBeforeInstance = nil
+local function switchBack(setting)
+  local previous = scopeBefore
+  scopeBefore = nil
   if ns.db.windowScope ~= Stats.INSTANCE then return end  -- man hat selbst gewechselt
   if previous then
     ns.Set("windowScope", previous)
-  elseif ns.db.autoInstanceTab then
+  elseif ns.db[setting] then
     ns.Set("windowScope", Stats.LEVEL)  -- der Merker ging bei /reload in der Instanz verloren
   end
+end
+
+ns.InstanceCopy.OnEnter(function() switchIn("autoInstanceTab") end)
+ns.InstanceCopy.OnLeave(function() switchBack("autoInstanceTab") end)
+
+-- Schlachtfelder meldet InstanceCopy nicht (nur Dungeons): Betreten und Verlassen über PLAYER_ENTERING_WORLD
+local inBattleground = false
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  local now = ns.BattlegroundStatus.IsInBattleground()
+  if now and not inBattleground then
+    switchIn("autoBattlegroundTab")
+  elseif inBattleground and not now then
+    switchBack("autoBattlegroundTab")
+  end
+  inBattleground = now
 end)
 
 ---------------------------------------------------------------------------

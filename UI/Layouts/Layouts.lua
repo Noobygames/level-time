@@ -5,6 +5,8 @@
 --     source = WindowModel.VISIBLE (eingeschaltete Zeilen) oder WindowModel.CHOSEN (die ersten Zeilen davon),
 --     alwaysXpBar = true: Balken auch ohne showXpBar (Layout "xpbar"),
 --     background = false: ohne Grund und Rand (Chroma-Farbe bleibt),
+--     secretSafe = true: kann geheime Werte (Rangliste im Schlachtfeld) nur anzeigen; ohne das Flag fehlen diese Zeilen,
+--       weil das Layout Texte misst oder aneinanderhängt,
 --     Build(el, model, db) -> Höhe: Anker, Schriften, Sichtbarkeit; nur bei geänderter Struktur (Apply, andere
 --       Zeilen, Level-Up), nie je Takt,
 --     Render(el, model, db) -> true, wenn sich ein Text geändert hat (über Elements.SetText),
@@ -74,7 +76,10 @@ end
 -- Gibt die Breite zurück (0 ohne Beispiel).
 local reservedWidths = setmetatable({}, { __mode = "k" })  -- FontString -> Breite
 
+local secretCells = setmetatable({}, { __mode = "k" })  -- FontString -> true: zeigt geheime Werte (nie messen)
+
 function Layouts.ReserveWidth(fontString, data)
+  secretCells[fontString] = data and data.secret or nil
   local sample = data and data.definition and data.definition.sample
   local width = 0
   if sample then
@@ -88,6 +93,7 @@ end
 
 -- Breite eines Werts: mindestens der reservierte Platz, längere Texte zählen voll
 function Layouts.ValueWidth(fontString)
+  if secretCells[fontString] then return reservedWidths[fontString] or 0 end  -- geheimer Text: Breite nicht lesbar
   return math.max(reservedWidths[fontString] or 0, fontString:GetStringWidth())
 end
 
@@ -137,7 +143,8 @@ end
 --               ein Klick darauf schaltet den Bereich weiter), bigTime(db) (Zeit in großer Schrift) }
 ---------------------------------------------------------------------------
 function Layouts.Stack(options)
-  local layout = { label = options.label, source = options.source, background = options.background }
+  local layout = { label = options.label, source = options.source, background = options.background,
+    secretSafe = options.secretSafe }
   local function labelsShown(db) return not options.labels or options.labels(db) end
   -- Bereichszeile nur, wo Bezeichnungen gezeigt werden (Layout "text" ohne Bezeichnungen bleibt reine Zahl)
   local function scopeShown(db) return options.scopeLine and labelsShown(db) end
@@ -221,7 +228,7 @@ function Layouts.Stack(options)
     for index, data in ipairs(model.rows) do
       local row = el.rows[index]
       changed = setText(row.label, options.short and data.shortLabel or data.label) or changed
-      changed = setText(row.value, data.value) or changed
+      changed = setText(row.value, data.value, data.secret) or changed
     end
     return changed
   end
@@ -248,19 +255,19 @@ local MIN_WIDTH = 160
 
 -- Tabelle wie bisher: Reiter, Zeit, XP-Balken, eingeschaltete Zeilen
 Layouts.Register("table", Layouts.Stack({
-  label = "LAYOUT_TABLE", source = WindowModel.VISIBLE, tabs = true, xpBar = true, minWidth = MIN_WIDTH,
+  label = "LAYOUT_TABLE", secretSafe = true, source = WindowModel.VISIBLE, tabs = true, xpBar = true, minWidth = MIN_WIDTH,
 }))
 
 -- Kompakt: Bereich (Klick schaltet weiter), Zeit (mit bigTime groß, wie eine Uhr), XP-Balken und die ersten drei
 -- eingeschalteten Werte, ohne Reiter
 Layouts.Register("compact", Layouts.Stack({
-  label = "LAYOUT_COMPACT", source = WindowModel.CHOSEN, xpBar = true, minWidth = MIN_WIDTH, scopeLine = true,
+  label = "LAYOUT_COMPACT", secretSafe = true, source = WindowModel.CHOSEN, xpBar = true, minWidth = MIN_WIDTH, scopeLine = true,
   bigTime = function(db) return db.bigTime end,
 }))
 
 -- Nur Text (OBS): ohne Grund und Rand, Schrift mit Kontur, Bezeichnungen (Kurzform) abschaltbar (textLabels)
 Layouts.Register("text", Layouts.Stack({
-  label = "LAYOUT_TEXT", source = WindowModel.VISIBLE, inline = true, outlined = true, short = true,
+  label = "LAYOUT_TEXT", secretSafe = true, source = WindowModel.VISIBLE, inline = true, outlined = true, short = true,
   background = false, labels = function(db) return db.textLabels end, scopeLine = true,
 }))
 

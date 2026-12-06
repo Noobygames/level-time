@@ -90,7 +90,7 @@ function layout.Render(el, model)
   for index, data in ipairs(model.rows) do
     local row = el.rows[index]
     changed = setText(row.label, data.shortLabel) or changed
-    changed = setText(row.value, data.value) or changed
+    changed = setText(row.value, data.value, data.secret) or changed
     local width = math.ceil(row.value:GetStringWidth())
     if width > el.barSlots[index] then  -- Platz wächst; die nächste Bezeichnung derselben Zeile rückt einmal nach
       el.barSlots[index] = width

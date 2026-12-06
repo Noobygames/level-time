@@ -26,7 +26,8 @@ ns.DebugLog = DebugLog  -- für Prüfungen anderer Addons (StreamGoal/DebugCheck
 DebugLog.MAX_LINES = 25000  -- rund 7 MB, reicht für einen Spielabend (4000 waren nach gut einer Stunde voll)
 local TRIM_SLACK = 1000        -- erst ab MAX_LINES + TRIM_SLACK kürzen, dann auf MAX_LINES (nicht bei jeder Zeile)
 local PENDING_MAX = 200        -- Zeilen vor dem Login
-local MAX_STRING_LENGTH = 300  -- lange Texte (Chatzeilen, Aufrufstapel) werden gekürzt
+local MAX_STRING_LENGTH = 300  -- lange Texte (Chatzeilen) werden gekürzt
+local MAX_STACK_LENGTH = 2000  -- Aufrufstapel länger: bei Taint steht der Verursacher erst weiter unten
 local MAX_TABLE_DEPTH = 7      -- Eintrag > result > Liste > Struktur > Felder; tiefer wird nicht ausgeschrieben
 local MAX_TABLE_ITEMS = 40
 DebugLog.MAX_TABLE_ITEMS = MAX_TABLE_ITEMS  -- längere Listen teilen Prüfungen selbst auf (DebugChecks.lua)
@@ -44,7 +45,8 @@ local NULL = {}                -- Platzhalter für nil in Listen (JSON null), da
 local ESCAPES = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
 
 local function jsonString(text)
-  if #text > MAX_STRING_LENGTH then text = text:sub(1, MAX_STRING_LENGTH) .. "..." end
+  local limit = text:find("in function", 1, true) and MAX_STACK_LENGTH or MAX_STRING_LENGTH
+  if #text > limit then text = text:sub(1, limit) .. "..." end
   return '"' .. text:gsub('[%c"\\]', function(char)
     return ESCAPES[char] or string.format("\\u%04x", char:byte())
   end) .. '"'

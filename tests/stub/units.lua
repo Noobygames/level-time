@@ -25,7 +25,14 @@ function debugstack()
   return (trace:gsub("^stack traceback:%s*[^\n]*\n", ""))
 end
 -- Geheime Werte (Retail/Forever): Tests setzen wow.SECRET als Rückgabe einer API
-wow.SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
+-- Wie im Client: Rechnen, Vergleichen, Verketten und Formatieren eines geheimen Werts wirft einen Fehler (nur ==
+-- mit demselben Wert und issecretvalue gehen); so fallen unerlaubte Zugriffe der Addons im Test auf
+local function secretError() error("attempt to use a secret value", 2) end
+wow.SECRET = setmetatable({}, {
+  __tostring = secretError, __concat = secretError, __lt = secretError, __le = secretError,
+  __add = secretError, __sub = secretError, __mul = secretError, __div = secretError, __mod = secretError,
+  __pow = secretError, __unm = secretError, __len = secretError,
+})
 function issecretvalue(value) return value == wow.SECRET end
 -- xpcall wie im WoW-Client (reicht Argumente durch) für Szenarien native_xpcall_*; sonst Lua 5.1 wie gopher-lua
 if (SCENARIO or ""):match("^native_xpcall") then

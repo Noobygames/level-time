@@ -13,6 +13,81 @@ function IsInInstance()
 end
 function UnitFactionGroup() return state.faction end
 function GetBattlefieldWinner() return state.battlefieldWinner end
+-- Schlachtfeld-Warteschlangen: state.battlefieldQueues = { { status, mapName, suspend, waited (ms), estimated (ms) } }
+function GetMaxBattlefieldID() return #(state.battlefieldQueues or {}) end
+function GetBattlefieldStatus(index)
+  local queue = (state.battlefieldQueues or {})[index]
+  if not queue then return "none" end
+  return queue.status, queue.mapName, nil, nil, queue.suspend
+end
+function GetBattlefieldTimeWaited(index) return state.battlefieldQueues[index].waited end
+function GetBattlefieldEstimatedWaitTime(index) return state.battlefieldQueues[index].estimated end
+-- Spielstand und Ziele gibt es nicht in Classic Era (Szenarien era_*): state.matchState/matchDuration,
+-- state.areaPois[mapID] = { { id, name, timed, seconds, textureIndex, atlasName } }
+if not (SCENARIO or ""):match("^era_") then
+  C_PvP = {
+    GetActiveMatchState = function() return state.matchState or 0 end,
+    GetActiveMatchDuration = function() return state.matchDuration or 0 end,
+    -- Rangliste: state.scores = { { name, faction (0 Horde, 1 Allianz), classToken, damageDone, ... } }; Zahlen dürfen
+    -- wow.SECRET sein (im Spiel geheim während des Kampfes)
+    GetScoreInfo = function(index) return (state.scores or {})[index] end,
+    -- eigene Zeile über die GUID: state.ownScoreInfo (nil = keine Angabe)
+    GetScoreInfoByPlayerGuid = function() return state.ownScoreInfo end,
+  }
+  state.scoreRequests, state.scoreSorts = 0, {}
+  function GetNumBattlefieldScores() return #(state.scores or {}) end
+  function RequestBattlefieldScoreData() state.scoreRequests = state.scoreRequests + 1 end
+  function SortBattlefieldScoreData(sortType) table.insert(state.scoreSorts, sortType) end
+  local function poiOf(id)
+    for _, list in pairs(state.areaPois or {}) do
+      for _, poi in ipairs(list) do
+        if poi.id == id then return poi end
+      end
+    end
+  end
+  C_AreaPoiInfo = {
+    GetAreaPOIForMap = function(mapID)
+      local ids = {}
+      for _, poi in ipairs((state.areaPois or {})[mapID] or {}) do table.insert(ids, poi.id) end
+      return ids
+    end,
+    IsAreaPOITimed = function(id) return poiOf(id).timed == true end,
+    GetAreaPOISecondsLeft = function(id) return poiOf(id).seconds end,
+    GetAreaPOIInfo = function(_, id)
+      local poi = poiOf(id)
+      return { name = poi.name, textureIndex = poi.textureIndex, atlasName = poi.atlasName,
+        position = poi.x and { GetXY = function() return poi.x, poi.y end } or nil }
+    end,
+  }
+  -- Symbolkoordinaten in Interface/Minimap/POIIcons: je Index ein Viertel einer Zeile
+  C_Minimap = C_Minimap or {}
+  function C_Minimap.GetPOITextureCoords(index) return index / 100, index / 100 + 0.01, 0, 1 end
+end
+-- Rufstand je Fraktions-ID: state.reputation = { [889] = 1200 } (Retail/Forever C_Reputation, Era GetFactionInfoByID)
+if (SCENARIO or ""):match("^era_") then
+  function GetFactionInfoByID(factionID)
+    local value = (state.reputation or {})[factionID]
+    if not value then return nil end
+    return "Fraktion " .. factionID, "", 4, 0, 3000, value
+  end
+else
+  C_Reputation = C_Reputation or {}
+  function C_Reputation.GetFactionDataByID(factionID)
+    local value = (state.reputation or {})[factionID]
+    return value and { factionID = factionID, currentStanding = value } or nil
+  end
+end
+if (SCENARIO or ""):match("^era_") then
+  -- Era: Rangliste nur über GetBattlefieldScore (state.scores wie oben, honorableKills statt C_PvP)
+  function GetNumBattlefieldScores() return #(state.scores or {}) end
+  function RequestBattlefieldScoreData() state.scoreRequests = (state.scoreRequests or 0) + 1 end
+  function GetBattlefieldScore(index)
+    local s = (state.scores or {})[index]
+    if not s then return nil end
+    return s.name, s.killingBlows, s.honorableKills, s.deaths, s.honorGained, s.faction, 0, "Human", "Warrior",
+      s.classToken, s.damageDone, s.healingDone
+  end
+end
 function GetInstanceInfo()
   if not state.instance then return GetZoneText() end
   return state.instance.name, state.instance.type, state.instance.difficulty or 1, state.instance.difficultyName,

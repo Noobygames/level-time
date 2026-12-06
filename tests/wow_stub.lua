@@ -226,7 +226,8 @@ local frameMethods = {
     if wasShown and onHide then onHide(self) end
   end,
   SetShown = function(self, shown) self._shown = shown and true or false end,
-  SetText = function(self, text) self._text = tostring(text) end,
+  -- geheimer Text bleibt geheim (wie im Client); Breite und Lesen davon wirft im Stub
+  SetText = function(self, text) self._text = text == wow.SECRET and text or tostring(text) end,
   SetFontObject = function(self, font) self._fontObject = font end,
   GetText = function(self) return self._text end,
   SetID = function(self, id) self._id = id end,

@@ -159,7 +159,7 @@ end)
 
 -- Der Server weist ab ("zu viele Instanzen"): Stand und Wartezeit laut Addon dazu
 local function onSystemMessage(message)
-  if not ns.db.warnInstanceLimit or not TRANSFER_ABORT_TOO_MANY_INSTANCES or ns.IsSecret(message) then return end
+  if not (ns.db and ns.db.warnInstanceLimit) or not TRANSFER_ABORT_TOO_MANY_INSTANCES or ns.IsSecret(message) then return end
   if message:find(TRANSFER_ABORT_TOO_MANY_INSTANCES, 1, true) then
     -- Abgewiesen trotz Platz laut Addon: geschätzt zu wenig gezählt oder ein anderes Limit des
     -- Servers (z.B. pro Tag, nicht offiziell belegt); daher auch die Zahl von heute

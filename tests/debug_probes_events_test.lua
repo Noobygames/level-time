@@ -37,6 +37,34 @@ for _ = 1, 3 do wow.fire("CVAR_UPDATE", "cameraDistanceMaxZoomFactor", "2.6") en
 expect("fremde CVar: eine Zeile", #addon.DebugLog.Lines(), before + 1)
 expect("eigene Änderung läuft nicht", addon.CVars.IsWriting(), false)
 
+-- LT-597: Systemmeldungen im Schlachtfeld, höchstens 200 je Sitzung, geheimer Text als "<secret>"
+before = #addon.DebugLog.Lines()
+wow.fire("CHAT_MSG_BG_SYSTEM_HORDE", "Die Allianz-Flagge wurde aufgenommen!")
+wow.fire("CHAT_MSG_BG_SYSTEM_NEUTRAL", wow.SECRET)
+expect("BG-Meldungen: zwei Zeilen", #addon.DebugLog.Lines(), before + 2)
+expectTrue("BG-Meldung im Log", addon.DebugLog.Lines()[before + 1]:find("LT597.bg.messages", 1, true))
+expectTrue("geheimer Text als <secret>", addon.DebugLog.Lines()[before + 2]:find("<secret>", 1, true))
+for _ = 1, 250 do wow.fire("CHAT_MSG_BG_SYSTEM_ALLIANCE", "Flagge") end
+expectTrue("BG-Meldungen gedeckelt", #addon.DebugLog.Lines() - before <= 200 + 1)
+
+-- LT-594: Ziele im Schlachtfeld, nur bei geändertem Symbol oder geänderter Restzeit
+C_Map = { GetBestMapForUnit = function() return 1459 end }
+wow.state.instance = { name = "Alteractal", type = "pvp" }
+wow.state.areaPois = { [1459] = {
+  { id = 1, name = "Eisblut-Turm", timed = true, seconds = 0, textureIndex = 10 },
+  { id = 2, name = "Stallungen", timed = true, textureIndex = 13 },
+} }
+before = #addon.DebugLog.Lines()
+wow.fire("AREA_POIS_UPDATED")
+expect("Ziele: eine Zeile je Ziel", #addon.DebugLog.Lines(), before + 2)
+expectTrue("Ziele im Log", addon.DebugLog.Lines()[before + 1]:find("LT594.bg.pois", 1, true))
+wow.fire("AREA_POIS_UPDATED")
+expect("Ziele unverändert: nichts", #addon.DebugLog.Lines(), before + 2)
+wow.state.areaPois[1459][1].textureIndex = 11
+wow.fire("AREA_POIS_UPDATED")
+expect("Symbol geändert: eine Zeile", #addon.DebugLog.Lines(), before + 3)
+wow.state.instance, wow.state.areaPois = nil, nil
+
 addon.DebugLog.SetEnabled(false)
 expect("Log wieder aus: abgemeldet", registered(PROBE_ONLY_EVENT), false)
 addon.Profiler.Reset()

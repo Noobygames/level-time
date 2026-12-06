@@ -72,6 +72,14 @@
       "w": 1100,
       "x": 1360,
       "y": 0
+    },
+    "Battleground.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Schlachtfeld: HUD und Übersicht (Shift+Tab halten)",
+      "w": 1400,
+      "x": 0,
+      "y": 2440
     }
   },
   "createdOnFiles": {
@@ -113,7 +121,8 @@
     "LFG.dc.html",
     "DungeonGuide.dc.html",
     "DungeonRecap.dc.html",
-    "DungeonQuestHints.dc.html"
+    "DungeonQuestHints.dc.html",
+    "Battleground.dc.html"
   ],
   "pages": [],
   "title": "Level Time Clickdummy",

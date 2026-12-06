@@ -6,6 +6,13 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT592.bg.status",
+  "LT593.bg.overview",
+  "LT600.bg.marks",
+  "LT595.bg.widgets",
+  "LT596.bg.history",
+  "LT603.bg.enemy",
+  "LT604.bg.mainwindow",
   "LT573.crits.secret",
   "LT572.honor.currency",
   "LT566.bagSets.setList",

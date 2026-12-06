@@ -1,5 +1,6 @@
 -- Daten des Hauptfensters ohne Frames (im Stub testbar): welche Zeilen in welcher Reihenfolge, ihre Texte im
--- gewählten Bereich, Reiter, Zeit und XP-Balken. Die Layouts (UI/Layouts/) ordnen das nur an.
+-- gewählten Bereich, Reiter, Zeit und XP-Balken. Im Schlachtfeld (Reiter Instanz) kommen die Zeilen aus
+-- UI/BattlegroundRows.lua; Layouts mit secretSafe zeigen auch die geheimen Rangliste-Werte. Die Layouts (UI/Layouts/) ordnen das nur an.
 --   Zeilen: jede Zeile einer Stat aus ns.STAT_LINES, Schlüssel = Locale-Key ihrer Beschriftung ("ROW_XP_RATE").
 --   Quelle "visible": eingeschaltete Stats in der Reihenfolge rowOrder (Stat-Einstellungen, Komma-getrennt; nicht
 --   genannte folgen in der Reihenfolge von STAT_LINES). Quelle "chosen": die ersten MAX_CHOSEN_ROWS Zeilen
@@ -183,10 +184,32 @@ function Model:Invalidate()
   self.dirty = true
 end
 
+-- Schlachtfeld-Ansicht (Reiter Instanz im Schlachtfeld): Zeilen aus ns.BATTLEGROUND_ROWS; Layouts, die Texte aus den
+-- Werten zusammensetzen oder messen (secretSafe == false: Info-Leiste, XP-Balken), lassen die geheimen Zeilen weg
+local function battlegroundRows(model, chosen, secretSafe)
+  local rows = {}
+  for _, definition in ipairs(ns.BATTLEGROUND_ROWS) do
+    if chosen and #rows >= WindowModel.MAX_CHOSEN_ROWS then break end
+    if secretSafe or not definition.secretField then
+      rows[#rows + 1] = { key = definition.label, label = L[definition.label],
+        shortLabel = WindowModel.ShortLabel(definition.label), definition = definition, value = "",
+        secret = definition.secretField ~= nil }
+    end
+  end
+  model.rows = rows
+end
+
 local function rebuildRows(model, db, source)
   local rows = {}
   local chosen = source == WindowModel.CHOSEN
   local statShown = {}
+  if model.bg then
+    battlegroundRows(model, chosen, model.secretSafe)
+    model.source = source
+    model.dirty = false
+    model.structure = model.structure + 1
+    return
+  end
   for _, row in ipairs(visibleRows(db)) do
     -- Schmale Layouts: je Stat nur ihre erste Zeile, höchstens MAX_CHOSEN_ROWS verschiedene Werte
     if chosen and #rows >= WindowModel.MAX_CHOSEN_ROWS then break end
@@ -205,6 +228,7 @@ end
 local function tabText(scope)
   if scope == Stats.LEVEL then return string.format(L.TAB_LEVEL, ns.level) end
   if scope == Stats.SESSION then return L.TAB_SESSION end
+  if ns.BattlegroundStatus.IsInBattleground() then return L.TAB_BATTLEGROUND end
   return L.TAB_INSTANCE
 end
 WindowModel.ScopeText = tabText  -- Beschriftung eines Bereichs (auch Gold-Tooltip der Taschen)
@@ -236,15 +260,18 @@ local function scopeTimeText(open, seconds)
   return Format.Clock(seconds)
 end
 
-function Model:Build(db, source, alwaysXpBar)
+function Model:Build(db, source, alwaysXpBar, secretSafe)
   local leveling, pve = ns.Experience.IsLeveling(), inPveInstance()
-  if self.dirty or source ~= self.source or leveling ~= self.leveling or ns.level ~= self.level or pve ~= self.pve then
-    self.leveling, self.level, self.pve = leveling, ns.level, pve
+  local bg = ns.BattlegroundRows.IsActive()
+  secretSafe = secretSafe == true
+  if self.dirty or source ~= self.source or leveling ~= self.leveling or ns.level ~= self.level or pve ~= self.pve
+    or bg ~= self.bg or secretSafe ~= self.secretSafe then
+    self.leveling, self.level, self.pve, self.bg, self.secretSafe = leveling, ns.level, pve, bg, secretSafe
     rebuildRows(self, db, source)
   end
 
   local scope = db.windowScope
-  local open = Stats.IsOpen(scope)
+  local open = bg or Stats.IsOpen(scope)
   self.scope, self.open = scope, open
   for _, tab in ipairs(self.tabs) do
     tab.text = tabText(tab.scope)
@@ -252,13 +279,22 @@ function Model:Build(db, source, alwaysXpBar)
     if tab.active then self.scopeText = tab.text end
   end
 
-  local seconds = Stats.GetSeconds(scope)
+  local seconds
+  if bg then
+    seconds = ns.BattlegroundRows.Seconds()
+  else
+    seconds = Stats.GetSeconds(scope)
+  end
   self.time.seconds = seconds
   self.time.text = scopeTimeText(open, seconds)
 
   for _, row in ipairs(self.rows) do
     -- Ohne offenen Bereich (Instanz ohne Lauf) "-", außer bei Zeilen, die vom Bereich nicht abhängen (StatLines globalRow)
-    row.value = (open or row.definition.global) and row.definition.value(scope) or NO_VALUE
+    if bg then
+      row.value = row.definition.value()  -- geheime Werte nur durchreichen (UI/BattlegroundRows.lua)
+    else
+      row.value = (open or row.definition.global) and row.definition.value(scope) or NO_VALUE
+    end
   end
   readXpBar(self.xpBar, db, leveling, alwaysXpBar)
   return self
