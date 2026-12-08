@@ -9,6 +9,7 @@
 -- fehlendes API landet als Fehlertext im Log, nie als Lua-Fehler. Neue Fragen ans Spiel kommen hier dazu.
 local _, X = ...
 local ns = X.LT  -- Namespace von Level Time (LevelTimerAPI); ohne Level Time gibt es keinen Debug-Teil
+local BT = BattleTimeAPI  -- Namespace von Battle Time (Schlachtfeld-Module); fehlt ohne Battle Time
 if not ns then return end
 local DebugLog = X.DebugLog
 local write, pack, packCount = DebugLog.Write, DebugLog.Pack, DebugLog.PackCount
@@ -451,8 +452,8 @@ local MAX_BG_POIS = 300
 local bgPoiLines = 0
 local bgPoiLast = {}
 probeEvents.Add("AREA_POIS_UPDATED", nil, function()
-  if not DebugLog.IsEnabled() or bgPoiLines >= MAX_BG_POIS then return end
-  for _, point in ipairs(ns.BattlegroundStatus.Points()) do
+  if not BT or not DebugLog.IsEnabled() or bgPoiLines >= MAX_BG_POIS then return end
+  for _, point in ipairs(BT.BattlegroundStatus.Points()) do
     local key = tostring(point.textureIndex) .. "/" .. tostring(point.seconds)
     if bgPoiLast[point.id] ~= key and bgPoiLines < MAX_BG_POIS then
       bgPoiLast[point.id] = key

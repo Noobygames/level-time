@@ -13,6 +13,13 @@ local loadedAddOns = {}
 C_AddOns = {
   GetAddOnMetadata = function(_, field) if field == "Version" then return state.addOnVersion end end,
   IsAddOnLoaded = function(name) return loadedAddOns[name] == true end,
+  IsAddOnLoadable = function(name)
+    if (state.addOnsUnavailable or {})[name] then return false, "DISABLED" end
+    local toc = io.open(ADDON_DIR .. "/" .. name .. "/" .. name .. ".toc")
+    if not toc then return false, "MISSING" end
+    toc:close()
+    return true, nil
+  end,
   LoadAddOn = function(name)
     if loadedAddOns[name] then return true end
     if (state.addOnsUnavailable or {})[name] then return false, "DISABLED" end

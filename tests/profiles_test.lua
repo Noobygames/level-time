@@ -202,3 +202,15 @@ expect("ungültiger Bezugspunkt: Größe", sane.frames.food.scale, 1.2)
 expect("Zahl als Id verworfen", sane.frames[5], nil)
 expect("Eintrag ohne Tabelle verworfen", sane.frames.flight, nil)
 expect("Größe ohne Zahl verworfen", addon.Database.SanitizeSettings({ splitListScale = "groß" }).frames, nil)
+
+-- Ohne Battle Time importierte bg*-Werte werden geprüft, sobald Battle Time seine Defaults kennt
+local stale = { bgDisplay = "ja", bgOverview = false }
+addon.Database.CheckSisterSettings(stale)
+expect("falscher Typ verworfen", stale.bgDisplay, nil)
+expect("passender Wert bleibt", stale.bgOverview, false)
+
+-- Auch der aktive Stand wird beim Login geprüft (gleiches Profil, also kein Laden über normalize)
+LevelTimerDB.bgDisplay = "ja"
+wow.logout()
+wow.login({ name = "Erster" })
+expect("aktiver Stand geprüft", LevelTimerDB.bgDisplay, false)

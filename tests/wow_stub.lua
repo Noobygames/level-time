@@ -526,13 +526,28 @@ end
 -- Addon laden
 ---------------------------------------------------------------------------
 addon = {}
-for line in io.lines(ADDON_DIR .. "/LevelTimer.toc") do
+-- Basis-Addon zuerst: nur Define, gebaut wird es von Core/Bootstrap.lua (Embed)
+for line in io.lines(ADDON_DIR .. "/LevelTimer_Core/LevelTimer_Core.toc") do
+  line = line:gsub("\r", ""):gsub("\\", "/")
+  if line ~= "" and not line:match("^#") then
+    local chunk, err = loadfile(ADDON_DIR .. "/LevelTimer_Core/" .. line)
+    if not chunk then error(err, 0) end
+    chunk("LevelTimer_Core", {})
+  end
+end
+-- Szenarien "*outdated_core*": installierte Basis ist älter als die Addons (API-Nummer zu klein)
+if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = 2 end
+-- Szenarien mit "battletime_only" im Namen: Battle Time allein (ohne Level Time); "without_battletime": Level Time allein
+local battleTimeOnly = (SCENARIO or ""):find("battletime_only", 1, true) ~= nil
+local withoutBattleTime = (SCENARIO or ""):find("without_battletime", 1, true) ~= nil
+if withoutBattleTime then state.addOnsUnavailable = { BattleTime = true } end
+for line in (battleTimeOnly and function() end or io.lines(ADDON_DIR .. "/LevelTimer.toc")) do
   line = line:gsub("\r", ""):gsub("\\", "/")  -- .toc-Pfade mit \ wie bei Blizzard
   if line ~= "" and not line:match("^#") then
     local chunk, err = loadfile(ADDON_DIR .. "/" .. line)
     if not chunk then error(err, 0) end
     chunk("LevelTimer", addon)
-    if line == "Locales/Core.lua" then
+    if line == "Core/Bootstrap.lua" and type(addon.ADDON_ID) == "string" then  -- nicht bei stillgelegtem Namespace
       -- Texte vor PLAYER_LOGIN kämen in der Client-Sprache (ns.db.language fehlt noch): Zugriffe merken
       wow.earlyTexts = {}
       local index = getmetatable(addon.L).__index
@@ -547,10 +562,23 @@ for line in io.lines(ADDON_DIR .. "/LevelTimer.toc") do
   end
 end
 
+-- Schwester-Addon Battle Time: lädt im Client nach Level Time (OptionalDeps) und hängt sich dort ein; global
+-- `battleTime` = sein Namespace (BattleTimeAPI)
+battleTime = {}
+for line in (withoutBattleTime and function() end or io.lines(ADDON_DIR .. "/BattleTime/BattleTime.toc")) do
+  line = line:gsub("\r", ""):gsub("\\", "/")
+  if line ~= "" and not line:match("^#") then
+    local chunk, err = loadfile(ADDON_DIR .. "/BattleTime/" .. line)
+    if not chunk then error(err, 0) end
+    chunk("BattleTime", battleTime)
+  end
+end
+
+
 -- Alerts.Notify schreibt für Einträge im Hinweisfenster und dringende Warnungen keine Chatzeile (Karten weiterhin).
 -- Die vielen Szenarien, die an den Hinweisen "Hinweis kam / kam nicht" prüfen, zählen weiter über wow.printed:
 -- Hinweisfenster-Einträge und dringende Warnungen landen hier zusätzlich, wie früher die Chatzeile.
-do
+if addon.Alerts then
   local notify = addon.Alerts.Notify
   addon.Alerts.Notify = function(notices, color, options)
     local list = (type(notices) == "string" or notices.text) and { notices } or notices

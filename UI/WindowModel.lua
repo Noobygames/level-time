@@ -1,6 +1,7 @@
 -- Daten des Hauptfensters ohne Frames (im Stub testbar): welche Zeilen in welcher Reihenfolge, ihre Texte im
 -- gewählten Bereich, Reiter, Zeit und XP-Balken. Im Schlachtfeld (Reiter Instanz) kommen die Zeilen aus
--- UI/BattlegroundRows.lua; Layouts mit secretSafe zeigen auch die geheimen Rangliste-Werte. Die Layouts (UI/Layouts/) ordnen das nur an.
+-- eine von außen registrierte Ansicht (SetExternalView); Layouts mit secretSafe zeigen auch die geheimen Rangliste-Werte.
+-- Die Layouts (UI/Layouts/) ordnen das nur an.
 --   Zeilen: jede Zeile einer Stat aus ns.STAT_LINES, Schlüssel = Locale-Key ihrer Beschriftung ("ROW_XP_RATE").
 --   Quelle "visible": eingeschaltete Stats in der Reihenfolge rowOrder (Stat-Einstellungen, Komma-getrennt; nicht
 --   genannte folgen in der Reihenfolge von STAT_LINES). Quelle "chosen": die ersten MAX_CHOSEN_ROWS Zeilen
@@ -184,11 +185,28 @@ function Model:Invalidate()
   self.dirty = true
 end
 
--- Schlachtfeld-Ansicht (Reiter Instanz im Schlachtfeld): Zeilen aus ns.BATTLEGROUND_ROWS; Layouts, die Texte aus den
+-- Externe Ansicht (z.B. Schlachtfeld im Reiter Instanz), von einem anderen Modul registriert:
+-- view = { IsActive = fn() -> bool, Seconds = fn() -> Sekunden|nil, rows = { { label, value(), secretField, sample } } }.
+-- Ein Platz; ohne Ansicht ist sie nie aktiv.
+local externalView
+function WindowModel.SetExternalView(view)
+  externalView = view
+end
+
+-- Reiter Instanz als Schlachtfeld-Reiter: im Schlachtfeld und eine Ansicht ist angemeldet (Battle Time geladen)
+function WindowModel.ShowsBattleground()
+  return externalView ~= nil and ns.Client.IsInBattleground()
+end
+
+local function externalActive()
+  return externalView ~= nil and externalView.IsActive()
+end
+
+-- Zeilen der externen Ansicht; Layouts, die Texte aus den
 -- Werten zusammensetzen oder messen (secretSafe == false: Info-Leiste, XP-Balken), lassen die geheimen Zeilen weg
-local function battlegroundRows(model, chosen, secretSafe)
+local function externalRows(model, chosen, secretSafe)
   local rows = {}
-  for _, definition in ipairs(ns.BATTLEGROUND_ROWS) do
+  for _, definition in ipairs(externalView.rows) do
     if chosen and #rows >= WindowModel.MAX_CHOSEN_ROWS then break end
     if secretSafe or not definition.secretField then
       rows[#rows + 1] = { key = definition.label, label = L[definition.label],
@@ -204,7 +222,7 @@ local function rebuildRows(model, db, source)
   local chosen = source == WindowModel.CHOSEN
   local statShown = {}
   if model.bg then
-    battlegroundRows(model, chosen, model.secretSafe)
+    externalRows(model, chosen, model.secretSafe)
     model.source = source
     model.dirty = false
     model.structure = model.structure + 1
@@ -228,7 +246,7 @@ end
 local function tabText(scope)
   if scope == Stats.LEVEL then return string.format(L.TAB_LEVEL, ns.level) end
   if scope == Stats.SESSION then return L.TAB_SESSION end
-  if ns.BattlegroundStatus.IsInBattleground() then return L.TAB_BATTLEGROUND end
+  if WindowModel.ShowsBattleground() then return L.TAB_BATTLEGROUND end
   return L.TAB_INSTANCE
 end
 WindowModel.ScopeText = tabText  -- Beschriftung eines Bereichs (auch Gold-Tooltip der Taschen)
@@ -262,7 +280,7 @@ end
 
 function Model:Build(db, source, alwaysXpBar, secretSafe)
   local leveling, pve = ns.Experience.IsLeveling(), inPveInstance()
-  local bg = ns.BattlegroundRows.IsActive()
+  local bg = externalActive()
   secretSafe = secretSafe == true
   if self.dirty or source ~= self.source or leveling ~= self.leveling or ns.level ~= self.level or pve ~= self.pve
     or bg ~= self.bg or secretSafe ~= self.secretSafe then
@@ -281,7 +299,7 @@ function Model:Build(db, source, alwaysXpBar, secretSafe)
 
   local seconds
   if bg then
-    seconds = ns.BattlegroundRows.Seconds()
+    seconds = externalView.Seconds()
   else
     seconds = Stats.GetSeconds(scope)
   end
@@ -291,7 +309,7 @@ function Model:Build(db, source, alwaysXpBar, secretSafe)
   for _, row in ipairs(self.rows) do
     -- Ohne offenen Bereich (Instanz ohne Lauf) "-", außer bei Zeilen, die vom Bereich nicht abhängen (StatLines globalRow)
     if bg then
-      row.value = row.definition.value()  -- geheime Werte nur durchreichen (UI/BattlegroundRows.lua)
+      row.value = row.definition.value()  -- geheime Werte nur durchreichen (Zeilen der externen Ansicht)
     else
       row.value = (open or row.definition.global) and row.definition.value(scope) or NO_VALUE
     end

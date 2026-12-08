@@ -87,7 +87,8 @@ end
 -- Einstellungsfenster
 ---------------------------------------------------------------------------
 
--- LT223: offene Auswahlliste (Lib/Dropdown.lua): Zeilen, gewählter und hervorgehobener Eintrag, Suchtext. Liste offen lassen.
+-- LT223: offene Auswahlliste (LevelTimer_Core/Lib/Dropdown.lua): Zeilen, gewählter und hervorgehobener Eintrag, Suchtext.
+-- Liste offen lassen.
 local MAX_DROPDOWN_ROWS = 12
 check("LT223.dropdown.state", function()
   local state, rows = ns.Dropdown.State(), {}

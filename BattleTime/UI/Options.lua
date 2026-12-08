@@ -1,0 +1,100 @@
+-- Einstellungsfenster von Battle Time allein (ohne Level Time): eine Seite mit den Abschnitten Schlachtfeld und
+-- Allgemein. Mit Level Time stehen dieselben Schalter auf der Seite Zeit-Anzeigen von Level Time (UI/Options/Battleground.lua
+-- dort); Aufbau, Tooltips und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
+local _, ns = ...
+if ns.HOSTED then return end
+local L = ns.L
+local Builder = ns.OptionsBuilder
+local Frames = ns.Frames
+
+local SCALE_STEP = 5  -- Prozent je Schritt des Größenreglers
+
+local builder = Builder.New({
+  name = ns.GlobalName("Options"),
+  alpha = 0.95,
+  title = function() return ns.DISPLAY_NAME .. " - " .. L.SETTINGS end,
+  hideSingleTab = true,
+})
+local toggle = Builder.Toggle
+
+-- Unteroption: ausgegraut, solange der Schalter darüber aus ist
+local function dependent(definition, setting)
+  definition.enabled = function(db) return db[setting] end
+  return definition
+end
+
+local function toPercent(fraction)
+  return math.floor(fraction * 100 + 0.5)
+end
+
+-- Größe der Schlachtfeld-Anzeige (Frames, db.frames[id].scale); der Edit-Modus ändert sie auch per Mausrad
+local function addFrameScaleSlider(label, id)
+  builder.AddSlider({
+    label = label,
+    min = toPercent(Frames.MIN_SCALE),
+    max = toPercent(Frames.MAX_SCALE),
+    step = SCALE_STEP,
+    get = function() return toPercent(Frames.GetScale(id)) end,
+    set = function(value) Frames.SetScale(id, value / 100) end,
+    format = function(value) return value .. "%" end,
+    reset = { get = function() return Frames.GetStoredScale(id) end, set = function(scale) Frames.SetStoredScale(id, scale) end,
+      default = function() return nil end },
+  })
+end
+
+builder.AddPage("SECTION_BATTLEGROUND")
+builder.AddSection("SECTION_BATTLEGROUND")
+builder.AddToggles({
+  toggle("BG_DISPLAY_TOGGLE", "bgDisplay"),
+  dependent(toggle("BG_QUEUE_TOGGLE", "bgDisplayQueue"), "bgDisplay"),
+  dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
+  dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
+})
+addFrameScaleSlider("BG_SCALE", "battleground")
+builder.AddToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
+-- Rangliste per gehaltener Taste (nicht in Classic Era, dort fehlt die Schnittstelle)
+if ns.Client.HasBattlegroundScores() then
+  builder.AddToggles({
+    toggle("BG_OVERVIEW_TOGGLE", "bgOverview"),
+    dependent(toggle("BG_OVERVIEW_TAB_TOGGLE", "bgOverviewTab"), "bgOverview"),
+  })
+end
+
+builder.AddSection("SECTION_GENERAL")
+local choices = { { value = ns.AUTO_LANGUAGE, name = Builder.Localized("LANGUAGE_AUTO") } }
+for _, language in ipairs(ns.languages) do
+  choices[#choices + 1] = { value = language.code, name = function() return language.name end }
+end
+builder.AddChooser({ label = "LANGUAGE", setting = "language", choices = choices })
+-- Minimap-Knopf an/aus (Zurücksetzen nur hide, nicht die Position am Rand)
+builder.AddToggles({
+  { label = "BT_SHOW_MINIMAP", get = function(db) return not db.minimap.hide end,
+    set = function(checked) ns.SetMinimapHidden(not checked) end,
+    reset = { get = function() return ns.db.minimap.hide end, set = function(hidden) ns.db.minimap.hide = hidden end,
+      default = function() return ns.SettingDefault("minimap").hide end } },
+})
+builder.FinishPage()
+
+-- Fußleiste: Layout bearbeiten (Lib/EditMode.lua) und den Verlauf öffnen
+builder.AddFooterButton("BT_EDIT_MODE", function()
+  builder.panel:Hide()  -- Platz für die Anzeigen
+  ns.EditMode.Enter()
+end):SetPrimary(true)
+builder.AddFooterButton("BT_OPEN_HISTORY", function() ns.ShowHistory() end)
+
+builder.Finish()
+ns.RegisterApply(builder.RefreshIfShown)
+ns.OptionsWindow = builder  -- Seiten, Suche und Hervorhebung (Tests)
+
+-- Öffnet die Einstellungen; die eine Seite hat keine Unterseiten, ein Seiten-Schlüssel (z.B. von einer Anzeige) ändert nichts
+function ns.ShowOptionsPage()
+  if not ns.db then return end
+  builder.Refresh(ns.db)
+  builder.panel:Show()
+end
+
+function ns.ToggleOptionsPage()
+  if builder.panel:IsShown() then builder.panel:Hide() else ns.ShowOptionsPage() end
+end
+
+ns.ToggleOptions = ns.ToggleOptionsPage

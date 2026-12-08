@@ -343,3 +343,12 @@ function HideFrames.Apply(db)
 end
 
 ns.RegisterApply(HideFrames.Apply)
+
+-- Blizzards Erfahrungsleiste gleich beim Anordnen ausblenden (dieselbe Einstellung wie Komfort > Oberfläche)
+ns.EditMode.toolbar.xpBarCheck = ns.EditMode.AddToolbarCheck({
+  label = "HIDE_BLIZZARD_XP_BAR",
+  tip = "HIDE_BLIZZARD_XP_BAR_TIP",
+  get = function(db) return db.hideBlizzardXpBar == true end,
+  set = function(checked) ns.Set("hideBlizzardXpBar", checked) end,
+  available = function() return HideFrames.HasXpBar() end,
+})

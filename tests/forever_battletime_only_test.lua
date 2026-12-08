@@ -1,0 +1,111 @@
+-- Battle Time allein in WoW Forever (ohne Level Time): Anzeige standardmäßig an, Eroberungsbalken mit Teilen,
+-- Shift+Tab-Übersicht und Kartenbalken laufen auf dem eigenen Unterbau; jeder Text kommt aus BattleTime/Locales.
+local Display = battleTime.BattlegroundDisplay
+local Overview = battleTime.BattlegroundOverview
+local state = wow.state
+
+-- Fehlende Texte fallen sonst still auf den Schlüssel zurück
+local missing = {}
+local index = getmetatable(battleTime.L).__index
+getmetatable(battleTime.L).__index = function(t, key)
+  local text = index(t, key)
+  if text == key then missing[key] = true end
+  return text
+end
+
+local MAP = 1459
+C_Map = { GetBestMapForUnit = function() return MAP end }
+LE_PARTY_CATEGORY_INSTANCE = 2
+
+expectTrue("Level Time nicht geladen", LevelTimerAPI == nil)
+wow.login({ level = 20 })
+expect("Anzeige allein standardmäßig an", battleTime.db.bgDisplay, true)
+
+local function tick(seconds)
+  wow.advance(seconds or 1)
+  wow.update(1)
+end
+
+state.areaPois = { [MAP] = {
+  { id = 1, name = "Eisblut-Turm", timed = true, seconds = 151, textureIndex = 21 },
+  { id = 2, name = "Dun Baldar-Nordbunker", timed = true, seconds = 45, textureIndex = 22 },
+} }
+state.instance = { name = "Alteractal", type = "pvp" }
+state.matchState = 3
+state.matchDuration = 65
+state.scores = { { name = state.name, faction = 1, classToken = state.class, killingBlows = wow.SECRET,
+  deaths = wow.SECRET, damageDone = wow.SECRET, healingDone = wow.SECRET, honorGained = wow.SECRET } }
+wow.fire("PLAYER_ENTERING_WORLD")
+tick()
+expect("Anzeige sichtbar", Display.Shown(), true)
+expect("zwei Eroberungsbalken", #Display.Bars(), 2)
+
+state.inGroup = true
+local bar = Display.Bars()[1]
+bar:GetScript("OnClick")(bar)
+expect("Klick teilt eine Zeile", #wow.sentChat, 1)
+
+LevelTimer_BattlegroundOverview("down")
+expectTrue("Übersicht sichtbar", Overview.IsShown())
+LevelTimer_BattlegroundOverview("up")
+
+-- Eigene Fenster, Minimap-Knopf und /bt (ohne Level Time)
+local data = BattleTimeDB.characters[battleTime.characterKey]
+data.battlegrounds = {
+  { time = 1000, map = "Warsongschlucht", faction = "Horde", result = "win", duration = 600, kb = 4, deaths = 3, hk = 12,
+    honor = 412, damage = 86400, healing = 0, marks = 1, rep = 35 },
+  { time = 2000, map = "Arathibecken", faction = "Alliance", result = "loss", duration = 900, kb = 1, deaths = 5, hk = 2,
+    honor = 100, damage = 1000, healing = 5, marks = 1, rep = 10 },
+}
+expectTrue("Minimap-Knopf allein", battleTime.MinimapButtonFrame ~= nil)
+expect("Minimap-Winkel Standard", battleTime.db.minimap.angle, 225)
+expect("Sprache Standard", battleTime.db.language, battleTime.AUTO_LANGUAGE)
+local options = battleTime.OptionsWindow.panel
+local historyPanel = battleTime.BattlegroundHistoryWindow.Panel()
+expectTrue("Fenster zu", not options:IsShown() and not historyPanel:IsShown())
+
+SlashCmdList.BATTLETIME("")
+expectTrue("/bt öffnet die Einstellungen", options:IsShown())
+-- Schalter ändert BattleTimeDB.settings (Eintrag über den Suchindex)
+local entries = battleTime.OptionsWindow.Search(battleTime.L.BG_MAP_TIMERS_TOGGLE)
+expectTrue("Schalter gefunden", #entries > 0)
+entries[1].left:SetChecked(false)
+entries[1].left._scripts.OnClick(entries[1].left, "LeftButton")
+expect("Schalter schreibt BattleTimeDB", BattleTimeDB.settings.bgMapTimers, false)
+battleTime.Set("language", "deDE")
+expect("Sprache live", battleTime.L.SETTINGS, "Einstellungen")
+battleTime.Set("language", battleTime.AUTO_LANGUAGE)
+battleTime.SetMinimapHidden(true)
+expect("Minimap-Knopf ausgeblendet", battleTime.MinimapButtonFrame:IsShown(), false)
+battleTime.SetMinimapHidden(false)
+expect("Minimap-Knopf eingeblendet", battleTime.MinimapButtonFrame:IsShown(), true)
+options:Hide()
+
+SlashCmdList.BATTLETIME("history")
+expectTrue("/bt history öffnet den Verlauf", historyPanel:IsShown())
+local matches = wow.shownTable()
+expect("Partien in der Tabelle", #matches:GetVisibleRecords(), 2)
+local detail = battleTime.BattlegroundHistoryWindow.Detail()
+expectTrue("Detail zu", not detail:IsShown())
+local row = wow.findFrame(function(frame) return rawget(frame, "cells") ~= nil and frame._scripts.OnMouseUp ~= nil and frame:IsShown()
+end)
+row._scripts.OnMouseUp(row, "LeftButton")
+expectTrue("Klick zeigt die Details", detail:IsShown())
+wow.click(battleTime.L.BT_BACK)
+expectTrue("Zurück schließt die Details", not detail:IsShown())
+wow.click(battleTime.L.HISTORY_TAB_BG_SUMMARY)
+expect("Bilanz je Schlachtfeld", #wow.shownTable():GetVisibleRecords(), 2)
+historyPanel:Hide()
+
+SlashCmdList.BATTLETIME("edit")
+expectTrue("/bt edit schaltet den Edit-Modus ein", battleTime.EditMode.IsActive())
+SlashCmdList.BATTLETIME("edit")
+expectTrue("/bt edit beendet ihn", not battleTime.EditMode.IsActive())
+SlashCmdList.BATTLETIME("help")
+
+tick(3)
+local keys = {}
+for key in pairs(missing) do table.insert(keys, key) end
+table.sort(keys)
+expect("keine fehlenden Texte", table.concat(keys, ", "), "")
+expect("keine Lua-Fehler", #wow.errors, 0)

@@ -184,7 +184,7 @@ function ns.AddCommand(name, handler)
   commands[name:lower()] = handler
 end
 
--- Erstes Wort = Befehl, der Rest wird als Argument übergeben (z.B. "goal 30"; Lib/SlashCommands.lua)
+-- Erstes Wort = Befehl, der Rest wird als Argument übergeben (z.B. "goal 30"; LevelTimer_Core/Lib/SlashCommands.lua)
 ns.SlashCommands.Register({
   id = ns.ADDON_ID:upper(), names = { "/leveltimer", "/lt" }, commands = commands,
   onUnknown = function(name)

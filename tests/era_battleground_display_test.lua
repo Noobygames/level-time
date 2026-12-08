@@ -1,6 +1,6 @@
 -- Schlachtfeld-Anzeige (LT-592, Classic Era): ohne C_PvP-Spielstand und C_AreaPoiInfo nur die Warteschlange, ohne Fehler.
 local L = addon.L
-local Display = addon.BattlegroundDisplay
+local Display = battleTime.BattlegroundDisplay
 local state = wow.state
 
 expect("Era: kein C_PvP", C_PvP, nil)

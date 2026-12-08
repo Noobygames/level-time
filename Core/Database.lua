@@ -7,20 +7,20 @@ local _, ns = ...
 local Database = {}
 ns.Database = Database
 
-local SETTINGS_DEFAULTS = {
+local SETTINGS_DEFAULTS = ns.defaults.settings
+
+ns.RegisterDefaults({ settings = {
   language = ns.AUTO_LANGUAGE,  -- folgt dem Client, bis bewusst gewählt
   minimap = { hide = false, angle = 225 },
   -- Einstellungsfenster: true = alle Bausteine, false = Modus "Einfach" (Roadmap 402). Neue Installationen starten
   -- einfach (UX S1); wer den Schlüssel noch nicht gespeichert hat, aber schon Einstellungen hat, behält "alle"
   -- (keepAllOptionsForExisting)
   optionsAdvanced = false,
-  -- Spaltenwahl der Tabellen (TableView): [Tab][Spaltenkopf-Key] = sichtbar
-  tableColumns = {},
-}
+} })
 
 -- Zähler für Level und Session gleichermaßen. Schlüssel siehe Stats.lua; Module melden ihre Zähler selbst an
 -- (Database.RegisterDefaults).
-local COUNTER_DEFAULTS = {}
+local COUNTER_DEFAULTS = ns.defaults.counters
 
 local CHARACTER_DEFAULTS = {
   currentLevel = {
@@ -224,7 +224,7 @@ end
 
 -- Erlaubte Bereiche von Zahlen-Einstellungen (wie die Regler und Fenster sie vorgeben); Importe werden begrenzt.
 -- Module melden ihre Bereiche selbst an (Database.RegisterDefaults).
-local SETTING_RANGES = {}
+local SETTING_RANGES = ns.defaults.ranges
 
 local OPTIONAL_SETTINGS = {
   frames = function(value)  -- Position und Größe je Anzeige (Lib/Frames.lua), Id -> Eintrag
@@ -389,11 +389,24 @@ function Database.MoveLegacyKeys(values)
   Database.MoveLegacyWindowKeys(values)
 end
 
+-- Einstellungen von Battle Time (bg*) melden ihre Defaults erst an, wenn Battle Time geladen ist; ohne Battle Time
+-- bleiben einfache Werte beim Profil-Import erhalten statt verworfen zu werden
+local SISTER_SETTING_PATTERN = "^bg%u"
+local SIMPLE_TYPES = { boolean = true, string = true, number = true }
+
+local function keepSisterSetting(key, value)
+  if not (type(key) == "string" and key:match(SISTER_SETTING_PATTERN) and SIMPLE_TYPES[type(value)]) then return nil end
+  if type(value) == "number" and not isFiniteNumber(value) then return nil end
+  return value
+end
+
 -- Ein Wert passt, wenn er den Typ des Defaults hat (verschachtelt geprüft) bzw. die Form einer
 -- optionalen Einstellung
 local function sanitizeValue(key, value)
   local default = SETTINGS_DEFAULTS[key]
   if default == nil then
+    local sister = keepSisterSetting(key, value)
+    if sister ~= nil then return sister end
     if key == "streamBackup" then  -- frühere Werte der Stream-Einstellungen (StreamMode.lua), nie Positionen
       if type(value) ~= "table" then return nil end
       local backup = sanitizeSettings(value)
@@ -451,20 +464,22 @@ function sanitizeSettings(settings)
 end
 Database.SanitizeSettings = sanitizeSettings
 
+-- Ohne Battle Time ungeprüft behaltene bg*-Werte (keepSisterSetting): sind die Defaults jetzt bekannt, wie jede
+-- Einstellung prüfen (falscher Typ fällt weg und wird vom Default ersetzt, Zahlen in ihren Bereich)
+function Database.CheckSisterSettings(settings)
+  for key, value in pairs(settings) do
+    if type(key) == "string" and key:match(SISTER_SETTING_PATTERN) and SIMPLE_TYPES[type(value)]
+        and SETTINGS_DEFAULTS[key] ~= nil then
+      settings[key] = sanitizeValue(key, value)
+    end
+  end
+end
+
+-- Kopie- und Standardwert-Helfer liegen in der Basis (Defaults.lua), hier nur unter dem gewohnten Namen
+Database.CopyValue = ns.CopyValue
+Database.SettingDefault = ns.SettingDefault
+
 -- Fehlende Einstellungen mit Defaults füllen (z.B. nach dem Laden eines Profils)
--- Tiefe Kopie (Tabellen der Einstellungen), andere Werte unverändert
-function Database.CopyValue(value)
-  if type(value) ~= "table" then return value end
-  local copy = {}
-  for key, inner in pairs(value) do copy[key] = Database.CopyValue(inner) end
-  return copy
-end
-
--- Standardwert einer Einstellung als eigene Kopie (Zurücksetzen je Unterseite der Einstellungen)
-function Database.SettingDefault(key)
-  return Database.CopyValue(SETTINGS_DEFAULTS[key])
-end
-
 function Database.ApplySettingDefaults(settings)
   return applyDefaults(settings, SETTINGS_DEFAULTS)
 end
@@ -473,24 +488,8 @@ function Database.NewCounters()
   return applyDefaults({}, COUNTER_DEFAULTS)
 end
 
--- Module melden eigene Standardwerte beim Laden an (vor dem Login, also vor Database.Load):
--- defaults = { settings = { Schlüssel = Standard }, ranges = { Schlüssel = { min, max } }, counters = { ... } }.
--- Ein Schlüssel darf nur einmal vorkommen (hier oder in einem Modul); doppelt ist ein Fehler beim Laden.
-function Database.RegisterDefaults(defaults)
-  for key, value in pairs(defaults.settings or {}) do
-    assert(SETTINGS_DEFAULTS[key] == nil, "setting default registered twice: " .. key)
-    SETTINGS_DEFAULTS[key] = value
-  end
-  for key, range in pairs(defaults.ranges or {}) do
-    assert(SETTING_RANGES[key] == nil, "setting range registered twice: " .. key)
-    SETTING_RANGES[key] = range
-  end
-  for key, value in pairs(defaults.counters or {}) do
-    assert(COUNTER_DEFAULTS[key] == nil, "counter default registered twice: " .. key)
-    COUNTER_DEFAULTS[key] = value
-  end
-end
-ns.RegisterDefaults = Database.RegisterDefaults
+-- Alias: Module und Schwester-Addons melden Standardwerte über ns.Database (Lib/Defaults.lua)
+Database.RegisterDefaults = ns.RegisterDefaults
 
 -- Erster Start des Addons auf diesem Account (LevelTimerStatsDB.introShown noch nicht gesetzt)?
 function Database.IsFirstStart()
@@ -513,9 +512,7 @@ function Database.CopyCounters(counters)
   return copy
 end
 
-function Database.CharacterKey(name, realm)
-  return name .. "-" .. realm
-end
+Database.CharacterKey = ns.Client.CharacterKey
 
 -- Neu erstellter Charakter mit dem Namen eines gelöschten: andere GUID als gespeichert; ältere Daten ohne GUID:
 -- gespeichertes Level höher als das aktuelle (unsicher bei einem Level-Squish, daher die GUID). Zuhörer
@@ -621,12 +618,8 @@ local function setAsideSplitEntry(stats, name, key, guid)
   ns.Debug("core", "split entry %s set aside", splitKey)
 end
 
--- Realm für andere Module (Schlüssel je Realm, eigene Absender): Client, sonst der gespeicherte des Charakters
-function Database.RealmName()
-  local realm = GetRealmName and GetRealmName()
-  if type(realm) == "string" and realm ~= "" then return realm end
-  return ns.character and ns.character.realm or ""
-end
+-- Realm für andere Module (Schlüssel je Realm, eigene Absender), siehe Client.RealmName
+Database.RealmName = ns.Client.RealmName
 
 -- Daten des eingeloggten Charakters holen oder anlegen. Alte Daten aus
 -- LevelTimerCharDB werden dabei einmalig übernommen und durchlaufen dieselben Migrationen.
@@ -718,6 +711,7 @@ function Database.Load()
   LevelTimerDB = LevelTimerDB or {}
   keepAllOptionsForExisting(LevelTimerDB)
   migrate(LevelTimerDB, settingsMigrations, SETTINGS_SCHEMA_VERSION)
+  Database.CheckSisterSettings(LevelTimerDB)  -- aktiver Stand: ohne Battle Time übernommene bg*-Werte
   applyDefaults(LevelTimerDB, SETTINGS_DEFAULTS)
   LevelTimerStatsDB = applyDefaults(LevelTimerStatsDB or {}, { characters = {} })
   -- Auch andere Charaktere auf den aktuellen Stand bringen: die Historie zeigt sie, und Daten aus

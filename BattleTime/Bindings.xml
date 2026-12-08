@@ -1,0 +1,6 @@
+<Bindings>
+	<!-- Name aus der Zeit vor Battle Time beibehalten: gespeicherte Tastenbelegungen der Spieler bleiben gültig -->
+	<Binding name="LEVELTIMER_BG_OVERVIEW" header="BATTLETIME" runOnUp="true" category="ADDONS">
+		if LevelTimer_BattlegroundOverview then LevelTimer_BattlegroundOverview(keystate) end
+	</Binding>
+</Bindings>

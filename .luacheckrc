@@ -10,9 +10,9 @@ exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**
 -- Eigene Globals: SavedVariables, Slash-Befehle, Keybinding-Texte, vom Client gerufene Funktionen,
 -- und WoW-Tabellen, in die Addons eintragen (SlashCmdList, StaticPopupDialogs, UISpecialFrames).
 globals = {
-  "BINDING_HEADER_LEVELTIMER", "BINDING_NAME_LEVELTIMER_CUSTOM_SPLIT", "BINDING_NAME_LEVELTIMER_INFO_CARD", "BINDING_NAME_LEVELTIMER_BG_OVERVIEW", "BINDING_NAME_LEVELTIMER_LFG_WINDOW",
+  "BINDING_HEADER_LEVELTIMER", "BINDING_HEADER_BATTLETIME", "BINDING_NAME_LEVELTIMER_CUSTOM_SPLIT", "BINDING_NAME_LEVELTIMER_INFO_CARD", "BINDING_NAME_LEVELTIMER_BG_OVERVIEW", "BINDING_NAME_LEVELTIMER_LFG_WINDOW",
   "GetMinimapShape", "LevelTimer_CustomSplit", "LevelTimer_InfoCard", "LevelTimer_BattlegroundOverview", "LevelTimer_LFGWindow", "LevelTimer_OnAddonCompartmentClick",
-  "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog",
+  "BattleTimeAPI", "BattleTimeDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog",
   "LevelTimerExtractorDB", "LevelTimerStatsDB", "SLASH_LEVELTIMEREXTRACTOR1", "SLASH_STREAMGOAL1",
   "SLASH_STREAMGOAL2", "SlashCmdList", "StaticPopupDialogs", "StreamGoalDB",
   "UISpecialFrames", "UIPanelWindows",
@@ -20,6 +20,7 @@ globals = {
 
 -- WoW-Client-API, FrameXML und fremde Addons (nur lesen)
 read_globals = {
+  "LevelTimerCore",  -- Basis-Addon, wird nur in LevelTimer_Core/Core.lua angelegt
   "CLASS_ICON_TCOORDS", "SetPortraitTexture",
   "C_EncounterJournal", "EJ_GetCurrentInstance", "EJ_GetCurrentTier", "EJ_GetEncounterInfoByIndex", "EJ_GetInstanceByIndex",
   "EJ_GetNumLoot", "EJ_GetNumTiers", "EJ_SelectEncounter", "EJ_SelectTier",
@@ -120,7 +121,7 @@ read_globals = {
 }
 
 -- Datendateien: generiert oder lange Texte, Zeilenlänge egal
-local DATA = { "Locales/**", "StreamGoal/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
+local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
   "LevelTimer_DataExtractor/Debug/CheckListData.lua" }
 for _, pattern in ipairs(DATA) do
   files[pattern] = { max_line_length = false }
@@ -128,3 +129,6 @@ end
 
 -- Tests: der Stub baut die WoW-API als Globals nach; Tippfehler findet dort der Testlauf selbst.
 files["tests/**"] = { ignore = { "111", "112", "113", "121", "122" } }
+
+-- Basis-Addon: legt das Global LevelTimerCore an
+files["LevelTimer_Core/Core.lua"] = { globals = { "LevelTimerCore" } }

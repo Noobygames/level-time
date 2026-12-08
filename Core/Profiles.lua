@@ -16,6 +16,7 @@ local Profiles = ns.ProfileStore.New({
   end,
   normalize = function(db)
     ns.Database.MoveLegacyKeys(db)  -- Profil aus einer älteren Version (Positionen je Anzeige, Anordnung)
+    ns.Database.CheckSisterSettings(db)  -- ohne Battle Time importierte bg*-Werte
     ns.Database.ApplySettingDefaults(db)
   end,
   sanitize = function(settings) return ns.Database.SanitizeSettings(settings) end,

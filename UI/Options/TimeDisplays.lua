@@ -83,22 +83,6 @@ if ns.Transports.IsAvailable() then
   O.addFramePreview("TRANSPORT_PREVIEW", "transport")
 end
 
--- Schlachtfeld-Anzeige: Warteschlange, Spielstand und Zeiten der Ziele
-addSection("SECTION_BATTLEGROUND")
-addToggles({
-  toggle("BG_DISPLAY_TOGGLE", "bgDisplay"),
-  dependent(toggle("BG_QUEUE_TOGGLE", "bgDisplayQueue"), "bgDisplay"),
-  dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
-  dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
-})
-addFrameScaleSlider("BG_SCALE", "battleground", nil, true)
-addToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
--- Rangliste per gehaltener Taste (nicht in Classic Era, dort fehlt die Schnittstelle)
-if ns.BattlegroundOverview.IsAvailable() then
-  addToggles({
-    toggle("BG_OVERVIEW_TOGGLE", "bgOverview"),
-    dependent(toggle("BG_OVERVIEW_TAB_TOGGLE", "bgOverviewTab"), "bgOverview"),
-  })
-end
+O.runExtensions("OPTIONS_TAB_TIME_DISPLAYS")
 finishSubPages()
 finishPage()

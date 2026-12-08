@@ -533,80 +533,8 @@ end
 
 HistoryTables.ClassColor = classColor
 HistoryTables.CountCells = countCells
+HistoryTables.WhenColumn = whenColumn
 HistoryTables.PERSONAL_RECORD_COLUMNS = PERSONAL_RECORD_COLUMNS  -- Ansicht in SpeedrunViews.lua (Speedrun & Rekorde)
-
--- Schlachtfeld-Partien (BattlegroundHistory.lua): fehlende Werte als "-"
-local function optionalColumn(header, field, width)
-  return { header = header, width = width, value = function(r)
-    return r[field] and Format.Number(r[field]) or "-"
-  end, sort = function(r) return r[field] end }
-end
-
-local function matchResultText(result)
-  if result == "win" then return ns.Theme.Hex("good") .. L.HISTORY_BG_WIN .. "|r" end
-  if result == "loss" then return ns.Theme.Hex("bad") .. L.HISTORY_BG_LOSS .. "|r" end
-  return "-"
-end
-
-local BATTLEGROUND_COLUMNS = {
-  whenColumn(110),
-  { header = "HISTORY_BG_MAP", width = 170, align = LEFT, value = function(r) return r.map or "-" end },
-  { header = "HISTORY_FACTION", width = 70, value = function(r)
-    return r.faction and (r.faction == "Horde" and L.THEME_HORDE or L.THEME_ALLIANCE) or "-"
-  end },
-  { header = "HISTORY_BG_RESULT", width = 80, value = function(r) return matchResultText(r.result) end,
-    sort = function(r) return r.result end },
-  { header = "HISTORY_BG_DURATION", width = 60, value = function(r)
-    return r.duration and Format.Duration(r.duration) or "-"
-  end, sort = function(r) return r.duration end },
-  optionalColumn("BG_COL_KB", "kb", 40),
-  optionalColumn("HISTORY_DEATHS", "deaths", 40),
-  optionalColumn("HISTORY_BG_HK", "hk", 40),
-  optionalColumn("HISTORY_HONOR", "honor", 55),
-  optionalColumn("BG_COL_DAMAGE", "damage", 70),
-  optionalColumn("BG_COL_HEALING", "healing", 70),
-  optionalColumn("HISTORY_BG_MARKS", "marks", 50),
-  optionalColumn("HISTORY_REPUTATION", "rep", 50),
-}
-
--- Neueste Partie zuerst (Kopie: die gespeicherte Liste bleibt unverändert)
-local function battlegroundRecords(characterKey)
-  local list = ns.BattlegroundHistory.GetAll(characterKey)
-  local records = {}
-  for index = #list, 1, -1 do table.insert(records, list[index]) end
-  return records
-end
-
--- Summenzeile: Partien, Siege und Siegquote der gefilterten Zeilen, in der Schlachtfeld-Spalte
-local function battlegroundFooter(columns, records)
-  local cells = {}
-  for index = 1, #columns do cells[index] = "" end
-  local wins, decided = 0, 0
-  for _, record in ipairs(records) do
-    if record.result ~= "unknown" then decided = decided + 1 end
-    if record.result == "win" then wins = wins + 1 end
-  end
-  cells[2] = string.format(L.HISTORY_BG_FOOTER, #records, wins, decided > 0 and math.floor(wins * 100 / decided + 0.5) or 0)
-  return cells
-end
-
-local BATTLEGROUND_SUMMARY_COLUMNS = {
-  { header = "HISTORY_BG_MAP", width = 200, align = LEFT, value = function(r) return r.map end },
-  { header = "HISTORY_BG_MATCHES", width = 80, value = function(r) return r.matches end },
-  { header = "HISTORY_BG_WIN_RATE", width = 90, value = function(r)
-    return r.winRate and string.format("%d%%", math.floor(r.winRate * 100 + 0.5)) or "-"
-  end, sort = function(r) return r.winRate end },
-  { header = "HISTORY_BG_STREAK", width = 80, value = function(r)
-    if r.streak == 0 then return "-" end
-    return (r.streak > 0 and ns.Theme.Hex("good") or ns.Theme.Hex("bad")) .. string.format("%+d", r.streak) .. "|r"
-  end, sort = function(r) return r.streak end },
-  { header = "HISTORY_BG_HONOR_PER_HOUR", width = 90, value = function(r)
-    return r.honorPerHour and Format.Number(r.honorPerHour) or "-"
-  end, sort = function(r) return r.honorPerHour end },
-  { header = "HISTORY_REPUTATION", width = 70, value = function(r)
-    return r.rep > 0 and Format.Number(r.rep) or "-"
-  end, sort = function(r) return r.rep end },
-}
 
 -- Hauptreiter (Reihenfolge: HistoryWindow.TAB_ORDER); Auswertung = Einzeltabellen und Quest-Auswertungen
 HistoryTables.LEVELS = "HISTORY_GROUP_LEVELS"
@@ -616,12 +544,15 @@ HistoryTables.ANALYSIS = "HISTORY_GROUP_ANALYSIS"
 local LEVELS, SESSIONS, JOURNAL, ANALYSIS = HistoryTables.LEVELS, HistoryTables.SESSIONS, HistoryTables.JOURNAL,
   HistoryTables.ANALYSIS
 
-local function addTable(tab, group, columns, records, footer, hint, rowLink, rowTooltip)
+-- Tabelle registrieren; after = Reiter (Locale-Key), hinter dem der Unterreiter stehen soll (optional; sonst am Ende
+-- seiner Gruppe). Auch für Tabellen anderer Module (z.B. Schlachtfeld).
+function HistoryTables.Register(tab, group, columns, records, footer, hint, rowLink, rowTooltip, after)
   ns.HistoryWindow.AddView(TableView.Create({
     tab = tab, group = group, columns = columns, records = records, footer = footer, hint = hint, rowLink = rowLink,
-    rowTooltip = rowTooltip,
+    rowTooltip = rowTooltip, after = after,
   }))
 end
+local addTable = HistoryTables.Register
 
 -- Tabelle über ein Journal-Log (älteste zuerst, wächst nur hinten): neu sortiert nur bei geändertem Stand dieses Logs,
 -- neue Einträge werden einsortiert statt alles neu zu sortieren (TableView appendOnly)
@@ -682,13 +613,11 @@ ns.HistoryWindow.AddView(TableView.Create({
     ns.InstanceRunWindow.Show(ns.HistoryWindow.SelectedCharacter())
   end } },
 }))
-addTable("HISTORY_TAB_BATTLEGROUNDS", JOURNAL, BATTLEGROUND_COLUMNS, battlegroundRecords, battlegroundFooter)
 -- Beinahe-Tode nur, wo der Client das Leben lesbar macht (Retail/Forever: geheim, die Liste bliebe immer leer)
 if ns.NearDeath.IsAvailable() then
   addJournalTable("HISTORY_TAB_NEAR_DEATHS", NEAR_DEATH_COLUMNS, "nearDeathLog")
 end
 addTable("HISTORY_TAB_ZONES", ANALYSIS, ZONE_COLUMNS, ns.Zones.GetRecords, summaryCells)
-addTable("HISTORY_TAB_BG_SUMMARY", ANALYSIS, BATTLEGROUND_SUMMARY_COLUMNS, ns.BattlegroundHistory.Summaries, countCells)
 addTable("HISTORY_TAB_REPUTATION", ANALYSIS, REPUTATION_COLUMNS, ns.Reputation.GetRecords, countCells)
 ns.HistoryWindow.AddView(TableView.Create({
   tab = "HISTORY_TAB_MONEY", group = ANALYSIS, columns = MONEY_COLUMNS, records = ns.Money.GetPeriodRecords,

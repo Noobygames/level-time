@@ -1,0 +1,8 @@
+# Konfiguration für den BigWigs-Packager (Schritt in .github/workflows/release.yml, Klon mit BattleTime/ als Wurzel).
+package-as: BattleTime
+
+# Abhängigkeiten auf CurseForge (Slugs): der Unterbau ist Pflicht, Level Time optional (Battle Time hängt sich dann ein)
+required-dependencies:
+  - level-time-core
+optional-dependencies:
+  - level-time

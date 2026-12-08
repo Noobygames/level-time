@@ -38,7 +38,7 @@ ns.InstanceCopy.OnLeave(function() switchBack("autoInstanceTab") end)
 -- Schlachtfelder meldet InstanceCopy nicht (nur Dungeons): Betreten und Verlassen über PLAYER_ENTERING_WORLD
 local inBattleground = false
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-  local now = ns.BattlegroundStatus.IsInBattleground()
+  local now = ns.WindowModel.ShowsBattleground()
   if now and not inBattleground then
     switchIn("autoBattlegroundTab")
   elseif inBattleground and not now then

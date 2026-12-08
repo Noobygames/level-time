@@ -88,13 +88,13 @@ Vorhanden, nutzen statt neu bauen:
 
 - Fensterrahmen: `Widgets.CreatePanel` / `Theme.ApplyPanel`
 - Close: `Widgets.CreateCloseButton`
-- Reiter: `Widgets.CreateTab`, `Lib/TabStrip.lua`
+- Reiter: `Widgets.CreateTab`, `LevelTimer_Core/Lib/TabStrip.lua`
 - Button: `Widgets.CreateButton`, Primärbutton `button:SetPrimary(true)`
 - Hilfe "?": `Widgets.CreateHelpIcon`, `header:SetHelp(title, text)`
 - Abschnittskopf: `Widgets.CreateSectionHeader`
 - Checkbox / Slider: `Widgets.CreateCheckbox` / `Widgets.CreateSlider`, `OptionsBuilder`
-- Dropdown: `Lib/Dropdown.lua`
-- Tabelle: `Lib/TableView.lua`
+- Dropdown: `LevelTimer_Core/Lib/Dropdown.lua`
+- Tabelle: `LevelTimer_Core/Lib/TableView.lua`
 - Scroll: `Widgets.CreateScrollArea`
 - Karten: `Lib/Card.lua`
 - Tooltip: `Widgets.AttachTooltip`, `Lib/QuestTooltip.lua`

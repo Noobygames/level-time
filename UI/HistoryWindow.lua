@@ -183,6 +183,21 @@ function HistoryWindow.EntryTip(entry)
   return string.format(L.HISTORY_GROUP_CONTAINS, table.concat(names, ", "))
 end
 
+-- view.after = Reiter, hinter dem der Unterreiter stehen soll (Module, die später laden als ihr Nachbar); unbekannt = am Ende
+local function moveAfter(entry, view)
+  if not view.after then return end
+  for index, other in ipairs(entry.members) do
+    if other.tab == view.after then
+      table.remove(entry.members)
+      table.insert(entry.members, index + 1, view)
+      local buttons = {}
+      for position, member in ipairs(entry.members) do buttons[position] = member.subtabButton end
+      entry.subtabs:SetOrder(buttons)
+      return
+    end
+  end
+end
+
 -- view = { tab = Locale-Key, group = Locale-Key (optional), hint = Locale-Key oder function(characterKey) (optional),
 --          allCharacters = true (optional: gilt für alle Charaktere, die Charakter-Auswahl ist dann aus; UX W18),
 --          Create = function(parent, width, height, layout) -> frame mit Render(characterKey, selectionChanged) }
@@ -203,6 +218,7 @@ function HistoryWindow.AddView(view)
 
   table.insert(entry.members, view)
   entry.selected = entry.selected or view
+  moveAfter(entry, view)
 end
 
 ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 -- Eroberungsbalken auf der Karte (LT-599, WoW Forever): Balken neben umkämpften Zielen auf Weltkarte und Schlachtfeldkarte,
 -- nur für die gezeigte Karte des Schlachtfelds, Position aus der normierten Kartenposition, Einstellung bgMapTimers.
-local Timers = addon.BattlegroundMapTimers
+local Timers = battleTime.BattlegroundMapTimers
 local state = wow.state
 
 local MAP = 1459

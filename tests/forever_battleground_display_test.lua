@@ -1,7 +1,7 @@
 -- Schlachtfeld-Anzeige (LT-592, WoW Forever): Warteschlange, Vorbereitung mit Countdown, Dauer, Ziele mit Zeit,
 -- Ende mit Sieger; ohne Inhalt bleibt das Fenster verborgen.
 local L = addon.L
-local Display = addon.BattlegroundDisplay
+local Display = battleTime.BattlegroundDisplay
 local state = wow.state
 
 local MAP = 1366

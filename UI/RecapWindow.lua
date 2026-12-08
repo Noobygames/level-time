@@ -284,7 +284,7 @@ end)
 -- Automatische Einblendung beim Tod oder Max-Level
 ns.RegisterEvent("PLAYER_DEAD", function()
   if not (ns.db and ns.db.showDeathCard) then return end
-  if ns.BattlegroundStatus.IsInBattleground() and not ns.db.showDeathCardInBattleground then return end
+  if ns.Client.IsInBattleground() and not ns.db.showDeathCardInBattleground then return end
   RecapWindow.ShowMode(RecapWindow.MODE_DEATH)
 end)
 

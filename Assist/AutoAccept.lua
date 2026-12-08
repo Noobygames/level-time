@@ -25,7 +25,6 @@ ns.AutoAccept = AutoAccept
 AutoAccept.SUMMON_DELAY = 10
 AutoAccept.RELEASE_DELAY = 1
 local RESURRECT_POPUPS = { "RESURRECT", "RESURRECT_NO_SICKNESS", "RESURRECT_NO_TIMER" }
-local PVP = "pvp"
 
 local function summonInfo()
   if not C_SummonInfo then return nil end
@@ -69,13 +68,8 @@ local function hasSelfResurrect()
   return type(options) == "table" and #options > 0
 end
 
-local function inBattleground()
-  local inInstance, instanceType = IsInInstance()
-  return inInstance and instanceType == PVP
-end
-
 local function onDead()
-  if not ns.db.autoReleasePvP or not inBattleground() or hasSelfResurrect() then return end
+  if not ns.db.autoReleasePvP or not ns.Client.IsInBattleground() or hasSelfResurrect() then return end
   C_Timer.After(AutoAccept.RELEASE_DELAY, function()
     local stillDead = UnitIsDeadOrGhost("player") and not (UnitIsGhost and UnitIsGhost("player"))
     if not stillDead or not Comfort.IsActive("autoReleasePvP") then return end

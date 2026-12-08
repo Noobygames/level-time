@@ -5,9 +5,6 @@
 	<Binding name="LEVELTIMER_INFO_CARD" category="ADDONS">
 		LevelTimer_InfoCard()
 	</Binding>
-	<Binding name="LEVELTIMER_BG_OVERVIEW" runOnUp="true" category="ADDONS">
-		if LevelTimer_BattlegroundOverview then LevelTimer_BattlegroundOverview(keystate) end
-	</Binding>
 	<Binding name="LEVELTIMER_LFG_WINDOW" category="ADDONS">
 		if LevelTimer_LFGWindow then LevelTimer_LFGWindow() end
 	</Binding>

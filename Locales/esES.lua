@@ -2735,4 +2735,5 @@ ns.locales.esES = {
   ROW_BG_REP = "Reputación",
   TAB_BATTLEGROUND = "Campo de batalla",
   TAB_BATTLEGROUND_TIP = "Valores de la partida en curso en el campo de batalla: daño, curación, honor y más. Clic derecho abre los ajustes.",
+  BT_HELP_HOSTED = "Comandos de Battle Time:\n/bt - historial de campos de batalla\n/bt settings - ajustes de campos de batalla\n/bt edit - mover los paneles\n/bt help - esta lista",
 }

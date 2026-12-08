@@ -2735,4 +2735,5 @@ ns.locales.frFR = {
   ROW_BG_REP = "Réputation",
   TAB_BATTLEGROUND = "Champ de bataille",
   TAB_BATTLEGROUND_TIP = "Valeurs de la partie en cours sur le champ de bataille : dégâts, soins, honneur et plus. Un clic droit ouvre les réglages.",
+  BT_HELP_HOSTED = "Commandes de Battle Time :\n/bt - historique des champs de bataille\n/bt settings - paramètres des champs de bataille\n/bt edit - déplacer les affichages\n/bt help - cette liste",
 }

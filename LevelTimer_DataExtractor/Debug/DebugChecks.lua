@@ -7,6 +7,7 @@
 -- die es beantworten.
 local _, X = ...
 local ns = X.LT  -- Namespace von Level Time (LevelTimerAPI); ohne Level Time gibt es keinen Debug-Teil
+local BT = BattleTimeAPI  -- Namespace von Battle Time (Schlachtfeld-Module); fehlt ohne Battle Time
 if not ns then return end
 local DebugLog = X.DebugLog
 local Probe = DebugLog.Probe
@@ -1666,9 +1667,17 @@ check("LT566.bagSets.setList", function()
   return { available = true, sets = names, gear = samples }
 end)
 
+-- Schlachtfeld-Checks lesen die Module von Battle Time; ohne Battle Time melden sie "nicht verfügbar" statt Fehler
+local function bgCheck(name, fn)
+  check(name, function()
+    if not BT then return { available = false, reason = "BattleTime not loaded" } end
+    return fn()
+  end)
+end
+
 -- LT-592 (/lt debug check im Schlachtfeld, am besten bei einem umkämpften Ziel): Rohwerte der Schlachtfeld-Anzeige;
 -- melden Forever-Schlachtfelder Ziele mit Zeit (timed/secondsLeft), und gibt es die Warteschlangen-Werte?
-check("LT592.bg.status", function()
+bgCheck("LT592.bg.status", function()
   local queues = {}
   for index = 1, tonumber(plain(call("GetMaxBattlefieldID"))) or 0 do
     queues[#queues + 1] = { index = index, status = plain(call("GetBattlefieldStatus", index)),  -- Liste, wenn mehrere Werte
@@ -1686,15 +1695,15 @@ check("LT592.bg.status", function()
   end
   return { queues = queues, inInstance = plain(call("IsInInstance")), scoreCount = plain((call("GetNumBattlefieldScores"))),
     matchState = plain((call("C_PvP.GetActiveMatchState"))), duration = plain((call("C_PvP.GetActiveMatchDuration"))),
-    winner = plain((call("GetBattlefieldWinner"))), startSecondsLeft = ns.BattlegroundStatus.StartSecondsLeft(),
-    mapID = plain(mapID), pois = pois, display = ns.BattlegroundDisplay.Lines() }
+    winner = plain((call("GetBattlefieldWinner"))), startSecondsLeft = BT.BattlegroundStatus.StartSecondsLeft(),
+    mapID = plain(mapID), pois = pois, display = BT.BattlegroundDisplay.Lines() }
 end)
 
 -- LT-600 (/lte check, am besten mit Marken im Beutel): Zahl und Name der drei Ehrenmarken als Gegenstand; führt das
 -- Spiel Marken stattdessen als Währung (Name mit Mark/Abzeichen/Marque/Marca in der Währungsliste)?
-check("LT600.bg.marks", function()
+bgCheck("LT600.bg.marks", function()
   local items = {}
-  for _, mark in ipairs(ns.BattlegroundMarks.MARKS) do
+  for _, mark in ipairs(BT.BattlegroundMarks.MARKS) do
     items[#items + 1] = { id = mark.id, count = plain((call("C_Item.GetItemCount", mark.id, true))),
       name = plain((call("C_Item.GetItemInfo", mark.id))) }
   end
@@ -1707,7 +1716,7 @@ check("LT600.bg.marks", function()
       currencies[#currencies + 1] = { index = index, name = name, quantity = plain(info.quantity) }
     end
   end
-  local marks, total, rate = ns.BattlegroundMarks.Get()
+  local marks, total, rate = BT.BattlegroundMarks.Get()
   return { items = items, currencyListSize = size, markCurrencies = currencies, gained = total, rate = plain(rate),
     counts = marks }
 end)
@@ -1742,7 +1751,7 @@ end)
 
 -- LT-603 (/lte check mit einem gegnerischen Spieler im Ziel, im Schlachtfeld): sind Leben, Höchstleben und
 -- Zauberleiste fremder Spieler lesbar oder geheim?
-check("LT603.bg.enemy", function()
+bgCheck("LT603.bg.enemy", function()
   local function unitData(unit)
     if not call("UnitExists", unit) then return nil end
     local casting = call("UnitCastingInfo", unit)
@@ -1751,13 +1760,13 @@ check("LT603.bg.enemy", function()
       healthMax = plain((call("UnitHealthMax", unit))), casting = plain(casting) }
   end
   return { target = unitData("target"), mouseover = unitData("mouseover"),
-    inBattleground = ns.BattlegroundStatus.IsInBattleground() }
+    inBattleground = BT.BattlegroundStatus.IsInBattleground() }
 end)
 
 -- LT-596 (/lte check, nach einer Schlachtfeld-Partie): letzter Verlaufseintrag und welche Werte am Partieende
 -- geheim waren (nil im Eintrag trotz gesetzter Quelle = geheim oder nicht geliefert)
-check("LT596.bg.history", function()
-  local all = ns.BattlegroundHistory.GetAll()
+bgCheck("LT596.bg.history", function()
+  local all = BT.BattlegroundHistory.GetAll()
   local last = all[#all]
   local missing = {}
   if last then
@@ -1766,13 +1775,13 @@ check("LT596.bg.history", function()
     end
   end
   return { matches = #all, last = last, missingFields = missing, winner = plain(call("GetBattlefieldWinner")),
-    matchState = plain(ns.BattlegroundStatus.MatchState()), summaries = ns.BattlegroundHistory.Summaries() }
+    matchState = plain(BT.BattlegroundStatus.MatchState()), summaries = BT.BattlegroundHistory.Summaries() }
 end)
 
 -- LT-593 (/lte check im Schlachtfeld, Reiter Schlachtfeld offen): Hauptfenster im Schlachtfeld. Zählt der Ehre-Zähler in
 -- der Partie (honor/honorSession), und lassen sich die Zellen mit geheimen Werten messen (widthReadable)?
-check("LT604.bg.mainwindow", function()
-  local current = ns.BattlegroundHistory.Current()
+bgCheck("LT605.bg.mainwindow", function()
+  local current = BT.BattlegroundHistory.Current()
   local elements, model = ns.TimerWindow.Elements(), ns.TimerWindow.Model()
   local cells = {}
   for index, row in ipairs(model.rows) do
@@ -1780,18 +1789,18 @@ check("LT604.bg.mainwindow", function()
     cells[index] = { key = row.key, secret = row.secret == true,
       widthReadable = cell ~= nil and (pcall(cell.value.GetStringWidth, cell.value)) }
   end
-  return { active = ns.BattlegroundRows.IsActive(), layout = ns.db.windowLayout, tab = model.tabs[3].text,
-    seconds = plain(ns.BattlegroundRows.Seconds()), honor = current and current.honor, marks = current and current.marks,
+  return { active = BT.BattlegroundRows.IsActive(), layout = ns.db.windowLayout, tab = model.tabs[3].text,
+    seconds = plain(BT.BattlegroundRows.Seconds()), honor = current and current.honor, marks = current and current.marks,
     rep = current and current.rep,
     honorSession = ns.Stats.Get(ns.Stats.SESSION, ns.Stats.HONOR_GAINED), cells = cells }
 end)
 
 -- LT-593 (/lte check im Schlachtfeld): Rangliste der Übersicht; sind Schaden und Zeilenzahl geheim, ist Tab belegt?
-check("LT593.bg.overview", function()
+bgCheck("LT593.bg.overview", function()
   local count = call("GetNumBattlefieldScores")
   local first = not ns.IsSecret(count) and type(count) == "number" and count >= 1 and call("C_PvP.GetScoreInfo", 1) or nil
-  return { available = ns.BattlegroundOverview.IsAvailable(), scoreCount = plain(count),
+  return { available = BT.BattlegroundOverview.IsAvailable(), scoreCount = plain(count),
     firstDamageSecret = type(first) == "table" and ns.IsSecret(first.damageDone) or "no row",
-    tabOverrideActive = ns.BattlegroundKey.IsActive(), shown = ns.BattlegroundOverview.IsShown(),
-    rows = #ns.BattlegroundOverview.Rows() }
+    tabOverrideActive = BT.BattlegroundKey.IsActive(), shown = BT.BattlegroundOverview.IsShown(),
+    rows = #BT.BattlegroundOverview.Rows() }
 end)

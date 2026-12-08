@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Battle Time: Verlauf und Einstellungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.row-hover:hover{background:#2a2a2a}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<!-- Planung LT-610: Battle Time als eigenes Addon (/bt, BattleTimeDB). Links Verlauf (Groß 1000 x 680), rechts Einstellungen (Mittel 640 x 520) und Hinweis zu Level Time. Texte deutsch, Werte Beispielwerte. -->
+<div style="width: 1740px; height: 760px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #f2f2f2; display: flex; gap: 24px; align-items: flex-start">
+
+  <!-- 1. Verlauf (eigenes Fenster, Minimap-Knopf Linksklick oder /bt) -->
+  <div style="width: 1000px; height: 680px; flex: none; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px">
+    <div style="display: flex; align-items: center; gap: 16px; height: 40px; border-bottom: 1px solid #333">
+      <span style="font-size: 16px; font-weight: 700; color: #ffd100">Battle Time: Verlauf</span>
+      <button type="button" title="Öffnet die Einstellungen von Battle Time." style="margin-left: auto; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Einstellungen</button>
+      <span title="Schließen (Esc)" style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid #555; border-radius: 4px; color: #c8c8c8">
+        <svg width="12" height="12" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg>
+      </span>
+    </div>
+
+    <!-- Charakter-Dropdown wie im Verlauf von Level Time -->
+    <div style="display: flex; align-items: center; gap: 8px; position: relative">
+      <button type="button" onClick="{{toggleCharacterMenu}}" title="Charakter wählen. Die Liste zeigt die Partien dieses Charakters." style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Charakter: Beispiel-Krieger (Level 60) ▾</button>
+      <button type="button" title="Charakter-Daten: Daten löschen (mit Rückfrage)." style="width: 32px; height: 32px; padding: 0; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">...</button>
+      <sc-if value="{{characterMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 36px; left: 0; z-index: 2; min-width: 260px; background: #111; border: 1px solid #555; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 4px">
+          <span style="padding: 4px 8px; background: #3a2e0c; color: #c79c6e">Beispiel-Krieger (Level 60)</span>
+          <span style="padding: 4px 8px; color: #3fc7eb">Beispiel-Magier (Level 52)</span>
+          <span style="padding: 4px 8px; color: #abd473">Beispiel-Jäger (Level 31)</span>
+        </div>
+      </sc-if>
+    </div>
+
+    <!-- Reiter: Partien | Zusammenfassung -->
+    <div style="display: flex; gap: 16px; border-bottom: 1px solid #333; padding-bottom: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <!-- Reiter Partien: Spaltenchips, Filter, Liste (Zeilenhöhe 32) -->
+    <sc-if value="{{isMatches}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="3">
+          <button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+        </sc-for>
+        <span title="Zeile anklicken: Details der Partie zeigen. Spaltenkopf anklicken sortiert. Die Knöpfe links wählen die Spalten." style="margin-left: auto; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: #ffd100; font-weight: 700; cursor: help">?</span>
+        <span style="color: #ffd100; font-weight: 600">Filter</span>
+        <input type="search" placeholder="Filtern …" title="Filtert nach Schlachtfeld oder Ergebnis." style="width: 180px; height: 28px; box-sizing: border-box; padding: 0 12px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+      </div>
+      <div style="flex: 1; min-height: 0; display: flex; gap: 8px">
+      <sc-if value="{{noDetail}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1; min-width: 0; overflow: auto; border: 1px solid #333; border-radius: 4px">
+        <div style="display: grid; grid-template-columns: {{gridColumns}}; min-width: max-content">
+          <sc-for list="{{head}}" as="h" hint-placeholder-count="6">
+            <span style="{{h.style}}">{{h.label}}</span>
+          </sc-for>
+          <sc-for list="{{cells}}" as="c" hint-placeholder-count="30">
+            <span class="row-hover" onClick="{{c.pick}}" style="{{c.style}}">{{c.text}}</span>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+      <!-- Detailansicht der gewählten Partie ersetzt die Tabelle (Klick auf Zeile; Knopf Zurück kehrt zur Liste zurück) -->
+      <sc-if value="{{hasDetail}}" hint-placeholder-val="{{ true }}">
+        <div style="flex: 1; box-sizing: border-box; overflow-y: auto; background: #111; border: 1px solid #333; border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="font-weight: 700; color: #ffd100">{{detail.title}}</span>
+            <button type="button" onClick="{{closeDetail}}" title="Schließt die Details und kehrt zur Liste der Partien zurück." style="margin-left: auto; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Zurück</button>
+          </div>
+          <span style="color: #8a8a8a; font-size: 12px">{{detail.when}}</span>
+          <span style="{{detail.resultStyle}}">{{detail.result}}</span>
+          <sc-for list="{{detail.rows}}" as="d" hint-placeholder-count="9">
+            <div style="display: flex; justify-content: space-between; gap: 8px; min-height: 24px; align-items: center; border-bottom: 1px solid #222">
+              <span style="color: #9fb3a8">{{d.label}}</span>
+              <span style="font-variant-numeric: tabular-nums">{{d.value}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="color: #8a8a8a; font-size: 12px">8 Partien, letzte 30 Tage</span>
+        <button type="button" title="Wählt, welche Spalten die Tabelle zeigt. Die erste Spalte bleibt immer sichtbar." style="margin-left: auto; height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Spalten</button>
+        <button type="button" title="Exportiert die Partien als Text." style="height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Exportieren</button>
+      </div>
+    </sc-if>
+
+    <!-- Reiter Zusammenfassung: Kernwerte (max. 7) und Bilanz je Schlachtfeld -->
+    <sc-if value="{{isSummary}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="7">
+          <div title="{{k.tip}}" style="background: #111; border: 1px solid #333; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+            <span style="color: #9fb3a8; font-weight: 600">{{k.label}}</span>
+            <span style="font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums">{{k.value}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <span style="font-weight: 600; color: #ffd100; margin-top: 8px">Bilanz je Schlachtfeld</span>
+      <div style="border: 1px solid #333; border-radius: 4px; overflow: auto">
+        <div style="display: grid; grid-template-columns: minmax(160px, 2fr) repeat(5, minmax(80px, 1fr))">
+          <sc-for list="{{sumHead}}" as="h" hint-placeholder-count="6">
+            <span style="{{h.style}}">{{h.label}}</span>
+          </sc-for>
+          <sc-for list="{{sumCells}}" as="c" hint-placeholder-count="24">
+            <span class="row-hover" style="{{c.style}}">{{c.text}}</span>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <!-- Rechte Spalte: Einstellungen und Hinweis -->
+  <div style="display: flex; flex-direction: column; gap: 24px">
+
+    <!-- 2. Einstellungen (eigenes Fenster, /bt, Rechtsklick Minimap-Knopf) -->
+    <div style="width: 640px; height: 520px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 16px; height: 40px; border-bottom: 1px solid #333">
+        <span style="font-size: 16px; font-weight: 700; color: #ffd100">Battle Time</span>
+        <span title="Schließen (Esc)" style="margin-left: auto; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid #555; border-radius: 4px; color: #c8c8c8">
+          <svg width="12" height="12" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg>
+        </span>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100">
+          <span>Schlachtfeld</span>
+          <span title="Anzeige im Schlachtfeld: Warteschlange, Spielstand und Zeiten der Ziele." style="width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: 700; cursor: help">?</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+          <sc-for list="{{options}}" as="o" hint-placeholder-count="7">
+            <label title="{{o.tip}}" style="{{o.style}}">
+              <input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
+              <span>{{o.label}}</span>
+            </label>
+          </sc-for>
+        </div>
+        <label title="Größe der Schlachtfeld-Anzeige." style="display: flex; flex-direction: column; gap: 4px; min-height: 32px">
+          <span>Größe</span>
+          <input type="range" min="50" max="150" value="100" style="width: 100%; accent-color: #ffd100">
+        </label>
+        <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100; margin-top: 8px">
+          <span>Allgemein</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+          <label title="Sprache aller Texte des Addons. Unabhängig von der Sprache des Spiels." style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px">
+            <span>Sprache</span>
+            <select style="height: 28px; min-width: 140px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+              <option>Automatisch (Client-Sprache)</option>
+              <option>Deutsch</option><option>English</option><option>Français</option><option>Español</option>
+            </select>
+          </label>
+          <label title="Knopf an der Minimap: Linksklick öffnet den Verlauf, Rechtsklick die Einstellungen." style="display: flex; align-items: center; gap: 8px; min-height: 32px">
+            <input type="checkbox" checked style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
+            <span>Minimap-Knopf anzeigen</span>
+          </label>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; border-top: 1px solid #333; padding-top: 8px">
+        <span style="color: #8a8a8a; font-size: 12px">Maus über einem Eintrag zeigt den Tooltip.</span>
+        <button type="button" title="Öffnet den Verlauf der Partien." style="margin-left: auto; height: 32px; padding: 0 12px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Verlauf öffnen</button>
+      </div>
+    </div>
+
+    <!-- 3. Hinweis: Fall "Level Time vorhanden" (nur Text) -->
+    <div style="width: 640px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 16px; font-weight: 700; color: #ffd100">Mit Level Time zusammen (Alles-in-einem)</span>
+      <span style="color: #c8c8c8">Ist Level Time geladen, öffnet Battle Time keine eigenen Fenster. Die Einstellungen erscheinen als Seite „Schlachtfeld“ in den Einstellungen von Level Time, die Partien als Tabs im Verlauf von Level Time.</span>
+      <span style="color: #c8c8c8">Das Hauptfenster von Level Time zeigt weiter den Schlachtfeld-Reiter mit Schaden, Heilung und Ehre. Der Minimap-Knopf von Battle Time entfällt, der von Level Time bleibt.</span>
+      <span style="color: #c8c8c8">Daten und Einstellungen bleiben getrennt gespeichert. /bt öffnet dann den Verlauf in Level Time.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1740,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 0, preset: 0, characterMenu: false, selected: null, display: true, queue: true, objectives: true, marks: false, mapTimers: true, overview: true, overviewTab: true };
+  }
+  static HEAD = 'padding: 8px 12px; background: #1a1a1a; color: #ffd100; font-weight: 600; border-bottom: 1px solid #333; white-space: nowrap;';
+  static CELL = 'padding: 0 12px; height: 32px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px solid #333; font-variant-numeric: tabular-nums; white-space: nowrap;';
+  // Textspalten linksbündig, Zahlen rechtsbündig
+  static TEXT_COLS = ['Zeitpunkt', 'Schlachtfeld', 'Ergebnis'];
+  static ROWS = [
+    { Zeitpunkt: '7.12. 21:04', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Sieg', Dauer: '18:42', KB: '4', Tode: '3', HK: '12', Ehre: '412', Schaden: '86.400', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '7.12. 20:31', Schlachtfeld: 'Arathibecken', Ergebnis: 'Niederlage', Dauer: '14:05', KB: '2', Tode: '5', HK: '8', Ehre: '236', Schaden: '61.200', Heilung: '0', Marken: '1', Ruf: '+10' },
+    { Zeitpunkt: '7.12. 19:58', Schlachtfeld: 'Alteractal', Ergebnis: 'Sieg', Dauer: '41:20', KB: '9', Tode: '6', HK: '27', Ehre: '1.120', Schaden: '152.800', Heilung: '0', Marken: '3', Ruf: '+312' },
+    { Zeitpunkt: '6.12. 22:12', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Niederlage', Dauer: '9:48', KB: '1', Tode: '4', HK: '5', Ehre: '148', Schaden: '38.900', Heilung: '0', Marken: '1', Ruf: '+10' },
+    { Zeitpunkt: '6.12. 21:40', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Dauer: '16:30', KB: '5', Tode: '2', HK: '15', Ehre: '388', Schaden: '98.100', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '6.12. 20:50', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Sieg', Dauer: '12:10', KB: '3', Tode: '1', HK: '10', Ehre: '340', Schaden: '71.500', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '5.12. 21:15', Schlachtfeld: 'Alteractal', Ergebnis: 'Niederlage', Dauer: '35:02', KB: '6', Tode: '7', HK: '19', Ehre: '640', Schaden: '120.300', Heilung: '0', Marken: '1', Ruf: '+45' },
+    { Zeitpunkt: '5.12. 20:22', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Dauer: '19:11', KB: '4', Tode: '3', HK: '13', Ehre: '402', Schaden: '90.700', Heilung: '0', Marken: '1', Ruf: '+35' }
+  ];
+  // Spalten-Chips wie im Verlauf von Level Time; erste Spalte bleibt immer sichtbar
+  static PRESETS = [
+    ['Kern', ['Zeitpunkt', 'Schlachtfeld', 'Ergebnis', 'Dauer', 'Ehre', 'Marken']],
+    ['Kampf', ['Zeitpunkt', 'Schlachtfeld', 'KB', 'Tode', 'HK', 'Schaden', 'Heilung']],
+    ['Belohnung', ['Zeitpunkt', 'Schlachtfeld', 'Ehre', 'Marken', 'Ruf']]
+  ];
+  renderVals() {
+    const s = this.state;
+    const H = Component.HEAD, C = Component.CELL;
+    const tabStyle = (on) => 'background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: 14px; color: ' + (on ? '#ffd100; font-weight: 600' : '#8a8a8a');
+    const cols = Component.PRESETS[s.preset][1];
+    const align = (c) => Component.TEXT_COLS.includes(c) ? '' : ' justify-content: flex-end; text-align: right;';
+    const cells = [];
+    Component.ROWS.forEach((r, ri) => cols.forEach((c) => {
+      const win = r.Ergebnis === 'Sieg';
+      const text = c === 'Ergebnis' ? (win ? '✔ Sieg' : '✖ Niederlage') : r[c];
+      cells.push({
+        text, pick: () => this.setState({ selected: s.selected === ri ? null : ri }),
+        style: C + ' cursor: pointer;' + align(c) + (ri === s.selected ? ' background: #3a2e0c;' : '') + (c === 'Ergebnis' ? (win ? ' color: #40ff40;' : ' color: #ff5050;') : '')
+      });
+    }));
+    // Detailansicht: alle gespeicherten Werte der gewählten Partie, unabhängig von den gewählten Spalten
+    const picked = s.selected == null ? null : Component.ROWS[s.selected];
+    const detail = picked && {
+      title: picked.Schlachtfeld, when: picked.Zeitpunkt,
+      result: picked.Ergebnis === 'Sieg' ? '✔ Sieg' : '✖ Niederlage',
+      resultStyle: 'font-weight: 600; color: ' + (picked.Ergebnis === 'Sieg' ? '#40ff40' : '#ff5050'),
+      rows: ['Dauer', 'KB', 'Tode', 'HK', 'Ehre', 'Schaden', 'Heilung', 'Marken', 'Ruf'].map((k) => ({ label: k, value: picked[k] }))
+    };
+    const sumRows = [
+      ['Warsongschlucht', '4', '50 %', '2 Siege', '1.150', '+90'],
+      ['Arathibecken', '3', '67 %', '1 Sieg', '1.026', '+55'],
+      ['Alteractal', '2', '50 %', '1 Niederlage', '1.760', '+357'],
+      ['Gesamt', '9', '56 %', '2 Siege', '3.936', '+502']
+    ];
+    const sumCells = [];
+    sumRows.forEach((r, ri) => r.forEach((t, i) => sumCells.push({ text: t, style: C + (i ? ' justify-content: flex-end;' : '') + (ri === 3 ? ' font-weight: 600; background: #1a1a1a;' : '') })));
+    // dep: Untereintrag, nur aktiv wenn der Elternschalter an ist
+    const opt = (label, key, tip, parent) => {
+      const off = parent && !s[parent];
+      return {
+        label, tip, checked: s[key],
+        style: 'display: flex; align-items: center; gap: 8px; min-height: 32px;' + (parent ? ' padding-left: 16px;' : '') + (off ? ' opacity: 0.5;' : ''),
+        toggle: () => this.setState({ [key]: !s[key] })
+      };
+    };
+    return {
+      tabs: ['Partien', 'Zusammenfassung'].map((label, i) => ({ label, style: tabStyle(i === s.tab), pick: () => this.setState({ tab: i }) })),
+      isMatches: s.tab === 0, isSummary: s.tab === 1,
+      characterMenu: s.characterMenu, toggleCharacterMenu: () => this.setState({ characterMenu: !s.characterMenu }),
+      presets: Component.PRESETS.map((p, i) => ({
+        label: p[0], pick: () => this.setState({ preset: i }),
+        style: 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; background: ' + (i === s.preset ? '#3a2e0c' : '#1d1d1d') + '; border: 1px solid ' + (i === s.preset ? '#ffd100' : '#555') + '; color: ' + (i === s.preset ? '#ffd100' : '#f2f2f2')
+      })),
+      gridColumns: 'repeat(' + cols.length + ', minmax(96px, 1fr))',
+      head: cols.map((label) => ({ label, style: H + (Component.TEXT_COLS.includes(label) ? '' : ' text-align: right;') })),
+      cells,
+      hasDetail: !!detail, noDetail: !detail, detail: detail || { rows: [] }, closeDetail: () => this.setState({ selected: null }),
+      kpis: [
+        ['Partien', '9', 'Alle Partien des Charakters in den letzten 30 Tagen.'],
+        ['Siegquote', '56 %', 'Anteil gewonnener Partien. Abbrüche zählen nicht.'],
+        ['Serie', '2 Siege', 'Aktuelle Serie gleicher Ergebnisse.'],
+        ['Ehre/Std.', '1.240', 'Ehre je Stunde Spielzeit im Schlachtfeld.'],
+        ['Ehre gesamt', '3.936', 'Summe der Ehre aller Partien.'],
+        ['Marken', '10', 'Erhaltene Schlachtfeldmarken.'],
+        ['Ruf', '+502', 'Ruf, der in Partien erworben wurde.']
+      ].map((k) => ({ label: k[0], value: k[1], tip: k[2] })),
+      sumHead: ['Schlachtfeld', 'Partien', 'Siegquote', 'Serie', 'Ehre/Std.', 'Ruf'].map((label, i) => ({ label, style: H + (i ? ' text-align: right;' : '') })),
+      sumCells,
+      options: [
+        opt('Schlachtfeld-Anzeige', 'display', 'Zeigt im Schlachtfeld ein Fenster mit Warteschlange, Spielstand und Zeiten der Ziele.'),
+        opt('Warteschlange zeigen', 'queue', 'Zeigt die Warteschlange für Schlachtfelder an.', 'display'),
+        opt('Zeiten der Ziele zeigen', 'objectives', 'Zeigt die verbleibenden Zeiten der Ziele im Fenster.', 'display'),
+        opt('Marken zeigen', 'marks', 'Zeigt deine Schlachtfeldmarken im Fenster.', 'display'),
+        opt('Eroberungszeiten auf der Karte', 'mapTimers', 'Zeigt die Eroberungsbalken auf der Weltkarte.'),
+        opt('Schlachtfeld-Übersicht', 'overview', 'Rangliste per gehaltener Taste.'),
+        opt('Shift+Tab für die Übersicht', 'overviewTab', 'Die Übersicht erscheint, solange du Shift+Tab hältst.', 'overview')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

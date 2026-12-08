@@ -1,6 +1,6 @@
 -- Schlachtfeld-Verlauf (LT-596, Classic Era): kein GetActiveMatchState, Ende = GetBattlefieldWinner, Werte aus
 -- GetBattlefieldScore.
-local History = addon.BattlegroundHistory
+local History = battleTime.BattlegroundHistory
 local state = wow.state
 
 wow.login({ level = 20 })

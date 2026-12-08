@@ -12,7 +12,7 @@ local CHECKS = {
   "LT595.bg.widgets",
   "LT596.bg.history",
   "LT603.bg.enemy",
-  "LT604.bg.mainwindow",
+  "LT605.bg.mainwindow",
   "LT573.crits.secret",
   "LT572.honor.currency",
   "LT566.bagSets.setList",

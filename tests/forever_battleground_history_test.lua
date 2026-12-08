@@ -1,7 +1,7 @@
 -- Schlachtfeld-Verlauf (LT-596, WoW Forever): eine Partie = ein Eintrag, geheime Endwerte als nil, Nachfüllen späterer
 -- Werte, Sieg/Niederlage aus Sieger und Fraktion, Tabellen im Verlauf.
 local L = addon.L
-local History = addon.BattlegroundHistory
+local History = battleTime.BattlegroundHistory
 local state = wow.state
 
 wow.login({ level = 20 })
@@ -92,4 +92,17 @@ expectTrue("Reiter Journal", wow.click(L.HISTORY_GROUP_JOURNAL))
 expectTrue("Unterreiter Schlachtfelder", wow.click(L.HISTORY_TAB_BATTLEGROUNDS))
 expectTrue("Reiter Auswertung", wow.click(L.HISTORY_GROUP_ANALYSIS))
 expectTrue("Unterreiter Bilanz", wow.click(L.HISTORY_TAB_BG_SUMMARY))
+
+-- Battle Time lädt nach Level Time: seine Unterreiter stehen trotzdem hinter ihrem Nachbarn (after)
+local function tabAfter(group, tab)
+  for _, entry in ipairs(addon.HistoryWindow.Entries()) do
+    if entry.tab == group then
+      for index, member in ipairs(entry.members) do
+        if member.tab == tab then return entry.members[index - 1] and entry.members[index - 1].tab end
+      end
+    end
+  end
+end
+expect("Schlachtfelder hinter Instanzen", tabAfter("HISTORY_GROUP_JOURNAL", "HISTORY_TAB_BATTLEGROUNDS"), "HISTORY_TAB_INSTANCES")
+expect("Bilanz hinter Zonen", tabAfter("HISTORY_GROUP_ANALYSIS", "HISTORY_TAB_BG_SUMMARY"), "HISTORY_TAB_ZONES")
 expect("keine Lua-Fehler", #wow.errors, 0)

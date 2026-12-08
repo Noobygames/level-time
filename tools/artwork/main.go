@@ -22,6 +22,9 @@ func main() {
 	previewPath := flag.String("preview", "", "Optional: Icon zusätzlich als PNG zum Ansehen")
 	goalLogoPath := flag.String("goal-logo", "curseforge/streamgoal/logo.png", "Ziel für das Level-Time-Goals-Logo (PNG)")
 	goalIconPath := flag.String("goal-icon", "StreamGoal/Media/Icon.tga", "Ziel für das Level-Time-Goals-Icon (TGA)")
+	battleLogoPath := flag.String("battle-logo", "curseforge/battletime/logo.png", "Ziel für das Battle-Time-Logo (PNG)")
+	battleIconPath := flag.String("battle-icon", "BattleTime/Media/Icon.tga", "Ziel für das Battle-Time-Icon (TGA)")
+	coreLogoPath := flag.String("core-logo", "curseforge/core/logo.png", "Ziel für das Logo von Level Time Core (PNG)")
 	glintPath := flag.String("glint", "Media/Glint.tga", "Ziel für das Funkeln der Beute-Glitzer (TGA)")
 	barsDir := flag.String("bars", "Media", "Ordner für die Balkentexturen (TGA)")
 	wheelDir := flag.String("wheel", "StreamGoal/Media", "Ordner für die Teile des Glücksrads von Level Time Goals (TGA)")
@@ -42,6 +45,18 @@ func main() {
 		os.Exit(1)
 	}
 	if err := runGoal(*goalLogoPath, *goalIconPath); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
+	if err := writeLogo("Battle-Time-Logo", *battleLogoPath, renderBattle(logoSize, logoStyle)); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
+	if err := writeFile(*battleIconPath, func(f *os.File) error { return writeTGA(f, renderBattle(iconSize, iconStyle)) }); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
+	if err := writeLogo("Core-Logo", *coreLogoPath, renderCore(logoSize, logoStyle)); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}
@@ -189,6 +204,15 @@ func runGoal(logoPath, iconPath string) error {
 		return err
 	}
 	fmt.Printf("Level-Time-Goals-Logo: %s\nLevel-Time-Goals-Icon: %s\n", logoPath, iconPath)
+	return nil
+}
+
+// writeLogo schreibt ein CurseForge-Logo als PNG (Schwester-Addons ohne eigenes Icon im Spiel)
+func writeLogo(name, path string, logo *image.NRGBA) error {
+	if err := writeFile(path, func(f *os.File) error { return png.Encode(f, logo) }); err != nil {
+		return err
+	}
+	fmt.Println(name+":", path)
 	return nil
 }
 

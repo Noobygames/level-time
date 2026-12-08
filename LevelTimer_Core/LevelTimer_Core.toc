@@ -1,0 +1,33 @@
+## Interface: 120105, 11509, 20506, 16001
+## Title: Level Time Core
+## Version: @project-version@
+## Author: Nerzal
+## X-Curse-Project-ID: 1858636
+## X-Wago-ID: ZKxOjk6k
+## Notes: Shared base for Level Time addons
+## Notes-deDE: Gemeinsame Basis für Level-Time-Addons
+## Notes-frFR: Base commune des addons Level Time
+## Notes-esES: Base compartida para los addons de Level Time
+## Notes-esMX: Base compartida para los addons de Level Time
+
+Core.lua
+Locales\Core.lua
+Lib\Migrate.lua
+Lib\Defaults.lua
+Lib\Lifecycle.lua
+Lib\Client.lua
+Lib\Theme.lua
+Lib\Format.lua
+Lib\ChatPatterns.lua
+Lib\GroupChat.lua
+Lib\Widgets.lua
+Lib\Frames.lua
+Lib\Dropdown.lua
+Lib\TabStrip.lua
+Lib\Export.lua
+Lib\TableOrder.lua
+Lib\TableView.lua
+Lib\OptionsBuilder.lua
+Lib\SlashCommands.lua
+Lib\EditMode.lua
+Lib\MinimapButton.lua

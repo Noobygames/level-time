@@ -79,7 +79,7 @@ local levelTab = createScopeTab(Stats.LEVEL)
 local sessionTab = createScopeTab(Stats.SESSION)
 local instanceTab = createScopeTab(Stats.INSTANCE)
 Widgets.AttachTooltip(instanceTab, function() return ns.WindowModel.ScopeText(Stats.INSTANCE) end,
-  function() return ns.BattlegroundStatus.IsInBattleground() and L.TAB_BATTLEGROUND_TIP or L.TAB_INSTANCE_TIP end)
+  function() return ns.WindowModel.ShowsBattleground() and L.TAB_BATTLEGROUND_TIP or L.TAB_INSTANCE_TIP end)
 
 -- Level-Reiter: dazu Zeit und Gold der letzten Level (laufendes zuerst); die ganze Liste steht im Verlauf
 local function recentLevelsText()

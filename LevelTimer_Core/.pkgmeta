@@ -1,0 +1,3 @@
+# Konfiguration für den BigWigs-Packager (Schritt in .github/workflows/release.yml, Klon mit LevelTimer_Core/ als Wurzel).
+# Bibliothek für Level Time und Battle Time; beide setzen sie als Pflicht-Abhängigkeit.
+package-as: LevelTimer_Core

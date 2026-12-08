@@ -1,7 +1,7 @@
 -- Eroberungsbalken im Schlachtfeld-Fenster (LT-594, WoW Forever): Ziele mit Zeit sortiert, Klick auf einen Balken
 -- sendet eine Zeile an die Gruppe (gedrosselt), Shift+Klick alle Zeiten; Countdown, Verteidigung und Farben.
 local L = addon.L
-local Display = addon.BattlegroundDisplay
+local Display = battleTime.BattlegroundDisplay
 local state = wow.state
 
 local MAP = 1459

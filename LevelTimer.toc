@@ -11,25 +11,21 @@
 ## Notes-esMX: Estadísticas por nivel y por sesión (tiempo de juego, PX/h, abatidos, muertes y más) con historial para todos los personajes
 ## IconTexture: Interface\AddOns\LevelTimer\Media\Icon
 ## AddonCompartmentFunc: LevelTimer_OnAddonCompartmentClick
+## Dependencies: LevelTimer_Core
 ## OptionalDeps: LFGForever
 ## SavedVariables: LevelTimerDB, LevelTimerStatsDB
 # LevelTimerCharDB: veraltet, nur noch geladen, um alte Daten in LevelTimerStatsDB zu übernehmen
 ## SavedVariablesPerCharacter: LevelTimerCharDB
 
 # Grundlagen: Sprachen, Kern (Core), allgemeine Helfer (Lib)
-Locales\Core.lua
+Core\Bootstrap.lua
 Locales\deDE.lua
 Locales\enUS.lua
 Locales\frFR.lua
 Locales\esES.lua
-Lib\Migrate.lua
 Core\Database.lua
-Lib\Lifecycle.lua
 Core\LevelTimer.lua
-Core\Client.lua
-Lib\Theme.lua
 Lib\UnverifiedHint.lua
-Lib\Format.lua
 Lib\TickCache.lua
 Lib\RecentCounter.lua
 Lib\Serializer.lua
@@ -37,8 +33,6 @@ Lib\Fnv.lua
 Lib\RecordCodec.lua
 Lib\ProfileStore.lua
 Core\Profiles.lua
-Lib\ChatPatterns.lua
-Lib\GroupChat.lua
 Lib\GroupRole.lua
 Lib\NamePlates.lua
 Lib\Bags.lua
@@ -57,10 +51,6 @@ Lib\CVars.lua
 Lib\MapCoords.lua
 Lib\MinimapPins.lua
 Lib\MapDirection.lua
-Lib\Widgets.lua
-Lib\Dropdown.lua
-Lib\TabStrip.lua
-Lib\Frames.lua
 Lib\Auras.lua
 Lib\Card.lua
 Lib\CreatureModel.lua
@@ -321,15 +311,6 @@ Assist\CombatPlates.lua
 Assist\Sounds.lua
 Assist\RaidRestrictions.lua
 Assist\ReadyTimer.lua
-Assist\BattlegroundStatus.lua
-Assist\BattlegroundShare.lua
-Assist\BattlegroundMarks.lua
-Tracking\BattlegroundHistory.lua
-UI\BattlegroundDisplay.lua
-UI\CaptureBar.lua
-UI\BattlegroundOverview.lua
-UI\BattlegroundMapTimers.lua
-Assist\BattlegroundKey.lua
 Assist\AddonList.lua
 Assist\ChatColors.lua
 Assist\StreamLink.lua
@@ -343,7 +324,6 @@ Assist\TrackerCollapse.lua
 Assist\SwingTimer.lua
 Assist\InstanceResetAnnounce.lua
 Assist\HardcoreSafeguard.lua
-UI\BattlegroundRows.lua
 UI\WindowModel.lua
 UI\XpTooltip.lua
 UI\WindowElements.lua
@@ -359,10 +339,6 @@ Speedrun\SplitList.lua
 Speedrun\RouteReplay.lua
 UI\RouteReplayWindow.lua
 Lib\Charts.lua
-Lib\Export.lua
-Lib\TableOrder.lua
-Lib\TableView.lua
-Lib\OptionsBuilder.lua
 UI\HistoryWindow.lua
 UI\InstanceRunWindow.lua
 History\InstanceRecap.lua
@@ -381,7 +357,6 @@ UI\RecapWindow.lua
 UI\ObsSignal.lua
 UI\SpellHistory.lua
 UI\StreamMode.lua
-Lib\MinimapButton.lua
 UI\MinimapButton.lua
 UI\LFGWindowLaunchers.lua
 UI\Broker.lua
@@ -391,6 +366,7 @@ UI\Options\MainWindow.lua
 UI\Options\Dungeons.lua
 UI\Options\Quests.lua
 UI\Options\Notifications.lua
+UI\Options\Battleground.lua
 UI\Options\TimeDisplays.lua
 UI\Options\Comfort.lua
 UI\Options\Interface.lua
@@ -400,10 +376,8 @@ UI\Options\Profiles.lua
 UI\Options\Window.lua
 UI\ExternalOptions.lua
 UI\BlizzardSettings.lua
-UI\EditMode.lua
 UI\BlizzardOverlays.lua
 UI\SetupWizard.lua
 UI\ChangelogData.lua
 UI\Changelog.lua
-Lib\SlashCommands.lua
 Core\Commands.lua

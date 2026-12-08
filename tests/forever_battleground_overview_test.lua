@@ -1,8 +1,8 @@
 -- Schlachtfeld-Übersicht (LT-593, WoW Forever): Rangliste bei gehaltener Taste, nativ sortiert, geheime Werte nur
 -- durchgereicht; Tab-Belegung nur im Schlachtfeld, nicht im Kampf, nicht bei eigener Taste.
 local L = addon.L
-local Overview = addon.BattlegroundOverview
-local Key = addon.BattlegroundKey
+local Overview = battleTime.BattlegroundOverview
+local Key = battleTime.BattlegroundKey
 local state = wow.state
 
 wow.login({ level = 20 })

@@ -1,0 +1,40 @@
+## Interface: 120105, 11509, 20506, 16001
+## Title: Battle Time
+## Version: @project-version@
+## Author: Nerzal
+## IconTexture: Interface\AddOns\BattleTime\Media\Icon
+## X-Curse-Project-ID: 1858238
+## X-Wago-ID: b6XypjKp
+## Notes: Battleground capture timers, a Shift+Tab ranking of all players and a history of every match
+## Notes-deDE: Eroberungszeiten im Schlachtfeld, Rangliste aller Spieler per Shift+Tab und Verlauf jeder Partie
+## Notes-frFR: Minuteurs de capture en champ de bataille, classement de tous les joueurs avec Maj+Tab et historique de chaque partie
+## Notes-esES: Temporizadores de captura en campos de batalla, clasificación de todos los jugadores con Mayús+Tab e historial de cada partida
+## Notes-esMX: Temporizadores de captura en campos de batalla, clasificación de todos los jugadores con Mayús+Tab e historial de cada partida
+## Dependencies: LevelTimer_Core
+## OptionalDeps: LevelTimer
+## SavedVariables: BattleTimeDB
+
+Core\Bootstrap.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Core\Database.lua
+Core\Handover.lua
+
+Assist\BattlegroundStatus.lua
+Assist\BattlegroundShare.lua
+Assist\BattlegroundMarks.lua
+Tracking\BattlegroundHistory.lua
+UI\BattlegroundDisplay.lua
+UI\CaptureBar.lua
+UI\BattlegroundOverview.lua
+UI\BattlegroundMapTimers.lua
+Assist\BattlegroundKey.lua
+UI\BattlegroundRows.lua
+UI\BattlegroundTables.lua
+UI\BattlegroundHistoryTables.lua
+UI\BattlegroundHistoryWindow.lua
+UI\Options.lua
+UI\MinimapButton.lua
+Core\Commands.lua

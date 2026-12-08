@@ -4,7 +4,7 @@
 ## Author: Nerzal
 ## Notes: Local developer tool: collects game data (NPCs, quests, items, loot, vendors, trainers, flights, instances) and holds the Level Time debug log. Not published.
 ## Notes-deDE: Lokales Entwickler-Werkzeug: sammelt Spieldaten (NPCs, Quests, Gegenstände, Beute, Händler, Lehrer, Flüge, Instanzen) und enthält das Debug-Log von Level Time. Nicht veröffentlicht.
-## OptionalDeps: LevelTimer
+## OptionalDeps: LevelTimer, BattleTime
 ## SavedVariables: LevelTimerExtractorDB, LevelTimerDebugLog
 
 # Kern: Texte, Namespace, Ereignisse, Speicher (läuft auch ohne Level Time)

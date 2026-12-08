@@ -1,7 +1,7 @@
 -- Einstellungsfenster mit Reitern: Hauptfenster, Dungeons, Quests, Hinweise & Warnungen, Zeit-Anzeigen, Komfort,
 -- Oberfläche, Stream & Speedrun, Allgemein; alle mit Seitenleiste (Kategorien als Unterseiten). Darunter auf allen
 -- Reitern: Layout bearbeiten, Zusammenfassung. Oben links die Suche über alle Einstellungen (OptionsBuilder).
--- Nur der Inhalt; Aufbau, Tooltips, Breite und Aktualisierung übernimmt Lib/OptionsBuilder.lua.
+-- Nur der Inhalt; Aufbau, Tooltips, Breite und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
 -- Dies ist der gemeinsame Teil (Builder, Hilfsbausteine); jeder Reiter steht in einer eigenen Datei in UI/Options/.
 local _, ns = ...
 local L = ns.L
@@ -140,8 +140,20 @@ local minimapReset = {
   default = function() return ns.Database.SettingDefault("minimap").hide end,
 }
 
+-- Weitere Module hängen Abschnitte an eine Seite an: ExtendPage(Seite, fn) vor dem Aufbau der Seite (Datei früher in
+-- der .toc), die Seitendatei ruft vor FinishPage RunExtensions(Seite) auf; fn baut mit den Bausteinen unten.
+local pageExtensions = {}
+local function extendPage(pageKey, fn)
+  pageExtensions[pageKey] = pageExtensions[pageKey] or {}
+  table.insert(pageExtensions[pageKey], fn)
+end
+local function runExtensions(pageKey)
+  for _, fn in ipairs(pageExtensions[pageKey] or {}) do fn() end
+end
+
 -- Gemeinsame Bausteine für die Reiter-Dateien (UI/Options/*.lua)
 ns.OptionsCore = {
+  extendPage = extendPage, runExtensions = runExtensions,
   builder = builder,
   addPage = addPage, finishPage = finishPage, addSection = addSection, addSlider = addSlider,
   addToggles = addToggles, addButton = addButton, addFooterButton = addFooterButton,

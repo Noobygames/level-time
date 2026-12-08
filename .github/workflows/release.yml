@@ -44,26 +44,44 @@ jobs:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
-      # Zweites Addon (StreamGoal/, eigenes CurseForge-Projekt, ID in StreamGoal/StreamGoal.toc). Der Packager erwartet
-      # das Addon im Wurzelverzeichnis eines Git-Repos (-t verlangt ein .git darin): ein Klon, dessen Wurzel StreamGoal/ ist
-      # und dessen Verlauf nur die Commits dieses Ordners enthält (das gibt auch das Changelog). Tags werden mit umgeschrieben.
-      - name: Split StreamGoal history
+      # Weitere Addons mit eigenem CurseForge-Projekt (ID in ihrer .toc, Abhängigkeiten in ihrer .pkgmeta): Level Time Goals
+      # (StreamGoal/), Level Time Core (LevelTimer_Core/) und Battle Time (BattleTime/). Der Packager erwartet ein Addon im
+      # Wurzelverzeichnis eines Git-Repos (-t verlangt ein .git darin): je Ordner ein Klon, dessen Wurzel der Ordner ist und
+      # dessen Verlauf nur dessen Commits enthält (das gibt auch das Changelog). Tags werden mit umgeschrieben.
+      - name: Split sister addon histories
         run: |
-          git clone -q . sg-repo
-          cd sg-repo
-          git filter-branch -f --subdirectory-filter StreamGoal --tag-name-filter cat -- --all
-          git checkout -q "$GITHUB_REF_NAME"
-      # Ohne GITHUB_OAUTH legt dieser Lauf kein zweites GitHub-Release für denselben Tag an.
+          for dir in StreamGoal LevelTimer_Core BattleTime; do
+            git clone -q . "split-$dir"
+            (cd "split-$dir" && git filter-branch -f --subdirectory-filter "$dir" --tag-name-filter cat -- --all && git checkout -q "$GITHUB_REF_NAME")
+          done
+      # Ohne GITHUB_OAUTH legen diese Läufe kein weiteres GitHub-Release für denselben Tag an. Core und Battle Time
+      # brechen das Release nicht ab, falls eine Plattform die Version ablehnt (v4.0.0 wurde dort zuerst von Hand hochgeladen).
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           GITHUB_OAUTH: ""
         with:
-          args: -t sg-repo -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
-      # Das ZIP von Level Time Goals an dasselbe GitHub-Release hängen (der Packager legt es in sg-repo/.release ab),
-      # damit dort beide Addons zum Download liegen
-      - name: Attach Level Time Goals zip to GitHub release
+          args: -t split-StreamGoal -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        continue-on-error: true
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-LevelTimer_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        continue-on-error: true
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-BattleTime -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      # Die ZIPs der weiteren Addons an dasselbe GitHub-Release hängen (der Packager legt sie in split-*/.release ab),
+      # damit dort alle Addons zum Download liegen
+      - name: Attach sister addon zips to GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" sg-repo/.release/*.zip --clobber
+        run: gh release upload "$GITHUB_REF_NAME" split-*/.release/*.zip --clobber

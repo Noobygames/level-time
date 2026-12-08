@@ -7,9 +7,18 @@ package-as: LevelTimer
 move-folders:
   LevelTimer/LevelTimer_Archive: LevelTimer_Archive
 
+# Eigene CurseForge-Projekte (eigene Pakete über release.yml): der Unterbau ist Pflicht (die CurseForge-App installiert
+# ihn mit), das Schlachtfeld-Addon Battle Time nur optional (Spieler installieren es bei Bedarf selbst).
+required-dependencies:
+  - level-time-core
+optional-dependencies:
+  - battle-time
+
 ignore:
   - tests
   - StreamGoal
+  - BattleTime
+  - LevelTimer_Core
   - tools
   - curseforge
   - Makefile

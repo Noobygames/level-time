@@ -6,8 +6,38 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-07",
+    entries = {
+      { kind = "new",
+        deDE = "Battle Time bringt allein eigenen Verlauf mit Partien-Details, Einstellungen, Minimap-Knopf und den Befehl /bt mit.",
+        enUS = "Battle Time on its own now has its own history with match details, settings, a minimap button and the /bt command.",
+        frFR = "Battle Time seul dispose désormais de son historique avec détails des parties, de ses paramètres, d'un bouton de minicarte et de la commande /bt.",
+        esES = "Battle Time solo ahora tiene su propio historial con detalles de partidas, ajustes, botón del minimapa y el comando /bt." },
+      { kind = "change",
+        deDE = "Die Schlachtfeld-Funktionen sind jetzt das eigene Addon „Battle Time“; es läuft auch allein. Mit Level Time bleibt alles wie gewohnt, Battle Time muss dafür installiert und aktiv sein.",
+        enUS = "The battleground features are now their own addon \"Battle Time\", which also runs on its own. With Level Time everything stays as before, as long as Battle Time is installed and enabled.",
+        frFR = "Les fonctions de champ de bataille forment désormais l'addon « Battle Time », utilisable seul. Avec Level Time rien ne change, tant que Battle Time est installé et activé.",
+        esES = "Las funciones de campo de batalla son ahora el addon «Battle Time», que también funciona solo. Con Level Time todo sigue igual, siempre que Battle Time esté instalado y activado." },
+      { kind = "change",
+        deDE = "Schlachtfelder, die Battle Time allein aufgezeichnet hat, erscheinen nach dem Aktivieren von Level Time in dessen Verlauf.",
+        enUS = "Battlegrounds recorded by Battle Time on its own show up in Level Time's history once you enable Level Time.",
+        frFR = "Les champs de bataille enregistrés par Battle Time seul apparaissent dans l'historique de Level Time une fois celui-ci activé.",
+        esES = "Los campos de batalla registrados por Battle Time solo aparecen en el historial de Level Time al activarlo." },
+      { kind = "change",
+        deDE = "Die Taste der Schlachtfeld-Übersicht steht in den Tastenbelegungen jetzt unter „Battle Time“.",
+        enUS = "The battleground overview key is now listed under \"Battle Time\" in the key bindings.",
+        frFR = "La touche de l'aperçu du champ de bataille se trouve désormais sous « Battle Time » dans les raccourcis.",
+        esES = "La tecla del resumen de campo de batalla aparece ahora en «Battle Time» en las asignaciones de teclas." },
+    },
+  },
+  {
     date = "2026-12-06",
     entries = {
+      { kind = "change",
+        deDE = "Level Time braucht jetzt das Basis-Addon „Level Time Core“; die CurseForge-App installiert es mit, bei manueller Installation separat herunterladen.",
+        enUS = "Level Time now needs the base addon \"Level Time Core\"; the CurseForge app installs it for you, for a manual install download it separately.",
+        frFR = "Level Time nécessite désormais l'addon de base « Level Time Core » ; l'application CurseForge l'installe, pour une installation manuelle téléchargez-le séparément.",
+        esES = "Level Time ahora necesita el addon base «Level Time Core»; la app de CurseForge lo instala, en una instalación manual descárgalo por separado." },
       { kind = "new",
         deDE = "Schlachtfeld: Im Schlachtfeld zeigt der dritte Reiter des Hauptfensters Schaden, Heilung, Ehre, Todesstöße und mehr der laufenden Partie (automatisch umschaltbar).",
         enUS = "Battlegrounds: inside a battleground the third tab of the main window shows damage, healing, honor, killing blows and more of the current match (auto-switch optional).",

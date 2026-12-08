@@ -2735,4 +2735,5 @@ ns.locales.enUS = {
   ROW_BG_REP = "Reputation",
   TAB_BATTLEGROUND = "Battleground",
   TAB_BATTLEGROUND_TIP = "Stats of the current battleground match: damage, healing, honor and more. Right-click opens the settings.",
+  BT_HELP_HOSTED = "Battle Time commands:\n/bt - battleground history\n/bt settings - battleground settings\n/bt edit - move the displays\n/bt help - this list",
 }

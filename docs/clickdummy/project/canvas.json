@@ -1,6 +1,14 @@
 {
   "attachments": {},
   "boards": {
+    "BattleTime.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "Battle Time: eigenes Addon (Verlauf, Einstellungen)",
+      "w": 1740,
+      "x": 1500,
+      "y": 2440
+    },
     "Displays.dc.html": {
       "h": 1060,
       "is_interactive": true,
@@ -122,7 +130,8 @@
     "DungeonGuide.dc.html",
     "DungeonRecap.dc.html",
     "DungeonQuestHints.dc.html",
-    "Battleground.dc.html"
+    "Battleground.dc.html",
+    "BattleTime.dc.html"
   ],
   "pages": [],
   "title": "Level Time Clickdummy",

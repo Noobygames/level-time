@@ -2735,4 +2735,5 @@ ns.locales.deDE = {
   ROW_BG_REP = "Ruf",
   TAB_BATTLEGROUND = "Schlachtfeld",
   TAB_BATTLEGROUND_TIP = "Werte der laufenden Partie im Schlachtfeld: Schaden, Heilung, Ehre und mehr. Rechtsklick öffnet die Einstellungen.",
+  BT_HELP_HOSTED = "Battle-Time-Befehle:\n/bt - Verlauf der Schlachtfeld-Partien\n/bt settings - Schlachtfeld-Einstellungen\n/bt edit - Anzeigen verschieben\n/bt help - diese Liste",
 }
