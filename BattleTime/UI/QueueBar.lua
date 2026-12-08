@@ -1,0 +1,82 @@
+-- Warteschlangen-Balken im Schlachtfeld-Fenster (UI/BattlegroundDisplay.lua), im Stil der Eroberungsbalken
+-- (Grundgerüst aus UI/CaptureBar.lua): Füllung = Wartezeit / Schätzung in Akzentfarbe (voll, sobald die Schätzung
+-- überschritten ist; ohne Schätzung leer). Links der Name (eine Zeile, kürzt mit "..."), rechts zwei rechtsbündige
+-- Spalten fester Breite: Wartezeit hell (überfällig in Warnfarbe), "/ Schätzung" gedimmt. Die Spaltenbreiten legt das
+-- Fenster fest (größte Breite aller Zeilen), damit die Zeiten untereinander stehen. Nimmt keine Maus an (das Fenster
+-- bleibt ziehbar). Eintrag = eine Warteschlange aus BattlegroundStatus.Queues(). Einträge mit seconds sind Countdowns
+-- (Einlass bereit: grün, ab 10 s orange; Geistheiler-Welle: Akzent): Füllung = Restzeit / total, die Zeit steht in
+-- der Wartezeit-Spalte, die Schätzspalte bleibt leer.
+local _, ns = ...
+local L = ns.L
+
+local QueueBar = {}
+ns.QueueBar = QueueBar
+
+local PADDING = 4
+local GAP = 8  -- zwischen Name, Wartezeit und Schätzung
+local TIME_SAMPLE = "88:88"  -- Mindestbreite der Zeitspalten (Ziffern sind nicht gleich breit)
+local URGENT_SECONDS = 10  -- ab hier ist ein Einlass dringend
+
+-- Natürliche Balkenbreite für die gemeinsamen Spaltenbreiten aller Zeilen
+function QueueBar.Width(nameWidth, waitedWidth, estimateWidth)
+  return PADDING + nameWidth + GAP + waitedWidth + (estimateWidth > 0 and GAP + estimateWidth or 0) + PADDING
+end
+
+function QueueBar.Create(parent, height)
+  local bar = ns.CaptureBar.CreateBase(parent, height)
+  bar:EnableMouse(false)
+  bar.waited = bar.time
+  bar.estimate = ns.CaptureBar.NewText(bar, "RIGHT")
+  bar.estimate:SetTextColor(ns.Theme.RGB("muted"))
+  bar.label:SetPoint("LEFT", bar, "LEFT", PADDING, 0)
+
+  -- Natürliche Breite einer Schriftzeile für text
+  local function measure(fontString, text)
+    fontString:SetWidth(0)
+    ns.Widgets.SetTextIfChanged(fontString, text)
+    return fontString:GetStringWidth() or 0
+  end
+
+  -- Texte setzen und natürliche Breiten liefern: Name, Wartezeit, Schätzung (0 ohne Schätzung)
+  function bar:Measure(queue)
+    local minutes = ns.BattlegroundDisplay.Minutes
+    local waited = math.max(measure(self.waited, TIME_SAMPLE), measure(self.waited, minutes(queue.seconds or queue.waited)))
+    if queue.seconds then
+      measure(self.estimate, "")
+      return measure(self.label, queue.ready and string.format(L.BG_QUEUE_READY, queue.name) or queue.name), waited, 0
+    end
+    local estimate = 0
+    if queue.estimated then
+      estimate = math.max(measure(self.estimate, string.format(L.BG_QUEUE_ESTIMATE, TIME_SAMPLE)),
+        measure(self.estimate, string.format(L.BG_QUEUE_ESTIMATE, minutes(queue.estimated))))
+    else
+      measure(self.estimate, "")
+    end
+    return measure(self.label, queue.name), waited, estimate
+  end
+
+  -- Nach Measure: Balken auf width setzen, Spalten nach den gemeinsamen Breiten ausrichten
+  function bar:Layout(queue, width, waitedWidth, estimateWidth)
+    if queue.seconds then
+      local urgent = queue.ready and queue.seconds <= URGENT_SECONDS
+      self.overdue = urgent
+      ns.CaptureBar.SetFill(self, queue.seconds / math.max(queue.total or queue.seconds, 1),
+        urgent and "warning" or queue.ready and "good" or "accent")
+      self.waited:SetTextColor(ns.Theme.RGB(urgent and "warning" or "text"))
+    else
+      self.overdue = queue.estimated ~= nil and queue.waited > queue.estimated
+      ns.CaptureBar.SetFill(self, queue.estimated and queue.waited / queue.estimated or 0, "accent")
+      self.waited:SetTextColor(ns.Theme.RGB(self.overdue and "warning" or "text"))
+    end
+    local columns = waitedWidth + (estimateWidth > 0 and GAP + estimateWidth or 0)
+    self.estimate:SetWidth(estimateWidth > 0 and estimateWidth or 1)
+    self.estimate:ClearAllPoints()
+    self.estimate:SetPoint("RIGHT", self, "RIGHT", -PADDING, 0)
+    self.waited:SetWidth(waitedWidth)
+    self.waited:ClearAllPoints()
+    self.waited:SetPoint("RIGHT", self, "RIGHT", -PADDING - columns + waitedWidth, 0)
+    self.label:SetWidth(math.max(1, width - 2 * PADDING - columns - GAP))
+    self:SetWidth(width)
+  end
+  return bar
+end

@@ -51,7 +51,10 @@ function GetChatWindowInfo(id) return "Chat " .. id, wow.chatWindowSizes[id] or 
 function FCF_SetChatWindowFontSize(_, chatFrame, size) wow.chatWindowSizes[chatFrame:GetID()] = size end
 -- Nachrichtenfilter wie Blizzards ChatFrameUtil; wow.chatFiltered(event, ...) = true, wenn ein Filter verwirft
 wow.chatFilters = {}
+-- Chat-Eingabefeld mit vorbelegtem Text (ChatFrameUtil.OpenChat): wow.openedChat = Liste der Texte
+wow.openedChat = {}
 ChatFrameUtil = {
+  OpenChat = function(text) table.insert(wow.openedChat, text) end,
   AddMessageEventFilter = function(event, filter)
     wow.chatFilters[event] = wow.chatFilters[event] or {}
     table.insert(wow.chatFilters[event], filter)

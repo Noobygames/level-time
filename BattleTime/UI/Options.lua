@@ -47,6 +47,7 @@ builder.AddSection("SECTION_BATTLEGROUND")
 builder.AddToggles({
   toggle("BG_DISPLAY_TOGGLE", "bgDisplay"),
   dependent(toggle("BG_QUEUE_TOGGLE", "bgDisplayQueue"), "bgDisplay"),
+  dependent(toggle("BG_READY_SOUND_TOGGLE", "bgReadySound"), "bgDisplay"),
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })

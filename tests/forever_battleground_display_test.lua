@@ -28,14 +28,63 @@ addon.Set("bgDisplay", true)
 tick()
 expect("Warteschlange: sichtbar", Display.Shown(), true)
 expect("Warteschlangenzeile", Display.Text(), string.format(L.BG_QUEUE_LINE_ESTIMATE, "Warsongschlucht", "1:05", "3:00"))
+-- Fenster: Name links, Wartezeit und Schätzung rechtsbündig in eigenen Spalten
+local rows = Display.QueueRows()
+expect("Zeile: Name", rows[1].name, "Warsongschlucht")
+expect("Zeile: Wartezeit", rows[1].waited, "1:05")
+expect("Zeile: Schätzung", rows[1].estimate, string.format(L.BG_QUEUE_ESTIMATE, "3:00"))
+state.battlefieldQueues = { queue, { status = "queued", mapName = "Arathibecken", waited = 754000, estimated = 1281000 } }
+tick()
+rows = Display.QueueRows()
+expect("zwei Zeilen", #rows, 2)
+expect("Wartezeiten in einer Spalte", rows[2].waitedRight, rows[1].waitedRight)
+-- Balken gegen die Schätzung (LT-624): Füllung = Wartezeit / Schätzung, gedeckelt; überfällig = volle Füllung
+expectNear("Füllung 65/180", rows[1].fill, 65 / 180, 0.001)
+expect("nicht überfällig", rows[1].overdue, false)
+expect("Kopf draußen: Abschnitt Warteschlange", Display.Title(), L.BG_QUEUE_HEADER)
+state.battlefieldQueues = { queue, { status = "queued", mapName = "Alteractal", waited = 600000, estimated = 300000 } }
+tick()
+rows = Display.QueueRows()
+expect("überfällig: Füllung voll", rows[2].fill, 1)
+expect("überfällig: markiert", rows[2].overdue, true)
+expect("überfällig: Zeiten", rows[2].waited .. " " .. rows[2].estimate, "10:00 " .. string.format(L.BG_QUEUE_ESTIMATE, "5:00"))
+state.battlefieldQueues = { queue }
 
 queue.estimated = 0
 tick()
 expect("ohne Schätzung nur Wartezeit", Display.Text(), string.format(L.BG_QUEUE_LINE, "Warsongschlucht", "1:05"))
+rows = Display.QueueRows()
+expect("ohne Schätzung: leere Spalte", rows[1].estimate, "")
+expect("ohne Schätzung: keine Füllung", rows[1].fill, 0)
 
 queue.status = "confirm"
 tick()
-expect("confirm: Bereit-Timer zuständig, keine Zeile", Display.Shown(), false)
+expect("confirm ohne Restzeit: keine Zeile", Display.Shown(), false)
+
+-- Einlass bereit (LT-622): grüner Countdown-Balken vorn, Ton einmal bei 10 s
+local played = {}
+function PlaySound(id) table.insert(played, id) end
+queue.expiration = 40
+tick(0)
+rows = Display.QueueRows()
+expect("bereit: Name", rows[1].name, string.format(L.BG_QUEUE_READY, "Warsongschlucht"))
+expect("bereit: Restzeit", rows[1].waited, "0:40")
+expectNear("bereit: Füllung", rows[1].fill, 1, 0.001)
+tick(20)
+queue.expiration = 20
+tick(0)
+expectNear("bereit: Füllung sinkt", Display.QueueRows()[1].fill, 0.5, 0.001)
+expect("noch kein Ton", #played, 0)
+queue.expiration = 9
+tick(0)
+expect("Ton bei 10 s", #played, 1)
+expect("bereit: dringend", Display.QueueRows()[1].overdue, true)
+queue.expiration = 8
+tick(0)
+expect("Ton nur einmal", #played, 1)
+queue.expiration = 0
+tick(0)
+expect("Einladung weg: verborgen", Display.Shown(), false)
 
 queue.status, queue.suspend = "queued", true
 tick()
@@ -56,6 +105,7 @@ state.matchState = 2
 wow.fire("START_TIMER", 0, 60, 120)
 refresh()
 expect("Vorbereitung", Display.Text(), string.format(L.BG_STATE_PREPARING_TIME, "1:00"))
+expect("Kopf im Schlachtfeld: Fenstertitel", Display.Title(), L.EDIT_FRAME_BATTLEGROUND)
 tick(30)
 expect("Countdown läuft", Display.Text(), string.format(L.BG_STATE_PREPARING_TIME, "0:30"))
 wow.fire("START_TIMER", 1, 5, 5)
@@ -93,9 +143,35 @@ state.battlefieldWinner = 255
 refresh()
 expect("Ende ohne Sieger", Display.Text(), L.BG_STATE_ENDED)
 
+-- Geistheiler (LT-623): nur als Geist im Schlachtfeld
+state.spiritHealerTime = 12
+tick(0)
+expect("lebendig: keine Welle", #Display.QueueRows(), 0)
+state.dead = true
+tick(0)
+expect("tot: Wellenbalken", Display.QueueRows()[1].name, L.BG_SPIRIT_HEALER)
+expect("tot: Restzeit", Display.QueueRows()[1].waited, "0:12")
+state.dead = false
+
+-- Einklappen (LT-628): nur Kopfzeile mit Spielstand, Zustand bleibt im Rahmeneintrag
+state.matchState, state.battlefieldWinner = 3, nil
+state.areaPois = { [MAP] = { { id = 1, name = "Stallungen", timed = true, seconds = 50 } } }
+refresh()
+expect("ausgeklappt: Ziel sichtbar", #Display.Bars(), 1)
+Display.ToggleCollapsed()
+expect("eingeklappt", Display.IsCollapsed(), true)
+expect("eingeklappt: keine Balken", #Display.Bars(), 0)
+expect("eingeklappt: Fenster bleibt", Display.Shown(), true)
+expectTrue("eingeklappt gespeichert", addon.db.frames.battleground.collapsed)
+Display.ToggleCollapsed()
+expect("wieder ausgeklappt", #Display.Bars(), 1)
+state.areaPois = nil
+
 -- Draußen ohne Warteschlange: verborgen
 state.instance = nil
 tick()
+Display.ToggleCollapsed()
+expect("draußen: Klick ändert nichts", addon.db.frames.battleground.collapsed, nil)
 expect("draußen verborgen", Display.Shown(), false)
 
 -- Edit-Modus: Vorschau auch bei ausgeschalteter Anzeige
@@ -113,6 +189,7 @@ state.matchDuration = 65
 state.itemCounts = { [20558] = 1 }
 tick()
 expectTrue("Singular: +1 Marke", Display.Text():find(string.format(L.BG_MARKS_GAINED_ONE, 1), 1, true))
+state.itemIcons[20558] = 133784  -- Symbol im Fenster, nicht im Text
 state.itemCounts = { [20558] = 12, [20559] = 7 }  -- Ausgangswert der Sitzung war 0: 12 + 7 zählen als Zuwachs (19)
 tick()
 expectTrue("Zählerzeile", Display.Text():find(string.format(L.BG_MARKS_LINE, L.BG_MARK_WSG .. " 12 · " .. L.BG_MARK_AB .. " 7"), 1, true))

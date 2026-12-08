@@ -6,6 +6,32 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-08",
+    entries = {
+      { kind = "change",
+        deDE = "Geteilte Eroberungszeiten gehen immer auf Englisch an die Gruppe, auch die Namen von Türmen, Bunkern und Basen, damit jeder sie lesen kann.",
+        enUS = "Shared capture times are always sent to the group in English, including tower, bunker and base names, so everyone can read them.",
+        frFR = "Les temps de capture partagés sont toujours envoyés au groupe en anglais, noms des tours, fortins et bases compris, pour que tout le monde puisse les lire.",
+        esES = "Los tiempos de captura compartidos se envían siempre al grupo en inglés, incluidos los nombres de torres, búnkeres y bases, para que todos puedan leerlos.",
+      },
+      { kind = "new",
+        deDE = "Schlachtfeld-Fenster: Die Einladung zeigt die Restzeit zum Betreten als Balken mit Warnton bei 10 Sekunden (abschaltbar), als Geist läuft ein Balken bis zur nächsten Wiederbelebung, und ein Klick auf den Kopf klappt das Fenster auf Uhr und Spielstand ein.",
+        enUS = "Battleground window: the invitation shows the time left to enter as a bar with a warning sound at 10 seconds (can be turned off), a bar counts down to the next resurrection while you are a ghost, and clicking the header collapses the window to the clock and score.",
+        frFR = "Fenêtre de champ de bataille : l'invitation affiche le temps restant pour entrer sous forme de barre avec un son d'alerte à 10 secondes (désactivable), une barre compte jusqu'à la prochaine résurrection en tant que fantôme, et un clic sur l'en-tête réduit la fenêtre à l'horloge et au score.",
+        esES = "Ventana de campo de batalla: la invitación muestra el tiempo restante para entrar como barra con aviso sonoro a los 10 segundos (se puede desactivar), una barra cuenta hasta la próxima resurrección como fantasma, y al hacer clic en el encabezado la ventana se reduce al reloj y la puntuación." },
+      { kind = "fix",
+        deDE = "Eroberungszeiten teilen: Sperrt das Spiel den Addon-Chat (im Kampf oder in der Partie), steht die Zeile fertig im Chat-Eingabefeld und geht mit Enter raus; in Schlachtzügen an den Schlachtzug.",
+        enUS = "Sharing capture times: when the game blocks addon chat (in combat or during the match), the line waits in the chat box and goes out with Enter; in raids it goes to the raid.",
+        frFR = "Partage des temps de capture : si le jeu bloque le chat des addons (en combat ou pendant la partie), la ligne attend dans la zone de saisie et part avec Entrée ; en raid, elle va au raid.",
+        esES = "Compartir tiempos de captura: si el juego bloquea el chat de addons (en combate o durante la partida), la línea espera en el cuadro de chat y sale con Intro; en bandas va a la banda." },
+      { kind = "change",
+        deDE = "Schlachtfeld-Fenster: Warteschlangen als Balken gegen die geschätzte Wartezeit (überfällig in Orange), Eroberungsbalken sind besser lesbar und zeigen die letzten Sekunden in Gold.",
+        enUS = "Battleground window: queues show as bars against the estimated wait (overdue in orange), capture bars are easier to read and show the last seconds in gold.",
+        frFR = "Fenêtre de champ de bataille : les files d'attente s'affichent en barres face à l'attente estimée (dépassement en orange), les barres de capture sont plus lisibles et affichent les dernières secondes en or.",
+        esES = "Ventana de campo de batalla: las colas se muestran como barras frente a la espera estimada (en naranja si se pasa) y las barras de captura se leen mejor y muestran los últimos segundos en dorado." },
+    },
+  },
+  {
     date = "2026-12-07",
     entries = {
       { kind = "new",

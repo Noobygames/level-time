@@ -446,6 +446,21 @@ for _, event in ipairs({ "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORD
   end)
 end
 
+-- LT626.bg.yells: Rufe und Emotes von NPCs im Schlachtfeld (AV-Generäle und Hauptmänner: Pull, Rückzug, Tod) im
+-- genauen Wortlaut samt Sprecher; nur in PvP-Instanzen, höchstens MAX_BG_YELLS Zeilen je Sitzung
+local MAX_BG_YELLS = 200
+local bgYells = 0
+for _, event in ipairs({ "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_RAID_BOSS_EMOTE" }) do
+  probeEvents.Add(event, nil, function(text, speaker)
+    if not DebugLog.IsEnabled() or bgYells >= MAX_BG_YELLS then return end
+    local _, instanceType = IsInInstance()
+    if instanceType ~= "pvp" then return end
+    bgYells = bgYells + 1
+    write({ area = "event", probe = "LT626.bg.yells", event = event, text = ns.IsSecret(text) and "<secret>" or text,
+      speaker = ns.IsSecret(speaker) and "<secret>" or speaker, map = (call("GetInstanceInfo")) })
+  end)
+end
+
 -- LT594.bg.pois: Ziele im Schlachtfeld (AREA_POIS_UPDATED): je Ziel nur, wenn sich Symbol (textureIndex) oder Restzeit
 -- seit der letzten Zeile geändert haben; höchstens MAX_BG_POIS Zeilen je Sitzung
 local MAX_BG_POIS = 300

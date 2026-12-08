@@ -20,6 +20,10 @@ function GetBattlefieldStatus(index)
   if not queue then return "none" end
   return queue.status, queue.mapName, nil, nil, queue.suspend
 end
+-- Einlass bereit (status "confirm"): queue.expiration in Sekunden
+function GetBattlefieldPortExpiration(index) return ((state.battlefieldQueues or {})[index] or {}).expiration or 0 end
+-- Geistheiler: state.spiritHealerTime (Sekunden bis zur nächsten Welle)
+function GetAreaSpiritHealerTime() return state.spiritHealerTime or 0 end
 function GetBattlefieldTimeWaited(index) return state.battlefieldQueues[index].waited end
 function GetBattlefieldEstimatedWaitTime(index) return state.battlefieldQueues[index].estimated end
 -- Spielstand und Ziele gibt es nicht in Classic Era (Szenarien era_*): state.matchState/matchDuration,

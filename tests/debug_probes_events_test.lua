@@ -47,6 +47,18 @@ expectTrue("geheimer Text als <secret>", addon.DebugLog.Lines()[before + 2]:find
 for _ = 1, 250 do wow.fire("CHAT_MSG_BG_SYSTEM_ALLIANCE", "Flagge") end
 expectTrue("BG-Meldungen gedeckelt", #addon.DebugLog.Lines() - before <= 200 + 1)
 
+-- LT-626: NPC-Rufe nur im Schlachtfeld, mit Sprecher
+wow.state.instance = nil
+before = #addon.DebugLog.Lines()
+wow.fire("CHAT_MSG_MONSTER_YELL", "Außerhalb", "Herold")
+expect("Ruf außerhalb des Schlachtfelds: keine Zeile", #addon.DebugLog.Lines(), before)
+wow.state.instance = { name = "Alteractal", type = "pvp" }
+wow.fire("CHAT_MSG_MONSTER_YELL", "Ihr wagt es?", "Vanndar Sturmlanze")
+expect("Ruf im Schlachtfeld: eine Zeile", #addon.DebugLog.Lines(), before + 1)
+expectTrue("Sprecher im Log", addon.DebugLog.Lines()[before + 1]:find("Vanndar", 1, true)
+  and addon.DebugLog.Lines()[before + 1]:find("LT626.bg.yells", 1, true))
+wow.state.instance = nil
+
 -- LT-594: Ziele im Schlachtfeld, nur bei geändertem Symbol oder geänderter Restzeit
 C_Map = { GetBestMapForUnit = function() return 1459 end }
 wow.state.instance = { name = "Alteractal", type = "pvp" }

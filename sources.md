@@ -35,6 +35,8 @@ Classic Era, Anniversary, WoW Forever). Our generator `tools/flights` (`make fli
 
 Each of these files names the game build it was generated from.
 
+By hand (one-time export, 2026-12-08): English names of the Alterac Valley and Arathi Basin objectives (DB2 AreaPOI, Classic Era) for shared capture times (`BattleTime/Assist/BattlegroundPoiNames.lua`).
+
 ## 3. Speedrun records
 
 The world records shown by the speedrun features come from the public API of <https://www.speedrun.com>

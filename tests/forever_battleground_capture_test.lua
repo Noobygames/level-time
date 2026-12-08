@@ -23,8 +23,8 @@ end
 local function bars() return Display.Bars() end
 
 state.areaPois = { [MAP] = {
-  { id = 1, name = "Eisblut-Turm", timed = true, seconds = 151, textureIndex = 21 },
-  { id = 2, name = "Dun Baldar-Nordbunker", timed = true, seconds = 45, textureIndex = 22 },
+  { id = 1252, name = "Eisblut-Turm", timed = true, seconds = 151, textureIndex = 21 },
+  { id = 1250, name = "Dun Baldar-Nordbunker", timed = true, seconds = 45, textureIndex = 22 },
   { id = 3, name = "Frostwolf-Friedhof", timed = true, textureIndex = 13 },
   { id = 4, name = "Stormpike-Friedhof", timed = false, textureIndex = 15 },
 } }
@@ -58,8 +58,7 @@ state.inGroup = true
 click(bars()[1])
 expect("Klick: eine Zeile", #wow.sentChat, 1)
 expect("Kanal im Schlachtfeld", wow.sentChat[1].chatType, "INSTANCE_CHAT")
-expectTrue("Zeile mit Name und Zeit", wow.sentChat[1].message:find(
-  string.format(L.BG_SHARE, "Dun Baldar-Nordbunker", "0:35"), 1, true))
+expectTrue("Zeile englisch mit Name und Zeit", wow.sentChat[1].message:find("Dun Baldar North Bunker: 0:35 until captured", 1, true))
 click(bars()[1])
 expect("gleiches Ziel binnen 10 s: nichts", #wow.sentChat, 1)
 click(bars()[2])
@@ -71,16 +70,20 @@ expect("nach 10 s wieder erlaubt", #wow.sentChat, 3)
 -- Shift+Klick: alle laufenden Zeiten in einer Zeile
 click(bars()[1], true)
 expect("Shift+Klick: eine Zeile", #wow.sentChat, 4)
-expectTrue("alle Zeiten", wow.sentChat[4].message:find("Eisblut-Turm", 1, true)
-  and wow.sentChat[4].message:find("Nordbunker", 1, true))
+expectTrue("alle Zeiten", wow.sentChat[4].message:find("Captures: ", 1, true)
+  and wow.sentChat[4].message:find("Iceblood Tower", 1, true)
+  and wow.sentChat[4].message:find("Dun Baldar North Bunker", 1, true))
 click(bars()[1], true)
 expect("Shift+Klick gedrosselt", #wow.sentChat, 4)
 
--- Chat gesperrt: nichts gesendet
+-- Chat gesperrt: nichts gesendet, die Zeile steht im Chat-Eingabefeld für den Instanzchat
 state.chatLockdown = true
 tick(11)
 click(bars()[1])
 expect("Sperre: nichts gesendet", #wow.sentChat, 4)
+expect("Sperre: Eingabefeld geöffnet", #wow.openedChat, 1)
+expectTrue("Eingabefeld mit Instanzchat und Zeit", wow.openedChat[1]:find("^/i ")
+  and wow.openedChat[1]:find("North Bunker", 1, true))
 state.chatLockdown = false
 
 -- Ende des Schlachtfelds

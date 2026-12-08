@@ -276,6 +276,30 @@ X.CheckListData = {
       "Debug-Log einschalten, Warsongschlucht spielen, Flaggen aufnehmen, fallen lassen und erobern abwarten, dann /reload und 'make debuglog'.",
       "Erwartung: Zeilen mit probe LT597.bg.messages (höchstens 200 je Sitzung) für CHAT_MSG_BG_SYSTEM_ALLIANCE/HORDE/NEUTRAL mit dem genauen Text und der Karte; kein Text ist '<secret>'.",
     } },
+  { id = "LT-622", client = "forever", triggers = { "anywhere" },
+    title = "Schlachtfeld bereit: Restzeit-Balken und Ton bei 10 Sekunden",
+    steps = {
+      "Für ein Schlachtfeld anmelden, Battle-Time-Fenster offen lassen und warten, bis 'Betreten' angeboten wird; nicht sofort betreten.",
+      "Erwartung: oberste Zeile 'Bereit: <Karte>' mit grünem Balken, der zur echten Restzeit des Blizzard-Dialogs passt (Sekunden, nicht Millisekunden); ab 10 s orange und genau ein Warnton (Option 'Ton bei Schlachtfeld bereit' aus = kein Ton).",
+    } },
+  { id = "LT-623", client = "forever", triggers = { "anywhere" },
+    title = "Geistheiler-Welle: Timer bis zur nächsten Wiederbelebung",
+    steps = {
+      "Im Schlachtfeld sterben, freilassen und am Geistheiler warten (auch einmal, während ringsum gekämpft wird).",
+      "Erwartung: Balken 'Nächste Wiederbelebung' zählt bis zur Welle herunter und springt danach neu an; Wiederbelebung passiert bei 0; Abstand der Wellen ca. 30 s (sonst Balkenlänge anpassen); verschwindet nach der Wiederbelebung.",
+    } },
+  { id = "LT-628", client = "all", triggers = { "anywhere" },
+    title = "Schlachtfeld-Fenster per Klick auf den Kopf einklappen",
+    steps = {
+      "Im Schlachtfeld auf die Kopfzeile des Battle-Time-Fensters klicken, danach /reload, dann erneut klicken; auch mit anderer UI-Skalierung testen.",
+      "Erwartung: eingeklappt nur Titelzeile mit Uhr/Spielstand; Zustand bleibt nach /reload; zweiter Klick klappt aus; Ziehen des Fensters funktioniert weiter; außerhalb des Schlachtfelds nie eingeklappt.",
+    } },
+  { id = "LT-626", client = "forever", triggers = { "anywhere" },
+    title = "Alteractal: Rufe der Generäle und Hauptmänner (Pull, Rückzug, Tod)",
+    steps = {
+      "Debug-Log einschalten, Alteractal bis zum Ende spielen; möglichst einen Pull auf Balinda/Galvangar oder einen General miterleben (auch Abbruch/Rückzug), dann /reload und 'make debuglog'.",
+      "Erwartung: Zeilen mit probe LT626.bg.yells (CHAT_MSG_MONSTER_YELL/EMOTE, RAID_BOSS_EMOTE) mit Sprecher und genauem Text für Aggro, Rückzug und Tod von Vanndar, Balinda, Drek'Thar, Galvangar; kein Text ist '<secret>'.",
+    } },
   { id = "LT-594", client = "all", triggers = { "anywhere" },
     title = "Eroberungsbalken: Ziele mit Zeit, Klick sendet an die Gruppe",
     steps = {

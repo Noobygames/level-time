@@ -26,23 +26,35 @@ button,input{font-family:inherit}
     </sc-for>
   </div>
 
-  <!-- Schlachtfeld-Fenster (UI/BattlegroundDisplay.lua): Kopfzeile mit Spielstand rechts, im Alteractal Stand von Türmen und Friedhöfen, Eroberungsbalken, Marken gedimmt -->
+  <!-- Schlachtfeld-Fenster (UI/BattlegroundDisplay.lua): Kopfzeile mit Spielstand rechts, im Alteractal Stand von Türmen und Friedhöfen, Warteschlangen-Balken, Eroberungsbalken, Marken gedimmt -->
   <section style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
-    <span style="font-size: 12px; color: #9fb3a8">Schlachtfeld-Fenster (verschiebbar, /lt edit; im Schlachtfeld feste Breite 240 px, lange Namen kürzen im Balken): Titel links, Spielzeit rechts; im Alteractal darunter der Stand der Türme und Friedhöfe; Eroberungsbalken (Höhe 16, Füllung = Restzeit und leert sich, Farbe/Wappen = erobernde Fraktion, kürzeste zuerst), Klick sendet die Zeit an die Gruppe, Shift+Klick alle Zeiten; Marken gedimmt</span>
+    <span style="font-size: 12px; color: #9fb3a8">Schlachtfeld-Fenster (verschiebbar, /lt edit; im Schlachtfeld feste Breite 240 px, lange Namen kürzen im Balken): Titel links, Spielzeit rechts; Trenner unter dem Kopf; Warteschlangen als Balken wie die Eroberungsbalken (Höhe 16, Füllung Gold = Wartezeit / Schätzung, gedeckelt; Name links, kürzt mit "..."; Wartezeit hell, überfällig orange, "/ Schätzung" gedimmt in zwei rechtsbündigen Spalten, Mindestbreite "88:88"; außerhalb des Schlachtfelds ersetzt der gedimmte Abschnittstitel "Warteschlange" den Fenstertitel; Einladung "Bereit: Name" ganz oben als Countdown-Balken in derselben Form (Füllung grün = Restzeit und leert sich, Zeit in der Wartezeit-Spalte, ab 10 s orange mit Ton); als Geist im Schlachtfeld ein Balken "Nächste Wiederbelebung" (Akzent, 30-s-Wellen); Klick auf den Kopf klappt das Schlachtfeld-Fenster auf Titel und Spielzeit ein); im Alteractal darunter der Stand der Türme und Friedhöfe; Eroberungsbalken (Höhe 16, Abstand 4, Texte mit Kontur, Zeit rechtsbündig, letzte 10 Sekunden in Gold, Füllung = Restzeit und leert sich, Farbe/Wappen = erobernde Fraktion, kürzeste zuerst), Klick sendet die Zeit an die Gruppe, Shift+Klick alle Zeiten; Marken mit Symbol gedimmt unter einem Trenner</span>
     <div style="width: 240px; box-sizing: border-box; background: rgba(8,8,10,0.8); border: 1px solid #555; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
       <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="color: #ffd100; font-weight: 700">Schlachtfeld</span><span title="Spielzeit">{{duration}}</span></div>
+      <div style="height: 1px; background: #333"></div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <sc-for list="{{queues}}" as="q" hint-placeholder-count="3">
+          <span title="Warteschlange: {{q.name}} (Wartezeit / Schätzung)" style="position: relative; display: flex; align-items: center; gap: 8px; height: 16px; padding: 0 4px; border: 1px solid #333; border-radius: 3px; overflow: hidden; background: #111; box-sizing: border-box; font-size: 13px; font-variant-numeric: tabular-nums">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{q.fill}}%; background: #ffd100; opacity: 0.55"></span>
+            <span style="position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{q.name}}</span>
+            <span style="position: relative; flex: none; min-width: 36px; text-align: right; font-weight: 700; color: {{q.waitedColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{q.waited}}</span>
+            <span style="position: relative; flex: none; min-width: 44px; text-align: right; color: #c8c8c8; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{q.estimate}}</span>
+          </span>
+        </sc-for>
+      </div>
       <div style="display: {{standingDisplay}}; flex-direction: column"><span>{{towersLine}}</span><span>{{graveyardsLine}}</span></div>
-      <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
         <sc-for list="{{objectives}}" as="o" hint-placeholder-count="4">
           <span title="{{o.tip}}" style="position: relative; display: flex; align-items: center; gap: 4px; height: 16px; padding: 0 4px; border: 1px solid #333; border-radius: 3px; overflow: hidden; background: #111; box-sizing: border-box; font-size: 13px; font-variant-numeric: tabular-nums">
             <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{o.fill}}%; background: {{o.color}}; opacity: 0.55"></span>
             <span style="position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: {{o.color}}; filter: brightness(1.3); box-shadow: 0 0 0 1px rgba(0,0,0,0.5)"></span>
             <span style="position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000">{{o.name}}</span>
-            <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; text-shadow: 1px 1px 0 #000">{{o.state}}</span>
+            <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; color: {{o.timeColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{o.state}}</span>
           </span>
         </sc-for>
       </div>
-      <span style="color: #c8c8c8">Marken: WSG 12 · AB 7 · AV 3</span>
+      <div style="height: 1px; background: #333"></div>
+      <span style="color: #c8c8c8">Marken: <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> WSG 12 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AB 7 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AV 3</span>
     </div>
   </section>
 
@@ -105,7 +117,7 @@ button,input{font-family:inherit}
                 <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{o.fill}}%; background: {{o.color}}; opacity: 0.55"></span>
                 <span style="position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: {{o.color}}; filter: brightness(1.3); box-shadow: 0 0 0 1px rgba(0,0,0,0.5)"></span>
                 <span style="position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000">{{o.name}}</span>
-                <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; text-shadow: 1px 1px 0 #000">{{o.state}}</span>
+                <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; color: {{o.timeColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{o.state}}</span>
               </span>
             </sc-for>
             <span style="display: {{objectivesEmpty}}; color: #8a8a8a">Keine laufenden Eroberungen</span>
@@ -124,7 +136,7 @@ button,input{font-family:inherit}
           <span style="position: relative; display: inline-flex; align-items: center; gap: 4px; height: 16px; padding: 0 4px; border: 1px solid #333; border-radius: 3px; overflow: hidden; background: #111; box-sizing: border-box; font-size: 12px; font-variant-numeric: tabular-nums">
             <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{p.fill}}%; background: {{p.color}}; opacity: 0.55"></span>
             <span style="position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{p.color}}; filter: brightness(1.3)"></span>
-            <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; text-shadow: 1px 1px 0 #000">{{p.label}}</span>
+            <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; color: {{p.timeColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{p.label}}</span>
           </span>
         </div>
       </sc-for>
@@ -185,12 +197,14 @@ class Component extends DCLogic {
         kb: p[3], deaths: p[4], damage: num(p[5]), healing: num(p[6]), honor: p[7], bg: p[8] ? 'rgba(255,209,0,0.12)' : i % 2 ? 'rgba(255,255,255,0.05)' : 'transparent',
         selfMark: p[8] ? GOLD : 'transparent', tip: p[0] + ' (' + p[1] + ')' + (p[8] ? ', du' : '') })),
       rankNote: 'Plätze 1-14 von 80 · Mausrad (Zeilen neutral gestreift, links Farbmarke rot = Horde, blau = Allianz; deine Zeile mit weißem Namen, goldener Marke, Trennlinie darunter und immer oben)',
-      pins: timed.map((o) => ({ ...fac(o[2]), x: o[4], y: o[5], name: o[0], label: fmt(o[3]), fill: Math.round(o[3] / CAP[s.bg] * 100),
+      pins: timed.map((o) => ({ ...fac(o[2]), x: o[4], y: o[5], name: o[0], label: fmt(o[3]), timeColor: o[3] <= 10 ? '#ffd100' : '#f2f2f2', fill: Math.round(o[3] / CAP[s.bg] * 100),
         tip: o[0] + ': ' + fmt(o[3]) })),
       standingDisplay: s.bg === 'av' ? 'flex' : 'none',
       towersLine: 'Türme stehen: Horde 3/4 · Allianz 2/4', graveyardsLine: 'Friedhöfe: Horde 2 · Allianz 1',
       objectivesEmpty: timed.length ? 'none' : 'block',
-      objectives: timed.map((o) => ({ ...fac(o[2]), name: o[0], state: fmt(o[3]), fill: Math.round(o[3] / CAP[s.bg] * 100),
+      queues: [['Alteractal', 344, 539], ['Warsongschlucht', 217, 1281], ['Darkspear-Inseln', 914, 803]].map(([name, waited, est]) => ({ name, waited: fmt(waited), estimate: '/ ' + fmt(est),
+        fill: Math.min(100, Math.round(waited / est * 100)), waitedColor: waited > est ? '#ff9a3c' : '#f2f2f2' })),
+      objectives: timed.map((o) => ({ ...fac(o[2]), name: o[0], state: fmt(o[3]), timeColor: o[3] <= 10 ? '#ffd100' : '#f2f2f2', fill: Math.round(o[3] / CAP[s.bg] * 100),
         tip: o[0] + ': ' + (o[2] === 'H' ? 'Horde' : 'Allianz') + ' erobert, fällt in ' + fmt(o[3]) + ' | Klick: an Gruppe senden, Shift+Klick: alle Zeiten' }))
     };
   }

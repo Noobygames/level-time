@@ -69,7 +69,13 @@ function BattlegroundMarks.IsEnabled()
   return Status.IsEnabled() and ns.db.bgDisplayMarks == true
 end
 
--- { { label, count, gained } } je Marke; total = Zuwachs aller Marken; rate = Zuwachs je Stunde Schlachtfeldzeit (nil
+-- Symbol (Datei-ID) der Marke, nil ohne API oder solange das Spiel das Item nicht kennt
+local function itemIcon(id)
+  local fn = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  return fn and fn(id) or nil
+end
+
+-- { { label, count, gained, icon } } je Marke; total = Zuwachs aller Marken; rate = Zuwachs je Stunde Schlachtfeldzeit (nil
 -- bei zu kurzer Zeit oder ohne Zuwachs)
 function BattlegroundMarks.Get()
   scan()
@@ -78,7 +84,7 @@ function BattlegroundMarks.Get()
   for _, mark in ipairs(BattlegroundMarks.MARKS) do
     local add = gained[mark.id] or 0
     total = total + add
-    table.insert(list, { label = mark.label, count = lastCount[mark.id] or 0, gained = add })
+    table.insert(list, { label = mark.label, count = lastCount[mark.id] or 0, gained = add, icon = itemIcon(mark.id) })
   end
   local seconds = battlegroundSeconds + (enteredAt and GetTime() - enteredAt or 0)
   local rate = total > 0 and seconds >= MIN_RATE_SECONDS and total * SECONDS_PER_HOUR / seconds or nil

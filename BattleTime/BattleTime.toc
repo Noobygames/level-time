@@ -23,11 +23,13 @@ Core\Database.lua
 Core\Handover.lua
 
 Assist\BattlegroundStatus.lua
+Assist\BattlegroundPoiNames.lua
 Assist\BattlegroundShare.lua
 Assist\BattlegroundMarks.lua
 Tracking\BattlegroundHistory.lua
 UI\BattlegroundDisplay.lua
 UI\CaptureBar.lua
+UI\QueueBar.lua
 UI\BattlegroundOverview.lua
 UI\BattlegroundMapTimers.lua
 Assist\BattlegroundKey.lua

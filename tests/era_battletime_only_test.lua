@@ -9,7 +9,7 @@ expectTrue("eigener Unterbau", not battleTime.HOSTED and battleTime.RegisterEven
 wow.login({ level = 20 })
 expectTrue("Einstellungen in BattleTimeDB", battleTime.db == BattleTimeDB.settings)
 expect("Standardwert angemeldet", BattleTimeDB.settings.bgMapTimers, true)
-expectTrue("eigene Texte", battleTime.L.BG_SHARE ~= "BG_SHARE")
+expectTrue("eigene Texte", battleTime.L.BG_SHARE_LOCAL ~= "BG_SHARE_LOCAL")
 
 battleTime.Set("bgDisplay", true)
 state.battlefieldQueues = { { status = "queued", mapName = "Warsongschlucht", waited = 125000, estimated = 0 } }

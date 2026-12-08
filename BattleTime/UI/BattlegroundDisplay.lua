@@ -1,8 +1,13 @@
 -- Schlachtfeld-Anzeige (Daten: Assist/BattlegroundStatus.lua, Einstellung bgDisplay): kleines Fenster im Theme-Stil
--- (Frame LevelTimerBattleground, Edit-Modus-ID "battleground"). Von oben: Kopfzeile (Titel links, Spielstand bzw.
--- Start-Countdown rechtsbündig), Warteschlangen, im Alteractal die Stände von Türmen und Friedhöfen je Fraktion,
--- Ziele als Eroberungsbalken (UI/CaptureBar.lua, kürzeste Zeit zuerst, Klick teilt die Zeit) und Marken (gedimmt).
--- Ohne Inhalt bleibt es verborgen. Aktualisierung im Ein-Sekunden-Takt
+-- (Frame LevelTimerBattleground, Edit-Modus-ID "battleground"). Von oben: Kopfzeile (im Schlachtfeld Titel in
+-- Akzentfarbe, Spielstand bzw. Start-Countdown rechtsbündig; draußen nur der Abschnittstitel "Warteschlange" gedimmt)
+-- mit Trenner, Warteschlangen als Balken gegen die Schätzung (UI/QueueBar.lua, Zeitspalten untereinander), im
+-- Alteractal die Stände von Türmen und Friedhöfen je Fraktion, Ziele als Eroberungsbalken (UI/CaptureBar.lua,
+-- kürzeste Zeit zuerst, Klick teilt die Zeit) und unter einem Trenner die Marken (Symbol, gedimmt).
+-- Einladungen (Einlass bereit) stehen als Countdown-Balken vorn und spielen einmal bei 10 s einen Ton (bgReadySound);
+-- tot im Schlachtfeld kommt ein Balken bis zur nächsten Geistheiler-Welle. Ein Klick auf den Kopf klappt das Fenster
+-- im Schlachtfeld auf die Kopfzeile ein (Uhr und Spielstand); der Zustand liegt im Rahmeneintrag
+-- db.frames.battleground.collapsed. Ohne Inhalt bleibt es verborgen. Aktualisierung im Ein-Sekunden-Takt
 -- (ns.Every, nur solange die Anzeige an ist), Texte nur bei Änderung gesetzt.
 local _, ns = ...
 local L = ns.L
@@ -21,12 +26,20 @@ local TITLE_STATE_GAP = 12  -- Mindestabstand zwischen Titel und Spielstand
 local PANEL_ALPHA = 0.8
 local SECONDS_PER_MINUTE = 60
 local BAR_HEIGHT = 16
-local BAR_GAP = 2
+local BAR_GAP = 4
+local DIVIDER_HEIGHT = 1
+local MARK_ICON = "|T%s:0|t "  -- Markensymbol in Zeilenhöhe vor der Kurzform
 local PREVIEW_DURATION = 449
+local READY_SOUND = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959  -- wie Alerts.PlaySound, in allen Clients gleich
+local READY_SOUND_SECONDS = 10  -- Ton einmal ab dieser Restzeit
+local FRAME_ID = "battleground"
 local FACTION_TINT = { Horde = "bad", Alliance = "info" }  -- wie die Übersicht (DESIGN.md)
 -- Vorschau im Edit-Modus (Texte erst beim Aufruf, damit die Sprache stimmt)
 local function previewQueue()
-  return { string.format(L.BG_QUEUE_LINE_ESTIMATE, L.BG_PREVIEW_MAP, "1:05", "3:00") }
+  return {
+    { name = L.BG_PREVIEW_MAP, ready = true, seconds = 74, total = 80 },
+    { name = L.BG_PREVIEW_MAP, waited = 65, estimated = 180 },
+  }
 end
 local function previewObjectives()
   return {
@@ -47,7 +60,14 @@ local function newText(justify, colorName)
 end
 local title = newText("LEFT", "accent")
 local state = newText("RIGHT")        -- Spielstand bzw. Countdown, rechtsbündig in der Kopfzeile
-local queueText = newText("LEFT")
+local queueBars = {}
+local function newDivider()
+  local line = frame:CreateTexture(nil, "ARTWORK")
+  line:SetHeight(DIVIDER_HEIGHT)
+  line:SetColorTexture(ns.Theme.RGB("divider"))
+  return line
+end
+local headerLine, footLine = newDivider(), newDivider()
 local standingText = newText("LEFT")
 local tail = newText("LEFT", "muted")  -- Marken, gedimmt
 local bars = {}
@@ -62,16 +82,15 @@ local function minutes(seconds)
 end
 BattlegroundDisplay.Minutes = minutes
 
-local function queueLines()
-  local lines = {}
-  for _, queue in ipairs(Status.Queues()) do
-    if queue.estimated then
-      table.insert(lines, string.format(L.BG_QUEUE_LINE_ESTIMATE, queue.name, minutes(queue.waited), minutes(queue.estimated)))
-    else
-      table.insert(lines, string.format(L.BG_QUEUE_LINE, queue.name, minutes(queue.waited)))
-    end
+local function queueLine(queue)
+  if queue.seconds then
+    return string.format(L.BG_OBJECTIVE_LINE, queue.ready and string.format(L.BG_QUEUE_READY, queue.name) or queue.name,
+      minutes(queue.seconds))
   end
-  return lines
+  if queue.estimated then
+    return string.format(L.BG_QUEUE_LINE_ESTIMATE, queue.name, minutes(queue.waited), minutes(queue.estimated))
+  end
+  return string.format(L.BG_QUEUE_LINE, queue.name, minutes(queue.waited))
 end
 
 -- Spielstand: voller Text (Zeilen, Tests) und kurzer Text für die Kopfzeile (läuft: nur die Dauer)
@@ -121,8 +140,12 @@ end
 -- Inhalt: { queue, state, stateShort, standing, objectives, foot }; Listen leer, state/stateShort nil ohne Spielstand
 local function sections()
   local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
-  if ns.db.bgDisplayQueue then content.queue = queueLines() end
+  if ns.db.bgDisplayQueue then content.queue = Status.Queues() end
   if Status.IsInBattleground() then
+    local wave = Status.SpiritHealerSeconds()
+    if wave then
+      table.insert(content.queue, { name = L.BG_SPIRIT_HEALER, seconds = wave, total = Status.SPIRIT_WAVE_SECONDS })
+    end
     content.state, content.stateShort = matchLine()
     if ns.db.bgDisplayObjectives then
       content.objectives = Status.Objectives()
@@ -135,7 +158,9 @@ local function sections()
     local marks, total, rate = ns.BattlegroundMarks.Get()
     local parts = {}
     for _, mark in ipairs(marks) do
-      if mark.count > 0 or mark.gained > 0 then table.insert(parts, L[mark.label] .. " " .. mark.count) end
+      if mark.count > 0 or mark.gained > 0 then
+        table.insert(parts, (mark.icon and string.format(MARK_ICON, mark.icon) or "") .. L[mark.label] .. " " .. mark.count)
+      end
     end
     if #parts > 0 then
       table.insert(content.foot, string.format(L.BG_MARKS_LINE, table.concat(parts, " · ")))
@@ -152,13 +177,13 @@ end
 -- Alle Zeilen der Anzeige als Text in der Reihenfolge des Fensters (ohne Kopfzeilentitel und Farbcodes)
 local function textLines(content)
   local lines = {}
-  for _, line in ipairs(content.queue) do table.insert(lines, line) end
+  for _, queue in ipairs(content.queue) do table.insert(lines, queueLine(queue)) end
   if content.state then table.insert(lines, content.state) end
   for _, line in ipairs(content.standing) do
     table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
   end
   for _, objective in ipairs(content.objectives) do table.insert(lines, objectiveLine(objective)) end
-  for _, line in ipairs(content.foot) do table.insert(lines, line) end
+  for _, line in ipairs(content.foot) do table.insert(lines, (line:gsub("|T.-|t ", ""))) end
   return lines
 end
 
@@ -170,6 +195,48 @@ end
 local function barAt(index)
   if not bars[index] then bars[index] = ns.CaptureBar.Create(frame, { height = BAR_HEIGHT, share = true }) end
   return bars[index]
+end
+
+local function queueBarAt(index)
+  if not queueBars[index] then queueBars[index] = ns.QueueBar.Create(frame, BAR_HEIGHT) end
+  return queueBars[index]
+end
+
+-- Warteschlangen-Balken füllen; liefert natürliche Breite und die gemeinsamen Breiten der beiden Zeitspalten
+local function measureQueue(queues)
+  local nameWidth, waitedWidth, estimateWidth = 0, 0, 0
+  for index, queue in ipairs(queues) do
+    local name, waited, estimate = queueBarAt(index):Measure(queue)
+    nameWidth, waitedWidth = math.max(nameWidth, name), math.max(waitedWidth, waited)
+    estimateWidth = math.max(estimateWidth, estimate)
+  end
+  if #queues == 0 then return 0, 0, 0 end
+  return ns.QueueBar.Width(nameWidth, waitedWidth, estimateWidth), waitedWidth, estimateWidth
+end
+
+-- Warteschlangen-Balken unter y setzen; liefert das neue y
+local function placeQueue(queues, width, waitedWidth, estimateWidth, y)
+  for index, bar in ipairs(queueBars) do
+    local queue = queues[index]
+    bar:SetShown(queue ~= nil)
+    if queue then
+      bar:Layout(queue, width, waitedWidth, estimateWidth)
+      bar:ClearAllPoints()
+      bar:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -y)
+      y = y + BAR_HEIGHT + BAR_GAP
+    end
+  end
+  return #queues > 0 and y - BAR_GAP + GROUP_GAP or y
+end
+
+-- Trenner über die Innenbreite bei y; liefert das neue y
+local function placeDivider(line, shown, y)
+  line:SetShown(shown)
+  if not shown then return y end
+  line:ClearAllPoints()
+  line:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -y)
+  line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -y)
+  return y + DIVIDER_HEIGHT + GROUP_GAP
 end
 
 -- Textblock setzen und natürliche Breite messen
@@ -189,6 +256,30 @@ local function place(fontString, width, y)
   return y + (fontString:GetStringHeight() or 0) + GROUP_GAP
 end
 
+-- Einmaliger Ton, wenn eine Einladung unter READY_SOUND_SECONDS fällt; vergessen, sobald sie weg ist
+local soundPlayed = {}
+local function playReadySound(queues)
+  local ready = {}
+  for _, queue in ipairs(queues) do
+    if queue.ready then
+      ready[queue.name] = true
+      if queue.seconds <= READY_SOUND_SECONDS and not soundPlayed[queue.name] then
+        soundPlayed[queue.name] = true
+        if ns.db.bgReadySound and PlaySound then PlaySound(READY_SOUND) end
+      end
+    end
+  end
+  for name in pairs(soundPlayed) do
+    if not ready[name] then soundPlayed[name] = nil end
+  end
+end
+
+-- Eingeklappt gilt nur im Schlachtfeld (draußen stehen dort nur Einladungen und Warteschlangen)
+local function isCollapsed()
+  local stored = ns.db.frames and ns.db.frames[FRAME_ID]
+  return stored ~= nil and stored.collapsed == true
+end
+
 local function refresh()
   local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
   if previewing then
@@ -197,6 +288,10 @@ local function refresh()
     content.stateShort = minutes(PREVIEW_DURATION)
   elseif Status.IsEnabled() then
     content = sections()
+    -- Ton auch bei ausgeblendeten Warteschlangen (Option hängt nur an der Schlachtfeld-Anzeige)
+    playReadySound(ns.db.bgDisplayQueue and content.queue or Status.Queues())
+  else
+    playReadySound({})
   end
   local lines = textLines(content)
   if #lines == 0 then
@@ -205,14 +300,22 @@ local function refresh()
     return
   end
   shownText = table.concat(lines, "\n")
+  if not previewing and isCollapsed() and Status.IsInBattleground() then
+    content = { queue = {}, standing = {}, objectives = {}, foot = {}, state = content.state, stateShort = content.stateShort }
+    lines = textLines(content)
+  end
 
-  -- Breite folgt dem Inhalt (natürliche Breite von Text und Balken messen, dann begrenzen)
+  -- Kopf: im Schlachtfeld (und in der Vorschau) Fenstertitel, draußen gibt es nur Warteschlangen und Marken
+  local inBattleground = previewing or Status.IsInBattleground()
   title:SetWidth(0)
-  ns.Widgets.SetTextIfChanged(title, L.EDIT_FRAME_BATTLEGROUND)
+  ns.Widgets.SetTextIfChanged(title, inBattleground and L.EDIT_FRAME_BATTLEGROUND or L.BG_QUEUE_HEADER)
+  title:SetTextColor(ns.Theme.RGB(inBattleground and "accent" or "labelText"))
+  -- Breite folgt dem Inhalt (natürliche Breite von Text und Balken messen, dann begrenzen)
   state:SetWidth(0)
   ns.Widgets.SetTextIfChanged(state, content.stateShort or "")
   local headerWidth = (title:GetStringWidth() or 0) + (content.stateShort and TITLE_STATE_GAP + (state:GetStringWidth() or 0) or 0)
-  local labelWidth = math.max(MIN_LABEL_WIDTH, headerWidth, measure(queueText, content.queue),
+  local queueWidth, waitedWidth, estimateWidth = measureQueue(content.queue)
+  local labelWidth = math.max(MIN_LABEL_WIDTH, headerWidth, queueWidth,
     measure(standingText, content.standing), measure(tail, content.foot))
   if Status.IsInBattleground() then
     -- Namen der Ziele ändern die Breite nicht (sonst springt der linke Rand); breiterer Text darf sie vergrößern
@@ -232,8 +335,9 @@ local function refresh()
   state:SetShown(content.stateShort ~= nil)
   state:ClearAllPoints()
   state:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -PADDING)
-  local y = PADDING + (title:GetStringHeight() or 0) + GROUP_GAP
-  y = place(queueText, labelWidth, y)
+  local below = #lines > (content.state and 1 or 0)  -- Spielstand steht im Kopf; Trenner nur mit Inhalt darunter
+  local y = placeDivider(headerLine, below, PADDING + (title:GetStringHeight() or 0) + GROUP_GAP)
+  y = placeQueue(content.queue, labelWidth, waitedWidth, estimateWidth, y)
   y = place(standingText, labelWidth, y)
   for index, bar in ipairs(bars) do
     local objective = content.objectives[index]
@@ -247,15 +351,44 @@ local function refresh()
     end
   end
   if #content.objectives > 0 then y = y - BAR_GAP + GROUP_GAP end
+  y = placeDivider(footLine, #content.foot > 0, y)
   y = place(tail, labelWidth, y)
   frame:SetWidth(labelWidth + 2 * PADDING)
   frame:SetHeight(y - GROUP_GAP + PADDING)
   frame:Show()
 end
 
+function BattlegroundDisplay.IsCollapsed() return isCollapsed() end
+
+function BattlegroundDisplay.ToggleCollapsed()
+  -- draußen wirkt Einklappen nicht; sonst startete das nächste Schlachtfeld unerwartet eingeklappt
+  if not Status.IsInBattleground() then return end
+  ns.db.frames = ns.db.frames or {}
+  local stored = ns.db.frames[FRAME_ID] or {}
+  ns.db.frames[FRAME_ID] = stored
+  stored.collapsed = not stored.collapsed or nil
+  refresh()
+end
+
 function BattlegroundDisplay.Shown() return frame:IsShown() end
 -- Angezeigter Inhalt als Text (Ziele als "Name: m:ss"-Zeilen)
 function BattlegroundDisplay.Text() return shownText end
+-- Sichtbare Warteschlangen-Balken (Tests): { { name, waited, estimate, waitedRight, fill, overdue } }
+function BattlegroundDisplay.QueueRows()
+  local shown = {}
+  for _, bar in ipairs(queueBars) do
+    if bar:IsShown() then
+      local point = bar.waited._points[#bar.waited._points]
+      table.insert(shown, { name = bar.label._text, waited = bar.waited._text, estimate = bar.estimate._text,
+        waitedRight = point[4], fill = bar.progressBar:GetProgress(), overdue = bar.overdue })
+    end
+  end
+  return shown
+end
+
+-- Kopfzeilentitel (Tests)
+function BattlegroundDisplay.Title() return title._text end
+
 function BattlegroundDisplay.Bars()
   local shown = {}
   for _, bar in ipairs(bars) do
@@ -276,6 +409,16 @@ ns.Frames.Register({
     ns.SetBatch(function(db) db.bgDisplay = false end)
   end,
 })
+
+-- Linksklick auf den Kopf (oberste Zeile) klappt ein oder aus, nicht im Edit-Modus
+frame:HookScript("OnMouseUp", function(self, mouseButton)
+  if mouseButton ~= "LeftButton" or previewing or (ns.EditMode and ns.EditMode.IsActive()) then return end
+  local _, cursorY = GetCursorPosition()
+  local top = self:GetTop()
+  if top and (top - cursorY / self:GetEffectiveScale()) <= PADDING + (title:GetStringHeight() or 0) + GROUP_GAP then
+    BattlegroundDisplay.ToggleCollapsed()
+  end
+end)
 
 ns.Every(UPDATE_SECONDS, refresh, function() return Status.IsEnabled() or frame:IsShown() end)
 ns.RegisterApply(refresh)

@@ -2,7 +2,9 @@
 -- keine Rahmen.
 --   Warteschlange  GetBattlefieldStatus(i) == "queued" (ohne Sperre): GetBattlefieldTimeWaited und
 --                  GetBattlefieldEstimatedWaitTime in Millisekunden, wie Blizzards QueueStatusEntry_SetUpBattlefield.
---                  "confirm" zeigt Assist/ReadyTimer.lua.
+--                  "confirm" (Einlass bereit): GetBattlefieldPortExpiration in Sekunden (nicht in Retail), als Eintrag mit
+--                  ready = true; total = größte gesehene Restzeit der Einladung.
+--   Geistheiler    GetAreaSpiritHealerTime (Sekunden bis zur nächsten Welle), nur solange der Spieler tot ist.
 --   Spielstand     C_PvP.GetActiveMatchState/-Duration (nicht in Classic Era) und START_TIMER (timerType 0 = Beginn).
 --   Ziele          C_AreaPoiInfo: Punkte der Karte mit Zeit (IsAreaPOITimed); ob Forever-Schlachtfelder sie melden,
 --                  ist ungeprüft (Prüfung LT592.bg.status), es gibt keinen Ersatz über Chatzeilen.
@@ -14,6 +16,7 @@ ns.RegisterDefaults({
     bgDisplay = false,
     bgDisplayQueue = true,
     bgDisplayObjectives = true,
+    bgReadySound = true,
   },
 })
 
@@ -21,12 +24,15 @@ local BattlegroundStatus = {}
 ns.BattlegroundStatus = BattlegroundStatus
 
 local QUEUED = "queued"
+local CONFIRM = "confirm"
 local BEGIN_TIMER = 0  -- Enum.StartTimerType.PvPBeginTimer
 local MS_PER_SECOND = 1000
 local WINNER_HORDE, WINNER_ALLIANCE = 0, 1
 -- Enum.PvPMatchState (Forever/Retail)
 local MATCH_WAITING, MATCH_STARTUP, MATCH_ENGAGED, MATCH_POST_ROUND, MATCH_COMPLETE = 1, 2, 3, 4, 5
 
+local SPIRIT_WAVE_SECONDS = 30  -- Abstand der Wiederbelebungswellen (Fülllänge des Balkens)
+local readyTotal = {}  -- [Warteschlangen-Index] = größte gesehene Restzeit der Einladung
 local startEndsAt  -- GetTime() am Ende des Start-Countdowns, nil = keiner
 
 -- Zahl oder nil (geheime Werte und Nicht-Zahlen zählen als nicht vorhanden)
@@ -43,26 +49,52 @@ function BattlegroundStatus.IsInBattleground()
   return ns.Client.IsInBattleground()
 end
 
--- Wartende Schlachtfelder: { { name, waited, estimated } } in Sekunden; estimated nil = unbekannt
+-- Wartende Schlachtfelder: { { name, waited, estimated } } in Sekunden; estimated nil = unbekannt. Einladungen mit
+-- Restzeit (Einlass bereit) stehen vorn als { name, ready = true, seconds, total }.
 function BattlegroundStatus.Queues()
-  local queues = {}
+  local queues, ready = {}, {}
   if not (GetBattlefieldStatus and GetMaxBattlefieldID and GetBattlefieldTimeWaited) then return queues end
+  local confirming = {}
   for index = 1, GetMaxBattlefieldID() or 0 do
     local status, mapName, _, _, suspend = GetBattlefieldStatus(index)
-    if not ns.IsSecret(status) and status == QUEUED and not ns.IsSecret(suspend) and not suspend
-      and not ns.IsSecret(mapName) and mapName then
-      local waited = number(GetBattlefieldTimeWaited(index))
-      local estimated = GetBattlefieldEstimatedWaitTime and number(GetBattlefieldEstimatedWaitTime(index))
-      if waited then
-        table.insert(queues, {
-          name = mapName, waited = waited / MS_PER_SECOND,
-          estimated = estimated and estimated > 0 and estimated / MS_PER_SECOND or nil,
-        })
+    if not ns.IsSecret(status) and not ns.IsSecret(mapName) and mapName then
+      if status == CONFIRM then
+        local seconds = GetBattlefieldPortExpiration and number(GetBattlefieldPortExpiration(index))
+        if seconds and seconds > 0 then
+          confirming[index] = true
+          readyTotal[index] = math.max(readyTotal[index] or 0, seconds)
+          table.insert(ready, { name = mapName, ready = true, seconds = seconds, total = readyTotal[index] })
+        end
+      elseif status == QUEUED and not ns.IsSecret(suspend) and not suspend then
+        local waited = number(GetBattlefieldTimeWaited(index))
+        local estimated = GetBattlefieldEstimatedWaitTime and number(GetBattlefieldEstimatedWaitTime(index))
+        if waited then
+          table.insert(queues, {
+            name = mapName, waited = waited / MS_PER_SECOND,
+            estimated = estimated and estimated > 0 and estimated / MS_PER_SECOND or nil,
+          })
+        end
       end
     end
   end
-  return queues
+  for index in pairs(readyTotal) do
+    if not confirming[index] then readyTotal[index] = nil end
+  end
+  for _, entry in ipairs(queues) do table.insert(ready, entry) end
+  return ready
 end
+
+-- Sekunden bis zur nächsten Geistheiler-Welle, nil wenn der Spieler lebt, nicht im Schlachtfeld ist oder es keine
+-- Angabe gibt
+function BattlegroundStatus.SpiritHealerSeconds()
+  if not GetAreaSpiritHealerTime or not BattlegroundStatus.IsInBattleground() then return nil end
+  local dead = UnitIsDeadOrGhost("player")
+  if ns.IsSecret(dead) or not dead then return nil end
+  local seconds = number(GetAreaSpiritHealerTime())
+  return seconds and seconds > 0 and seconds or nil
+end
+
+BattlegroundStatus.SPIRIT_WAVE_SECONDS = SPIRIT_WAVE_SECONDS
 
 -- Enum.PvPMatchState, nil ohne die Funktion (Classic Era) oder außerhalb eines Schlachtfelds
 function BattlegroundStatus.MatchState()
