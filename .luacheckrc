@@ -37,7 +37,7 @@ read_globals = {
   "C_MapExplorationInfo", "C_MerchantFrame", "C_NamePlate", "C_PartyInfo", "C_PlayerInfo", "C_PvP", "C_QuestLog",
   "C_Reputation", "C_Secrets", "C_Spell", "C_SpellBook", "C_SummonInfo", "C_SwingTimer", "C_TaxiMap", "C_Texture", "C_Timer", "C_Trainer", "C_XMLUtil",
   "C_TooltipInfo",
-  "AcceptBattlefieldPort", "C_UnitAuras", "CancelDuel", "CancelTrade", "CanGuildBankRepair", "CanLootUnit", "CanMerchantRepair",
+  "AcceptBattlefieldPort", "C_UIWidgetManager", "C_UnitAuras", "CancelDuel", "CancelTrade", "CanGuildBankRepair", "CanLootUnit", "CanMerchantRepair",
   "ChangeChatColor", "CharacterMainHandSlot", "CharacterRangedSlot", "CharacterSecondaryHandSlot", "CHAT_FRAMES",
   "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "ChatFrame_SendTell", "ChatFrame2", "ChatFrame2Tab", "ChatFrameUtil", "GetBattlegroundInfo", "GetNumBattlegroundTypes",
   "ChatTypeInfo", "CheckInteractDistance", "CinematicFrame", "CinematicFrameCloseDialogConfirmButton",

@@ -32,7 +32,7 @@ local function warnOutdatedCore(name)
 end
 
 -- Ist die Basis veraltet (gleicher Ordner nicht mit aktualisiert), fehlen ihr Module: lesbare Meldung statt Lua-Fehlerflut
-if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 5) then
+if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 6) then
   warnOutdatedCore("Level Time")
   makeInert(ns)
   return

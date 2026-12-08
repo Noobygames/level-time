@@ -157,7 +157,7 @@ tick()
 expect("verlassen: verborgen", Display.Shown(), false)
 
 -- Forever liefert keine Restzeit: umkämpfte Symbole (Capping-Tabelle) zählen ab dem ersten Sehen die Eroberungszeit
--- herunter (Alteractal 300 s); was schon beim Betreten umkämpft war, bleibt ohne Zeit
+-- herunter (Alteractal 300 s); was schon beim Betreten umkämpft war, zeigt die Zeit nur ungefähr ("~", LT-621)
 state.instance = { name = "Alteractal", type = "pvp", mapID = 30 }
 state.areaPois = { [MAP] = {
   { id = 10, name = "Eisblut-Turm", timed = true, textureIndex = 9 },        -- schon umkämpft beim Betreten
@@ -165,7 +165,11 @@ state.areaPois = { [MAP] = {
 } }
 wow.fire("PLAYER_ENTERING_WORLD")
 tick()
-expect("beim Betreten umkämpft: ohne Zeit, keine Balken", #bars(), 0)
+-- schon beim Betreten umkämpft: Beginn unbekannt, die volle Zeit ist nur die obere Grenze (ungefähr, mit "~")
+expect("beim Betreten umkämpft: ungefähre Zeit", bars()[1] and bars()[1]:GetText(), "Eisblut-Turm ~5:00")
+state.areaPois[MAP][1].textureIndex = 10  -- Turm erobert: kein umkämpftes Symbol mehr
+tick()
+expect("ungefähr: nach dem Ende kein Balken", #bars(), 0)
 table.insert(state.areaPois[MAP], { id = 12, name = "Stonehearth-Bunker", timed = true, textureIndex = 12 })
 tick()
 local captureBars = bars()

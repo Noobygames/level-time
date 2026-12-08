@@ -32,5 +32,5 @@ state.battlefieldWinner = 255  -- Unentschieden
 wow.advance(600)  -- nächste Partie: Warteschlange, Vorbereitung, Spiel
 wow.fire("PLAYER_ENTERING_WORLD")
 wow.advance(3) wow.update(3)
-expect("zweite Partie unentschieden", History.GetAll()[2].result, "unknown")
+expect("zweite Partie unentschieden", History.GetAll()[2].result, "draw")
 expect("keine Lua-Fehler", #wow.errors, 0)

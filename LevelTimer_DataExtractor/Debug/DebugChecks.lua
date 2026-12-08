@@ -1749,6 +1749,68 @@ check("LT595.bg.widgets", function()
   return { setID = plain(setID), widgets = widgets, mapID = plain(mapID), flags = flags }
 end)
 
+-- LT-620 (/lte check am Ende einer Partie, vor dem Verlassen): liest BattlegroundStatus.TeamScores() (Widgets oben mittig,
+-- Doppelbalken links Allianz / rechts Horde, sonst "n/max"-Texte) neben dem Sieger und dem zuletzt gespeicherten Eintrag
+bgCheck("LT620.bg.finalScore", function()
+  local last = BT.BattlegroundHistory.GetAll()
+  last = last[#last]
+  return { teamScores = BT.BattlegroundStatus.TeamScores(), winner = plain((call("GetBattlefieldWinner"))),
+    stored = last and { result = last.result, alliance = last.scoreAlliance, horde = last.scoreHorde } or nil }
+end)
+
+-- LT-617 (/lte check in Darkspear Islands, am besten mit einem umkämpften Ziel): Instanz- und Karten-ID, erkannter
+-- Schlüssel, alle Kartenpunkte mit Name, textureIndex, Beschreibung und Restzeit des Spiels, die Widgets oben mittig
+-- und die Eroberungszeit, mit der Battle Time rechnet (angenommen oder gelernt). Daraus: echte Instanz-ID, Knotennamen,
+-- Symbole der Basen und die Widget-Art des Punktestands.
+bgCheck("LT617.bg.ds", function()
+  local name, _, _, _, _, _, _, instanceID = call("GetInstanceInfo")
+  local mapID = call("C_Map.GetBestMapForUnit", "player")
+  local pois = {}
+  local ids = call("C_AreaPoiInfo.GetAreaPOIForMap", mapID)
+  for _, id in ipairs(type(ids) == "table" and ids or {}) do
+    local info = call("C_AreaPoiInfo.GetAreaPOIInfo", mapID, id)
+    info = type(info) == "table" and info or {}
+    pois[#pois + 1] = { id = id, name = plain(info.name), description = plain(info.description),
+      textureIndex = plain(info.textureIndex), atlasName = plain(info.atlasName),
+      timed = plain((call("C_AreaPoiInfo.IsAreaPOITimed", id))), secondsLeft = plain((call("C_AreaPoiInfo.GetAreaPOISecondsLeft", id))) }
+  end
+  local widgets = {}
+  local list = call("C_UIWidgetManager.GetAllWidgetsBySetID", call("C_UIWidgetManager.GetTopCenterWidgetSetID"))
+  for _, widget in ipairs(type(list) == "table" and list or {}) do
+    widgets[#widgets + 1] = { id = plain(widget.widgetID), type = plain(widget.widgetType) }
+  end
+  local points = {}
+  for _, point in ipairs(BT.BattlegroundStatus.Points()) do
+    points[#points + 1] = { id = point.id, name = point.name, seconds = point.seconds, total = point.total,
+      estimated = point.estimated, attacker = point.attacker }
+  end
+  return { name = plain(name), instanceID = plain(instanceID), mapID = plain(mapID), key = BT.BattlegroundStatus.SettingsKey(),
+    teamScores = BT.BattlegroundStatus.TeamScores(), pois = pois, widgets = widgets, points = points,
+    learned = BT.BattlegroundLearned.Dump() }
+end)
+
+-- LT-618 (/lte check im Schlachtfeld nach einigen Angriffen): die zuletzt gelesenen Ansagen (CHAT_MSG_BG_SYSTEM_*,
+-- Herold-Rufe) im genauen Wortlaut, ob und welches Ziel/welcher Angreifer daraus erkannt wurde, die bekannten Zielnamen
+-- und die gemerkten Anfänge laufender Angriffe. Zeilen ohne Erkennung zeigen den echten Wortlaut je Sprache.
+bgCheck("LT618.bg.announce", function()
+  local recent = {}
+  for _, line in ipairs(BT.BattlegroundAnnounce.Recent()) do
+    recent[#recent + 1] = { event = line.event, text = line.text, name = line.name, attacker = line.attacker }
+  end
+  local names = {}
+  for name in pairs(BT.BattlegroundStatus.PointNames()) do names[#names + 1] = name end
+  table.sort(names)
+  return { recent = recent, pointNames = names, savedStarts = ns.db and ns.db.bgAssaultStarts or nil }
+end)
+
+-- LT-621 (/lte check nach einigen Partien): gelernte Eroberungszeiten (Proben je Schlachtfeld) und Punkte-Raten je Zahl
+-- gehaltener Basen; Werte gelten ab drei Proben als Median der letzten sieben
+bgCheck("LT621.bg.learned", function()
+  local learned = BT.BattlegroundLearned
+  return { data = learned.Dump(), av = learned.CaptureSeconds("av"), ab = learned.CaptureSeconds("ab"),
+    ds = learned.CaptureSeconds("ds"), abRateOneBase = learned.Rate("ab", 1), dsRateOneBase = learned.Rate("ds", 1) }
+end)
+
 -- LT-603 (/lte check mit einem gegnerischen Spieler im Ziel, im Schlachtfeld): sind Leben, Höchstleben und
 -- Zauberleiste fremder Spieler lesbar oder geheim?
 bgCheck("LT603.bg.enemy", function()

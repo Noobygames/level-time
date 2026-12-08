@@ -98,6 +98,47 @@ expect("WSG Siegquote", wsg.winRate, 1)
 expect("WSG Serie", wsg.streak, 1)
 expectNear("WSG Ehre/h", wsg.honorPerHour, 345 * 3600 / 1234, 0.01)
 
+-- Endstand (LT-620): Doppelbalken links Allianz, rechts Horde; alte Partien ohne Endstand zeigen "-"
+expect("Partie 1 ohne Endstand", History.GetAll()[1].scoreAlliance, nil)
+local scoreColumn
+for _, column in ipairs(battleTime.BattlegroundTables.COLUMNS) do
+  if column.header == "HISTORY_BG_SCORE" then scoreColumn = column end
+end
+expect("Endstand-Spalte: Strich ohne Wert", scoreColumn.value(History.GetAll()[1]), "-")
+state.uiWidgets = { { id = 7, type = 3, left = 1500, right = 1230 } }
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+state.matchState, state.battlefieldWinner = 3, nil
+poll()
+state.matchState, state.battlefieldWinner = 5, 255  -- Unentschieden
+poll()
+local drawn = History.GetAll()[4]
+expect("Unentschieden gespeichert", drawn.result, "draw")
+expect("Endstand Allianz", drawn.scoreAlliance, 1500)
+expect("Endstand Horde", drawn.scoreHorde, 1230)
+expect("Endstand-Zelle", scoreColumn.value(drawn), "1500 : 1230")
+expect("Unentschieden im Ergebnis", battleTime.BattlegroundTables.COLUMNS[4].value(drawn):find(L.HISTORY_BG_DRAW, 1, true) ~= nil, true)
+-- zwei Textwidgets "n/max" ersetzen den Doppelbalken
+state.uiWidgets = { { id = 1, type = 0, text = "Flaggen: 2/3" }, { id = 2, type = 0, text = "Flaggen: 1/3" } }
+expect("Textwidgets: Allianz", battleTime.BattlegroundStatus.TeamScores().Alliance, 2)
+expect("Textwidgets: Horde", battleTime.BattlegroundStatus.TeamScores().Horde, 1)
+state.uiWidgets = nil
+expect("ohne Widgets kein Endstand", battleTime.BattlegroundStatus.TeamScores(), nil)
+
+-- Unentschieden beendet die Serie und zählt als gespielt, nicht als gewonnen
+local arathi
+for _, entry in ipairs(History.Summaries()) do if entry.map == "Arathibecken" then arathi = entry end end
+expect("AB Unentschieden gezählt", arathi.draws, 1)
+expect("AB Serie nach Unentschieden", arathi.streak, 0)
+expectNear("AB Siegquote mit Unentschieden", arathi.winRate, 1 / 3, 0.001)
+local tiles = battleTime.BattlegroundTables.WinRateTiles()
+expect("Kacheln: meistgespielt zuerst", tiles[1].map, "Arathibecken")
+expect("Kachel-Text", tiles[1].text, string.format(L.HISTORY_BG_TILE, 1, 3, 33))
+
+-- Verlauf leeren
+History.Clear()
+expect("Verlauf geleert", #History.GetAll(), 0)
+expect("keine Kacheln ohne Partien", #battleTime.BattlegroundTables.WinRateTiles(), 0)
+
 -- Tabellen im Verlauf
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Journal", wow.click(L.HISTORY_GROUP_JOURNAL))

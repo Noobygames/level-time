@@ -38,7 +38,7 @@ local function warnOutdated(name, target, reason)
 end
 
 -- Veraltete Basis (fehlende Module): lesbare Meldung statt Lua-Fehlerflut
-if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 5) then
+if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 6) then
   warnOutdated("Battle Time", "Level Time Core", "is too old or missing.")
   makeInert(ns)
   return

@@ -1,5 +1,5 @@
 -- Einstellungsfenster von Battle Time allein (ohne Level Time): eine Seite mit Verlauf-Knopf und den Abschnitten Fenster,
--- Karte, Rangliste und Allgemein. Mit Level Time stehen dieselben Schalter auf dessen Reiter Battle Time
+-- Karte, Rangliste, Je Schlachtfeld und Allgemein. Mit Level Time stehen dieselben Schalter auf dessen Reiter Battle Time
 -- (UI/Options/Battleground.lua dort); Aufbau, Tooltips und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
 local _, ns = ...
 if ns.HOSTED then return end
@@ -49,6 +49,10 @@ builder.AddToggles({
   toggle("BG_DISPLAY_TOGGLE", "bgDisplay"),
   dependent(toggle("BG_QUEUE_TOGGLE", "bgDisplayQueue"), "bgDisplay"),
   dependent(toggle("BG_READY_SOUND_TOGGLE", "bgReadySound"), "bgDisplay"),
+  dependent(toggle("BG_BAR_READY_TOGGLE", "bgBarReady"), "bgDisplay"),
+  dependent(toggle("BG_BAR_SPIRIT_TOGGLE", "bgBarSpirit"), "bgDisplay"),
+  dependent(toggle("BG_BAR_START_TOGGLE", "bgBarStart"), "bgDisplay"),
+  dependent(toggle("BG_HIDE_GAME_START_TOGGLE", "bgHideGameStart"), "bgBarStart"),
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })
@@ -86,7 +90,12 @@ builder.AddToggles({
   dependent(toggle("BG_SHOW_GROUP_QUEUE_TOGGLE", "bgShowGroupQueue"), "bgDisplay"),
   guildOnly(toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild")),
   toggle("BG_SHARE_QUEUE_FRIENDS_TOGGLE", "bgShareQueueFriends"),
+  dependent(toggle("BG_GROUP_QUEUE_SOUND_TOGGLE", "bgGroupQueueSound"), "bgShowGroupQueue"),
+  dependent(toggle("BG_GROUP_QUEUE_ONLY_MINE_TOGGLE", "bgGroupQueueOnlyMine"), "bgShowGroupQueue"),
+  dependent(toggle("BG_GROUP_QUEUE_WINDOW_TOGGLE", "bgGroupQueueWindow"), "bgShowGroupQueue"),
 })
+
+ns.BattlegroundSettings.AddOptions(builder)  -- eigene Werte je Schlachtfeld (Lib/BattlegroundSettings.lua)
 
 builder.AddSection("SECTION_GENERAL")
 local choices = { { value = ns.AUTO_LANGUAGE, name = Builder.Localized("LANGUAGE_AUTO") } }

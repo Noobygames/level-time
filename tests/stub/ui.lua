@@ -159,7 +159,16 @@ function SetOverrideBinding(owner, _, key, action)
   wow.overrideBindings[owner][key] = { action = action }
 end
 -- Eigene Tasten des Spielers: wow.state.bindingKeys[aktion] = "KEY"
-function GetBindingKey(action) return (wow.state.bindingKeys or {})[action] end
+-- Ungünstigster Fall (LT-606): sieht auch Override-Bindungen, wie es der Client womöglich tut
+function GetBindingKey(action)
+  local own = (wow.state.bindingKeys or {})[action]
+  if own then return own end
+  for _, list in pairs(wow.overrideBindings) do
+    for key, binding in pairs(list) do
+      if binding.action == action then return key end
+    end
+  end
+end
 -- Geheime Zahlen bleiben geheim (im Client gibt AbbreviateNumbers einen geheimen Text zurück)
 function AbbreviateNumbers(value)
   if value == wow.SECRET then return wow.SECRET end

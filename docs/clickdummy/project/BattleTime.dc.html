@@ -29,6 +29,14 @@ button,input{font-family:inherit}
       </span>
     </div>
 
+    <!-- Siegquote-Kacheln der meistgespielten Schlachtfelder (LT-648), rechts Verlauf leeren (mit Rückfrage) -->
+    <div style="display: flex; gap: 8px; align-items: stretch">
+      <div style="flex: 1; background: #101114; border-radius: 4px; padding: 8px"><div style="color: #ffd100">Warsongschlucht</div><div>2 von 4 gewonnen, 50 %</div></div>
+      <div style="flex: 1; background: #101114; border-radius: 4px; padding: 8px"><div style="color: #ffd100">Arathibecken</div><div>2 von 3 gewonnen, 67 %</div></div>
+      <div style="flex: 1; background: #101114; border-radius: 4px; padding: 8px"><div style="color: #ffd100">Alteractal</div><div>1 von 2 gewonnen, 50 %</div></div>
+      <button type="button" title="Löscht alle gespeicherten Schlachtfeld-Partien des gewählten Charakters, nach einer Rückfrage." style="height: 20px; align-self: flex-start; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Verlauf leeren</button>
+    </div>
+
     <!-- Charakter-Dropdown wie im Verlauf von Level Time -->
     <div style="display: flex; align-items: center; gap: 8px; position: relative">
       <button type="button" onClick="{{toggleCharacterMenu}}" title="Charakter wählen. Die Liste zeigt die Partien dieses Charakters." style="height: 20px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Charakter: Beispiel-Krieger-Beispielrealm ▾</button>
@@ -112,7 +120,7 @@ button,input{font-family:inherit}
   <!-- Rechte Spalte: Einstellungen und Hinweis -->
   <div style="display: flex; flex-direction: column; gap: 24px">
 
-    <!-- 2. Einstellungen (eigenes Fenster, /bt oder Rechtsklick Minimap-Knopf): Verlauf-Knopf oben, dann Fenster, Karte, Rangliste, Allgemein; Fußleiste: Layout bearbeiten (/bt edit) -->
+    <!-- 2. Einstellungen (eigenes Fenster, /bt oder Rechtsklick Minimap-Knopf): Verlauf-Knopf oben, dann Fenster, Karte, Rangliste, Gilde &amp; Freunde, Je Schlachtfeld, Allgemein; Fußleiste: Layout bearbeiten (/bt edit) -->
     <div style="width: 640px; height: 520px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px">
       <div style="display: flex; align-items: center; gap: 16px; height: 40px; border-bottom: 1px solid #333">
         <span style="font-size: 16px; font-weight: 700; color: #ffd100">Battle Time - Einstellungen</span>
@@ -172,6 +180,16 @@ button,input{font-family:inherit}
           </sc-for>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100; margin-top: 8px">
+          <span>Je Schlachtfeld</span>
+          <span title="Gilt nur im gewählten Schlachtfeld; alles, was du hier nicht änderst, übernimmt den globalen Wert. Ein Klick auf die Markierung hinter einer Einstellung (oder Rechtsklick) übernimmt wieder den globalen Wert." style="color: #aaa; font-weight: 400">?</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px"><span>Schlachtfeld:</span><span style="color: #ffd100">Alteractal</span><span>Arathibecken</span><span>Warsongschlucht</span><span>Tiefwindschlucht</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+          <label title="Ziele im Schlachtfeld-Fenster, nur für das gewählte Schlachtfeld" style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>Ziele zeigen</span></label>
+          <label title="Marken im Schlachtfeld-Fenster; hier abweichend vom globalen Wert (Markierung hinter dem Schalter)" style="display: flex; align-items: center; gap: 6px"><input type="checkbox"  style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>Marken zeigen</span></label>
+          <label title="Eroberungszeiten auf der Karte" style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>Kartenzeiten</span></label>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100; margin-top: 8px">
           <span>Allgemein</span>
         </div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
@@ -208,19 +226,20 @@ class Component extends DCLogic {
   static CELL = 'padding: 0 12px; height: 24px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px solid #333; font-variant-numeric: tabular-nums; white-space: nowrap;';
   // Textspalten linksbündig, Zahlen rechtsbündig
   static TEXT_COLS = ['Zeitpunkt', 'Schlachtfeld', 'Ergebnis'];
+  static RESULT = { Sieg: ['✔ Sieg', '#40ff40'], Niederlage: ['✖ Niederlage', '#ff5050'], Unentschieden: ['＝ Unentschieden', '#b8b8b8'] };
   static ROWS = [
-    { Zeitpunkt: '7.12. 21:04', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Sieg', Dauer: '18:42', KB: '4', Tode: '3', HK: '12', Ehre: '412', Schaden: '86.400', Heilung: '0', Marken: '1', Ruf: '+35' },
-    { Zeitpunkt: '7.12. 20:31', Schlachtfeld: 'Arathibecken', Ergebnis: 'Niederlage', Dauer: '14:05', KB: '2', Tode: '5', HK: '8', Ehre: '236', Schaden: '61.200', Heilung: '0', Marken: '1', Ruf: '+10' },
-    { Zeitpunkt: '7.12. 19:58', Schlachtfeld: 'Alteractal', Ergebnis: 'Sieg', Dauer: '41:20', KB: '9', Tode: '6', HK: '27', Ehre: '1.120', Schaden: '152.800', Heilung: '0', Marken: '3', Ruf: '+312' },
-    { Zeitpunkt: '6.12. 22:12', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Niederlage', Dauer: '9:48', KB: '1', Tode: '4', HK: '5', Ehre: '148', Schaden: '38.900', Heilung: '0', Marken: '1', Ruf: '+10' },
-    { Zeitpunkt: '6.12. 21:40', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Dauer: '16:30', KB: '5', Tode: '2', HK: '15', Ehre: '388', Schaden: '98.100', Heilung: '0', Marken: '1', Ruf: '+35' },
-    { Zeitpunkt: '6.12. 20:50', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Sieg', Dauer: '12:10', KB: '3', Tode: '1', HK: '10', Ehre: '340', Schaden: '71.500', Heilung: '0', Marken: '1', Ruf: '+35' },
-    { Zeitpunkt: '5.12. 21:15', Schlachtfeld: 'Alteractal', Ergebnis: 'Niederlage', Dauer: '35:02', KB: '6', Tode: '7', HK: '19', Ehre: '640', Schaden: '120.300', Heilung: '0', Marken: '1', Ruf: '+45' },
-    { Zeitpunkt: '5.12. 20:22', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Dauer: '19:11', KB: '4', Tode: '3', HK: '13', Ehre: '402', Schaden: '90.700', Heilung: '0', Marken: '1', Ruf: '+35' }
+    { Zeitpunkt: '7.12. 21:04', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Sieg', Endstand: '3 : 1', Dauer: '18:42', KB: '4', Tode: '3', HK: '12', Ehre: '412', Schaden: '86.400', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '7.12. 20:31', Schlachtfeld: 'Arathibecken', Ergebnis: 'Niederlage', Endstand: '1 : 3', Dauer: '14:05', KB: '2', Tode: '5', HK: '8', Ehre: '236', Schaden: '61.200', Heilung: '0', Marken: '1', Ruf: '+10' },
+    { Zeitpunkt: '7.12. 19:58', Schlachtfeld: 'Alteractal', Ergebnis: 'Sieg', Endstand: '1.600 : 1.020', Dauer: '41:20', KB: '9', Tode: '6', HK: '27', Ehre: '1.120', Schaden: '152.800', Heilung: '0', Marken: '3', Ruf: '+312' },
+    { Zeitpunkt: '6.12. 22:12', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Niederlage', Endstand: '0 : 2', Dauer: '9:48', KB: '1', Tode: '4', HK: '5', Ehre: '148', Schaden: '38.900', Heilung: '0', Marken: '1', Ruf: '+10' },
+    { Zeitpunkt: '6.12. 21:40', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Endstand: '3 : 2', Dauer: '16:30', KB: '5', Tode: '2', HK: '15', Ehre: '388', Schaden: '98.100', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '6.12. 20:50', Schlachtfeld: 'Warsongschlucht', Ergebnis: 'Unentschieden', Endstand: '1 : 1', Dauer: '12:10', KB: '3', Tode: '1', HK: '10', Ehre: '340', Schaden: '71.500', Heilung: '0', Marken: '1', Ruf: '+35' },
+    { Zeitpunkt: '5.12. 21:15', Schlachtfeld: 'Alteractal', Ergebnis: 'Niederlage', Endstand: '1.050 : 1.600', Dauer: '35:02', KB: '6', Tode: '7', HK: '19', Ehre: '640', Schaden: '120.300', Heilung: '0', Marken: '1', Ruf: '+45' },
+    { Zeitpunkt: '5.12. 20:22', Schlachtfeld: 'Arathibecken', Ergebnis: 'Sieg', Endstand: '2 : 3', Dauer: '19:11', KB: '4', Tode: '3', HK: '13', Ehre: '402', Schaden: '90.700', Heilung: '0', Marken: '1', Ruf: '+35' }
   ];
   // Spalten-Chips wie im Verlauf von Level Time; erste Spalte bleibt immer sichtbar
   static PRESETS = [
-    ['Kern', ['Zeitpunkt', 'Schlachtfeld', 'Ergebnis', 'Dauer', 'Ehre', 'Marken']],
+    ['Kern', ['Zeitpunkt', 'Schlachtfeld', 'Ergebnis', 'Endstand', 'Dauer', 'Ehre', 'Marken']],
     ['Kampf', ['Zeitpunkt', 'Schlachtfeld', 'KB', 'Tode', 'HK', 'Schaden', 'Heilung']],
     ['Belohnung', ['Zeitpunkt', 'Schlachtfeld', 'Ehre', 'Marken', 'Ruf']]
   ];
@@ -232,21 +251,20 @@ class Component extends DCLogic {
     const align = (c) => Component.TEXT_COLS.includes(c) ? '' : ' justify-content: flex-end; text-align: right;';
     const cells = [];
     Component.ROWS.forEach((r, ri) => cols.forEach((c) => {
-      const win = r.Ergebnis === 'Sieg';
-      const text = c === 'Ergebnis' ? (win ? '✔ Sieg' : '✖ Niederlage') : r[c];
+      const text = c === 'Ergebnis' ? Component.RESULT[r.Ergebnis][0] : r[c];
       cells.push({
         text, pick: () => this.setState({ selected: s.selected === ri ? null : ri }),
-        style: C + ' cursor: pointer;' + align(c) + (ri === s.selected ? ' background: #3a2e0c;' : '') + (c === 'Ergebnis' ? (win ? ' color: #40ff40;' : ' color: #ff5050;') : '')
+        style: C + ' cursor: pointer;' + align(c) + (ri === s.selected ? ' background: #3a2e0c;' : '') + (c === 'Ergebnis' ? ' color: ' + Component.RESULT[r.Ergebnis][1] + ';' : '')
       });
     }));
     // Detailansicht: alle gespeicherten Werte der gewählten Partie, unabhängig von den gewählten Spalten
     const picked = s.selected == null ? null : Component.ROWS[s.selected];
     const detail = picked && {
       title: picked.Schlachtfeld,
-      rows: ['Zeitpunkt', 'Schlachtfeld', 'Fraktion', 'Ergebnis', 'Dauer', 'KB', 'Tode', 'HK', 'Ehre', 'Schaden', 'Heilung', 'Marken', 'Ruf'].map((k) => ({
+      rows: ['Zeitpunkt', 'Schlachtfeld', 'Fraktion', 'Ergebnis', 'Endstand', 'Dauer', 'KB', 'Tode', 'HK', 'Ehre', 'Schaden', 'Heilung', 'Marken', 'Ruf'].map((k) => ({
         label: k,
-        value: k === 'Fraktion' ? (picked.Ergebnis === 'Sieg' ? 'Horde' : 'Allianz') : k === 'Ergebnis' ? (picked.Ergebnis === 'Sieg' ? '✔ Sieg' : '✖ Niederlage') : picked[k],
-        style: k === 'Ergebnis' ? 'color: ' + (picked.Ergebnis === 'Sieg' ? '#40ff40' : '#ff5050') : ''
+        value: k === 'Fraktion' ? (picked.Ergebnis === 'Sieg' ? 'Horde' : 'Allianz') : k === 'Ergebnis' ? Component.RESULT[picked.Ergebnis][0] : picked[k],
+        style: k === 'Ergebnis' ? 'color: ' + Component.RESULT[picked.Ergebnis][1] : ''
       }))
     };
     const sumRows = [

@@ -1,6 +1,7 @@
 -- Schlachtfeld-Tabellen (Partien und Bilanz je Schlachtfeld): Spalten, Datenlisten und Summenzeilen für beide
 -- Betriebsarten. Mit Level Time registriert BattlegroundHistoryTables.lua sie in dessen Historie; allein zeigt
 -- BattlegroundHistoryWindow.lua sie im eigenen Fenster. Daten aus Tracking/BattlegroundHistory.lua.
+-- Ergebnis farbig mit Text (Sieg grün, Niederlage rot, Unentschieden grau), Endstand Allianz : Horde, Siegquote-Kacheln.
 local _, ns = ...
 local L = ns.L
 local Format = ns.Format
@@ -17,6 +18,7 @@ end
 local function matchResultText(result)
   if result == "win" then return ns.Theme.Hex("good") .. L.HISTORY_BG_WIN .. "|r" end
   if result == "loss" then return ns.Theme.Hex("bad") .. L.HISTORY_BG_LOSS .. "|r" end
+  if result == "draw" then return ns.Theme.Hex("muted") .. L.HISTORY_BG_DRAW .. "|r" end
   return "-"
 end
 
@@ -33,8 +35,12 @@ local BATTLEGROUND_COLUMNS = {
   { header = "HISTORY_FACTION", width = 70, value = function(r)
     return r.faction and (r.faction == "Horde" and L.THEME_HORDE or L.THEME_ALLIANCE) or "-"
   end },
-  { header = "HISTORY_BG_RESULT", width = 80, value = function(r) return matchResultText(r.result) end,
+  { header = "HISTORY_BG_RESULT", width = 100, value = function(r) return matchResultText(r.result) end,
     sort = function(r) return r.result end },
+  -- Endstand Allianz : Horde (LT-620); ältere Partien haben ihn nicht
+  { header = "HISTORY_BG_SCORE", width = 70, value = function(r)
+    return r.scoreAlliance and r.scoreHorde and string.format("%d : %d", r.scoreAlliance, r.scoreHorde) or "-"
+  end, sort = function(r) return r.scoreAlliance and r.scoreHorde and r.scoreAlliance - r.scoreHorde or nil end },
   { header = "HISTORY_BG_DURATION", width = 60, value = function(r)
     return r.duration and Format.Duration(r.duration) or "-"
   end, sort = function(r) return r.duration end },
@@ -54,6 +60,20 @@ local function battlegroundRecords(characterKey)
   local records = {}
   for index = #list, 1, -1 do table.insert(records, list[index]) end
   return records
+end
+
+-- Siegquote-Kacheln: die meistgespielten Schlachtfelder, je { map, text "x von y gewonnen, z %" }; Unentschieden zählen
+-- als gespielt, Partien ohne bekanntes Ergebnis nicht
+local TILE_COUNT = 4
+local function winRateTiles(characterKey)
+  local tiles = {}
+  for _, entry in ipairs(ns.BattlegroundHistory.Summaries(characterKey)) do
+    if entry.decided > 0 and #tiles < TILE_COUNT then
+      table.insert(tiles, { map = entry.map, text = string.format(L.HISTORY_BG_TILE, entry.wins, entry.decided,
+        math.floor(entry.wins * 100 / entry.decided + 0.5)) })
+    end
+  end
+  return tiles
 end
 
 -- Summenzeile: Partien, Siege und Siegquote der gefilterten Zeilen, in der Schlachtfeld-Spalte
@@ -99,6 +119,7 @@ ns.BattlegroundTables = {
   COLUMNS = BATTLEGROUND_COLUMNS,
   SUMMARY_COLUMNS = BATTLEGROUND_SUMMARY_COLUMNS,
   Records = battlegroundRecords,
+  WinRateTiles = winRateTiles,
   Summaries = function(characterKey) return ns.BattlegroundHistory.Summaries(characterKey) end,
   Footer = battlegroundFooter,
   SummaryFooter = summaryFooter,

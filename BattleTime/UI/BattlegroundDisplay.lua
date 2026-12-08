@@ -4,7 +4,9 @@
 -- mit Trenner, Warteschlangen als Balken gegen die Schätzung (UI/QueueBar.lua, Zeitspalten untereinander), im
 -- Alteractal die Stände von Türmen und Friedhöfen je Fraktion, Ziele als Eroberungsbalken (UI/CaptureBar.lua,
 -- kürzeste Zeit zuerst, Klick teilt die Zeit) und unter einem Trenner die Marken (Symbol, gedimmt).
--- Einladungen (Einlass bereit) stehen als Countdown-Balken vorn und spielen einmal bei 10 s einen Ton (bgReadySound);
+-- Start-Countdown (Option, Blizzards eigenen auszublenden: UI/GameStartTimer.lua) und Geistheiler-Welle sind ebenfalls
+-- Countdown-Balken, jede Balkenart einzeln abschaltbar. Einladungen (Einlass bereit) stehen als Countdown-Balken vorn
+-- und spielen einmal bei 10 s einen Ton (bgReadySound);
 -- tot im Schlachtfeld kommt ein Balken bis zur nächsten Geistheiler-Welle. Ein Klick auf den Kopf klappt das Fenster
 -- im Schlachtfeld auf die Kopfzeile ein (Uhr und Spielstand); der Zustand liegt in der Einstellung
 -- bgDisplayCollapsed (übersteht Rahmen-Reset und Profilwechsel). Ohne Inhalt bleibt es verborgen. Aktualisierung im Ein-Sekunden-Takt
@@ -34,6 +36,7 @@ local PREVIEW_DURATION = 449
 local READY_SOUND = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959  -- wie Alerts.PlaySound, in allen Clients gleich
 local READY_SOUND_SECONDS = 10  -- Ton einmal ab dieser Restzeit
 local FRAME_ID = "battleground"
+local startTotal = 0  -- größte Restzeit des laufenden Start-Countdowns (Balkenlänge)
 local FACTION_TINT = { Horde = "bad", Alliance = "info" }  -- wie die Übersicht (DESIGN.md)
 -- Vorschau im Edit-Modus (Texte erst beim Aufruf, damit die Sprache stimmt)
 local function previewQueue()
@@ -48,6 +51,9 @@ local function previewObjectives()
     { name = L.BG_PREVIEW_FORGE, seconds = 41, total = 60, attacker = "Horde" },
   }
 end
+
+-- Balkenarten einzeln abschaltbar (LT-647); Warteschlange: bgDisplayQueue, Start: bgBarStart (UI/GameStartTimer.lua)
+ns.RegisterDefaults({ settings = { bgBarReady = true, bgBarSpirit = true, bgGroupQueueWindow = false } })
 
 local frame = CreateFrame("Frame", ns.GlobalName("Battleground"), UIParent, "BackdropTemplate")
 frame:SetSize(MIN_LABEL_WIDTH + 2 * PADDING, 40)
@@ -154,15 +160,24 @@ end
 -- Inhalt: { queue, state, stateShort, standing, objectives, foot }; Listen leer, state/stateShort nil ohne Spielstand
 local function sections()
   local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
-  if ns.db.bgDisplayQueue then content.queue = Status.Queues() end
-  content.group = ns.BattlegroundGroupQueueLines.Lines()
+  for _, queue in ipairs(Status.Queues()) do
+    if (queue.ready and ns.db.bgBarReady) or (not queue.ready and ns.db.bgDisplayQueue) then table.insert(content.queue, queue) end
+  end
+  -- mit eigenem Fenster stehen die Gruppen dort, nicht hier (UI/BattlegroundGroupQueueWindow.lua)
+  content.group = ns.db.bgGroupQueueWindow and {} or ns.BattlegroundGroupQueueLines.Lines()
   if Status.ShowsBattleground() then
-    local wave = Status.SpiritHealerSeconds()
+    local wave = ns.db.bgBarSpirit and Status.SpiritHealerSeconds()
     if wave then
       table.insert(content.queue, { name = L.BG_SPIRIT_HEALER, seconds = wave, total = Status.SPIRIT_WAVE_SECONDS, spirit = true })
     end
+    local startLeft = ns.db.bgBarStart and Status.IsPreparing() and Status.StartSecondsLeft()
+    startTotal = startLeft and math.max(startTotal, startLeft) or 0
+    if startLeft then
+      table.insert(content.queue, { name = L.BG_STATE_PREPARING, seconds = startLeft, total = startTotal, start = true })
+    end
     content.state, content.stateShort = matchLine()
-    if ns.db.bgDisplayObjectives then
+    if startLeft then content.state, content.stateShort = nil, nil end  -- die Zeit steht im Balken
+    if ns.BattlegroundSettings.Get("bgDisplayObjectives") then
       content.objectives = Status.Objectives()
       content.standing = BattlegroundDisplay.StandingLines()
     end
@@ -321,7 +336,7 @@ local function refresh()
     -- Einladung und Geistheiler-Welle bleiben sichtbar: ihre Zeit ist dringend, auch wenn das Fenster zugeklappt ist
     local urgent = {}
     for _, queue in ipairs(content.queue) do
-      if queue.ready or queue.spirit then table.insert(urgent, queue) end
+      if queue.ready or queue.spirit or queue.start then table.insert(urgent, queue) end
     end
     content = { queue = urgent, standing = {}, objectives = {}, foot = {}, state = content.state, stateShort = content.stateShort }
     lines = textLines(content)

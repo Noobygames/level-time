@@ -1,6 +1,7 @@
 -- Verlauf von Battle Time allein (ohne Level Time): ein Fenster mit Charakter-Auswahl und zwei Reitern, Partien (Klick
 -- auf eine Zeile zeigt alle Werte der Partie) und Bilanz je Schlachtfeld. Spalten und Daten stehen in
--- BattlegroundTables.lua (mit Level Time liegen sie dort in dessen Historie).
+-- BattlegroundTables.lua (mit Level Time liegen sie dort in dessen Historie). Über der Tabelle stehen Siegquote-Kacheln
+-- der meistgespielten Schlachtfelder (LT-648); "Verlauf leeren" löscht den Verlauf des gewählten Charakters nach Rückfrage.
 local _, ns = ...
 if ns.HOSTED then return end
 local L = ns.L
@@ -13,7 +14,13 @@ local TABLE_LAYOUT = { rowHeight = 24, fill = true }
 local MARGIN = 16
 local CHARACTER_ROW_TOP = -44
 local TABS_TOP = -72
-local CONTENT_TOP = -98
+local TILES_TOP = -98
+local TILE_COUNT = 4
+local TILE_HEIGHT = 54
+local TILE_GAP = 8
+local TILE_PADDING = 8
+local TILE_BACKGROUND_ALPHA = 0.9
+local CONTENT_TOP = TILES_TOP - TILE_HEIGHT - TILE_GAP
 local BUTTON_HEIGHT = 20
 local CHARACTER_BUTTON_MIN_WIDTH = 200
 local TAB_GAP = 12
@@ -96,6 +103,59 @@ settingsButton:SetPoint("RIGHT")
 Widgets.AttachTooltip(settingsButton, function() return L.SETTINGS end, function() return L.BT_SETTINGS_TIP end)
 
 ---------------------------------------------------------------------------
+-- Siegquote-Kacheln über der Tabelle: Schlachtfeld und "x von y gewonnen, z %"
+---------------------------------------------------------------------------
+local tiles = {}
+local tileWidth = (CONTENT_WIDTH - (TILE_COUNT - 1) * TILE_GAP) / TILE_COUNT
+for index = 1, TILE_COUNT do
+  local tile = CreateFrame("Frame", nil, panel)
+  tile:SetSize(tileWidth, TILE_HEIGHT)
+  tile:SetPoint("TOPLEFT", MARGIN + (index - 1) * (tileWidth + TILE_GAP), TILES_TOP)
+  tile.background = tile:CreateTexture(nil, "BACKGROUND")
+  tile.background:SetAllPoints()
+  tile.title = tile:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  tile.title:SetPoint("TOPLEFT", TILE_PADDING, -TILE_PADDING)
+  tile.title:SetPoint("TOPRIGHT", -TILE_PADDING, -TILE_PADDING)
+  tile.title:SetJustifyH("LEFT")
+  tile.title:SetMaxLines(1)
+  tile.title:SetTextColor(Theme.RGB("accent"))
+  tile.value = tile:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  tile.value:SetPoint("TOPLEFT", tile.title, "BOTTOMLEFT", 0, -2)
+  tile.value:SetPoint("TOPRIGHT", tile.title, "BOTTOMRIGHT", 0, -2)
+  tile.value:SetJustifyH("LEFT")
+  tile.value:SetMaxLines(2)
+  tile:Hide()
+  tiles[index] = tile
+end
+
+local function updateTiles()
+  local data = Tables.WinRateTiles(selectedCharacter or ns.characterKey)
+  for index, tile in ipairs(tiles) do
+    local entry = data[index]
+    if entry then
+      local red, green, blue = Theme.RGB("surface")
+      tile.background:SetColorTexture(red, green, blue, TILE_BACKGROUND_ALPHA)
+      tile.title:SetText(entry.map)
+      tile.value:SetText(entry.text)
+    end
+    tile:SetShown(entry ~= nil)
+  end
+end
+
+-- Knopf "Verlauf leeren" (Rückfrage, dann Verlauf des gewählten Charakters löschen)
+local confirmClear = Widgets.ConfirmPopup("BATTLETIME_CLEAR_HISTORY", "HISTORY_BG_CLEAR_CONFIRM", function(characterKey)
+  ns.BattlegroundHistory.Clear(characterKey)
+  detail:Hide()
+  refresh()
+end)
+local clearButton = Widgets.CreateButton(panel, HEADER_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
+  local key = selectedCharacter or ns.characterKey
+  confirmClear(key, key)
+end)
+clearButton:SetPoint("TOPRIGHT", -MARGIN, CHARACTER_ROW_TOP)
+Widgets.AttachTooltip(clearButton, function() return L.HISTORY_BG_CLEAR end, function() return L.HISTORY_BG_CLEAR_TIP end)
+
+---------------------------------------------------------------------------
 -- Detailansicht: alle Werte einer Partie, je Zeile ein Spaltenkopf der Partien-Tabelle mit seinem Zellentext
 ---------------------------------------------------------------------------
 detail = CreateFrame("Frame", nil, content)
@@ -176,8 +236,8 @@ end
 addView("HISTORY_TAB_BATTLEGROUNDS", { columns = Tables.COLUMNS, records = Tables.Records, footer = Tables.Footer,
   onRowClick = showDetail,
   presets = {
-    { label = "HISTORY_PRESET_CORE", columns = { "HISTORY_WHEN", "HISTORY_BG_MAP", "HISTORY_BG_RESULT", "HISTORY_BG_DURATION",
-      "HISTORY_HONOR", "HISTORY_BG_MARKS" } },
+    { label = "HISTORY_PRESET_CORE", columns = { "HISTORY_WHEN", "HISTORY_BG_MAP", "HISTORY_BG_RESULT", "HISTORY_BG_SCORE",
+      "HISTORY_BG_DURATION", "HISTORY_HONOR", "HISTORY_BG_MARKS" } },
     { label = "BT_PRESET_COMBAT", columns = { "HISTORY_WHEN", "HISTORY_BG_MAP", "BG_COL_KB", "HISTORY_DEATHS",
       "HISTORY_BG_HK", "BG_COL_DAMAGE", "BG_COL_HEALING" } },
     { label = "BT_PRESET_REWARDS", columns = { "HISTORY_WHEN", "HISTORY_BG_MAP", "HISTORY_HONOR", "HISTORY_BG_MARKS",
@@ -193,6 +253,8 @@ function refresh()
   if not ns.CharacterData(selectedCharacter or "") then selectedCharacter = ns.characterKey end
   header:SetTitle(ns.DISPLAY_NAME .. " - " .. L.HISTORY)
   Widgets.SetButtonText(settingsButton, L.SETTINGS, HEADER_BUTTON_MIN_WIDTH)
+  Widgets.SetButtonText(clearButton, L.HISTORY_BG_CLEAR, HEADER_BUTTON_MIN_WIDTH)
+  updateTiles()
   -- Breite folgt dem Text (lange Namen, fr/es), plus Platz für den Pfeil
   Widgets.SetButtonText(characterButton, string.format(L.HISTORY_CHARACTER_BUTTON, selectedCharacter),
     CHARACTER_BUTTON_MIN_WIDTH)
@@ -218,6 +280,7 @@ ns.SetUpdateScript(panel, "BattlegroundHistoryWindow", function(_, elapsed)
   HistoryWindow.sinceUpdate = 0
   if detail:IsShown() then return end
   selectedView.frame:Render(selectedCharacter, false)
+  updateTiles()
 end)
 
 ns.RegisterApply(function()

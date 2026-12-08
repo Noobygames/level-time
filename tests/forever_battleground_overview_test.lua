@@ -171,6 +171,11 @@ end
 wow.fire("PLAYER_ENTERING_WORLD")
 expect("im Schlachtfeld: Shift+Tab belegt", tabBinding(), "LEVELTIMER_BG_OVERVIEW")
 expectTrue("aktiv", Key.IsActive())
+-- LT-606: erneutes Betreten / Reload / Bindungsupdate: die eigene Override-Bindung zählt nicht als Spielertaste
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.fire("UPDATE_BINDINGS")
+expect("zweites Betreten: Shift+Tab bleibt", tabBinding(), "LEVELTIMER_BG_OVERVIEW")
+expectTrue("zweites Betreten: aktiv", Key.IsActive())
 
 state.instance = nil
 wow.fire("PLAYER_ENTERING_WORLD")
@@ -227,9 +232,9 @@ state.instance = { name = "Alteractal", type = "pvp", mapID = 30 }
 state.areaPois = { [AV_MAP] = {
   { id = 1, name = "Turm A", textureIndex = 10 }, { id = 2, name = "Turm B", textureIndex = 10 },
   { id = 3, name = "Turm C", textureIndex = 10 }, { id = 4, name = "Turm D", textureIndex = 55 },   -- zerstört
-  { id = 5, name = "Bunker A", textureIndex = 11 }, { id = 6, name = "Bunker B", textureIndex = 12, timed = true },
+  { id = 5, name = "Bunker A", textureIndex = 11 }, { id = 6, name = "Bunker B", textureIndex = 11, timed = true },
   { id = 7, name = "Friedhof H", textureIndex = 13 }, { id = 8, name = "Friedhof A", textureIndex = 15 },
-  { id = 9, name = "Friedhof C", textureIndex = 14 },
+  { id = 9, name = "Friedhof C", textureIndex = 15 },
 } }
 wow.fire("PLAYER_ENTERING_WORLD")
 LevelTimer_BattlegroundOverview("down")
@@ -240,7 +245,7 @@ local towers, graveyards = Overview.StandingText()
 local hordeName = addon.Theme.Hex("bad") .. L.THEME_HORDE .. "|r"
 local allianceName = addon.Theme.Hex("info") .. L.THEME_ALLIANCE .. "|r"
 expect("Türme", towers, string.format(L.BG_OVERVIEW_TOWERS, hordeName, 3, 4, allianceName, 2, 4))
-expect("Friedhöfe: Symbol 14 (Horde greift an) zählt noch zur Allianz", graveyards,
+expect("Friedhöfe", graveyards,
   string.format(L.BG_OVERVIEW_GRAVEYARDS, hordeName, 1, allianceName, 2))
 table.insert(state.areaPois[AV_MAP], { id = 10, name = "Turm E", textureIndex = 9 })  -- Allianz greift Horde-Turm an
 wow.advance(1)

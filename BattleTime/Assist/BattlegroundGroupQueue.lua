@@ -8,6 +8,9 @@
 --   (Hook auf AcceptBattlefieldPort, alle Flavors); nie im Kampf, in Instanzen oder im Schlachtfeld (Forever sperrt
 --   Addon-Nachrichten dort).
 --   Anzeigen (bgShowGroupQueue, an; nur mit der Schlachtfeld-Anzeige): Hörer auf GUILD und WHISPER (nur von Freunden).
+--   Ton (bgGroupQueueSound, aus; LT-644): einmal, wenn jemand einer Schlange beitritt, in der man selbst wartet.
+--   Filter bgGroupQueueOnlyMine (aus) und eigenes Fenster bgGroupQueueWindow (aus): UI/BattlegroundGroupQueueLines.lua und
+--   UI/BattlegroundGroupQueueWindow.lua.
 --   Einträge verfallen nach STALE Sekunden ohne Nachricht, beim Offline-Text des Clients (ERR_FRIEND_OFFLINE_S) sofort.
 local _, ns = ...
 
@@ -16,6 +19,8 @@ ns.RegisterDefaults({
     bgShareQueueGuild = false,
     bgShareQueueFriends = false,
     bgShowGroupQueue = true,
+    bgGroupQueueSound = false,
+    bgGroupQueueOnlyMine = false,
   },
 })
 
@@ -35,6 +40,7 @@ local POP_GRACE = 3      -- Laufzeit der Nachricht zur Restzeit einer Einladung
 local MAX_MATES = 60
 local MAX_FRIENDS = 20
 local GUILD, WHISPER = "GUILD", "WHISPER"
+local JOIN_SOUND = SOUNDKIT and SOUNDKIT.MAP_PING or 3175
 
 local mates = {}         -- [Name] = { name, class, at, queues = { { key, began } }, marks = { [key] = { state, at, ends } } }
 local ownMarks = {}      -- [key] = { state, at }
@@ -67,6 +73,27 @@ local function playerClass()
 end
 
 ---------------------------------------------------------------- fremde Warteschlangen
+-- Wartet der Spieler selbst im Schlachtfeld key? (Schlüssel aus Lib/QueueMessage.lua)
+function GroupQueue.WaitingFor(key)
+  for _, queue in ipairs(Status.Queues()) do
+    if QueueMessage.KeyFor(queue.name) == key then return true end
+  end
+  return false
+end
+
+-- Ton, wenn mate (neu gehört) einer Schlange beitritt, in der wir selbst warten; old = vorheriger Stand desselben Spielers
+local function playJoinSound(mate, old)
+  if not (ns.db.bgGroupQueueSound and PlaySound) then return end
+  local known = {}
+  for _, queue in ipairs(old and old.queues or {}) do known[queue.key] = true end
+  for _, queue in ipairs(mate.queues) do
+    if not known[queue.key] and GroupQueue.WaitingFor(queue.key) then
+      PlaySound(JOIN_SOUND)
+      return
+    end
+  end
+end
+
 local function count()
   local total = 0
   for _ in pairs(mates) do total = total + 1 end
@@ -117,6 +144,7 @@ local function heard(payload, sender, channel)
     if count() >= MAX_MATES then return end
   end
   ns.Debug("bgqueue", "heard %s via %s: %s", name, channel, payload)
+  playJoinSound(mate, old)
   mates[name] = mate
 end
 

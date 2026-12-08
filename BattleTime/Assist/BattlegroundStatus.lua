@@ -7,7 +7,9 @@
 --   Geistheiler    GetAreaSpiritHealerTime (Sekunden bis zur nächsten Welle), nur solange der Spieler tot ist.
 --   Spielstand     C_PvP.GetActiveMatchState/-Duration (nicht in Classic Era) und START_TIMER (timerType 0 = Beginn).
 --   Ziele          C_AreaPoiInfo: Punkte der Karte mit Zeit (IsAreaPOITimed); ob Forever-Schlachtfelder sie melden,
---                  ist ungeprüft (Prüfung LT592.bg.status), es gibt keinen Ersatz über Chatzeilen.
+--                  ist ungeprüft (Prüfung LT592.bg.status). Ersatz: Beginn aus den Ansagen des Schlachtfelds
+--                  (BattlegroundAnnounce, LT-618) und gelernte Eroberungszeiten (BattlegroundLearned, LT-621); gleiches
+--                  Lernen für die Punkte-Rate je gehaltener Basis (Arathibecken, Darkspear Islands LT-617).
 -- Ereignisse nur, solange die Einstellung an ist (ns.NewEventGroup).
 local _, ns = ...
 if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
@@ -68,6 +70,16 @@ function BattlegroundStatus.IsPreviewKey(key)
 end
 
 function BattlegroundStatus.PreviewKey() return previewKey end
+
+-- Schlachtfeld für die Einstellungen je Schlachtfeld (Lib/BattlegroundSettings.lua, LT-632): "av", "ab", "wsg", "ds"
+-- (wie PREVIEW_KEYS), in der Vorschau deren Schlüssel; nil in anderen Schlachtfeldern und außerhalb
+local SETTINGS_KEYS = { alterac = "av", arathi = "ab", warsong = "wsg", darkspear = "ds" }  -- QueueMessage.KeyFor
+function BattlegroundStatus.SettingsKey()
+  if previewKey then return previewKey end
+  if not (GetInstanceInfo and ns.Client.IsInBattleground()) then return nil end
+  return SETTINGS_KEYS[ns.QueueMessage.KeyFor((GetInstanceInfo()))]
+end
+ns.BattlegroundSettings.SetKeyProvider(BattlegroundStatus.SettingsKey)
 
 -- Im Schlachtfeld oder in der Vorschau: das Fenster zeigt dann den Schlachtfeld-Inhalt
 function BattlegroundStatus.ShowsBattleground()
@@ -282,6 +294,35 @@ function BattlegroundStatus.Winner()
   return nil
 end
 
+-- Punktestand der Teams aus den Widgets oben mittig (wie Fojji: Doppelbalken links = Allianz, rechts = Horde; sonst
+-- die ersten beiden Textwidgets "n/max" in Reihenfolge): { Alliance = n, Horde = n }; nil ohne lesbare Werte. Die
+-- Widget-Funktionen haben keine geheimen Rückgabewerte (UIWidgetManagerDocumentation), geprüft wird trotzdem.
+local WIDGET_ICON_AND_TEXT, WIDGET_DOUBLE_STATUS_BAR = 0, 3  -- Enum.UIWidgetVisualizationType
+
+function BattlegroundStatus.TeamScores()
+  local widgets = C_UIWidgetManager
+  if not (widgets and widgets.GetTopCenterWidgetSetID and widgets.GetAllWidgetsBySetID) then return nil end
+  local list = widgets.GetAllWidgetsBySetID(widgets.GetTopCenterWidgetSetID())
+  if type(list) ~= "table" then return nil end
+  local singles = {}
+  for _, widget in ipairs(list) do
+    local id, kind = number(widget.widgetID), number(widget.widgetType)
+    if id and kind == WIDGET_DOUBLE_STATUS_BAR and widgets.GetDoubleStatusBarWidgetVisualizationInfo then
+      local info = widgets.GetDoubleStatusBarWidgetVisualizationInfo(id)
+      local alliance, horde = type(info) == "table" and number(info.leftBarValue), type(info) == "table" and number(info.rightBarValue)
+      if alliance and horde then return { Alliance = alliance, Horde = horde } end
+    elseif id and kind == WIDGET_ICON_AND_TEXT and widgets.GetIconAndTextWidgetVisualizationInfo then
+      local info = widgets.GetIconAndTextWidgetVisualizationInfo(id)
+      local text = type(info) == "table" and info.text
+      local score = type(text) == "string" and not ns.IsSecret(text) and text:match("(%d+)%s*/%s*%d+")
+      if score then table.insert(singles, { score = tonumber(score), order = number(widget.orderIndex) or #singles }) end
+    end
+  end
+  if #singles < 2 then return nil end
+  table.sort(singles, function(a, b) return a.order < b.order end)
+  return { Alliance = singles[1].score, Horde = singles[2].score }
+end
+
 -- Eigene Rangliste-Zeile. Zuerst über die eigene GUID (C_PvP.GetScoreInfoByPlayerGuid, Forever/Retail): deren Name
 -- ist genau der Name der Rangliste. Sonst Vorname ohne Realm (umbenannte Realms passen nicht zu GetRealmName), Klasse
 -- und Fraktion (Forever erlaubt gleiche Vornamen).
@@ -352,8 +393,12 @@ end
 
 -- Eroberungszeit: Forever liefert für umkämpfte Punkte keine Restzeit (GetAreaPOISecondsLeft bleibt nil, Debug-Log AV
 -- 06.12.2026). Jeder Zustand ist ein eigener Kartenpunkt mit eigener ID; ein umkämpfter erscheint beim Angriff und
--- verschwindet nach der Eroberungszeit. Restzeit = Dauer - Zeit seit dem ersten Sehen. Umkämpft-Symbole und Dauern wie
--- im Addon Capping (Core.lua, Forever/Retail-Symbole; AV 300 s, AB 60 s), AV im Debug-Log nachgemessen (5:01).
+-- verschwindet nach der Eroberungszeit. Restzeit = Dauer - Zeit seit dem Beginn des Angriffs. Beginn, in dieser
+-- Reihenfolge: Ansage des Schlachtfelds (Assist/BattlegroundAnnounce.lua, exakt), gemerkter exakter Beginn vor einem
+-- /reload (db.bgAssaultStarts), sonst das erste Sehen des Symbols (beim Betreten oder nach einem /reload mitten im
+-- Angriff nur eine obere Grenze: "ungefähr", mit "~"). Dauer: gelernter Wert (Tracking/BattlegroundLearned.lua, aus
+-- exakten Angriffen: Beginn bis Besitzwechsel), sonst Standard. Umkämpft-Symbole und Dauern wie im Addon Capping
+-- (Core.lua, Forever/Retail-Symbole; AV 300 s, AB 60 s), AV im Debug-Log nachgemessen (5:01).
 -- textureIndex des umkämpften Symbols -> angreifende Fraktion
 local CONTESTED_ICONS = {
   [4] = "Alliance", [14] = "Horde",     -- Friedhof
@@ -364,35 +409,134 @@ local CONTESTED_ICONS = {
   [32] = "Alliance", [34] = "Horde",    -- Hof
   [37] = "Alliance", [39] = "Horde",    -- Ställe
 }
--- Eroberungszeit in Sekunden je Instanz-ID (GetInstanceInfo, 8. Wert)
-local CAPTURE_SECONDS = {
-  [30] = 300,   -- Alteractal
-  [529] = 60,   -- Arathibecken
+-- textureIndex des gehaltenen Symbols -> haltende Fraktion: Basen (Mine, Sägewerk, Schmiede, Hof, Ställe; Punkte-Rate)
+-- und Friedhöfe (Ende einer Eroberung); Türme zählen nicht (nach dem Angriff zerstört)
+local BASE_HELD_ICONS = {
+  Alliance = { [18] = true, [23] = true, [28] = true, [33] = true, [38] = true },
+  Horde = { [20] = true, [25] = true, [30] = true, [35] = true, [40] = true },
 }
-local firstSeen = {}  -- [Kartenpunkt-ID] = GetTime() beim ersten Sehen; false = schon beim Betreten umkämpft
+local HELD_ICONS = {
+  Alliance = { [15] = true },
+  Horde = { [13] = true },
+}
+for faction, icons in pairs(BASE_HELD_ICONS) do
+  for index in pairs(icons) do HELD_ICONS[faction][index] = true end
+end
+-- Schlachtfeld-Schlüssel (SettingsKey) nach Instanz-ID (GetInstanceInfo, 8. Wert); andere über den Namen
+local INSTANCE_KEYS = { [30] = "av", [529] = "ab" }
+-- Standard-Eroberungszeit in Sekunden je Schlachtfeld-Schlüssel
+local DEFAULT_CAPTURE_SECONDS = { av = 300, ab = 60, ds = 60 }
+-- Standardzeit nur angenommen (Fojji-Annahme, im Spiel nicht gemessen): "~", bis genug Angriffe gelernt sind (LT-617)
+local ASSUMED_CAPTURE = { ds = true }
+local BASE_POINT_KEYS = { ab = true, ds = true }  -- Punkte je gehaltener Basis (Punkte-Rate lernen)
+local ANNOUNCE_WINDOW_SECONDS = 10  -- so nah müssen Ansage und umkämpftes Symbol beieinander liegen
+local assaults = {}  -- [Kartenpunkt-ID] = { at, exact, approx, attacker, lname, mapID } je laufendem Angriff
+local announced = {}  -- [kleingeschriebener Name] = { at, attacker }: Ansage, deren Symbol noch nicht gesehen wurde
+local pointNames = {}  -- [kleingeschriebener Name] = true: Ziele der Karte beim letzten Points()
 local baselineDone = false
+local paceState = {}  -- [Fraktion] = { score, held, heldAt, tickAt } für die Punkte-Rate
 
-ns.RegisterEvent("PLAYER_ENTERING_WORLD", function() firstSeen, baselineDone = {}, false end)
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  assaults, announced, pointNames, paceState, baselineDone = {}, {}, {}, {}, false
+end)
 
 -- Unbekannte Schlachtfelder (neue Forever-Karten, Auge des Sturms u. a.): Standarddauer, in der Anzeige als "~"
 -- (geschätzt) markiert. Wie bei Fojji die Rückfall-Definition, die Punkte kommen aus den gemeldeten Kartenpunkten.
 local FALLBACK_CAPTURE_SECONDS = 60
 
-local function captureSeconds()
+-- Schlüssel des Schlachtfelds ("av", "ab", "wsg", "ds"), nil bei unbekannten
+local function battlegroundKey()
   if not GetInstanceInfo then return nil end
   local instanceID = select(8, GetInstanceInfo())
-  return not ns.IsSecret(instanceID) and CAPTURE_SECONDS[instanceID] or nil
+  if not ns.IsSecret(instanceID) and INSTANCE_KEYS[instanceID] then return INSTANCE_KEYS[instanceID] end
+  return BattlegroundStatus.SettingsKey()
 end
 
--- Restzeit eines umkämpften Punkts aus dem ersten Sehen; nil, wenn der Beginn unbekannt ist (/reload mitten im Angriff)
-local function contestedSecondsLeft(id, capture)
-  if firstSeen[id] == nil then
-    -- erster Blick nach dem Betreten: laufende Angriffe haben keinen bekannten Beginn
-    firstSeen[id] = baselineDone and GetTime() or false
+-- Eroberungszeit des Schlachtfelds und ob sie nur geschätzt ist (angenommen oder unbekanntes Schlachtfeld)
+local function captureInfo(key)
+  local learned = ns.BattlegroundLearned.CaptureSeconds(key)
+  if learned then return learned, false end
+  local default = DEFAULT_CAPTURE_SECONDS[key]
+  if default then return default, ASSUMED_CAPTURE[key] == true end
+  return FALLBACK_CAPTURE_SECONDS, true
+end
+
+-- Gemerkte Anfänge laufender Angriffe (überleben /reload): [Punkt-ID] = { at = GetTime(), mapID }; nil vor dem Login
+local function savedStarts()
+  if not ns.db then return nil end
+  if type(ns.db.bgAssaultStarts) ~= "table" then ns.db.bgAssaultStarts = {} end
+  return ns.db.bgAssaultStarts
+end
+
+local function saveStart(id, record)
+  local saved = savedStarts()
+  if saved then saved[id] = record and { at = record.at, mapID = record.mapID } or nil end
+end
+
+-- Neuer umkämpfter Punkt: Beginn aus der Ansage, sonst aus dem gemerkten Beginn, sonst jetzt (ungefähr, wenn der Angriff
+-- schon beim Betreten lief)
+local function newAssault(id, name, attacker, mapID, capture)
+  local now = GetTime()
+  local record = { attacker = attacker, lname = name:lower(), mapID = mapID }
+  local note = announced[record.lname]
+  if note and now - note.at <= ANNOUNCE_WINDOW_SECONDS and (not note.attacker or note.attacker == attacker) then
+    record.at, record.exact = note.at, true
+    announced[record.lname] = nil
   end
-  if not (firstSeen[id] and capture) then return nil end
-  local left = capture - (GetTime() - firstSeen[id])
-  return left > 0 and left or nil
+  local saved = not record.exact and savedStarts() and savedStarts()[id]
+  if type(saved) == "table" and type(saved.at) == "number" and saved.mapID == mapID
+    and now - saved.at >= 0 and now - saved.at < capture then
+    record.at, record.exact = saved.at, true
+  end
+  if not record.at then record.at, record.approx = now, not baselineDone end
+  if record.exact then saveStart(id, record) end
+  return record
+end
+
+-- Restzeit eines umkämpften Punkts; zweiter Wert = Beginn nur ungefähr bekannt
+local function contestedSecondsLeft(id, name, attacker, mapID, capture)
+  local record = assaults[id]
+  if not record then
+    record = newAssault(id, name, attacker, mapID, capture)
+    assaults[id] = record
+  end
+  local left = capture - (GetTime() - record.at)
+  return left > 0 and left or nil, record.approx
+end
+
+-- Ansage "X greift Y an" (Assist/BattlegroundAnnounce.lua): exakter Beginn des Angriffs auf das Ziel name. Das Symbol
+-- erscheint kurz vor oder nach der Ansage; ist es schon da, wird sein Beginn korrigiert, sonst merkt sich die Ansage
+-- den Zeitpunkt für das Symbol.
+function BattlegroundStatus.NoteAnnouncedAssault(name, attacker)
+  local lname, now = name:lower(), GetTime()
+  for id, record in pairs(assaults) do
+    if record.lname == lname and not record.exact and now - record.at <= ANNOUNCE_WINDOW_SECONDS
+      and (not attacker or attacker == record.attacker) then
+      record.at, record.exact, record.approx = now, true, false
+      saveStart(id, record)
+      return true
+    end
+  end
+  announced[lname] = { at = now, attacker = attacker }
+  return false
+end
+
+-- Namen (klein) der Ziele auf der Karte des Spielers beim letzten Points(), für das Erkennen in Ansagen
+function BattlegroundStatus.PointNames() return pointNames end
+
+-- Besitzwechsel eines genau beobachteten Angriffs: hält der Angreifer den Punkt jetzt, zählt Beginn bis jetzt als
+-- gelernte Eroberungszeit (verteidigt oder zerstört: nichts lernen)
+local function finishAssault(record, list, key, expected)
+  if not (record.exact and key) then return end
+  local held = HELD_ICONS[record.attacker]
+  for _, point in ipairs(list) do
+    if held and held[point.textureIndex] and point.name:lower() == record.lname then
+      local took = GetTime() - record.at
+      local stored = ns.BattlegroundLearned.RecordCapture(key, took, expected)
+      ns.Debug("bgcapture", "%s captured by %s after %s s, learned: %s", record.lname, record.attacker, took, stored)
+      return
+    end
+  end
 end
 
 -- Kartenpunkt-ID des Spielers (nil außerhalb eines Schlachtfelds)
@@ -432,10 +576,10 @@ function BattlegroundStatus.Points()
   end
   local mapID = BattlegroundStatus.MapID()
   if not mapID then return list end
-  local capture = captureSeconds()
-  local estimated = capture == nil
-  capture = capture or FALLBACK_CAPTURE_SECONDS
+  local key = battlegroundKey()
+  local capture, estimated = captureInfo(key)
   local contested = {}
+  local names = {}
   for _, id in ipairs(poi.GetAreaPOIForMap(mapID) or {}) do
     local info = poi.GetAreaPOIInfo(mapID, id)
     local name = type(info) == "table" and info.name
@@ -449,24 +593,36 @@ function BattlegroundStatus.Points()
       local textureIndex = number(info.textureIndex)
       local attacker = textureIndex and CONTESTED_ICONS[textureIndex]
       if attacker then contested[id] = true end
-      local measured = false  -- Zeit aus der Standarddauer statt vom Spiel
+      local measured, approx = false, nil  -- measured: Zeit aus der Dauer statt vom Spiel; approx: Beginn unbekannt
       if attacker and not (seconds and seconds > 0) then
-        seconds, measured = contestedSecondsLeft(id, capture), true
+        seconds, approx = contestedSecondsLeft(id, name, attacker, mapID, capture)
+        measured = true
       end
+      names[name:lower()] = true
       table.insert(list, {
         id = id, name = name, textureIndex = textureIndex, attacker = attacker, total = attacker and capture or nil,
         position = position(info),
         atlasName = type(atlasName) == "string" and not ns.IsSecret(atlasName) and atlasName or nil,
         seconds = seconds and seconds > 0 and seconds or nil,
-        estimated = (measured and estimated and seconds ~= nil) or nil,
+        estimated = (measured and (estimated or approx) and seconds ~= nil) or nil,
       })
     end
   end
-  -- verteidigt oder erobert: Punkt-ID ist weg; ein neuer Angriff (gleiche ID) beginnt wieder bei voller Zeit
-  for id in pairs(firstSeen) do
-    if not contested[id] then firstSeen[id] = nil end
+  -- verteidigt oder erobert: Punkt-ID ist weg; ein neuer Angriff (gleiche ID) beginnt wieder bei voller Zeit. Ohne
+  -- gemeldete Punkte (Karte noch nicht geladen) bleibt alles, wie es ist.
+  if #list > 0 then
+    local expected = not estimated and capture or nil
+    for id, record in pairs(assaults) do
+      if not contested[id] then
+        finishAssault(record, list, key, expected)
+        assaults[id] = nil
+      end
+    end
+    for id in pairs(savedStarts() or {}) do
+      if not contested[id] then saveStart(id, nil) end
+    end
+    pointNames, baselineDone = names, true
   end
-  baselineDone = true
   table.sort(list, function(a, b) return a.id < b.id end)
   return list
 end
@@ -475,11 +631,45 @@ end
 -- sobald ein Verbraucher (Fensterziele, Kartenbalken, Übersicht) an ist, sonst zeigt ein später geöffnetes Fenster
 -- (Tab, Karte) für einen längst laufenden Angriff die volle Zeit.
 local POLL_SECONDS = 1
+
+-- Fragt jemand die Ziele ab (Fensterziele, Kartenbalken, Übersicht)? Dann liest auch die Ansage-Auswertung mit.
+function BattlegroundStatus.PointsWanted(db)
+  local settings = ns.BattlegroundSettings
+  return settings.Get("bgMapTimers") == true or db.bgOverview == true
+    or (db.bgDisplay == true and settings.Get("bgDisplayObjectives") == true)
+end
+
+-- Punkte-Rate lernen (Basen-Schlachtfelder): steigt der Spielstand einer Fraktion, ist (Anstieg / Zeit seit dem letzten
+-- Anstieg) die Rate bei der Zahl ihrer gehaltenen Basen, wenn sich diese Zahl seit dem letzten Anstieg nicht änderte.
+local function observePace(key, points)
+  local scores = BattlegroundStatus.TeamScores()
+  if not scores then return end
+  local now = GetTime()
+  for faction, icons in pairs(BASE_HELD_ICONS) do
+    local state = paceState[faction] or {}
+    paceState[faction] = state
+    local held = 0
+    for _, point in ipairs(points) do
+      if icons[point.textureIndex] then held = held + 1 end
+    end
+    if state.held ~= held then state.held, state.heldAt = held, now end
+    local score = scores[faction]
+    if state.score and score > state.score then
+      if state.tickAt and state.heldAt <= state.tickAt and held > 0 then
+        ns.BattlegroundLearned.RecordRate(key, held, (score - state.score) / math.max(0.2, now - state.tickAt))
+      end
+      state.tickAt = now
+    end
+    state.score = score
+  end
+end
+
 ns.Every(POLL_SECONDS, function()
-  if BattlegroundStatus.IsInBattleground() then BattlegroundStatus.Points() end
-end, function(db)
-  return db.bgMapTimers == true or db.bgOverview == true or (db.bgDisplay == true and db.bgDisplayObjectives == true)
-end)
+  if not BattlegroundStatus.IsInBattleground() then return end
+  local points = BattlegroundStatus.Points()
+  local key = battlegroundKey()
+  if BASE_POINT_KEYS[key] then observePace(key, points) end
+end, BattlegroundStatus.PointsWanted)
 
 -- Türme und Friedhöfe (Alteractal) nach Besitzer, textureIndex wie im Debug-Log und im Addon Capping: ein umkämpfter
 -- Punkt gehört bis zur Eroberung noch dem Verteidiger (Symbol 9/4 = Allianz greift an, 12/14 = Horde greift an).

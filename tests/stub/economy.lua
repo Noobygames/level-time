@@ -13,6 +13,27 @@ function IsInInstance()
 end
 function UnitFactionGroup() return state.faction end
 function GetBattlefieldWinner() return state.battlefieldWinner end
+-- Punktestand-Widgets oben mittig: state.uiWidgets = { { id, type (0 Text, 3 Doppelbalken), text, left, right } }
+C_UIWidgetManager = {
+  GetTopCenterWidgetSetID = function() return 1 end,
+  GetAllWidgetsBySetID = function()
+    local list = {}
+    for index, widget in ipairs(state.uiWidgets or {}) do
+      list[index] = { widgetID = widget.id, widgetType = widget.type, orderIndex = index }
+    end
+    return list
+  end,
+  GetDoubleStatusBarWidgetVisualizationInfo = function(id)
+    for _, widget in ipairs(state.uiWidgets or {}) do
+      if widget.id == id then return { leftBarValue = widget.left, rightBarValue = widget.right } end
+    end
+  end,
+  GetIconAndTextWidgetVisualizationInfo = function(id)
+    for _, widget in ipairs(state.uiWidgets or {}) do
+      if widget.id == id then return { text = widget.text } end
+    end
+  end,
+}
 -- Schlachtfeld-Warteschlangen: state.battlefieldQueues = { { status, mapName, suspend, waited (ms), estimated (ms) } }
 function GetMaxBattlefieldID() return #(state.battlefieldQueues or {}) end
 function GetBattlefieldStatus(index)

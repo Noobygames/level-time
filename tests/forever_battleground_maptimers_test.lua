@@ -23,7 +23,7 @@ local function tick() wow.advance(1) wow.update(1) end
 state.instance = { name = "Alteractal", type = "pvp", mapID = 30 }
 state.areaPois = { [MAP] = {
   { id = 1, name = "Turm", textureIndex = 10, x = 0.5, y = 0.25 },
-  { id = 2, name = "Bunker", textureIndex = 12, x = 0.2, y = 0.8 },
+  { id = 2, name = "Bunker", textureIndex = 11, x = 0.2, y = 0.8 },
 } }
 wow.fire("PLAYER_ENTERING_WORLD")
 tick()

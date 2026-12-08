@@ -65,7 +65,7 @@ end
 
 local function refresh()
   local entries, mapID = {}, nil
-  if ns.db and ns.db.bgMapTimers then
+  if ns.db and ns.BattlegroundSettings.Get("bgMapTimers") then
     mapID = Status.MapID()
     for _, entry in ipairs(mapID and Status.Objectives() or {}) do
       if entry.position then table.insert(entries, entry) end
@@ -88,5 +88,5 @@ function BattlegroundMapTimers.Pins(name)
   return list
 end
 
-ns.Every(UPDATE_SECONDS, refresh, function() return ns.db.bgMapTimers == true end)
+ns.Every(UPDATE_SECONDS, refresh, function() return ns.BattlegroundSettings.Get("bgMapTimers") == true end)
 ns.RegisterApply(refresh)

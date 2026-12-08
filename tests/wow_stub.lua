@@ -45,6 +45,7 @@ wow = {
     instance = nil,          -- { name, type } wenn in einer Instanz (IsInInstance)
     faction = "Alliance",    -- UnitFactionGroup("player")
     battlefieldWinner = nil, -- GetBattlefieldWinner: nil = läuft noch, 0 Horde, 1 Allianz, 255 Unentschieden
+    uiWidgets = nil,         -- C_UIWidgetManager: Punktestand-Widgets (tests/stub/economy.lua)
     units = {},              -- weitere Einheiten: units.target = { name, classification, isPlayer }
     inGuild = false,
     inGroup = false,         -- Gruppe (IsInGroup)

@@ -2,7 +2,9 @@
 -- (UI/BattlegroundDisplay.lua), unter den eigenen Warteschlangen: je Schlachtfeld eine Gruppe mit Kopfzeile (Anzahl,
 -- bei eigener Schlange deine Wartezeit); die eigene Gruppe oben, danach die größte. Darunter Name in Klassenfarbe und
 -- Zustand als Text in Farbe (Farbe nie allein): wartet (Zeit zählt lokal hoch), bereit, beigetreten, abgelehnt.
--- Eine eigene offene Einladung steht als "Du: Schlange offen m:ss" in ihrer Gruppe. Nur draußen.
+-- Eine eigene offene Einladung steht als "Du: Schlange offen m:ss" in ihrer Gruppe. Nur draußen. Mit bgGroupQueueOnlyMine
+-- nur Schlachtfelder, für die man selbst wartet (LT-644); mit bgGroupQueueWindow zeigt sie das eigene Fenster
+-- (UI/BattlegroundGroupQueueWindow.lua) statt der Schlachtfeld-Anzeige.
 local _, ns = ...
 local L = ns.L
 
@@ -87,7 +89,15 @@ function BattlegroundGroupQueueLines.Lines()
   -- nur draußen und solange man selbst wartet (wie Fojji): sonst ginge das Fenster beim Questen auf
   if ns.BattlegroundStatus.IsInBattleground() or #ns.BattlegroundStatus.Queues() == 0 then return lines end
   local others = ns.BattlegroundGroupQueue.Others()
-  local list = groups(others, ownQueues())
+  local own = ownQueues()
+  if ns.db.bgGroupQueueOnlyMine then  -- nur Schlachtfelder, für die man selbst wartet (LT-644)
+    local mine = {}
+    for _, entry in ipairs(others) do
+      if own[entry.key] then table.insert(mine, entry) end
+    end
+    others = mine
+  end
+  local list = groups(others, own)
   -- ohne Einträge bleibt das kleine Fenster frei (keine "Niemand"-Zeile)
   if #list == 0 then return lines end
   -- Überschrift trennt fremde Schlangen von den eigenen Balken darüber

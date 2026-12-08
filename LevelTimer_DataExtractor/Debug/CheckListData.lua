@@ -325,6 +325,33 @@ X.CheckListData = {
       "Erwartung LT605: honor wächst mit honorSession (der Ehre-Zähler zählt in der Partie); Zellen mit secret=true zeigen Schaden, Heilung usw. ohne Lua-Fehler, widthReadable=false ist in Ordnung. Fenster springt nicht in der Breite.",
       "Im Alteractal zusätzlich: welches Widget trägt die Verstärkung (Text oder Balkenwerte je Fraktion)? Daraus folgt BattlegroundStatus.Score() für 'Verstärkung: Horde N, Allianz N'; bisher bewusst nicht geraten.",
     } },
+  { id = "LT-620", client = "forever", triggers = { "anywhere" },
+    title = "Schlachtfeld-Verlauf: Endstand und Unentschieden",
+    steps = {
+      "Eine Partie bis zum Ende spielen und auf der Ergebnistafel (noch im Schlachtfeld) '/lte check LT620.bg.finalScore' ausführen.",
+      "Erwartung: teamScores nennt Allianz und Horde (nicht leer, nicht '<secret>'), stored.alliance/horde stimmen nach wenigen Sekunden damit überein; im Verlauf (/bt history) zeigt die Spalte Endstand 'Allianz : Horde'. Sonst meldet LT595.bg.widgets, welches Widget den Stand trägt.",
+      "Unentschieden (falls es eins gibt, z. B. gleiche Punkte bei Zeitablauf): Ergebnis erscheint als 'Unentschieden' in neutraler Farbe, Siegquote zählt die Partie als gespielt.",
+    } },
+  { id = "LT-618", client = "forever", triggers = { "anywhere" },
+    title = "Schlachtfeld-Ansagen als exakter Angriffsbeginn",
+    steps = {
+      "Debug-Log und Option 'Schlachtfeld-Anzeige' an, Arathibecken (oder Alteractal) spielen, mindestens einen Angriff miterleben, danach '/lte check LT618.bg.announce' ausführen (der Wortlaut je Sprache steht auch in den Zeilen LT597.bg.messages und LT626.bg.yells).",
+      "Erwartung: recent nennt die Ansagen im genauen Wortlaut, bei Angriffen mit name (Ziel) und attacker; pointNames nennt die Ziele der Karte. Steht bei einer Angriffsansage name leer, fehlt ein Wortstamm oder der Zielname weicht ab: Wortlaut notieren. Der Balken des Ziels beginnt bei der vollen Zeit ohne '~'.",
+      "Während eines laufenden Angriffs /reload: der Balken läuft ohne '~' weiter (savedStarts in der Prüfung). Ein Angriff, der schon beim Betreten lief, zeigt die Zeit mit '~'.",
+    } },
+  { id = "LT-617", client = "forever", triggers = { "anywhere" },
+    title = "Darkspear Islands: Eroberungszeit, Knotennamen, Punkte-Rate",
+    steps = {
+      "Darkspear Islands spielen (Forever), bei einem umkämpften Ziel '/lte check LT617.bg.ds' ausführen, am Ende der Partie noch einmal.",
+      "Erwartung: key ist ds; pois nennt die vier Ziele mit Name, textureIndex und Beschreibung (Symbole 16/21/26/31/36 + 1-4 wie in Arathibecken?); secondsLeft leer heißt, das Spiel meldet keine Zeit. widgets zeigt den Punktestand (Doppelbalken?), teamScores nennt beide Teams. Die Eroberungszeit gilt als angenommen (60 s, Anzeige mit '~'), bis drei Eroberungen gelernt sind (LT621.bg.learned: ds); eine deutlich andere gelernte Zeit ist die echte Dauer.",
+      "Die englischen Namen der Ziele für geteilte Zeiten (Assist/BattlegroundPoiNames.lua) fehlen noch: id und name aus pois dafür notieren. Flaggen (eine Flagge): kommen mit LT-597.",
+    } },
+  { id = "LT-621", client = "forever", triggers = { "anywhere" },
+    title = "Gelernte Eroberungszeiten und Punkte-Raten",
+    steps = {
+      "Nach mehreren Partien Arathibecken/Darkspear Islands (Anzeige an, Ansagen erkannt, LT-618) '/lte check LT621.bg.learned' ausführen.",
+      "Erwartung: data.capture nennt Proben je Schlachtfeld (höchstens 7, nahe der echten Eroberungszeit), ab/ds ab drei Proben als Wert; data.pace die Raten je Zahl gehaltener Basen (Arathibecken etwa 10 Punkte je 2 s bei einer Basis, mehr bei mehr Basen). Die Werte bleiben nach /reload und Profilwechsel erhalten.",
+    } },
   { id = "LT-608", client = "all", triggers = { "login" },
     title = "Basis-Addon Level Time Core",
     steps = {

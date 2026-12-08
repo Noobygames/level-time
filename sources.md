@@ -36,6 +36,7 @@ Classic Era, Anniversary, WoW Forever). Our generator `tools/flights` (`make fli
 Each of these files names the game build it was generated from.
 
 By hand (one-time export, 2026-12-08): English names of the Alterac Valley and Arathi Basin objectives (DB2 AreaPOI, Classic Era) for shared capture times (`BattleTime/Assist/BattlegroundPoiNames.lua`).
+Battleground capture times (`BattleTime/Assist/BattlegroundStatus.lua`, LT-617/LT-618/LT-621, 2026-12-08): Alterac Valley 300 s and Arathi Basin 60 s measured in our own debug log; Darkspear Islands 60 s is an unverified assumption (same as the Fojji Core reference, shown with `~`) until the addon has learned the real time from announced assaults (`BattleTime/Tracking/BattlegroundLearned.lua`). The assault wording stems per language in `BattleTime/Assist/BattlegroundAnnounce.lua` are our own guesses; the real wording is checked in game (`LT618.bg.announce`). Held-state map icons (18/20, 23/25, 28/30, 33/35, 38/40) follow the same texture index scheme as the contested icons already used.
 
 ## 3. Speedrun records
 

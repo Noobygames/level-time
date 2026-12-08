@@ -66,7 +66,7 @@ local function trackBattleground()
 end
 
 function BattlegroundMarks.IsEnabled()
-  return Status.IsEnabled() and ns.db.bgDisplayMarks == true
+  return Status.IsEnabled() and ns.BattlegroundSettings.Get("bgDisplayMarks") == true
 end
 
 -- Symbol (Datei-ID) der Marke, nil ohne API oder solange das Spiel das Item nicht kennt

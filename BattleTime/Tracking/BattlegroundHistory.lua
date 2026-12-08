@@ -1,6 +1,7 @@
 -- Schlachtfeld-Verlauf (LT-596): ein Eintrag je beendeter Partie in ns.character.battlegrounds (älteste zuerst):
---   { time, map, faction = "Horde"|"Alliance", result = "win"|"loss"|"unknown", duration, kb, deaths, hk, honor, damage,
---     healing, marks, rep }
+--   { time, map, faction = "Horde"|"Alliance", result = "win"|"loss"|"draw"|"unknown", duration, kb, deaths, hk, honor,
+--     damage, healing, marks, rep, scoreAlliance, scoreHorde }  (Endstand optional, LT-620: aus den Punktestand-Widgets,
+--     BattlegroundStatus.TeamScores; ältere Einträge haben ihn nicht)
 -- Ende der Partie: Spielstand nach Blizzard (Winner/IsEnded, Forever) oder GetBattlefieldWinner (Era; kein
 -- GetActiveMatchState). Eigene Endwerte aus C_PvP.GetScoreInfo (Forever) bzw. GetBattlefieldScore (Era), gefunden wie in
 -- der Übersicht (Name, Klasse, Fraktion). Geheime Werte werden nicht gespeichert (nil, Anzeige "-"); spätere
@@ -52,6 +53,13 @@ local function fillScores(entry)
   end
 end
 
+-- Endstand der Teams (Widgets oben mittig); ohne lesbare Werte bleibt ein vorhandener Stand
+local function fillTeamScores(entry)
+  local scores = Status.TeamScores()
+  if not scores then return end
+  entry.scoreAlliance, entry.scoreHorde = scores.Alliance, scores.Horde
+end
+
 local function rawWinner()
   return GetBattlefieldWinner and number(GetBattlefieldWinner())
 end
@@ -63,7 +71,7 @@ end
 local function resultOf(faction)
   local winner = rawWinner()
   if winner == nil or not WINNER_FIELDS[faction] then return "unknown" end
-  if winner ~= WINNER_FIELDS.Horde and winner ~= WINNER_FIELDS.Alliance then return "unknown" end  -- Unentschieden
+  if winner ~= WINNER_FIELDS.Horde and winner ~= WINNER_FIELDS.Alliance then return "draw" end
   return winner == WINNER_FIELDS[faction] and "win" or "loss"
 end
 
@@ -127,6 +135,7 @@ local function book()
   if previous then
     record, recordedId = previous, matchId
     fillScores(record)
+    fillTeamScores(record)
     return
   end
   local faction = UnitFactionGroup and UnitFactionGroup("player")
@@ -136,6 +145,7 @@ local function book()
     duration = Status.Duration() or (enteredAt and GetTime() - enteredAt) or nil, marks = marksGained(), rep = repGained(),
   }
   fillScores(record)
+  fillTeamScores(record)
   table.insert(ns.character.battlegrounds, record)
   recordedId = matchId
   ns.Debug("battleground", "history: %s %s %s", record.map, record.faction, record.result)
@@ -147,6 +157,7 @@ local function check()
   if recordedId == matchId then
     if record then
       fillScores(record)
+      fillTeamScores(record)
       record.rep = repGained() or record.rep
     end
   elseif isEnded() then
@@ -188,15 +199,23 @@ function BattlegroundHistory.GetAll(characterKey)
   return data and data.battlegrounds or {}
 end
 
--- Je Schlachtfeld: { map, matches, wins, winRate (0..1, nil ohne entschiedene Partie), streak (+Siege / -Niederlagen
--- in Folge, neueste zuerst gezählt), honorPerHour (nil ohne Ehre oder Dauer), rep (Ruf gesamt) }, meiste Partien zuerst
+-- Verlauf des Charakters leeren (gleiche Liste, damit Verweise gültig bleiben)
+function BattlegroundHistory.Clear(characterKey)
+  local list = BattlegroundHistory.GetAll(characterKey)
+  for index = #list, 1, -1 do list[index] = nil end
+  record = nil
+end
+
+-- Je Schlachtfeld: { map, matches, wins, draws, decided, winRate (Siege / Partien mit bekanntem Ergebnis, Unentschieden
+-- zählen mit; 0..1, nil ohne), streak (+Siege / -Niederlagen in Folge, ein Unentschieden beendet die Serie),
+-- honorPerHour (nil ohne Ehre oder Dauer), rep (Ruf gesamt) }, meiste Partien zuerst
 function BattlegroundHistory.Summaries(characterKey)
   local byMap, list = {}, {}
   for _, match in ipairs(BattlegroundHistory.GetAll(characterKey)) do
     local name = match.map or "?"
     local entry = byMap[name]
     if not entry then
-      entry = { map = name, matches = 0, wins = 0, decided = 0, streak = 0, honor = 0, honorSeconds = 0, rep = 0 }
+      entry = { map = name, matches = 0, wins = 0, draws = 0, decided = 0, streak = 0, honor = 0, honorSeconds = 0, rep = 0 }
       byMap[name] = entry
       table.insert(list, entry)
     end
@@ -205,8 +224,11 @@ function BattlegroundHistory.Summaries(characterKey)
       entry.decided = entry.decided + 1
       local win = match.result == "win"
       if win then entry.wins = entry.wins + 1 end
+      if match.result == "draw" then entry.draws = entry.draws + 1 end
       -- Serie: gleiche Richtung weiterzählen, sonst neu beginnen (älteste zuerst, am Ende gilt die neueste)
-      if win then
+      if match.result == "draw" then
+        entry.streak = 0
+      elseif win then
         entry.streak = entry.streak > 0 and entry.streak + 1 or 1
       else
         entry.streak = entry.streak < 0 and entry.streak - 1 or -1

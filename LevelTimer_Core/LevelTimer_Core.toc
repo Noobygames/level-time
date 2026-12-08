@@ -22,6 +22,7 @@ Lib\ChatPatterns.lua
 Lib\GroupChat.lua
 Lib\Comm.lua
 Lib\QueueMessage.lua
+Lib\BattlegroundSettings.lua
 Lib\CommFojji.lua
 Lib\Widgets.lua
 Lib\Frames.lua
