@@ -91,11 +91,12 @@ button,input{font-family:inherit}
                 <label title="{{c.tip}}" style="display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 14px; cursor: pointer">
                   <input type="checkbox" checked="{{c.checked}}" onChange="{{c.toggle}}" style="width: 18px; height: 18px; flex: none; accent-color: #ffd100">
                   <span>{{c.label}}<span style="color: #8a8a8a">{{c.advTag}}</span></span>
+                  <sc-if value="{{c.changed}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.reset}}" title="{{c.resetTip}}" aria-label="Zurücksetzen" style="flex: none; width: 18px; height: 18px; padding: 0; margin-left: 4px; background: none; border: 0; color: #ffd100; cursor: pointer; font-size: 14px; line-height: 18px">↺</button></sc-if>
                 </label>
               </sc-if>
               <sc-if value="{{c.isSlider}}" hint-placeholder-val="{{ false }}">
                 <label title="{{c.tip}}" style="display: flex; flex-direction: column; gap: 2px; min-height: 44px; font-size: 13px">
-                  <span>{{c.label}}<span style="color: #8a8a8a">{{c.advTag}}</span></span>
+                  <span>{{c.label}}<span style="color: #8a8a8a">{{c.advTag}}</span><sc-if value="{{c.changed}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.reset}}" title="{{c.resetTip}}" aria-label="Zurücksetzen" style="flex: none; width: 18px; height: 18px; padding: 0; margin-left: 4px; background: none; border: 0; color: #ffd100; cursor: pointer; font-size: 14px; line-height: 18px">↺</button></sc-if></span>
                   <input type="range" min="0" max="100" value="{{c.value}}" onInput="{{c.slide}}" style="width: 100%; accent-color: #ffd100">
                 </label>
               </sc-if>
@@ -109,7 +110,7 @@ button,input{font-family:inherit}
               </sc-if>
               <sc-if value="{{c.isButton}}" hint-placeholder-val="{{ false }}">
                 <div style="min-height: 36px; display: flex; align-items: center">
-                  <button type="button" title="{{c.tip}}" style="height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px; cursor: pointer">{{c.label}}</button>
+                  <button type="button" title="{{c.tip}}" onClick="{{c.press}}" style="height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px; cursor: pointer">{{c.buttonText}}</button>
                 </div>
               </sc-if>
               <sc-if value="{{c.isText}}" hint-placeholder-val="{{ false }}">
@@ -126,9 +127,11 @@ button,input{font-family:inherit}
 
     <!-- Fuß: wie im Spiel nur Layout bearbeiten (Primärknopf) und Zusammenfassung; Historie über Minimap-Knopf, neue Session per Shift+Rechtsklick auf das Hauptfenster -->
     <div style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid #333; font-size: 13px; flex-wrap: wrap">
-      <span style="color: #8a8a8a">Maus über einem Eintrag zeigt den Tooltip. (E) = nur im erweiterten Modus. „?“ am Abschnitt erklärt ihn.</span>
+      <span style="color: #8a8a8a">Maus über einem Eintrag zeigt den Tooltip; ausgegraute nennen den nötigen Schalter („Erst „X“ einschalten“). (E) = nur im erweiterten Modus. „?“ am Abschnitt erklärt ihn; eingeklappt zeigt er „n von m an“.</span>
       <button type="button" style="margin-left: auto; height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; font-size: 13px; cursor: pointer">Zusammenfassung</button>
       <button type="button" style="height: 32px; padding: 0 14px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Layout bearbeiten</button>
+      <!-- LT-654: Griff unten rechts zieht die Größe (nie schmaler als die Texte, höchstens 1000 x 680); Größe, Position und letzte Seite bleiben über /reload -->
+      <span title="Größe ziehen. Größe, Position und zuletzt gezeigte Seite bleiben nach /reload erhalten." style="align-self: flex-end; margin: 0 -10px -6px 0; color: #8a8a8a; font-size: 12px; cursor: nwse-resize">◢</span>
     </div>
   </div>
 </div>
@@ -170,6 +173,18 @@ class Component extends DCLogic {
         isSec: kind === 'sec', isHint: kind === 'hint', isSpecial: kind === 'special', isCheck: kind === 'check',
         isSlider: kind === 'slider', isSelect: kind === 'select', isButton: kind === 'button', isText: kind === 'text',
         checked, value,
+        // LT-653: abweichend vom Standard = Symbol; Klick (im Spiel auch Rechtsklick auf die Zeile) setzt nur diese zurück
+        changed: kind === 'check' ? checked !== !!c[4] : kind === 'slider' && String(value) !== '50',
+        resetTip: 'Geändert. Standard: ' + (kind === 'check' ? (c[4] ? 'An' : 'Aus') : '50') +
+          '. Klick hier oder Rechtsklick auf die Einstellung setzt nur sie zurück.',
+        reset: () => {
+          const checks = Object.assign({}, s.checks); const sliders = Object.assign({}, s.sliders);
+          delete checks[key]; delete sliders[key];
+          this.setState({ checks, sliders });
+        },
+        // LT-655: Vorschau-Knöpfe schalten an/aus ("Vorschau beenden"), enden beim Seitenwechsel
+        buttonText: s.preview === key ? 'Vorschau beenden' : c[1],
+        press: () => { if (/Vorschau/.test(c[1])) this.setState({ preview: s.preview === key ? null : key }); },
         toggle: () => this.setState({ checks: Object.assign({}, s.checks, { [key]: !checked }) }),
         slide: (e) => this.setState({ sliders: Object.assign({}, s.sliders, { [key]: e.target.value }) })
       };
@@ -199,9 +214,13 @@ class Component extends DCLogic {
         const named = p.subs.filter((u) => u.label !== '');
         p.subs.forEach((u) => u.items.forEach((c) => {
           if (c[0] === 'sec' || c[0] === 'hint') return;
-          if ((c[1] + ' ' + c[2]).toLowerCase().includes(query)) {
+          // LT-634: Beschriftung am Wortanfang vor Wortinnerem vor Tooltip (im Spiel zusätzlich Tippfehler, Pfeiltasten, letzte Treffer)
+          const label = c[1].toLowerCase();
+          const at = label.indexOf(query);
+          const rank = at < 0 ? 3 : (at === 0 || /[\s\p{P}]/u.test(label[at - 1]) ? 1 : 2);
+          if (at >= 0 || (c[2] || '').toLowerCase().includes(query)) {
             const si = Math.max(0, named.indexOf(u));
-            hits.push({ label: c[1], tip: c[2], where: p.label + (u.label ? ' › ' + u.label : ''),
+            hits.push({ rank, label: c[1], tip: c[2], where: p.label + (u.label ? ' › ' + u.label : ''),
               pick: () => this.setState({ page: pi, sub: si, query: '' }) });
           }
         }));
@@ -209,11 +228,11 @@ class Component extends DCLogic {
     }
     return {
       loading: !s.data, loadText: s.error ? 'options-data.json konnte nicht geladen werden.' : 'Lädt …',
-      pages: pages.map((p, i) => ({ label: p.label, style: navStyle(i === s.page), pick: () => this.setState({ page: i, sub: 0 }) })),
-      subs: subs.map((u, i) => ({ label: u.label, style: subStyle(page.subs.indexOf(u) === subIndex), pick: () => this.setState({ sub: i }) })),
+      pages: pages.map((p, i) => ({ label: p.label, style: navStyle(i === s.page), pick: () => this.setState({ page: i, sub: 0, preview: null }) })),
+      subs: subs.map((u, i) => ({ label: u.label, style: subStyle(page.subs.indexOf(u) === subIndex), pick: () => this.setState({ sub: i, preview: null }) })),
       hasSubs: subs.length > 1, items, hasPresets: isPresets,
       query: s.query, searching: !!query, notSearching: !query && !!s.data,
-      hits: hits.slice(0, 40), hitCount: hits.length, noHits: !!query && hits.length === 0,
+      hits: hits.sort((a, b) => a.rank - b.rank).slice(0, 30), hitCount: hits.length, noHits: !!query && hits.length === 0,
       onSearch: (e) => this.setState({ query: e.target.value }),
       advanced: s.advanced, toggleAdvanced: () => this.setState({ advanced: !s.advanced })
     };

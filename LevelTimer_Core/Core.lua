@@ -5,7 +5,7 @@ LevelTimerCore = {}
 
 -- Schnittstellenstand der Basis: ein Addon verlangt mindestens diese Zahl (Bootstrap), damit eine veraltete Basis
 -- neben einem neueren Addon eine lesbare Meldung statt Lua-Fehlern liefert. Bei jeder Erweiterung der Module erhöhen.
-LevelTimerCore.API = 4
+LevelTimerCore.API = 5
 
 local modules = {}  -- { { name, build }, ... } in Definitionsreihenfolge
 

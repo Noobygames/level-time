@@ -74,7 +74,7 @@ local function newDivider()
   line:SetColorTexture(ns.Theme.RGB("divider"))
   return line
 end
-local headerLine, footLine = newDivider(), newDivider()
+local headerLine, footLine, groupLine = newDivider(), newDivider(), newDivider()
 local standingText = newText("LEFT")
 local groupText = newText("LEFT")  -- Warteschlangen von Gilde und Freunden (UI/BattlegroundGroupQueueLines.lua)
 local tail = newText("LEFT", "muted")  -- Marken, gedimmt
@@ -193,7 +193,9 @@ end
 local function textLines(content)
   local lines = {}
   for _, queue in ipairs(content.queue) do table.insert(lines, queueLine(queue)) end
-  for _, line in ipairs(content.group or {}) do table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
+  for _, line in ipairs(content.group or {}) do
+    table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t ", "")))
+  end
   if content.state then table.insert(lines, content.state) end
   for _, line in ipairs(content.standing) do
     table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
@@ -365,6 +367,7 @@ local function refresh()
   local below = #lines > (content.state and 1 or 0)  -- Spielstand steht im Kopf; Trenner nur mit Inhalt darunter
   local y = placeDivider(headerLine, below, PADDING + (title:GetStringHeight() or 0) + GROUP_GAP)
   y = placeQueue(content.queue, labelWidth, waitedWidth, estimateWidth, y)
+  y = placeDivider(groupLine, #(content.group or {}) > 0, y)  -- Gilde & Freunde abgesetzt von den eigenen Schlangen
   y = place(groupText, labelWidth, y)
   y = place(standingText, labelWidth, y)
   for index, bar in ipairs(bars) do

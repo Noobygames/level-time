@@ -1,6 +1,8 @@
 -- Zeilen der Warteschlangen von Gilde und Freunden (Assist/BattlegroundGroupQueue.lua) für die Schlachtfeld-Anzeige
--- (UI/BattlegroundDisplay.lua), unter den eigenen Warteschlangen: Name in Klassenfarbe, Schlachtfeld, Wartezeit
--- (zählt lokal hoch) bzw. "Einlass bereit" mit Restzeit, "betreten" oder "abgelehnt". Nur draußen.
+-- (UI/BattlegroundDisplay.lua), unter den eigenen Warteschlangen: je Schlachtfeld eine Gruppe mit Kopfzeile (Anzahl,
+-- bei eigener Schlange deine Wartezeit); die eigene Gruppe oben, danach die größte. Darunter Name in Klassenfarbe und
+-- Zustand als Text in Farbe (Farbe nie allein): wartet (Zeit zählt lokal hoch), bereit, beigetreten, abgelehnt.
+-- Eine eigene offene Einladung steht als "Du: Schlange offen m:ss" in ihrer Gruppe. Nur draußen.
 local _, ns = ...
 local L = ns.L
 
@@ -11,8 +13,11 @@ ns.BattlegroundGroupQueueLines = BattlegroundGroupQueueLines
 local NAME_LABELS = {
   alterac = "BG_NAME_ALTERAC", arathi = "BG_NAME_ARATHI", warsong = "BG_NAME_WARSONG", darkspear = "BG_NAME_DARKSPEAR",
 }
-local MAX_ROWS = 10  -- das Fenster ist klein; Einladungen stehen vorn (Sortierung in Others)
-local MARK_LINES = { pop = "BG_GROUP_QUEUE_POP", ["in"] = "BG_GROUP_QUEUE_IN", out = "BG_GROUP_QUEUE_OUT" }
+local MARK_ICON = "|T%s:0|t "  -- Markensymbol in Zeilenhöhe vor dem Schlachtfeldnamen
+local MAX_ROWS = 10  -- das Fenster ist klein; Einladungen stehen vorn, dann die längste Wartezeit (Sortierung in Others)
+local ROW_TEXTS = { queued = "BG_GROUP_ROW_QUEUED", pop = "BG_GROUP_ROW_POP", ["in"] = "BG_GROUP_ROW_IN", out = "BG_GROUP_ROW_OUT" }
+local ROW_COLORS = { pop = "good", ["in"] = "accent", out = "bad" }  -- wartend bleibt neutral
+local INDENT = "  "
 
 -- Name des Schlachtfelds, wie der Client es nennt (BattlegroundStatus.ClientName), sonst unser Text
 local function battlegroundName(key)
@@ -24,13 +29,57 @@ local function playerName(row)
   return hex and (hex .. row.name .. "|r") or row.name
 end
 
-local function line(row)
+-- Text des Zustands in seiner Farbe; die Farbe trägt nie allein die Bedeutung
+local function row(entry)
   local minutes = ns.BattlegroundDisplay.Minutes
-  local name, battleground = playerName(row), battlegroundName(row.key)
-  if row.state == "queued" then return string.format(L.BG_GROUP_QUEUE_LINE, name, battleground, minutes(row.seconds)) end
-  local text = string.format(L[MARK_LINES[row.state]], name, battleground)
-  if row.state == "pop" and row.seconds then text = text .. " " .. minutes(row.seconds) end
-  return text
+  local text = string.format(L[ROW_TEXTS[entry.state]], playerName(entry), minutes(entry.seconds or 0))
+  local color = ROW_COLORS[entry.state] and ns.Theme.Hex(ROW_COLORS[entry.state])
+  return INDENT .. (color and (color .. text .. "|r") or text)
+end
+
+-- Eigene Schlangen je Schlachtfeld-Schlüssel: { [key] = { waited = Sekunden, pop = Restzeit } }
+local function ownQueues()
+  local own = {}
+  for _, queue in ipairs(ns.BattlegroundStatus.Queues()) do
+    local key = ns.QueueMessage.KeyFor(queue.name)
+    if key then
+      own[key] = own[key] or {}
+      if queue.ready then own[key].pop = queue.seconds else own[key].waited = queue.waited end
+    end
+  end
+  return own
+end
+
+-- Gruppen: eigene zuerst, dann die mit den meisten Einträgen, dann nach Schlüssel
+local function groups(others, own)
+  local byKey, list = {}, {}
+  local function group(key)
+    if not byKey[key] then
+      byKey[key] = { key = key, rows = {}, own = own[key] }
+      table.insert(list, byKey[key])
+    end
+    return byKey[key]
+  end
+  for _, entry in ipairs(others) do table.insert(group(entry.key).rows, entry) end
+  for key, mine in pairs(own) do
+    if mine.pop then group(key) end  -- die eigene Einladung bleibt sichtbar, auch ohne andere
+  end
+  table.sort(list, function(a, b)
+    if (a.own ~= nil) ~= (b.own ~= nil) then return a.own ~= nil end
+    if #a.rows ~= #b.rows then return #a.rows > #b.rows end
+    return a.key < b.key
+  end)
+  return list
+end
+
+local function header(group)
+  local minutes = ns.BattlegroundDisplay.Minutes
+  local icon = ns.BattlegroundMarks.IconFor(group.key)
+  local name = (icon and string.format(MARK_ICON, icon) or "") .. battlegroundName(group.key)
+  if group.own and group.own.waited and #group.rows > 0 then
+    return string.format(L.BG_GROUP_HEAD_OWN, name, #group.rows, minutes(group.own.waited))
+  end
+  return string.format(L.BG_GROUP_HEAD, name, #group.rows)
 end
 
 function BattlegroundGroupQueueLines.Lines()
@@ -38,12 +87,25 @@ function BattlegroundGroupQueueLines.Lines()
   -- nur draußen und solange man selbst wartet (wie Fojji): sonst ginge das Fenster beim Questen auf
   if ns.BattlegroundStatus.IsInBattleground() or #ns.BattlegroundStatus.Queues() == 0 then return lines end
   local others = ns.BattlegroundGroupQueue.Others()
-  for index, row in ipairs(others) do
-    if index > MAX_ROWS then
-      table.insert(lines, string.format(L.BG_GROUP_QUEUE_MORE, #others - MAX_ROWS))
-      break
+  local list = groups(others, ownQueues())
+  -- ohne Einträge bleibt das kleine Fenster frei (keine "Niemand"-Zeile)
+  if #list == 0 then return lines end
+  -- Überschrift trennt fremde Schlangen von den eigenen Balken darüber
+  table.insert(lines, (ns.Theme.Hex("accent") or "") .. L.SECTION_BG_GROUP_QUEUE .. "|r")
+  local shown = 0
+  for _, group in ipairs(list) do
+    if shown >= MAX_ROWS then break end
+    table.insert(lines, header(group))
+    if group.own and group.own.pop then
+      local text = string.format(L.BG_GROUP_OWN_POP, ns.BattlegroundDisplay.Minutes(group.own.pop))
+      table.insert(lines, INDENT .. (ns.Theme.Hex("good") or "") .. text .. "|r")
     end
-    table.insert(lines, line(row))
+    for _, entry in ipairs(group.rows) do
+      if shown >= MAX_ROWS then break end
+      table.insert(lines, row(entry))
+      shown = shown + 1
+    end
   end
+  if #others > shown then table.insert(lines, INDENT .. string.format(L.BG_GROUP_REST, #others - shown)) end
   return lines
 end

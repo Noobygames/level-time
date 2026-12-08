@@ -80,6 +80,23 @@ LevelTimerCore.Define("Frames", function(_, ns)
     return true
   end
 
+  -- Vorschau als Umschalter (Einstellungen, "Vorschau beenden"): bleibt an bis SetPreview(id, false); beendet auch eine
+  -- laufende zeitlich begrenzte Vorschau. Beim Ausschalten im Edit-Modus bleibt der Beispielinhalt (der steuert ihn).
+  local previewing = {}
+
+  function Frames.SetPreview(id, on)
+    local reg = registry[id]
+    if not (reg and reg.preview) then return false end
+    previewTokens[id] = (previewTokens[id] or 0) + 1
+    previewing[id] = on and true or nil
+    if on or not (ns.EditMode and ns.EditMode.IsActive()) then reg.preview(on and true or false) end
+    return true
+  end
+
+  function Frames.IsPreviewing(id)
+    return previewing[id] == true
+  end
+
   -- Alle Anmeldungen, die es in diesem Client gibt, in Anmeldereihenfolge
   function Frames.All()
     local list = {}

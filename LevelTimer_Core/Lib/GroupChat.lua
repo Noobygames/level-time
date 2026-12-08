@@ -179,7 +179,8 @@ LevelTimerCore.Define("GroupChat", function(_, ns)
   function GroupChat.IsOwnSender(sender)
     if type(sender) ~= "string" then return false end
     local name, realm = sender:match("^([^-]+)-?(.*)$")
-    if name ~= UnitName("player") then return false end
+    -- WoW Forever: Absender mit Nachname ("Vorname Nachname"), UnitName liefert nur den Vornamen
+    if name ~= UnitName("player") and (name or ""):match("^%S+") ~= UnitName("player") then return false end
     return realm == "" or realm == ownRealm()
   end
 end)

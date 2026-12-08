@@ -2,6 +2,7 @@ package addontest
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"sync"
 
@@ -19,6 +20,23 @@ type compiled struct {
 // unveränderlich und darf von mehreren Lua-Zuständen genutzt werden (gopher-lua: NewFunctionFromProto).
 var protoCache sync.Map
 
+// maxUpvalues: Grenze von Lua 5.1 im WoW-Client (LUAI_MAXUPVALUES); gopher-lua prüft sie nicht, der Client lädt die
+// Datei dann nicht ("function at line N has more than 60 upvalues").
+const maxUpvalues = 60
+
+// upvalueOverflow: erste Funktion mit zu vielen Upvalues als Fehlertext wie im Client, sonst ""
+func upvalueOverflow(proto *lua.FunctionProto) string {
+	if int(proto.NumUpvalues) > maxUpvalues {
+		return fmt.Sprintf("%d: function at line %d has more than %d upvalues", proto.LineDefined, proto.LineDefined, maxUpvalues)
+	}
+	for _, child := range proto.FunctionPrototypes {
+		if found := upvalueOverflow(child); found != "" {
+			return found
+		}
+	}
+	return ""
+}
+
 func compileFile(path string) *compiled {
 	if cached, ok := protoCache.Load(path); ok {
 		return cached.(*compiled)
@@ -34,6 +52,8 @@ func compileFile(path string) *compiled {
 			result.err = parseErr.Error()
 		} else if proto, compileErr := lua.Compile(chunk, path); compileErr != nil {
 			result.err = compileErr.Error()
+		} else if tooMany := upvalueOverflow(proto); tooMany != "" {
+			result.err = path + ":" + tooMany
 		} else {
 			result.proto = proto
 		}

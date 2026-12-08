@@ -27,7 +27,8 @@ local Profiles = ns.ProfileStore.New({
   -- hiddenHints, changelogAutoShow: was der Spieler nicht mehr sehen will, gilt für den Account; ein anderes oder
   -- importiertes Profil soll ausgeblendete Hinweise und das Changelog-Fenster nicht zurückbringen
   -- lfgLanguageBackup: Blizzards Sprachfilter der Gruppensuche gilt accountweit, seine Sicherung also auch
-  metaKeys = { "cvarOriginals", "language", "lfgPlayers", "hiddenHints", "changelogAutoShow", "lfgLanguageBackup" },
+  metaKeys = { "cvarOriginals", "language", "lfgPlayers", "hiddenHints", "changelogAutoShow", "lfgLanguageBackup",
+    "optionsWindows" },
   defaultName = "Default",  -- angezeigt als L.PROFILE_DEFAULT
   defaultLabel = function() return L.PROFILE_DEFAULT end,
   debug = function(fmt, ...) ns.Debug("profiles", fmt, ...) end,

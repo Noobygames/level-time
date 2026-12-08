@@ -382,4 +382,28 @@ X.CheckListData = {
       "Forever, laufendes Schlachtfeld mit Gruppe: (1) zuerst Enter drücken (Chatfeld offen, Kanal selbst wählen), dann auf einen Eroberungsbalken klicken; (2) Chatfeld zu, erneut klicken (nach 10 s); (3) Shift+Klick mit mehreren Zeiten.",
       "Erwartung: (1) nur der Text steht im Chatfeld, Enter schickt ihn in den Instanzchat; (2) Kopierfeld erscheint, Strg+C, im Chat einfügen (Enter): Zeile kommt im Instanzchat an; (3) Zeilen höchstens 255 Zeichen, Kopierfeld zeigt 1/n, Strg+C geht zum nächsten Teil; alle Zeilen kommen im Instanzchat an.",
     } },
+  { id = "LT-653", client = "all", triggers = { "options" },
+    title = "Einstellungen: geänderte Werte markiert, Rechtsklick setzt eine Einstellung zurück",
+    steps = {
+      "/lt: je einen Schalter, Regler, eine Auswahl (Reiter) und eine Auswahlliste ändern; Maus aufs Symbol hinter dem Baustein; dann Rechtsklick auf den Baustein bzw. Klick aufs Symbol.",
+      "Erwartung: Symbol erscheint nur bei abweichendem Wert, überlappt nichts (auch fr/es); Tooltip 'Geändert' mit 'Standard: …'; Rechtsklick/Klick setzt nur diese Einstellung zurück, Symbol verschwindet.",
+    } },
+  { id = "LT-654", client = "all", triggers = { "options" },
+    title = "Einstellungsfenster: Größe ziehbar, Größe, Position und Seite bleiben",
+    steps = {
+      "/lt: am Griff unten rechts kleiner/größer ziehen (auch an den Bildschirmrand), Fenster verschieben, eine Unterseite öffnen; /reload, /lt.",
+      "Erwartung: nie schmaler als die Texte, höchstens etwa 1000 x 680; Inhalt scrollt; nach /reload gleiche Größe, Position und Unterseite.",
+    } },
+  { id = "LT-655", client = "all", triggers = { "options" },
+    title = "Einstellungen: ausgegraute Optionen erklären sich, Zähler eingeklappter Abschnitte, Vorschau als Umschalter",
+    steps = {
+      "/lt: Maus über eine ausgegraute Unteroption (z.B. Battle Time bei aus geschalteter Anzeige, Gilden-Teilen ohne Gilde); Abschnitt unter Dungeons einklappen; 'Vorschau' Hauptfenster klicken, Seite wechseln; Battle-Time-Vorschau zweimal klicken, Fenster schließen.",
+      "Erwartung: Tooltip mit 'Erst „X“ einschalten.' bzw. 'Du bist in keiner Gilde.'; eingeklappter Kopf zeigt 'n von m an'/'alles aus'; Knopf wird 'Vorschau beenden', Seitenwechsel beendet; Battle Time wechselt das Schlachtfeld, Schließen beendet.",
+    } },
+  { id = "LT-634", client = "all", triggers = { "options" },
+    title = "Einstellungssuche: Tippfehler, Pfeiltasten, letzte Treffer",
+    steps = {
+      "/lt: 'reperieren' suchen; Pfeil runter/hoch, Enter; Suchfeld erneut anklicken (leer); Text eingeben, Esc, Esc. Mit kleinem Fenster 'en' suchen.",
+      "Erwartung: Treffer trotz Tippfehler, gefundene Buchstaben gold, Ort mit Abschnitt; Pfeile wählen umlaufend, Enter springt; leeres Feld zeigt die letzten Treffer; erstes Esc leert, zweites schließt; die lange Liste bleibt lesbar (ragt notfalls übers Fenster).",
+    } },
 }

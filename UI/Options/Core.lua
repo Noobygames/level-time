@@ -31,28 +31,14 @@ local function advanced(definition)
 end
 
 -- Baustein, der nur wirkt, wenn eine der Einstellungen an ist: sonst ausgegraut (enabled), damit kein Haken gesetzt
--- und doch wirkungslos aussieht (z.B. Flugzeit-Tooltip ohne Flugzeiten)
+-- und doch wirkungslos aussieht (z.B. Flugzeit-Tooltip ohne Flugzeiten); der Tooltip nennt den nötigen Schalter
 local function requires(definition, ...)
-  local settings = { ... }
-  definition.enabled = function(db)
-    for _, setting in ipairs(settings) do
-      if db[setting] then return true end
-    end
-    return false
-  end
-  return definition
+  return Builder.Requires(definition, "any", { ... })
 end
 
 -- Wie requires, aber alle Einstellungen müssen an sein (Kette: die Unteroption einer Unteroption)
 local function requiresAll(definition, ...)
-  local settings = { ... }
-  definition.enabled = function(db)
-    for _, setting in ipairs(settings) do
-      if not db[setting] then return false end
-    end
-    return true
-  end
-  return definition
+  return Builder.Requires(definition, "all", { ... })
 end
 
 -- Unteroption: requires + nur im Modus "Erweitert" ("Einfach" zeigt nur die Hauptschalter einer Seite)
@@ -90,9 +76,14 @@ end
 
 -- Größe einer Anzeige (Lib/Frames.lua, db.frames[id].scale); der Edit-Modus kann sie auch per Mausrad ändern;
 -- enabled(db) optional (ausgegraut, solange die Anzeige aus ist), isAdvanced optional (nur mit allen Optionen)
--- Knopf "Vorschau" für eine verschiebbare Anzeige (ns.Frames.Preview: Beispielinhalt für ein paar Sekunden)
+-- Knopf "Vorschau" für eine verschiebbare Anzeige (Beispielinhalt wie im Edit-Modus): an bis "Vorschau beenden",
+-- Seitenwechsel oder Schließen
 local function addFramePreview(label, id)
-  addButton(label, function() ns.Frames.Preview(id) end)
+  builder.AddPreviewButton(label, {
+    start = function() ns.Frames.SetPreview(id, true) end,
+    stop = function() ns.Frames.SetPreview(id, false) end,
+    active = function() return ns.Frames.IsPreviewing(id) end,
+  })
 end
 
 -- Knopf "Vorschau: <Was>" mit mehreren Beispielen: jeder Klick löst den nächsten Schritt aus (Funktion aus steps(), z.B. ein

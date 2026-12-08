@@ -17,10 +17,9 @@ local builder = Builder.New({
 })
 local toggle = Builder.Toggle
 
--- Unteroption: ausgegraut, solange der Schalter darüber aus ist
+-- Unteroption: ausgegraut, solange der Schalter darüber aus ist; der Tooltip nennt ihn
 local function dependent(definition, setting)
-  definition.enabled = function(db) return db[setting] end
-  return definition
+  return Builder.Requires(definition, "any", { setting })
 end
 
 local function toPercent(fraction)
@@ -53,7 +52,13 @@ builder.AddToggles({
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })
-builder.AddButton("BT_PREVIEW", function() ns.BattlegroundStatus.CyclePreview() end)
+-- Jeder Klick zeigt das nächste Schlachtfeld; endet beim Schließen
+builder.AddPreviewButton("BT_PREVIEW", {
+  next = function() ns.BattlegroundStatus.CyclePreview() end,
+  stop = function() ns.BattlegroundStatus.StopPreview() end,
+  active = function() return ns.BattlegroundStatus.PreviewKey() ~= nil end,
+  label = function() return ns.BattlegroundStatus.PreviewButtonText() end,
+})
 addFrameScaleSlider("BG_SCALE", "battleground")
 builder.AddSection("BT_SECTION_MAP")
 builder.AddToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
@@ -67,10 +72,19 @@ if ns.Client.HasBattlegroundScores() then
 end
 
 -- Warteschlangen von Gilde und Freunden (Assist/BattlegroundGroupQueue.lua)
+-- Gilden-Teilen ohne Gilde gesperrt; der Tooltip sagt warum (LT-645)
+local function guildOnly(definition)
+  definition.enabled = function()
+    local inGuild = IsInGuild()
+    return not ns.IsSecret(inGuild) and inGuild and true or false
+  end
+  definition.disabledTip = "BG_SHARE_QUEUE_NO_GUILD"
+  return definition
+end
 builder.AddSection("SECTION_BG_GROUP_QUEUE")
 builder.AddToggles({
   dependent(toggle("BG_SHOW_GROUP_QUEUE_TOGGLE", "bgShowGroupQueue"), "bgDisplay"),
-  toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild"),
+  guildOnly(toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild")),
   toggle("BG_SHARE_QUEUE_FRIENDS_TOGGLE", "bgShareQueueFriends"),
 })
 

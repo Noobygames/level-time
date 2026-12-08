@@ -461,6 +461,47 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     return grip
   end
 
+  -- Ziehgriff unten rechts für die Größe (nicht die Skalierung) eines Fensters; die linke obere Ecke bleibt stehen.
+  -- bounds() -> minWidth, minHeight, maxWidth, maxHeight; onDone(width, height) nach dem Loslassen. Selbst gerechnet
+  -- statt SetResizable/StartSizing, weil die Grenzen-API je Client anders heißt (SetResizeBounds/SetMinResize).
+  function Widgets.CreateSizeGrip(frame, bounds, onDone)
+    local grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(GRIP_SIZE, GRIP_SIZE)
+    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+
+    local start  -- beim Drücken: Mausposition und Größe (in Koordinaten des Frames)
+
+    local function clamp(value, low, high) return math.max(low, math.min(high, value)) end
+
+    local function onUpdate()
+      local x, y = cursorPosition()
+      local scale = frame:GetScale()
+      local minWidth, minHeight, maxWidth, maxHeight = bounds()
+      frame:SetWidth(clamp(start.width + (x - start.x) / scale, minWidth, maxWidth))
+      frame:SetHeight(clamp(start.height + (start.y - y) / scale, minHeight, maxHeight))
+    end
+
+    grip:SetScript("OnMouseDown", function(self)
+      local left, top = frame:GetLeft(), frame:GetTop()
+      frame:ClearAllPoints()
+      frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)  -- wächst nach rechts unten
+      local x, y = cursorPosition()
+      start = { x = x, y = y, width = frame:GetWidth(), height = frame:GetHeight() }
+      self:SetScript("OnUpdate", onUpdate)
+    end)
+
+    grip:SetScript("OnMouseUp", function(self)
+      self:SetScript("OnUpdate", nil)
+      start = nil
+      onDone(frame:GetWidth(), frame:GetHeight())
+    end)
+
+    return grip
+  end
+
   local BUTTON_TEXT_PADDING = 24  -- Rand links und rechts zusammen
   Widgets.BUTTON_TEXT_PADDING = BUTTON_TEXT_PADDING  -- auch für Breitenrechnungen anderer Module (OptionsBuilder)
 

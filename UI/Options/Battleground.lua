@@ -23,7 +23,14 @@ addToggles({
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })
-O.addButton("BT_PREVIEW", function() if ns.CycleBattlegroundPreview then ns.CycleBattlegroundPreview() end end)
+-- Jeder Klick zeigt das nächste Schlachtfeld; endet beim Seitenwechsel und Schließen (Haken von Battle Time, ältere
+-- Versionen ohne Stopp-Haken laufen weiter wie bisher)
+O.builder.AddPreviewButton("BT_PREVIEW", {
+  next = function() if ns.CycleBattlegroundPreview then ns.CycleBattlegroundPreview() end end,
+  stop = function() if ns.StopBattlegroundPreview then ns.StopBattlegroundPreview() end end,
+  active = function() return ns.BattlegroundPreviewKey ~= nil and ns.BattlegroundPreviewKey() ~= nil end,
+  label = function() return ns.BattlegroundPreviewButtonText and ns.BattlegroundPreviewButtonText() end,
+})
 addFrameScaleSlider("BG_SCALE", "battleground", nil, true)
 -- Karte: Eroberungszeiten auf Welt- und Schlachtfeldkarte
 addSection("BT_SECTION_MAP")
@@ -37,10 +44,19 @@ if ns.Client.HasBattlegroundScores() then
   })
 end
 -- Warteschlangen von Gilde und Freunden (BattleTime/Assist/BattlegroundGroupQueue.lua)
+-- Gilden-Teilen ohne Gilde gesperrt; der Tooltip sagt warum (LT-645)
+local function guildOnly(definition)
+  definition.enabled = function()
+    local inGuild = IsInGuild()
+    return not ns.IsSecret(inGuild) and inGuild and true or false
+  end
+  definition.disabledTip = "BG_SHARE_QUEUE_NO_GUILD"
+  return definition
+end
 addSection("SECTION_BG_GROUP_QUEUE")
 addToggles({
   dependent(toggle("BG_SHOW_GROUP_QUEUE_TOGGLE", "bgShowGroupQueue"), "bgDisplay"),
-  toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild"),
+  guildOnly(toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild")),
   toggle("BG_SHARE_QUEUE_FRIENDS_TOGGLE", "bgShareQueueFriends"),
 })
 finishPage()

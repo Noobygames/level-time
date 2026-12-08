@@ -5,6 +5,13 @@ local options = addon.OptionsWindow
 local L = addon.L
 addon.ShowOptionsPage("OPTIONS_PAGE_DUNGEON_RUNS")  -- Beschriftungen stehen erst nach dem ersten Aufbau
 
+-- LT-653: frisch in Forever nichts als geändert markiert
+local changedShown = 0
+for _, mark in ipairs(options.ChangedMarks()) do
+  if mark:IsShown() then changedShown = changedShown + 1 end
+end
+expect("Forever: keine Markierung", changedShown, 0)
+
 local function placesOf(labelKey)
   local places = {}
   for _, entry in ipairs(options.Search(L[labelKey])) do

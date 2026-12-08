@@ -58,11 +58,20 @@ button,input{font-family:inherit}
           </span>
         </sc-for>
       </div>
-      <!-- Gilde & Freunde (BattlegroundGroupQueueLines.lua): nur draußen und solange man selbst wartet, höchstens 10 Zeilen, Einladungen zuerst; Name in Klassenfarbe -->
+      <!-- Gilde & Freunde (BattlegroundGroupQueueLines.lua): nur draußen und solange man selbst wartet, höchstens 10 Zeilen, je Schlachtfeld gruppiert (eigene Gruppe oben), Einladungen zuerst, dann längste Wartezeit; Name in Klassenfarbe -->
+      <div style="height: 1px; background: #333"></div>
       <div title="Warteschlangen von Gilde und Freunden (auch Fojji Core)" style="display: flex; flex-direction: column; gap: 2px; font-size: 13px">
-        <span><span style="color: #f58cba">Fojji</span>: Alteractal bereit 0:20</span>
-        <span><span style="color: #3fc7eb">Gildi</span>: Warsongschlucht 1:15</span>
-        <span><span style="color: #fff569">Freund</span>: Arathibecken 10:00</span>
+        <span style="color: #f5c95c">Gilde &amp; Freunde</span>
+        <span title="Eigene Gruppe zuerst, dann die größte; Kopf mit Anzahl und deiner Wartezeit">Warsongschlucht (1), du wartest 0:01</span>
+        <span>&nbsp;&nbsp;<span style="color: #3fc7eb">Gildi</span>: wartet 1:15</span>
+        <span title="Einladung zuerst, dann längste Wartezeit; Zustand immer als Text, Farbe zusätzlich">Alteractal (2)</span>
+        <span style="color: #40ff40">&nbsp;&nbsp;Du: Schlange offen 0:40</span>
+        <span style="color: #40ff40">&nbsp;&nbsp;<span style="color: #f58cba">Fojji</span>: bereit 0:20</span>
+        <span>&nbsp;&nbsp;<span style="color: #fff569">Freund</span>: wartet 10:00</span>
+        <span>Arathibecken (1)</span>
+        <span style="color: #f5c95c">&nbsp;&nbsp;<span style="color: #3fc7eb">Gildi</span>: beigetreten</span>
+        <span style="color: #ff5050">&nbsp;&nbsp;<span style="color: #c41f3b">Tod</span>: abgelehnt</span>
+        <span>&nbsp;&nbsp;und 3 weitere</span>
       </div>
       <div style="height: 1px; background: #333"></div>
       <span style="color: #c8c8c8">Marken: <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> WSG 12 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AB 7 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AV 3</span>

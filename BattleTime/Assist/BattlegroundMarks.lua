@@ -15,9 +15,9 @@ local SECONDS_PER_HOUR = 3600
 local MIN_RATE_SECONDS = 300  -- darunter ist die Stundenrate zu ungenau
 -- Reihenfolge der Anzeige; label = Schlüssel der Kurzform
 BattlegroundMarks.MARKS = {
-  { id = 20558, label = "BG_MARK_WSG" },  -- Warsongschlucht
-  { id = 20559, label = "BG_MARK_AB" },   -- Arathibecken
-  { id = 20560, label = "BG_MARK_AV" },   -- Alteractal
+  { id = 20558, label = "BG_MARK_WSG", key = "warsong" },  -- Warsongschlucht
+  { id = 20559, label = "BG_MARK_AB", key = "arathi" },    -- Arathibecken
+  { id = 20560, label = "BG_MARK_AV", key = "alterac" },   -- Alteractal
 }
 
 local lastCount = {}   -- id -> Zahl bei der letzten Messung
@@ -73,6 +73,13 @@ end
 local function itemIcon(id)
   local fn = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
   return fn and fn(id) or nil
+end
+
+-- Symbol der Marke zu einem Schlachtfeld-Schlüssel (Lib/QueueMessage.lua), nil ohne Marke (z. B. Darkspear-Inseln)
+function BattlegroundMarks.IconFor(key)
+  for _, mark in ipairs(BattlegroundMarks.MARKS) do
+    if mark.key == key then return itemIcon(mark.id) end
+  end
 end
 
 -- { { label, count, gained, icon } } je Marke; total = Zuwachs aller Marken; rate = Zuwachs je Stunde Schlachtfeldzeit (nil

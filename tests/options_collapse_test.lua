@@ -28,6 +28,13 @@ expect("eingeklappt", options.IsCollapsed(section), true)
 expect("Schalter darunter weg", accept.left:IsShown(), false)
 expectTrue("folgender Abschnitt rückt hoch", progress.cell.y > yBefore)
 expectTrue("Überschrift zeigt +", header.label._text:find("^%+") ~= nil)
+-- LT-655: eingeklappt nennt der Kopf, wie viele Schalter an sind
+local count = options.SectionCount(section)
+expectTrue("Zähler vorhanden", count ~= nil)
+expectTrue("Kopf zeigt Zähler", header.label._text:find(count, 1, true) ~= nil)
+addon.Set("announceQuestProgress", not LevelTimerDB.announceQuestProgress)
+expectTrue("Zähler folgt den Werten", options.SectionCount(section) ~= count)
+addon.Set("announceQuestProgress", not LevelTimerDB.announceQuestProgress)
 
 -- Suche nach einem eingeklappten Schalter klappt auf
 options.Reveal(accept)

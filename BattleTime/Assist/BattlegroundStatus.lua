@@ -120,7 +120,12 @@ function BattlegroundStatus.PreviewName(key)
 end
 
 -- Mit Level Time liegt dessen Einstellungsseite in einem anderen Namensraum: der Knopf dort ruft diesen Haken
-if ns.HOSTED then LevelTimerAPI.CycleBattlegroundPreview = function() return BattlegroundStatus.CyclePreview() end end
+if ns.HOSTED then
+  LevelTimerAPI.CycleBattlegroundPreview = function() return BattlegroundStatus.CyclePreview() end
+  LevelTimerAPI.StopBattlegroundPreview = function() return BattlegroundStatus.StopPreview() end
+  LevelTimerAPI.BattlegroundPreviewKey = function() return BattlegroundStatus.PreviewKey() end
+  LevelTimerAPI.BattlegroundPreviewButtonText = function() return BattlegroundStatus.PreviewButtonText() end
+end
 
 -- Beispielziele je Schlachtfeld; Texte erst beim Aufruf, damit die Sprache stimmt. Symbole wie CONTESTED_ICONS und
 -- TOWER_ICONS weiter unten (umkämpft: Angreifer, Zeit läuft; sonst ein gehaltener Turm bzw. Friedhof).
@@ -164,7 +169,24 @@ function BattlegroundStatus.AnnouncePreview(active)
   ns.Print(active and string.format(L.BT_PREVIEW_ON, BattlegroundStatus.PreviewName(previewKey)) or L.BT_PREVIEW_OFF)
 end
 
+-- Vorschau beenden (Einstellungen: Seitenwechsel, Schließen); meldet es im Chat, wenn eine lief
+function BattlegroundStatus.StopPreview()
+  if not previewKey then return end
+  BattlegroundStatus.SetPreview(nil)
+  BattlegroundStatus.AnnouncePreview(false)
+end
+
 -- Nächstes Schlachtfeld der Reihe, nach dem letzten aus; meldet den neuen Stand im Chat
+-- Beschriftung des Vorschau-Knopfs während der Vorschau: nächstes Schlachtfeld oder "Vorschau beenden" beim letzten
+function BattlegroundStatus.PreviewButtonText()
+  for index, key in ipairs(PREVIEW_KEYS) do
+    if key == previewKey then
+      local nextKey = PREVIEW_KEYS[index + 1]
+      return nextKey and string.format(L.BT_PREVIEW_NEXT, BattlegroundStatus.PreviewName(nextKey)) or L.OPTIONS_PREVIEW_STOP
+    end
+  end
+end
+
 function BattlegroundStatus.CyclePreview()
   local nextIndex = 1
   for index, key in ipairs(PREVIEW_KEYS) do

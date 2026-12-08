@@ -10,11 +10,19 @@ local Client = ns.Client
 -- Einstellungsfenster abschalten (mit Level Time ist sie aus, bis der Spieler sie dort einschaltet, LT-613)
 local STANDALONE_DEFAULTS = { bgDisplay = true }
 
+-- Zurücksetzen (Seite und einzelne Einstellung) und die Markierung "geändert" lesen denselben Standard wie load()
+local coreSettingDefault = ns.SettingDefault
+function ns.SettingDefault(key)
+  if STANDALONE_DEFAULTS[key] ~= nil then return ns.CopyValue(STANDALONE_DEFAULTS[key]) end
+  return coreSettingDefault(key)
+end
+
 -- Einstellungen, die sonst Level Time anmeldet (Core/Database.lua dort): Sprache und Minimap-Knopf
 ns.RegisterDefaults({
   settings = {
     language = ns.AUTO_LANGUAGE,  -- folgt dem Client, bis bewusst gewählt
     minimap = { hide = false, angle = 225 },
+    optionsWindows = {},  -- Größe, Position und letzte Seite des Einstellungsfensters (OptionsBuilder)
   },
 })
 

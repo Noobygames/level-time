@@ -88,6 +88,9 @@ local function heard(payload, sender, channel)
   local model = QueueMessage.Parse(payload)
   if not model then return end
   local name, now = shortName(sender), GetTime()
+  -- uns selbst nie zeigen (z. B. Fojji Core auf demselben Charakter, Realm-Schreibweise weicht ab)
+  -- in WoW Forever trägt der Absender den Nachnamen mit ("Nerzal Ontwitch"), UnitName nur den Vornamen
+  if name:match("^%S+") == UnitName("player") then return end
   local old = mates[name]
   local mate = { name = name, class = model.class, at = now, queues = {}, marks = {} }
   for _, entry in ipairs(model.entries) do
@@ -145,7 +148,7 @@ local function setListening(wanted)
 end
 
 -- Fremde Warteschlangen: { { name, class, key, state, seconds } }; seconds = Wartezeit (queued, zählt hoch) bzw.
--- Restzeit der Einladung (pop, nil = unbekannt); Einladungen zuerst, sonst nach Name
+-- Restzeit der Einladung (pop, nil = unbekannt); Einladungen zuerst, dann die längste Wartezeit, dann Name
 function GroupQueue.Others()
   local list, now = {}, GetTime()
   if not listening then return list end
@@ -161,6 +164,8 @@ function GroupQueue.Others()
   end
   table.sort(list, function(a, b)
     if (a.state == "pop") ~= (b.state == "pop") then return a.state == "pop" end
+    local waitA, waitB = a.seconds or 0, b.seconds or 0
+    if waitA ~= waitB then return waitA > waitB end
     if a.name ~= b.name then return a.name < b.name end
     return a.key < b.key
   end)

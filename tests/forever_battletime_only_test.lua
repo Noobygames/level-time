@@ -66,6 +66,13 @@ expectTrue("Fenster zu", not options:IsShown() and not historyPanel:IsShown())
 
 SlashCmdList.BATTLETIME("")
 expectTrue("/bt öffnet die Einstellungen", options:IsShown())
+-- LT-653: frisch nichts als geändert markiert (Anzeige allein standardmäßig an, auch der Standard fürs Zurücksetzen)
+local changedShown = 0
+for _, mark in ipairs(battleTime.OptionsWindow.ChangedMarks()) do
+  if mark:IsShown() then changedShown = changedShown + 1 end
+end
+expect("allein: keine Markierung", changedShown, 0)
+expect("allein: Standard der Anzeige", battleTime.SettingDefault("bgDisplay"), true)
 -- Aufbau der Seite: Verlauf-Knopf oben, dann die Abschnitte Fenster, Karte, Rangliste
 local pageEntries = {}
 for _, key in ipairs({ "BT_OPEN_HISTORY", "BT_SECTION_WINDOW", "BT_SECTION_MAP", "BT_SECTION_SCOREBOARD" }) do

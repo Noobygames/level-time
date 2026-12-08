@@ -47,20 +47,44 @@ local others = GroupQueue.Others()
 expect("vier Einträge", #others, 4)
 expect("Einladung zuerst", others[1].name .. " " .. others[1].key .. " " .. others[1].state, "Fojji alterac pop")
 expect("Restzeit der Einladung", others[1].seconds, 20)
-expect("Fojji wartet", others[2].name .. " " .. others[2].key, "Fojji arathi")
-expect("Freund", others[3].name .. " " .. others[3].key, "Freund alterac")
-expect("Gilde", others[4].name .. " " .. others[4].class, "Gildi MAGE")
+expect("längste Wartezeit zuerst: Freund", others[2].name .. " " .. others[2].key, "Freund alterac")
+expect("danach Gilde", others[3].name .. " " .. others[3].class, "Gildi MAGE")
+expect("kürzeste zuletzt: Fojji wartet", others[4].name .. " " .. others[4].key, "Fojji arathi")
 
 tick(10)
-expect("Wartezeit zählt hoch", GroupQueue.Others()[4].seconds, 75)
+expect("Wartezeit zählt hoch", GroupQueue.Others()[3].seconds, 75)
 -- ohne eigene Schlange keine fremden Zeilen (das Fenster ginge sonst beim Questen auf)
 expect("ohne eigene Schlange: keine Gilde", Display.Text():find("Gildi", 1, true), nil)
 state.battlefieldQueues = { { status = "queued", mapName = "Warsongschlucht", waited = 1000, estimated = 0 } }
 tick(0)
 local text = Display.Text()
-expect("Anzeige: Gilde", text:find(string.format(L.BG_GROUP_QUEUE_LINE, "Gildi", L.BG_NAME_WARSONG, "1:15"), 1, true) ~= nil, true)
-expect("Anzeige: Einladung", text:find(string.format(L.BG_GROUP_QUEUE_POP, "Fojji", L.BG_NAME_ALTERAC), 1, true) ~= nil, true)
+expect("Anzeige: Gilde mit Zustand als Text", text:find(string.format(L.BG_GROUP_ROW_QUEUED, "Gildi", "1:15"), 1, true) ~= nil, true)
+expect("Anzeige: Einladung mit Zustand als Text", text:find(string.format(L.BG_GROUP_ROW_POP, "Fojji", "0:10"), 1, true) ~= nil, true)
+-- Gruppen je Schlachtfeld: eigenes (Warsong, du wartest) zuerst, dann Alterac mit zwei Einträgen vor Arathi
+local ownHeader = string.format(L.BG_GROUP_HEAD_OWN, L.BG_NAME_WARSONG, 1, "0:01")
+local alterac = string.format(L.BG_GROUP_HEAD, L.BG_NAME_ALTERAC, 2)
+local arathi = string.format(L.BG_GROUP_HEAD, L.BG_NAME_ARATHI, 1)
+local posOwn, posAlterac, posArathi = text:find(ownHeader, 1, true), text:find(alterac, 1, true), text:find(arathi, 1, true)
+expectTrue("Kopfzeile eigene Gruppe mit eigener Wartezeit", posOwn ~= nil)
+expectTrue("Gruppe Alterac mit Anzahl 2", posAlterac ~= nil)
+expectTrue("Gruppen: eigene, dann größte, dann kleinere", posOwn < posAlterac and posAlterac < posArathi)
+expectTrue("Gruppe Alterac: Einladung vor der längeren Wartezeit",
+  text:find("Fojji", posAlterac, true) < text:find("Freund", posAlterac, true))
 expect("Anzeige sichtbar", Display.Shown(), true)
+expectTrue("Überschrift Gilde & Freunde", text:find(L.SECTION_BG_GROUP_QUEUE, 1, true) ~= nil)
+-- eigene Nachricht mit abweichender Realm-Schreibweise (z. B. Fojji Core auf demselben Charakter) bleibt draußen
+local me = UnitName("player")
+wow.fire("CHAT_MSG_ADDON", "FOJJICORE", "BGQ~8~1~1~1;WARRIOR;AB:30", "GUILD", me .. "-Anderer Realm")
+local selfShown = false
+for _, row in ipairs(GroupQueue.Others()) do if row.name == me then selfShown = true end end
+expect("uns selbst nicht zeigen", selfShown, false)
+-- WoW Forever: Absender mit Nachname
+wow.fire("CHAT_MSG_ADDON", Comm.PREFIX, "1~BGQ~12~1~1~1;WARRIOR;q:arathi:30", "GUILD", me .. " Nachname")
+for _, row in ipairs(GroupQueue.Others()) do expectTrue("Forever-Nachname nicht zeigen", row.name:find(me, 1, true) ~= 1) end
+-- eigene Einladung bleibt sichtbar, auch wenn in dem Schlachtfeld sonst niemand steht
+state.battlefieldQueues = { { status = "confirm", mapName = "Talsperre", expiration = 40 } }
+tick(0)
+expectTrue("eigene Einladung: Zeile bleibt", Display.Text():find(string.format(L.BG_GROUP_OWN_POP, "0:40"), 1, true) ~= nil)
 state.battlefieldQueues = {}
 tick(0)
 

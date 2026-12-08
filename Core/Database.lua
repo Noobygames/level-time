@@ -16,6 +16,8 @@ ns.RegisterDefaults({ settings = {
   -- einfach (UX S1); wer den Schlüssel noch nicht gespeichert hat, aber schon Einstellungen hat, behält "alle"
   -- (keepAllOptionsForExisting)
   optionsAdvanced = false,
+  -- Größe, Position und letzte Seite je Einstellungsfenster (OptionsBuilder, LT-654); gehört zu keinem Profil
+  optionsWindows = {},
 } })
 
 -- Zähler für Level und Session gleichermaßen. Schlüssel siehe Stats.lua; Module melden ihre Zähler selbst an
