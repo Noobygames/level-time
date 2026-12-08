@@ -76,14 +76,79 @@ expectTrue("alle Zeiten", wow.sentChat[4].message:find("Captures: ", 1, true)
 click(bars()[1], true)
 expect("Shift+Klick gedrosselt", #wow.sentChat, 4)
 
--- Chat gesperrt: nichts gesendet, die Zeile steht im Chat-Eingabefeld für den Instanzchat
+-- Chat gesperrt, Eingabefeld offen: nur der Text wird eingefügt (kein /i), nichts gesendet
 state.chatLockdown = true
 tick(11)
+local box = CreateFrame("EditBox")
+wow.activeEditBox = box
 click(bars()[1])
 expect("Sperre: nichts gesendet", #wow.sentChat, 4)
-expect("Sperre: Eingabefeld geöffnet", #wow.openedChat, 1)
-expectTrue("Eingabefeld mit Instanzchat und Zeit", wow.openedChat[1]:find("^/i ")
-  and wow.openedChat[1]:find("North Bunker", 1, true))
+expectTrue("offenes Eingabefeld: nur Text", box:GetText():find("North Bunker", 1, true) and not box:GetText():find("/", 1, true))
+wow.activeEditBox = nil
+
+-- Chat gesperrt, kein Eingabefeld: Kopierfeld mit dem Text; Strg+C schließt es
+tick(11)
+click(bars()[1])
+local field = _G[battleTime.GlobalName("ShareCopy")]
+expect("Kopierfeld sichtbar", field:IsShown(), true)
+expectTrue("Kopierfeld mit Zeit", field.editBox:GetText():find("North Bunker", 1, true))
+state.controlDown = true
+field.editBox:GetScript("OnKeyDown")(field.editBox, "C")
+state.controlDown = nil
+wow.runTimers()
+expect("nach Strg+C geschlossen", field:IsShown(), false)
+
+-- Kopierfeld erneut: Cmd+C (Mac) kopiert ebenfalls; Enter gibt bei einem Teil den Fokus ab und schließt
+tick(11)
+click(bars()[1])
+expect("Kopierfeld wieder sichtbar", field:IsShown(), true)
+state.metaDown = true
+field.editBox:GetScript("OnKeyDown")(field.editBox, "C")
+state.metaDown = nil
+wow.runTimers()
+expect("nach Cmd+C geschlossen", field:IsShown(), false)
+tick(11)
+click(bars()[1])
+field.editBox:GetScript("OnEnterPressed")(field.editBox)
+expect("Enter schließt bei einem Teil", field:IsShown(), false)
+
+-- Shift+Klick mit vielen Zielen: mehrere Zeilen je höchstens 255 Bytes, Einträge heil, alle der Reihe nach gesendet
+local many = {}
+for id = 1, 14 do
+  table.insert(many, { id = 100 + id, name = "Dun Baldar-Nordbunker", timed = true, seconds = 30 + id, textureIndex = 22 })
+end
+state.areaPois[MAP] = many
+tick()
+state.chatLockdown = false
+local before = #wow.sentChat
+click(bars()[1], true)
+wow.runTimers()
+local sent = #wow.sentChat - before
+expectTrue("viele Ziele: mehrere Zeilen", sent > 1)
+local entries = 0
+for index = before + 1, #wow.sentChat do
+  local message = wow.sentChat[index].message
+  expectTrue("Zeile höchstens 255 Bytes", #message <= 255)
+  expectTrue("Zeile beginnt mit Captures", message:find("Level Time: Captures: ", 1, true) == 1)
+  for _ in message:gmatch("Dun Baldar%-Nordbunker %d:%d%d") do entries = entries + 1 end
+end
+expect("alle Einträge genau einmal", entries, 14)
+
+-- Gesperrt mit mehreren Zeilen: Kopierfeld zeigt Teil 1, Strg+C geht zu Teil 2 ... bis zum Schluss
+state.chatLockdown = true
+tick(11)
+click(bars()[1], true)
+expect("mehrere Teile: Kopierfeld", field:IsShown(), true)
+expectTrue("Titel mit Zähler", field.header.title._text:find("1/", 1, true))
+local shown = 1
+state.controlDown = true
+while field:IsShown() and shown < 10 do
+  field.editBox:GetScript("OnKeyDown")(field.editBox, "C")
+  wow.runTimers()
+  if field:IsShown() then shown = shown + 1 end
+end
+state.controlDown = nil
+expect("Teile nacheinander", shown, sent)
 state.chatLockdown = false
 
 -- Ende des Schlachtfelds
@@ -139,4 +204,22 @@ local plain = bars()[1]
 expect("Spielzeit ohne Gesamtdauer: voll", plain.progressBar:GetProgress(), 1)
 expect("ohne Angreifer: Akzent", plain.colorName, "accent")
 expect("ohne Angreifer: kein Wappen", plain.logoFaction, false)
+
+-- Unbekanntes Schlachtfeld (LT-633): Standarddauer 60 s aus dem Umkämpft-Symbol, als geschätzt ("~") markiert
+state.instance = { name = "Neues Schlachtfeld", type = "pvp", mapID = 9999 }
+state.areaPois = { [MAP] = { { id = 30, name = "Neue Basis", timed = true, textureIndex = 37 } } }
+tick()
+tick()  -- erster Blick nur als Grundlage, ab dem zweiten zählt die Zeit
+state.areaPois = { [MAP] = { { id = 31, name = "Neue Basis", timed = true, textureIndex = 12 } } }
+tick()
+tick(10)
+local unknown = bars()[1]
+expectTrue("unbekannt: Zeit vorhanden", unknown ~= nil)
+expectTrue("unbekannt: geschätzt", unknown.entry.estimated)
+expectNear("unbekannt: Standarddauer 60 s", unknown.entry.seconds, 50, 1.5)
+expectTrue("unbekannt: Text mit ~", unknown:GetText():find("~0:", 1, true) ~= nil)
+-- Zeit vom Spiel bleibt ungeschätzt
+state.areaPois = { [MAP] = { { id = 32, name = "Basis", timed = true, seconds = 30, textureIndex = 21 } } }
+tick()
+expect("Spielzeit nicht geschätzt", bars()[1].entry.estimated, nil)
 expect("keine Fehler", #wow.errors, 0)

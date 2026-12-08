@@ -79,6 +79,7 @@ DELETE_ITEM_CONFIRM_STRING = "LÖSCHEN"
 
 UIErrorsFrame.AddMessage = function(self, text) table.insert(self._messages, text) end
 ERR_INV_FULL = "Inventar ist voll."
+ERR_FRIEND_OFFLINE_S = "%s ist jetzt offline."
 
 UISpecialFrames, SlashCmdList = {}, {}
 StaticPopupDialogs, YES, NO = {}, "Ja", "Nein"

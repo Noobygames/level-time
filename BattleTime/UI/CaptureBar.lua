@@ -20,7 +20,7 @@ local EMBLEM_PATH = "Interface\\Icons\\PVPCurrency-Honor-"  -- + Alliance/Horde 
 local EMBLEM_COORDS = { 0.07, 0.93, 0.07, 0.93 }  -- Symbolrand abschneiden
 local FACTION_COLOR = { Alliance = "info", Horde = "bad" }
 local FILL_ALPHA = 0.55  -- weißer Text bleibt auf hellem Blau lesbar
-local TIME_SAMPLE = "88:88"  -- breiteste Zeit: legt die feste Breite der Zeitanzeige fest
+local TIME_SAMPLE = "~88:88"  -- breiteste Zeit: legt die feste Breite der Zeitanzeige fest
 local URGENT_SECONDS = 10  -- ab hier steht die Zeit in Gold
 
 -- Schriftzeile mit Kontur und Schatten auf der Textebene des Balkens (eine Zeile, nie umgebrochen)
@@ -91,7 +91,7 @@ function CaptureBar.Create(parent, opts)
       self.logo:SetPoint("LEFT", self, "LEFT", BORDER, 0)
       x = BORDER + height - 2 * BORDER + GAP
     end
-    ns.Widgets.SetTextIfChanged(self.time, ns.BattlegroundDisplay.Minutes(entry.seconds))
+    ns.Widgets.SetTextIfChanged(self.time, ns.BattlegroundDisplay.TimeText(entry))
     self.time:SetTextColor(ns.Theme.RGB(entry.seconds <= URGENT_SECONDS and "gold" or "text"))
     self.label:ClearAllPoints()
     self.label:SetPoint("LEFT", self, "LEFT", x, 0)

@@ -66,6 +66,17 @@ expectTrue("Fenster zu", not options:IsShown() and not historyPanel:IsShown())
 
 SlashCmdList.BATTLETIME("")
 expectTrue("/bt öffnet die Einstellungen", options:IsShown())
+-- Aufbau der Seite: Verlauf-Knopf oben, dann die Abschnitte Fenster, Karte, Rangliste
+local pageEntries = {}
+for _, key in ipairs({ "BT_OPEN_HISTORY", "BT_SECTION_WINDOW", "BT_SECTION_MAP", "BT_SECTION_SCOREBOARD" }) do
+  local found = battleTime.OptionsWindow.Search(battleTime.L[key])
+  expectTrue("Eintrag " .. key, #found > 0)
+  pageEntries[key] = found[1]
+end
+local function top(entry) return entry.y end  -- negativ nach unten: größer = weiter oben
+expectTrue("Verlauf-Knopf über Fenster", top(pageEntries.BT_OPEN_HISTORY) > top(pageEntries.BT_SECTION_WINDOW))
+expectTrue("Fenster vor Karte vor Rangliste", top(pageEntries.BT_SECTION_WINDOW) > top(pageEntries.BT_SECTION_MAP)
+  and top(pageEntries.BT_SECTION_MAP) > top(pageEntries.BT_SECTION_SCOREBOARD))
 -- Schalter ändert BattleTimeDB.settings (Eintrag über den Suchindex)
 local entries = battleTime.OptionsWindow.Search(battleTime.L.BG_MAP_TIMERS_TOGGLE)
 expectTrue("Schalter gefunden", #entries > 0)
@@ -91,6 +102,7 @@ local row = wow.findFrame(function(frame) return rawget(frame, "cells") ~= nil a
 end)
 row._scripts.OnMouseUp(row, "LeftButton")
 expectTrue("Klick zeigt die Details", detail:IsShown())
+expect("Zurück-Knopf 28 px (DESIGN.md)", detail.backButton:GetHeight(), 28)
 wow.click(battleTime.L.BT_BACK)
 expectTrue("Zurück schließt die Details", not detail:IsShown())
 wow.click(battleTime.L.HISTORY_TAB_BG_SUMMARY)
@@ -104,6 +116,14 @@ expectTrue("/bt edit beendet ihn", not battleTime.EditMode.IsActive())
 SlashCmdList.BATTLETIME("help")
 
 tick(3)
+-- Schnellmenü (LT-627) mit dem eigenen Unterbau: Rechtsklick öffnet es, Ausblenden/Einstellungen stehen darin
+local frame = battleTime.Frames.Get("battleground").frame
+frame._scripts.OnMouseUp(frame, "RightButton")
+local menuState = battleTime.QuickMenu.State()
+expectTrue("allein: Schnellmenü offen", menuState.open)
+expect("allein: Einträge", #menuState.entries, 6)
+menuState.entries[6].row._scripts.OnClick(menuState.entries[6].row)
+expectTrue("allein: Einstellungen offen", BattleTimeOptions:IsShown())
 local keys = {}
 for key in pairs(missing) do table.insert(keys, key) end
 table.sort(keys)

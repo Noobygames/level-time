@@ -18,12 +18,41 @@ local function makeInert(namespace)
     __add = swallow, __sub = swallow, __mul = swallow, __div = swallow, __unm = swallow })
   for key in pairs(namespace) do namespace[key] = nil end
   setmetatable(namespace, getmetatable(inert))
+  rawset(namespace, "INERT", true)  -- Dateien, die Fenster anlegen, brechen damit früh ab (Platzhalter-Werte sind keine Namen)
 end
 
+-- Einmalige Meldung nach dem Login (Chat steht dann; beim Laden ginge sie im Login-Rauschen unter). Wie makeInert
+-- hier und in Core/Bootstrap.lua (Level Time) doppelt, weil die veraltete Basis keine gemeinsame
+-- Hilfe hat; englisch, weil keine Texte geladen sind.
+local WARNING_DELAY_SECONDS = 5
+local function warnOutdated(name, target, reason)
+  local frame = CreateFrame("Frame")
+  frame:RegisterEvent("PLAYER_LOGIN")
+  frame:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    C_Timer.After(WARNING_DELAY_SECONDS, function()
+      print("|cffff5555" .. name .. ":|r " .. name .. " is disabled: " .. target .. " " .. reason .. " "
+        .. "Update " .. target .. " (CurseForge, Wago or your addon manager) and restart the game.")
+    end)
+  end)
+end
 
 -- Veraltete Basis (fehlende Module): lesbare Meldung statt Lua-Fehlerflut
-if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 3) then
-  print("|cffff5555Battle Time:|r Level Time Core is outdated or missing, please update it.")
+if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 4) then
+  warnOutdated("Battle Time", "Level Time Core", "is too old or missing.")
+  makeInert(ns)
+  return
+end
+
+-- Level Time vor 4.x hat LevelTimerAPI, aber nicht die Einhängepunkte (und meldet die Battleground-Einstellungen selbst an).
+-- Erkennung: Marke BATTLETIME_HOST (ab 4.2) oder die Einhängefunktion SetExternalView (seit 4.0, ohne Marke)
+local function canHost(api)
+  if api.BATTLETIME_HOST then return true end
+  local model = rawget(api, "WindowModel")
+  return type(model) == "table" and model.SetExternalView ~= nil
+end
+if LevelTimerAPI and not canHost(LevelTimerAPI) then
+  warnOutdated("Battle Time", "Level Time", "is too old for it.")
   makeInert(ns)
   return
 end
@@ -31,6 +60,19 @@ end
 if LevelTimerAPI then
   ns.HOSTED = true
   setmetatable(ns, { __index = LevelTimerAPI })
+  -- Texte von Level Time zuerst; Schlüssel, die eine ältere Version nicht kennt, kommen aus Battle Times eigenen Tabellen
+  -- (Locales/*.lua füllen ns.ownLocales)
+  local ownLocales = { enUS = {} }
+  ns.ownLocales = ownLocales
+  local hostL = LevelTimerAPI.L
+  ns.L = setmetatable({}, {
+    __index = function(_, key)
+      local text = hostL[key]
+      if text ~= key then return text end
+      local strings = ownLocales[ns.Language()] or ownLocales.enUS
+      return strings[key] or ownLocales.enUS[key] or key
+    end,
+  })
 else
   LevelTimerCore.Embed(addonName, ns, { displayName = "Battle Time", addonId = "BattleTime" })
 end

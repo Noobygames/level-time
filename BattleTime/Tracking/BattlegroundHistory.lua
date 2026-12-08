@@ -79,11 +79,14 @@ local function marksGained()
   return math.max(0, now - marksAtStart)
 end
 
--- /reload im beendeten Schlachtfeld: dieselbe Partie nicht noch einmal buchen. Rauswurf nach dem Ende spätestens
--- nach 2 Min, eine neue Partie braucht allein 2 Min Vorbereitung.
+-- /reload (oder Login) im beendeten Schlachtfeld: dieselbe Partie nicht noch einmal buchen. Nur für den Welteintritt
+-- durch Reload/Login (enteredByReload); eine neue Partie derselben Karte betritt man über einen normalen Ladebildschirm.
+-- Rauswurf nach dem Ende spätestens nach 2 Min.
 local RELOAD_WINDOW_SECONDS = 150
+local enteredByReload = false
 
 local function alreadyBooked(map)
+  if not enteredByReload then return nil end
   local list = ns.character.battlegrounds
   local last = list[#list]
   return last ~= nil and last.map == map and time() - last.time < RELOAD_WINDOW_SECONDS and last or nil
@@ -151,7 +154,8 @@ local function check()
   end
 end
 
-local function onEntering()
+local function onEntering(isInitialLogin, isReloadingUi)
+  enteredByReload = isInitialLogin == true or isReloadingUi == true
   matchId = matchId + 1
   record = nil
   if Status.IsInBattleground() then

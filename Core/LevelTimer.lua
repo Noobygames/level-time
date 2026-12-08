@@ -7,6 +7,7 @@ local _, ns = ...
 -- Bausteinen (Card, Widgets, TableView, Alerts, Journal, Format, ...), Events, Login und Level-Up. Die Tabelle ist
 -- dieselbe, die die Module füllen; sie steht beim Laden des anderen Addons vollständig bereit.
 LevelTimerAPI = ns
+ns.BATTLETIME_HOST = 1  -- Battle Time (ab 4.x) hängt sich nur in Level Time mit dieser Marke ein; bei Änderung der Einhängepunkte erhöhen
 
 ---------------------------------------------------------------------------
 -- Login. Nach dem Login stehen bereit:

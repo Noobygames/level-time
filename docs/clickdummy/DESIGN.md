@@ -43,6 +43,15 @@ Gilt für jeden neuen oder geänderten Screen im Clickdummy (`docs/clickdummy/pr
 - Maximal 2 Reiter-Ebenen, bevorzugt eine.
 - Ein Primärbutton pro Fenster (goldener Rand), rechts unten.
 
+## Ausnahme: dichte Overlays im Kampf
+
+Gilt nur für Anzeigen, die während des Spiels dauerhaft im Blick stehen (Schlachtfeld-Fenster, Rangliste von Battle Time). Sie bleiben klein und dicht, damit sie die Sicht nicht verdecken:
+
+- Fenster-Padding 8 statt 12 x 16, Gap zwischen Gruppen 4, Fensterbreite 240 (Schlachtfeld-Fenster) bzw. nach Inhalt, Deckkraft 0,8.
+- Balken 16 hoch (Text im Balken) statt der drei Fortschrittshöhen; Zeilen der Rangliste 18 statt 32.
+- Keine Controls (28/32): bedient wird per Klick auf Balken und Kopf sowie Rechtsklick-Schnellmenü.
+- Alles andere gilt unverändert: Tokens, Schrift ab 12, Tooltips, Texte ohne feste Breite. Fenster zum Bedienen (Einstellungen, Verlauf, Detailansicht) folgen den normalen Regeln.
+
 ## Tooltip vs. Detail
 
 - Tooltip: 1 bis 3 Zeilen Zusatz, Begriffserklärung, Randfälle.

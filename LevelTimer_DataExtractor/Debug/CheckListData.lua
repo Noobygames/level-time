@@ -294,6 +294,14 @@ X.CheckListData = {
       "Im Schlachtfeld auf die Kopfzeile des Battle-Time-Fensters klicken, danach /reload, dann erneut klicken; auch mit anderer UI-Skalierung testen.",
       "Erwartung: eingeklappt nur Titelzeile mit Uhr/Spielstand; Zustand bleibt nach /reload; zweiter Klick klappt aus; Ziehen des Fensters funktioniert weiter; außerhalb des Schlachtfelds nie eingeklappt.",
     } },
+  { id = "LT-631", client = "forever", triggers = { "anywhere" },
+    title = "Gilden-Warteschlange mit Fojji Core und Battle Time",
+    steps = {
+      "Mit einem Gildenmitglied, das Fojji Core (Battlegrounds, 'Guild queue' und 'Share my queue' an) nutzt: bei dir 'Eigene Warteschlangen mit der Gilde teilen' an, Debug-Log an, beide für verschiedene Schlachtfelder anmelden, eine Einladung kommen lassen und einmal betreten, einmal ablehnen.",
+      "Erwartung: bei dir unter den eigenen Warteschlangen der Name in Klassenfarbe, Schlachtfeld und hochzählende Wartezeit; Einladung als 'bereit' mit Restzeit; beim Fojji-Nutzer erscheinst du im Fenster 'Guild queue' (auch Bereit/Betreten); nach Verlassen der Warteschlange verschwindest du dort binnen Sekunden.",
+      "Mit 'An Freunde senden': ein Freund loggt aus, während du wartest; Erwartung: keine Zeile 'Kein Spieler namens ...' im Chat. Ohne eigene Warteschlange erscheinen keine fremden Zeilen (Fenster bleibt zu).",
+      "Mit einem Freund mit Battle Time (nicht in der Gilde) 'mit Freunden teilen' an: er sieht deine Warteschlange; im Schlachtfeld und im Kampf geht nichts hinaus (Debug-Log 'bgqueue'/'comm').",
+    } },
   { id = "LT-626", client = "forever", triggers = { "anywhere" },
     title = "Alteractal: Rufe der Generäle und Hauptmänner (Pull, Rückzug, Tod)",
     steps = {
@@ -331,5 +339,47 @@ X.CheckListData = {
       "Schlachtfeld betreten. Erwartung: Anzeige, Shift+Tab-Übersicht, Kartenbalken, Reiter Schlachtfeld im Hauptfenster und Historie-Reiter wie vorher, Fensterpositionen erhalten, Edit-Modus verschiebt die Schlachtfeld-Fenster, keine Lua-Fehler.",
       "Battle Time deaktivieren, neu laden: Level Time ohne Fehler, Einstellungen ohne Schlachtfeld-Abschnitt.",
       "Level Time deaktivieren, Battle Time an: Anzeige und Übersicht laufen; nach einer Partie steht ein Eintrag in BattleTimeDB (SavedVariables nach /reload).",
+    } },
+  { id = "LT-642", client = "forever", triggers = { "anywhere" },
+    title = "Schlachtfeld-Fenster: Einklappen übersteht Rahmen-Reset und Profilwechsel",
+    steps = {
+      "Im Schlachtfeld den Kopf des Battle-Time-Fensters anklicken (eingeklappt), dann im Edit-Modus 'Zurücksetzen' für das Fenster wählen und ein Profil kopieren/importieren.",
+      "Erwartung: Das Fenster bleibt eingeklappt (Zustand ist die Einstellung, nicht der Rahmeneintrag); ein aus v4.1.0 gespeicherter eingeklappter Zustand wird beim Login übernommen.",
+    } },
+  { id = "LT-625", client = "forever", triggers = { "anywhere" },
+    title = "Schlachtfeld-Vorschau mit Beispieldaten (/bt preview)",
+    steps = {
+      "Außerhalb eines Schlachtfelds /bt preview av, ab, wsg, ds eingeben (und den Knopf 'Vorschau mit Beispieldaten' in den Battle-Time-Einstellungen mehrfach klicken); dabei Schalter der Schlachtfeld-Anzeige und Fenstergröße ändern.",
+      "Erwartung: Fenster zeigt je Schlachtfeld einen laufenden Beispielstand (av: Türme/Friedhöfe und zwei umkämpfte Ziele, ab/ds: Balken mit herunterlaufender Zeit, wsg: nur Spielstand); Änderungen wirken sofort; Klick auf Balken teilt nichts; Kopfklick klappt ein; /bt preview off, Knopf nach dem letzten oder ein Zonenwechsel beenden die Vorschau; Shift+Tab-Übersicht und Karten-Zeiten bleiben unberührt.",
+    } },
+  { id = "LT-633", client = "forever", triggers = { "anywhere" },
+    title = "Unbekannte Schlachtfelder: geschätzter Eroberungs-Timer (~)",
+    steps = {
+      "Ein Schlachtfeld ohne eingetragene Eroberungszeit spielen (z. B. Auge des Sturms oder ein neues Forever-Schlachtfeld) und einen Angriff auf einen Punkt beobachten.",
+      "Erwartung: umkämpfte Punkte erscheinen als Balken mit Zeit, die mit '~' beginnt (geschätzte Standarddauer 60 s); Zeit vom Spiel (falls geliefert) hat kein '~'; Alteractal/Arathibecken unverändert ohne '~'. Wahre Dauer notieren und melden, falls sie von 60 s abweicht.",
+    } },
+  { id = "LT-627", client = "forever", triggers = { "anywhere" },
+    title = "Schnellmenü am Schlachtfeld-Fenster (Rechtsklick)",
+    steps = {
+      "Im Schlachtfeld (oder mit /bt preview av) das Battle-Time-Fenster rechtsklicken, in Level Time zusammen mit Battle Time und mit Battle Time allein.",
+      "Erwartung: Menü am Mauszeiger mit Schaltern (Warteschlange, Ziele, Marken, Ton), Vorschau, 'Fenster ausblenden' und 'Alle Einstellungen'; Schalter wirken sofort und lassen das Menü offen; Klick daneben, Esc oder zweiter Rechtsklick schließen es; 'Fenster ausblenden' blendet aus und nennt im Chat den Reiter zum Zurückholen; 'Alle Einstellungen' öffnet den Battle-Time-Reiter; Tooltips an jedem Eintrag; Edit-Modus und Ziehen unverändert.",
+    } },
+  { id = "LT-635", client = "forever", triggers = { "anywhere" },
+    title = "Veralteter Level Time Core: Chat-Warnung nach dem Login",
+    steps = {
+      "Ordner LevelTimer_Core durch eine ältere Version ersetzen (oder in LevelTimer_Core/Core.lua LevelTimerCore.API testweise auf 2 setzen), Client starten.",
+      "Erwartung: ca. 5 Sekunden nach dem Login je Addon (Level Time, Battle Time) genau eine rote englische Chatzeile mit der Anweisung, Level Time Core zu aktualisieren und das Spiel neu zu starten; keine Lua-Fehler; mit passendem Core keine Zeile.",
+    } },
+  { id = "BT-sortarrow", client = "forever", triggers = { "anywhere" },
+    title = "Rangliste: Richtung des Sortierpfeils",
+    steps = {
+      "Im Schlachtfeld Shift+Tab halten, auf die Spalte Schaden klicken, dann noch einmal; die Reihenfolge der Spieler und den Pfeil an der Spalte vergleichen.",
+      "Erwartung: erster Klick = größte Werte oben und Pfeil nach unten, zweiter Klick = kleinste oben und Pfeil nach oben; sonst in Battle Time (UI/BattlegroundOverview.lua) sortDescending-Start oder ARROW_COORDS tauschen.",
+    } },
+  { id = "LT-615", client = "forever", triggers = { "instance" },
+    title = "Battle Time: Eroberungszeiten teilen bei Chat-Sperre",
+    steps = {
+      "Forever, laufendes Schlachtfeld mit Gruppe: (1) zuerst Enter drücken (Chatfeld offen, Kanal selbst wählen), dann auf einen Eroberungsbalken klicken; (2) Chatfeld zu, erneut klicken (nach 10 s); (3) Shift+Klick mit mehreren Zeiten.",
+      "Erwartung: (1) nur der Text steht im Chatfeld, Enter schickt ihn in den Instanzchat; (2) Kopierfeld erscheint, Strg+C, im Chat einfügen (Enter): Zeile kommt im Instanzchat an; (3) Zeilen höchstens 255 Zeichen, Kopierfeld zeigt 1/n, Strg+C geht zum nächsten Teil; alle Zeilen kommen im Instanzchat an.",
     } },
 }

@@ -366,8 +366,8 @@ UI\Options\MainWindow.lua
 UI\Options\Dungeons.lua
 UI\Options\Quests.lua
 UI\Options\Notifications.lua
-UI\Options\Battleground.lua
 UI\Options\TimeDisplays.lua
+UI\Options\Battleground.lua
 UI\Options\Comfort.lua
 UI\Options\Interface.lua
 UI\Options\StreamSpeedrun.lua

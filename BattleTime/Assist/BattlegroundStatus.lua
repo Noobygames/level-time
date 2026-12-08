@@ -10,10 +10,13 @@
 --                  ist ungeprüft (Prüfung LT592.bg.status), es gibt keinen Ersatz über Chatzeilen.
 -- Ereignisse nur, solange die Einstellung an ist (ns.NewEventGroup).
 local _, ns = ...
+if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
+local L = ns.L
 
 ns.RegisterDefaults({
   settings = {
     bgDisplay = false,
+    bgDisplayCollapsed = false,  -- Einklappen im Schlachtfeld (Klick auf den Kopf)
     bgDisplayQueue = true,
     bgDisplayObjectives = true,
     bgReadySound = true,
@@ -41,12 +44,135 @@ local function number(value)
   return value
 end
 
+-- Vorschau mit Beispieldaten (/bt preview av|ab|wsg|ds): die Getter unten liefern dann einen laufenden Beispielstand
+-- statt der Spieldaten. Nur das Schlachtfeld-Fenster nutzt sie (ShowsBattleground); Übersicht, Kartenzeiten und
+-- Verlauf bleiben bei den echten Daten. Nicht gespeichert, endet beim Laden einer Zone.
+local PREVIEW_KEYS = { "av", "ab", "wsg", "ds" }
+BattlegroundStatus.PREVIEW_KEYS = PREVIEW_KEYS
+local PREVIEW_ENGAGED_SECONDS = 449  -- Spielzeit zu Beginn der Vorschau
+local previewKey, previewStart
+
 function BattlegroundStatus.IsEnabled()
-  return ns.db ~= nil and ns.db.bgDisplay == true
+  return ns.db ~= nil and (ns.db.bgDisplay == true or previewKey ~= nil)
 end
 
 function BattlegroundStatus.IsInBattleground()
   return ns.Client.IsInBattleground()
+end
+
+function BattlegroundStatus.IsPreviewKey(key)
+  for _, known in ipairs(PREVIEW_KEYS) do
+    if known == key then return true end
+  end
+  return false
+end
+
+function BattlegroundStatus.PreviewKey() return previewKey end
+
+-- Im Schlachtfeld oder in der Vorschau: das Fenster zeigt dann den Schlachtfeld-Inhalt
+function BattlegroundStatus.ShowsBattleground()
+  return previewKey ~= nil or ns.Client.IsInBattleground()
+end
+
+-- Name des Schlachtfelds, wie der Client es nennt (Schlachtfeld-Liste von Blizzard, je Sprache korrekt); key wie in
+-- QueueMessage.KeyFor ("alterac", "arathi", "warsong", "darkspear"); nil, solange die Liste leer ist oder der Name fehlt
+local clientNames  -- Schlüssel -> Name aus GetBattlegroundInfo; einmal gelesen, sobald die Liste Einträge hat
+local function readClientNames()
+  if not GetNumBattlegroundTypes then return nil end
+  local count = GetNumBattlegroundTypes() or 0
+  if ns.IsSecret(count) or count == 0 then return nil end
+  local names = {}
+  for index = 1, count do
+    local name
+    if C_PvP and C_PvP.GetBattlegroundInfo then
+      local info = C_PvP.GetBattlegroundInfo(index)
+      name = type(info) == "table" and info.name
+    elseif GetBattlegroundInfo then
+      name = GetBattlegroundInfo(index)
+    end
+    local key = type(name) == "string" and not ns.IsSecret(name) and ns.QueueMessage.KeyFor(name)
+    if key and not names[key] then names[key] = name end
+  end
+  return names
+end
+
+function BattlegroundStatus.ClientName(key)
+  clientNames = clientNames or readClientNames()
+  return clientNames and clientNames[key]
+end
+
+-- Vorschau-Schlüssel -> Schlüssel der Warteschlangen-Nachricht
+local PREVIEW_QUEUE_KEYS = { av = "alterac", ab = "arathi", wsg = "warsong", ds = "darkspear" }
+
+-- Kartenname für den Fenstertitel: in der Vorschau der Beispielname, im Schlachtfeld GetInstanceInfo (nie geheim);
+-- nil, wenn unbekannt
+function BattlegroundStatus.MapName()
+  if previewKey then return string.format(L.BG_PREVIEW_TITLE, BattlegroundStatus.PreviewName(previewKey)) end
+  if not (GetInstanceInfo and ns.Client.IsInBattleground()) then return nil end
+  local name = GetInstanceInfo()
+  if ns.IsSecret(name) or type(name) ~= "string" or name == "" then return nil end
+  return name
+end
+
+-- Name des Beispiel-Schlachtfelds: der des Clients, sonst unser Text
+function BattlegroundStatus.PreviewName(key)
+  return BattlegroundStatus.ClientName(PREVIEW_QUEUE_KEYS[key]) or L["BT_PREVIEW_NAME_" .. key:upper()]
+end
+
+-- Mit Level Time liegt dessen Einstellungsseite in einem anderen Namensraum: der Knopf dort ruft diesen Haken
+if ns.HOSTED then LevelTimerAPI.CycleBattlegroundPreview = function() return BattlegroundStatus.CyclePreview() end end
+
+-- Beispielziele je Schlachtfeld; Texte erst beim Aufruf, damit die Sprache stimmt. Symbole wie CONTESTED_ICONS und
+-- TOWER_ICONS weiter unten (umkämpft: Angreifer, Zeit läuft; sonst ein gehaltener Turm bzw. Friedhof).
+local function previewPoints(key)
+  if key == "av" then
+    return {
+      { id = 1, name = L.BG_PREVIEW_AV_TOWER, textureIndex = 9, attacker = "Alliance", seconds = 210, total = 300 },
+      { id = 2, name = L.BG_PREVIEW_AV_GRAVEYARD, textureIndex = 14, attacker = "Horde", seconds = 95, total = 300 },
+      { id = 3, name = L.BG_PREVIEW_AV_TOWER, textureIndex = 10 },
+      { id = 4, name = L.BG_PREVIEW_AV_TOWER, textureIndex = 10 },
+      { id = 5, name = L.BG_PREVIEW_AV_TOWER, textureIndex = 11 },
+      { id = 6, name = L.BG_PREVIEW_AV_GRAVEYARD, textureIndex = 13 },
+      { id = 7, name = L.BG_PREVIEW_AV_GRAVEYARD, textureIndex = 15 },
+    }
+  elseif key == "ab" then
+    return {
+      { id = 1, name = L.BG_PREVIEW_STABLES, textureIndex = 37, attacker = "Alliance", seconds = 12, total = 60 },
+      { id = 2, name = L.BG_PREVIEW_FORGE, textureIndex = 27, attacker = "Horde", seconds = 41, total = 60 },
+    }
+  elseif key == "ds" then
+    return { { id = 1, name = L.BG_PREVIEW_MINE, textureIndex = 17, attacker = "Horde", seconds = 33, total = 60 } }
+  end
+  return {}  -- Warsongschlucht: Flaggen haben keine Eroberungszeit, es bleibt der Spielstand
+end
+
+-- key = "av", "ab", "wsg", "ds" oder nil (aus); gibt zurück, ob die Vorschau danach an ist
+function BattlegroundStatus.SetPreview(key)
+  -- im echten Schlachtfeld keine Vorschau: sie ersetzte Ziele, Spielstand und Dauer für Fenster, Teilen und Verlauf
+  if key and BattlegroundStatus.IsInBattleground() then
+    ns.Print(L.BT_PREVIEW_UNAVAILABLE)
+    key = nil
+  end
+  previewKey, previewStart = key, key and GetTime() or nil
+  if ns.db then ns.ApplySettings() end
+  return previewKey ~= nil
+end
+
+-- Chatzeile zum Stand der Vorschau (/bt preview und Knöpfe); nach einer abgelehnten Vorschau im Schlachtfeld still
+function BattlegroundStatus.AnnouncePreview(active)
+  if not active and BattlegroundStatus.IsInBattleground() then return end
+  ns.Print(active and string.format(L.BT_PREVIEW_ON, BattlegroundStatus.PreviewName(previewKey)) or L.BT_PREVIEW_OFF)
+end
+
+-- Nächstes Schlachtfeld der Reihe, nach dem letzten aus; meldet den neuen Stand im Chat
+function BattlegroundStatus.CyclePreview()
+  local nextIndex = 1
+  for index, key in ipairs(PREVIEW_KEYS) do
+    if key == previewKey then nextIndex = index + 1 end
+  end
+  local active = BattlegroundStatus.SetPreview(PREVIEW_KEYS[nextIndex])
+  BattlegroundStatus.AnnouncePreview(active)
+  return active
 end
 
 -- Wartende Schlachtfelder: { { name, waited, estimated } } in Sekunden; estimated nil = unbekannt. Einladungen mit
@@ -87,6 +213,7 @@ end
 -- Sekunden bis zur nächsten Geistheiler-Welle, nil wenn der Spieler lebt, nicht im Schlachtfeld ist oder es keine
 -- Angabe gibt
 function BattlegroundStatus.SpiritHealerSeconds()
+  if previewKey then return nil end
   if not GetAreaSpiritHealerTime or not BattlegroundStatus.IsInBattleground() then return nil end
   local dead = UnitIsDeadOrGhost("player")
   if ns.IsSecret(dead) or not dead then return nil end
@@ -98,6 +225,7 @@ BattlegroundStatus.SPIRIT_WAVE_SECONDS = SPIRIT_WAVE_SECONDS
 
 -- Enum.PvPMatchState, nil ohne die Funktion (Classic Era) oder außerhalb eines Schlachtfelds
 function BattlegroundStatus.MatchState()
+  if previewKey then return MATCH_ENGAGED end
   if not (C_PvP and C_PvP.GetActiveMatchState) or not BattlegroundStatus.IsInBattleground() then return nil end
   return number(C_PvP.GetActiveMatchState())
 end
@@ -118,6 +246,7 @@ end
 
 -- Spielzeit in Sekunden, nil ohne Angabe
 function BattlegroundStatus.Duration()
+  if previewKey then return PREVIEW_ENGAGED_SECONDS + GetTime() - previewStart end
   if not (C_PvP and C_PvP.GetActiveMatchDuration) then return nil end
   return number(C_PvP.GetActiveMatchDuration())
 end
@@ -223,6 +352,10 @@ local baselineDone = false
 
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function() firstSeen, baselineDone = {}, false end)
 
+-- Unbekannte Schlachtfelder (neue Forever-Karten, Auge des Sturms u. a.): Standarddauer, in der Anzeige als "~"
+-- (geschätzt) markiert. Wie bei Fojji die Rückfall-Definition, die Punkte kommen aus den gemeldeten Kartenpunkten.
+local FALLBACK_CAPTURE_SECONDS = 60
+
 local function captureSeconds()
   if not GetInstanceInfo then return nil end
   local instanceID = select(8, GetInstanceInfo())
@@ -261,6 +394,15 @@ end
 -- total = Eroberungszeit des Schlachtfelds (nur bei umkämpften Punkten, sonst nil); position = { x, y } auf der Karte.
 function BattlegroundStatus.Points()
   local list = {}
+  if previewKey then
+    -- laufender Countdown: Restzeit zählt herunter und beginnt wieder bei voller Zeit
+    for _, point in ipairs(previewPoints(previewKey)) do
+      if point.seconds then point.seconds = (point.seconds - (GetTime() - previewStart)) % point.total end
+      if point.seconds and point.seconds <= 0 then point.seconds = point.total end
+      table.insert(list, point)
+    end
+    return list
+  end
   local poi = C_AreaPoiInfo
   if not (poi and poi.GetAreaPOIForMap and poi.GetAreaPOIInfo and C_Map and C_Map.GetBestMapForUnit)
     or not BattlegroundStatus.IsInBattleground() then
@@ -269,6 +411,8 @@ function BattlegroundStatus.Points()
   local mapID = BattlegroundStatus.MapID()
   if not mapID then return list end
   local capture = captureSeconds()
+  local estimated = capture == nil
+  capture = capture or FALLBACK_CAPTURE_SECONDS
   local contested = {}
   for _, id in ipairs(poi.GetAreaPOIForMap(mapID) or {}) do
     local info = poi.GetAreaPOIInfo(mapID, id)
@@ -283,12 +427,16 @@ function BattlegroundStatus.Points()
       local textureIndex = number(info.textureIndex)
       local attacker = textureIndex and CONTESTED_ICONS[textureIndex]
       if attacker then contested[id] = true end
-      if attacker and not (seconds and seconds > 0) then seconds = contestedSecondsLeft(id, capture) end
+      local measured = false  -- Zeit aus der Standarddauer statt vom Spiel
+      if attacker and not (seconds and seconds > 0) then
+        seconds, measured = contestedSecondsLeft(id, capture), true
+      end
       table.insert(list, {
         id = id, name = name, textureIndex = textureIndex, attacker = attacker, total = attacker and capture or nil,
         position = position(info),
         atlasName = type(atlasName) == "string" and not ns.IsSecret(atlasName) and atlasName or nil,
         seconds = seconds and seconds > 0 and seconds or nil,
+        estimated = (measured and estimated and seconds ~= nil) or nil,
       })
     end
   end
@@ -301,17 +449,29 @@ function BattlegroundStatus.Points()
   return list
 end
 
+-- Der Beginn eines Angriffs wird nur beim Abfragen von Points() gemerkt: im Schlachtfeld einmal je Sekunde abfragen,
+-- sobald ein Verbraucher (Fensterziele, Kartenbalken, Übersicht) an ist, sonst zeigt ein später geöffnetes Fenster
+-- (Tab, Karte) für einen längst laufenden Angriff die volle Zeit.
+local POLL_SECONDS = 1
+ns.Every(POLL_SECONDS, function()
+  if BattlegroundStatus.IsInBattleground() then BattlegroundStatus.Points() end
+end, function(db)
+  return db.bgMapTimers == true or db.bgOverview == true or (db.bgDisplay == true and db.bgDisplayObjectives == true)
+end)
+
 -- Türme und Friedhöfe (Alteractal) nach Besitzer, textureIndex wie im Debug-Log und im Addon Capping: ein umkämpfter
 -- Punkt gehört bis zur Eroberung noch dem Verteidiger (Symbol 9/4 = Allianz greift an, 12/14 = Horde greift an).
 -- Zerstörte Türme (55) und Minen zählen nicht.
 local TOWER_ICONS = { Horde = { [10] = true, [9] = true }, Alliance = { [11] = true, [12] = true } }
 local GRAVEYARD_ICONS = { Horde = { [13] = true, [4] = true }, Alliance = { [15] = true, [14] = true } }
-local TOWER_TOTAL = { [30] = 4 }  -- je Fraktion, nach Instanz-ID
+local AV_INSTANCE_ID = 30
+local TOWER_TOTAL = { [AV_INSTANCE_ID] = 4 }  -- je Fraktion, nach Instanz-ID
 
 -- { towers = { Horde = { standing, total }, Alliance = ... }, graveyards = { Horde = n, Alliance = n } }; nil, wo die
 -- Karte keine Türme hat (nur Alteractal)
 function BattlegroundStatus.Standing()
   local instanceID = GetInstanceInfo and select(8, GetInstanceInfo())
+  if previewKey then instanceID = previewKey == "av" and AV_INSTANCE_ID or nil end
   local total = not ns.IsSecret(instanceID) and TOWER_TOTAL[instanceID]
   if not total then return nil end
   local result = { towers = {}, graveyards = {} }
@@ -349,6 +509,10 @@ events.Add("START_TIMER", nil, function(timerType, timeRemaining)
   startEndsAt = timeRemaining and GetTime() + timeRemaining or nil
 end)
 events.Add("PLAYER_ENTERING_WORLD", nil, function() startEndsAt = nil end)
+-- Vorschau endet mit dem Zonenwechsel (auch ohne eingeschaltete Anzeige)
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  if previewKey then BattlegroundStatus.SetPreview(nil) end
+end)
 
 -- auch für die Übersicht (Start-Countdown)
 ns.RegisterApply(function() events.SetActive(BattlegroundStatus.IsEnabled() or ns.db.bgOverview == true) end)

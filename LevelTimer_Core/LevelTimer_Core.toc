@@ -20,9 +20,13 @@ Lib\Theme.lua
 Lib\Format.lua
 Lib\ChatPatterns.lua
 Lib\GroupChat.lua
+Lib\Comm.lua
+Lib\QueueMessage.lua
+Lib\CommFojji.lua
 Lib\Widgets.lua
 Lib\Frames.lua
 Lib\Dropdown.lua
+Lib\QuickMenu.lua
 Lib\TabStrip.lua
 Lib\Export.lua
 Lib\TableOrder.lua

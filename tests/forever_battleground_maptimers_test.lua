@@ -71,3 +71,14 @@ state.instance = nil
 tick()
 expect("verlassen: leer", #Timers.Pins("WorldMapFrame"), 0)
 expect("keine Fehler", #wow.errors, 0)
+
+-- Beginn eines Angriffs wird auch ohne Fenster und offene Karte gemerkt (Takt im Schlachtfeld): später zeigt die Karte
+-- die Restzeit statt der vollen Zeit
+state.instance = { name = "Alteractal", type = "pvp", mapID = 30 }
+state.areaPois[MAP] = {}
+wow.fire("PLAYER_ENTERING_WORLD")
+tick()
+table.insert(state.areaPois[MAP], { id = 7, name = "Dun-Baldar-Nordbunker", textureIndex = 9, x = 0.4, y = 0.4 })
+for _ = 1, 20 do tick() end
+local late = battleTime.BattlegroundStatus.Points()
+expectNear("Restzeit statt voller Zeit", late[#late].seconds, 300 - 20, 2)

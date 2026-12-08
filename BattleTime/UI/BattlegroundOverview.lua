@@ -1,6 +1,6 @@
--- Schlachtfeld-Übersicht (LT-593, Einstellung bgOverview, Standard an; Taste in Assist/BattlegroundKey.lua):
+-- Schlachtfeld-Rangliste (LT-593, Einstellung bgOverview, Standard an; Taste in Assist/BattlegroundKey.lua):
 -- mittiges Theme-Fenster (Frame LevelTimerBattlegroundOverview), nur solange die Taste gehalten wird und nur im
--- Schlachtfeld. Links die Rangliste aus C_PvP.GetScoreInfo (nicht in Classic Era, dort gibt es die Übersicht nicht).
+-- Schlachtfeld. Links die Rangliste aus C_PvP.GetScoreInfo (nicht in Classic Era, dort gibt es die Rangliste nicht).
 -- Geheime Werte (Forever, laufende Partie: killingBlows, deaths, damageDone, healingDone, honorGained):
 --   * nie verglichen, sortiert, addiert oder auf nil geprüft; Anzeige nur über fontString:SetText(AbbreviateNumbers(x)),
 --     also ohne Widgets.SetTextIfChanged (das vergleicht den Wert)
@@ -8,6 +8,7 @@
 --   * nutzbar sind nur die immer lesbaren Felder: name, faction (0 Horde, 1 Allianz), classToken; guid ist geheim
 -- Klassenverteilung (LT-601): je Team eine Zeile unter dem Kopf, Klassensymbol mit Anzahl; immer beide Teams, ohne Filter.
 -- Keine Heiler-Schätzung: die Spezialisierung ist nicht lesbar, nach Klasse geschätzt lag sie im Spiel daneben.
+-- Spaltenköpfe: Breite nach dem gemessenen Text (mindestens COLUMN_WIDTH), Sortierpfeil als Textur, Richtung selbst gemerkt.
 -- Links die Platznummer in der Reihenfolge des Spiels; die eigene Zeile steht immer oben (auch bei fremdem Filter).
 -- Zeilen: neutrale Zebrastreifen, Fraktion als schmale Farbmarke links (Horde rot, Allianz blau); die eigene Zeile hat
 -- weißen Namen, goldene breitere Marke, schwachen Goldgrund und eine Trennlinie darunter.
@@ -15,6 +16,7 @@
 -- darüber die Stände der Türme und Friedhöfe je Fraktion (Status.Standing()).
 -- Ehre ("cp") kennt nur Forevers Kamelot-Oberfläche. Mannschaftsstand liefert diese Schnittstelle nicht.
 local _, ns = ...
+if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
 local L = ns.L
 local Theme = ns.Theme
 local Status = ns.BattlegroundStatus
@@ -35,7 +37,14 @@ local ROW_HEIGHT = 18
 local PADDING = 12
 local CELL_GAP = 8  -- Abstand rechtsbündiger Zahlen zum Spaltenrand
 local NAME_WIDTH = 190
-local COLUMN_WIDTH = 74
+local COLUMN_WIDTH = 74  -- Mindestbreite einer Spalte; längere Kopfzeilen (fr/es) machen sie breiter
+local SORT_ARROW_TEXTURE = "Interface\\Buttons\\UI-SortArrow"  -- Blizzards Sortierpfeil (in Forever, Era und Retail vorhanden)
+local SORT_ARROW_WIDTH, SORT_ARROW_HEIGHT = 9, 8
+local SORT_ARROW_GAP = 4  -- Abstand zwischen Pfeil und Spaltentitel
+-- Texturausschnitt: Annahme absteigend = Grundstellung, aufsteigend = senkrecht gespiegelt (Blizzards Auktionshaus spiegelt
+-- bei "reversed" so); Richtung und erster Klick = absteigend sind im Spiel zu prüfen (Checkliste BT-sortarrow)
+local ARROW_COORDS_DESCENDING = { 0, 0.5625, 0, 1 }
+local ARROW_COORDS_ASCENDING = { 0, 0.5625, 1, 0 }
 local MARK_WIDTH = 3
 local OWN_MARK_WIDTH = 5
 local DIVIDER_HEIGHT = 1
@@ -117,7 +126,14 @@ local classCounts = { [FACTION_HORDE] = {}, [FACTION_ALLIANCE] = {} }  -- Klasse
 local chips = {}
 local chipUnderlines = {}  -- Chip -> Marke unter dem aktiven Filter (wie Widgets.CreateTab)
 local headers = {}
-local sortKey  -- zuletzt gewählte Sortierart (Marker an der Spalte; die Richtung liefert das Spiel nicht)
+local sortKey  -- zuletzt gewählte Sortierart (Pfeil an der Spalte)
+local sortDescending = true  -- Richtung merken wir selbst: das Spiel liefert sie nicht (erster Klick = absteigend)
+local columnWidths = {}  -- Breite je Spalte (Mindestbreite oder Kopfbreite mit Pfeil)
+local function columnOffset(index)  -- Abstand der Spalte vom Beginn der Zahlenspalten
+  local x = 0
+  for previous = 1, index - 1 do x = x + columnWidths[previous] end
+  return x
+end
 local objectiveBars = {}
 local objectivesHeader = frame:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 objectivesHeader:SetTextColor(Theme.RGB("accent"))
@@ -340,6 +356,44 @@ local function setFilter(value)
   redraw()
 end
 
+-- Pfeil an den Spaltenköpfen: nur an der zuletzt sortierten Spalte
+local function updateSortArrows()
+  for _, header in ipairs(headers) do
+    local sorted = header.sort == sortKey
+    header.arrow:SetShown(sorted)
+    if sorted then header.arrow:SetTexCoord(unpack(sortDescending and ARROW_COORDS_DESCENDING or ARROW_COORDS_ASCENDING)) end
+  end
+end
+
+local function onHeaderClick(self)
+  if self.sort == sortKey then sortDescending = not sortDescending else sortDescending = true end
+  sortKey = self.sort
+  SortBattlefieldScoreData(self.sort)
+  updateSortArrows()
+end
+
+-- Spaltenkopf anlegen und beschriften; die Breite folgt dem gemessenen Text samt Pfeilplatz
+local function prepareHeader(index, column)
+  local header = headers[index]
+  if not header then
+    header = textButton(frame, onHeaderClick)
+    header.arrow = header:CreateTexture(nil, "OVERLAY")
+    header.arrow:SetTexture(SORT_ARROW_TEXTURE)
+    header.arrow:SetSize(SORT_ARROW_WIDTH, SORT_ARROW_HEIGHT)
+    headers[index] = header
+  end
+  header.sort, header.tipKey, header.titleText = column.sort, column.label .. "_TIP", L[column.label]
+  header.label:SetText(header.titleText)
+  header.label:SetJustifyH("RIGHT")
+  header.label:ClearAllPoints()
+  header.label:SetPoint("RIGHT", header, "RIGHT", -CELL_GAP, 0)  -- bündig mit den rechtsbündigen Zahlen
+  header.arrow:ClearAllPoints()
+  header.arrow:SetPoint("RIGHT", header.label, "LEFT", -SORT_ARROW_GAP, 0)
+  columnWidths[index] = math.max(COLUMN_WIDTH,
+    math.ceil(header.label:GetStringWidth() or 0) + CELL_GAP + SORT_ARROW_GAP + SORT_ARROW_WIDTH)
+  return header
+end
+
 local rankProbe = frame:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 rankProbe:Hide()
 
@@ -349,7 +403,9 @@ local function build()
   rankProbe:SetFontObject(Theme.Font("body"))
   rankProbe:SetText(RANK_SAMPLE)
   rankWidth = math.max(MIN_RANK_WIDTH, math.ceil(rankProbe:GetStringWidth() or 0) + RANK_GAP)
-  local width = 2 * PADDING + MARK_WIDTH + rankWidth + NAME_WIDTH + #cols * COLUMN_WIDTH  -- linke Hälfte
+  for index, column in ipairs(cols) do prepareHeader(index, column) end
+  local numbersWidth = columnOffset(#cols + 1)
+  local width = 2 * PADDING + MARK_WIDTH + rankWidth + NAME_WIDTH + numbersWidth  -- linke Hälfte
   local summaryTop = -(PADDING + HEADER_HEIGHT)
   local top = summaryTop - SUMMARY_LINES * ROW_HEIGHT
   frame:SetSize(width + OBJECTIVES_WIDTH, PADDING * 2 + HEADER_HEIGHT * 2 + (VISIBLE_ROWS + SUMMARY_LINES) * ROW_HEIGHT + ROW_HEIGHT)
@@ -394,24 +450,15 @@ local function build()
     chip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", chipX, -PADDING)
     chipX = chipX - chipWidth
   end
-  for index, column in ipairs(cols) do
-    local header = headers[index] or textButton(frame, function(self)
-      sortKey = self.sort
-      SortBattlefieldScoreData(self.sort)
-      for _, other in ipairs(headers) do other.label:SetText((other.sort == sortKey and "* " or "") .. other.titleText) end
-    end)
-    headers[index] = header
-    header.sort, header.tipKey, header.titleText = column.sort, column.label .. "_TIP", L[column.label]
-    header.label:SetText((header.sort == sortKey and "* " or "") .. header.titleText)  -- Marke links: rechte Kante bleibt bündig
-    header.label:SetJustifyH("RIGHT")
-    header.label:ClearAllPoints()
-    header.label:SetPoint("RIGHT", header, "RIGHT", -CELL_GAP, 0)  -- bündig mit den rechtsbündigen Zahlen
-    header:SetSize(COLUMN_WIDTH, HEADER_HEIGHT)
+  for index in ipairs(cols) do
+    local header = headers[index]
+    header:SetSize(columnWidths[index], HEADER_HEIGHT)
     header:ClearAllPoints()
-    header:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + MARK_WIDTH + rankWidth + NAME_WIDTH + (index - 1) * COLUMN_WIDTH, top)
+    header:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + MARK_WIDTH + rankWidth + NAME_WIDTH + columnOffset(index), top)
     paint(header, false)
     header:Show()
   end
+  updateSortArrows()
   for index = #cols + 1, #headers do headers[index]:Hide() end
   for index = 1, VISIBLE_ROWS do
     local row = rows[index]
@@ -442,10 +489,10 @@ local function build()
     for cellIndex = 1, #cols do
       local cell = row.cells[cellIndex] or row:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
       row.cells[cellIndex] = cell
-      cell:SetWidth(COLUMN_WIDTH - CELL_GAP)
+      cell:SetWidth(columnWidths[cellIndex] - CELL_GAP)
       cell:SetJustifyH("RIGHT")
       cell:ClearAllPoints()
-      cell:SetPoint("LEFT", row, "LEFT", MARK_WIDTH + rankWidth + NAME_WIDTH + (cellIndex - 1) * COLUMN_WIDTH, 0)
+      cell:SetPoint("LEFT", row, "LEFT", MARK_WIDTH + rankWidth + NAME_WIDTH + columnOffset(cellIndex), 0)
     end
   end
   ownDivider:ClearAllPoints()
@@ -507,6 +554,7 @@ function Overview.IsShown() return frame:IsShown() end
 
 ns.Frames.Register({
   id = "battlegroundOverview", frame = frame, label = "EDIT_FRAME_BATTLEGROUND_OVERVIEW",
+  available = Overview.IsAvailable,
   default = { "CENTER", "CENTER", 0, DEFAULT_OFFSET_Y },
   -- im Edit-Modus leer zeigen, damit man das Fenster greifen kann
   preview = function(on)
@@ -547,6 +595,18 @@ function Overview.Rows()
     local entry = entryAt(index)
     if not entry then break end
     table.insert(list, { name = entry.info.name, own = entry.own, faction = entry.info.faction, rank = entry.rank })
+  end
+  return list
+end
+
+-- Spaltenköpfe: { sort, width, textWidth, arrow (Pfeil sichtbar), descending } (für Prüfungen und Tests)
+function Overview.Headers()
+  local list = {}
+  for _, header in ipairs(headers) do
+    if header:IsShown() then
+      table.insert(list, { sort = header.sort, width = header:GetWidth(), textWidth = header.label:GetStringWidth(),
+        arrow = header.arrow:IsShown(), descending = sortDescending })
+    end
   end
   return list
 end

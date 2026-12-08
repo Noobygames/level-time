@@ -1,10 +1,11 @@
 -- Warteschlangen-Balken im Schlachtfeld-Fenster (UI/BattlegroundDisplay.lua), im Stil der Eroberungsbalken
 -- (Grundgerüst aus UI/CaptureBar.lua): Füllung = Wartezeit / Schätzung in Akzentfarbe (voll, sobald die Schätzung
 -- überschritten ist; ohne Schätzung leer). Links der Name (eine Zeile, kürzt mit "..."), rechts zwei rechtsbündige
--- Spalten fester Breite: Wartezeit hell (überfällig in Warnfarbe), "/ Schätzung" gedimmt. Die Spaltenbreiten legt das
+-- Spalten fester Breite: Wartezeit weiß (überfällig mit "+" davor, nie farbig: Gold/Orange auf der Füllung ist unlesbar),
+-- "/ Schätzung" gedimmt. Die Spaltenbreiten legt das
 -- Fenster fest (größte Breite aller Zeilen), damit die Zeiten untereinander stehen. Nimmt keine Maus an (das Fenster
 -- bleibt ziehbar). Eintrag = eine Warteschlange aus BattlegroundStatus.Queues(). Einträge mit seconds sind Countdowns
--- (Einlass bereit: grün, ab 10 s orange; Geistheiler-Welle: Akzent): Füllung = Restzeit / total, die Zeit steht in
+-- (Einlass bereit: grün, ab 10 s Füllung orange; Geistheiler-Welle: Akzent): Füllung = Restzeit / total, die Zeit steht in
 -- der Wartezeit-Spalte, die Schätzspalte bleibt leer.
 local _, ns = ...
 local L = ns.L
@@ -16,6 +17,17 @@ local PADDING = 4
 local GAP = 8  -- zwischen Name, Wartezeit und Schätzung
 local TIME_SAMPLE = "88:88"  -- Mindestbreite der Zeitspalten (Ziffern sind nicht gleich breit)
 local URGENT_SECONDS = 10  -- ab hier ist ein Einlass dringend
+local OVERDUE_PREFIX = "+"  -- vor der Wartezeit, wenn die Schätzung überschritten ist (vorn, damit die Ziffern bündig bleiben)
+
+local function isOverdue(queue)
+  return not queue.seconds and queue.estimated ~= nil and queue.waited > queue.estimated
+end
+
+-- Text der Wartezeit-Spalte
+local function waitedText(queue)
+  local text = ns.BattlegroundDisplay.Minutes(queue.seconds or queue.waited)
+  return isOverdue(queue) and OVERDUE_PREFIX .. text or text
+end
 
 -- Natürliche Balkenbreite für die gemeinsamen Spaltenbreiten aller Zeilen
 function QueueBar.Width(nameWidth, waitedWidth, estimateWidth)
@@ -40,7 +52,7 @@ function QueueBar.Create(parent, height)
   -- Texte setzen und natürliche Breiten liefern: Name, Wartezeit, Schätzung (0 ohne Schätzung)
   function bar:Measure(queue)
     local minutes = ns.BattlegroundDisplay.Minutes
-    local waited = math.max(measure(self.waited, TIME_SAMPLE), measure(self.waited, minutes(queue.seconds or queue.waited)))
+    local waited = math.max(measure(self.waited, TIME_SAMPLE), measure(self.waited, waitedText(queue)))
     if queue.seconds then
       measure(self.estimate, "")
       return measure(self.label, queue.ready and string.format(L.BG_QUEUE_READY, queue.name) or queue.name), waited, 0
@@ -62,12 +74,11 @@ function QueueBar.Create(parent, height)
       self.overdue = urgent
       ns.CaptureBar.SetFill(self, queue.seconds / math.max(queue.total or queue.seconds, 1),
         urgent and "warning" or queue.ready and "good" or "accent")
-      self.waited:SetTextColor(ns.Theme.RGB(urgent and "warning" or "text"))
     else
-      self.overdue = queue.estimated ~= nil and queue.waited > queue.estimated
+      self.overdue = isOverdue(queue)
       ns.CaptureBar.SetFill(self, queue.estimated and queue.waited / queue.estimated or 0, "accent")
-      self.waited:SetTextColor(ns.Theme.RGB(self.overdue and "warning" or "text"))
     end
+    self.waited:SetTextColor(ns.Theme.RGB("text"))
     local columns = waitedWidth + (estimateWidth > 0 and GAP + estimateWidth or 0)
     self.estimate:SetWidth(estimateWidth > 0 and estimateWidth or 1)
     self.estimate:ClearAllPoints()

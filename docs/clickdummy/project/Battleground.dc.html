@@ -24,13 +24,18 @@ button,input{font-family:inherit}
     <sc-for list="{{bgs}}" as="b" hint-placeholder-count="3">
       <button type="button" onClick="{{b.pick}}" title="{{b.tip}}" style="{{b.style}}">{{b.label}}</button>
     </sc-for>
+    <span style="width: 24px"></span>
+    <span style="font-size: 12px; color: #9fb3a8; margin-right: 8px">Betrieb:</span>
+    <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+      <button type="button" onClick="{{m.pick}}" title="{{m.tip}}" style="{{m.style}}">{{m.label}}</button>
+    </sc-for>
   </div>
 
-  <!-- Schlachtfeld-Fenster (UI/BattlegroundDisplay.lua): Kopfzeile mit Spielstand rechts, im Alteractal Stand von Türmen und Friedhöfen, Warteschlangen-Balken, Eroberungsbalken, Marken gedimmt -->
+  <!-- Schlachtfeld-Fenster (BattleTime/UI/BattlegroundDisplay.lua): Kopfzeile mit Plus/Minus, Kartenname und Spielstand rechts, im Alteractal Stand von Türmen und Friedhöfen, Warteschlangen-Balken, Eroberungsbalken, Marken gedimmt. Erklärungen stehen im Tooltip (Maus über das Fenster), nicht im Fenster -->
   <section style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
-    <span style="font-size: 12px; color: #9fb3a8">Schlachtfeld-Fenster (verschiebbar, /lt edit; im Schlachtfeld feste Breite 240 px, lange Namen kürzen im Balken): Titel links, Spielzeit rechts; Trenner unter dem Kopf; Warteschlangen als Balken wie die Eroberungsbalken (Höhe 16, Füllung Gold = Wartezeit / Schätzung, gedeckelt; Name links, kürzt mit "..."; Wartezeit hell, überfällig orange, "/ Schätzung" gedimmt in zwei rechtsbündigen Spalten, Mindestbreite "88:88"; außerhalb des Schlachtfelds ersetzt der gedimmte Abschnittstitel "Warteschlange" den Fenstertitel; Einladung "Bereit: Name" ganz oben als Countdown-Balken in derselben Form (Füllung grün = Restzeit und leert sich, Zeit in der Wartezeit-Spalte, ab 10 s orange mit Ton); als Geist im Schlachtfeld ein Balken "Nächste Wiederbelebung" (Akzent, 30-s-Wellen); Klick auf den Kopf klappt das Schlachtfeld-Fenster auf Titel und Spielzeit ein); im Alteractal darunter der Stand der Türme und Friedhöfe; Eroberungsbalken (Höhe 16, Abstand 4, Texte mit Kontur, Zeit rechtsbündig, letzte 10 Sekunden in Gold, Füllung = Restzeit und leert sich, Farbe/Wappen = erobernde Fraktion, kürzeste zuerst), Klick sendet die Zeit an die Gruppe, Shift+Klick alle Zeiten; Marken mit Symbol gedimmt unter einem Trenner</span>
-    <div style="width: 240px; box-sizing: border-box; background: rgba(8,8,10,0.8); border: 1px solid #555; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
-      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="color: #ffd100; font-weight: 700">Schlachtfeld</span><span title="Spielzeit">{{duration}}</span></div>
+    <span style="font-size: 12px; color: #9fb3a8">Schlachtfeld-Fenster (240 breit, dichtes Overlay: Padding 8, Balken 16, siehe DESIGN.md)</span>
+    <div title="{{windowTip}}" style="width: 240px; box-sizing: border-box; background: rgba(8,8,10,0.8); border: 1px solid #555; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><span style="display: flex; align-items: center; gap: 4px; color: #ffd100; font-weight: 700"><span title="Klick auf den Kopf klappt das Fenster ein oder aus" style="width: 12px; height: 12px; border: 1px solid #555; box-sizing: border-box; line-height: 9px; text-align: center; font-size: 11px; color: #c8c8c8">-</span>{{title}}</span><span title="Spielzeit">{{duration}}</span></div>
       <div style="height: 1px; background: #333"></div>
       <div style="display: flex; flex-direction: column; gap: 4px">
         <sc-for list="{{queues}}" as="q" hint-placeholder-count="3">
@@ -53,82 +58,95 @@ button,input{font-family:inherit}
           </span>
         </sc-for>
       </div>
+      <!-- Gilde & Freunde (BattlegroundGroupQueueLines.lua): nur draußen und solange man selbst wartet, höchstens 10 Zeilen, Einladungen zuerst; Name in Klassenfarbe -->
+      <div title="Warteschlangen von Gilde und Freunden (auch Fojji Core)" style="display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+        <span><span style="color: #f58cba">Fojji</span>: Alteractal bereit 0:20</span>
+        <span><span style="color: #3fc7eb">Gildi</span>: Warsongschlucht 1:15</span>
+        <span><span style="color: #fff569">Freund</span>: Arathibecken 10:00</span>
+      </div>
       <div style="height: 1px; background: #333"></div>
       <span style="color: #c8c8c8">Marken: <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> WSG 12 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AB 7 · <span title="Symbol der Marke" style="display: inline-block; width: 13px; height: 13px; border: 1px solid #555; vertical-align: -2px; font-size: 9px; line-height: 13px; text-align: center">🏳</span> AV 3</span>
     </div>
   </section>
 
-  <!-- Übersicht (UI/BattlegroundOverview.lua): Shift+Tab halten im Schlachtfeld, loslassen schließt -->
+  <!-- Schnellmenü (LevelTimer_Core/Lib/QuickMenu.lua): Rechtsklick auf das Schlachtfeld-Fenster, öffnet am Mauszeiger -->
+  <section style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+    <span style="font-size: 12px; color: #9fb3a8">Schnellmenü (Zeilen 20, Padding 6, Schrift aus dem Theme)</span>
+    <div title="Schalter bleiben beim Klick offen. Aktionen und Klick daneben schließen das Menü." style="width: 190px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; padding: 6px; font-size: 13px">
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px; height: 14px; background: #1a1a1c; text-align: center; line-height: 14px; font-size: 11px; color: #ffd100">✓</span><span>Warteschlange zeigen</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px; height: 14px; background: #1a1a1c; text-align: center; line-height: 14px; font-size: 11px; color: #ffd100">✓</span><span>Zeiten der Ziele zeigen</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px; height: 14px; background: #1a1a1c; text-align: center; line-height: 14px; font-size: 11px; color: #ffd100"></span><span>Marken zeigen</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px; height: 14px; background: #1a1a1c; text-align: center; line-height: 14px; font-size: 11px; color: #ffd100">✓</span><span>Warnton vor Ablauf der Einladung</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px; height: 14px; background: #1a1a1c; text-align: center; line-height: 14px; font-size: 11px; color: #ffd100"></span><span>Vorschau mit Beispieldaten</span></div>
+      <div style="height: 1px; background: #333; margin: 4px 0"></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px"></span><span>Fenster ausblenden</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px"><span style="width: 14px"></span><span>Alle Einstellungen</span></div>
+    </div>
+  </section>
+
+  <!-- Rangliste (BattleTime/UI/BattlegroundOverview.lua): Shift+Tab halten im Schlachtfeld, loslassen schließt. Maße wie im Addon: 853 x 370, Zeilen 18, Padding 12 (dichtes Overlay, siehe DESIGN.md) -->
   <section style="display: flex; flex-direction: column; gap: 8px">
-    <span style="font-size: 12px; color: #9fb3a8">Übersicht: Shift+Tab halten (nur im Schlachtfeld, Tab bleibt Ziel-Wechseln; Einstellung, sonst eigene Taste in der Tastenbelegung). Groß 1000 x 620, mittig etwas über der Spielerleiste (verschiebbar im Edit-Modus), fast deckend; Spielstand zeigt auch den Start-Countdown; rechts die Spalte Ziele</span>
-    <div style="width: 1000px; height: 620px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column">
-      <div style="height: 40px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid #333">
-        <span style="font-size: 16px; font-weight: 700; color: #ffd100">{{title}}</span>
-        <span title="Punktestand der Teams zeigt Blizzards Anzeige oben (eigene Anzeige: LT-595)" style="font-size: 12px; color: var(--muted, #9a9a9a)">Punktestand: Blizzards Anzeige oben</span>
+    <span style="font-size: 12px; color: #9fb3a8">Rangliste (Shift+Tab halten, mittig über der Spielerleiste, Layout bearbeiten verschiebt sie)</span>
+    <div title="Shift+Tab halten zeigt die Rangliste, loslassen schließt sie. Die Werte kommen vom Spiel und erneuern sich alle paar Sekunden." style="position: relative; width: 853px; height: 370px; box-sizing: border-box; background: rgba(8,8,10,0.98); border: 1px solid #555; border-radius: 6px; font-size: 13px; font-variant-numeric: tabular-nums">
+      <!-- Kopf: Titel, Spielstand, Filter-Chips rechts der linken Hälfte -->
+      <div style="position: absolute; left: 12px; top: 12px; right: 252px; height: 20px; display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 16px; font-weight: 700; color: #ffd100">Rangliste</span>
+        <span title="Laufende Spielzeit" style="color: #c8c8c8">Läuft: {{duration}}</span>
         <span style="flex: 1"></span>
-        <span title="Laufende Spielzeit" style="font-size: 13px; color: #c8c8c8; font-variant-numeric: tabular-nums">läuft {{duration}}</span>
+        <sc-for list="{{factions}}" as="f" hint-placeholder-count="3">
+          <button type="button" onClick="{{f.pick}}" title="{{f.tip}}" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
       </div>
-      <!-- Klassenverteilung (LT-601): je Team eine Zeile, immer beide Teams (ohne Fraktionsfilter) -->
-      <div title="Klassen je Team (immer beide Teams)" style="flex: none; display: flex; flex-direction: column; gap: 4px; padding: 8px 16px; border-bottom: 1px solid #333; font-size: 13px; font-variant-numeric: tabular-nums">
-        <span style="display: flex; gap: 14px"><span style="color: #ff5050; font-weight: 700; width: 64px">Horde</span><span>Krieger 5</span><span>Schamane 4</span><span>Magier 3</span><span>Priester 2</span><span>Schurke 2</span><span>Druide 1</span></span>
-        <span style="display: flex; gap: 14px"><span style="color: #5fa8ff; font-weight: 700; width: 64px">Allianz</span><span>Paladin 4</span><span>Magier 4</span><span>Priester 3</span><span>Krieger 2</span><span>Druide 2</span><span>Jäger 1</span></span>
+      <!-- Klassenverteilung: je Team eine Zeile, immer beide Teams (ohne Fraktionsfilter) -->
+      <div title="Klassen je Team (immer beide Teams)" style="position: absolute; left: 12px; top: 32px; width: 589px; display: flex; flex-direction: column">
+        <span style="display: flex; gap: 14px; height: 18px; align-items: center"><span style="color: #ff5050; font-weight: 700; width: 56px">Horde</span><span>Krieger 5</span><span>Schamane 4</span><span>Magier 3</span><span>Priester 2</span><span>Schurke 2</span><span>Druide 1</span></span>
+        <span style="display: flex; gap: 14px; height: 18px; align-items: center"><span style="color: #5fa8ff; font-weight: 700; width: 56px">Allianz</span><span>Paladin 4</span><span>Magier 4</span><span>Priester 3</span><span>Krieger 2</span><span>Druide 2</span><span>Jäger 1</span></span>
       </div>
-      <div style="flex: 1; display: flex; gap: 16px; padding: 12px 16px; min-height: 0">
-        <!-- Rangliste -->
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0">
-          <div style="display: flex; gap: 8px; align-items: center">
-            <sc-for list="{{factions}}" as="f" hint-placeholder-count="3">
-              <button type="button" onClick="{{f.pick}}" title="{{f.tip}}" style="{{f.style}}">{{f.label}}</button>
-            </sc-for>
-            <span style="flex: 1"></span>
-            <span title="Sortiert das Spiel selbst (Werte sind im Match verborgen); Klick auf eine Spalte sortiert danach" style="font-size: 12px; color: #8a8a8a">sortiert: {{sortLabel}}</span>
+      <!-- Spaltenköpfe (Breite nach Text, mindestens 74) mit Sortierpfeil an der gewählten Spalte -->
+      <div style="position: absolute; left: 12px; top: 68px; width: 589px; height: 20px; display: grid; grid-template-columns: 219px repeat(5, 74px); align-items: center; font-weight: 600; color: #ffd100">
+        <span></span>
+        <sc-for list="{{cols}}" as="c" hint-placeholder-count="5">
+          <span onClick="{{c.pick}}" title="{{c.tip}}" style="display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding-right: 8px; cursor: pointer; {{c.style}}"><span style="{{c.arrow}}"></span>{{c.label}}</span>
+        </sc-for>
+      </div>
+      <!-- Zeilen: 3-px-Streifen der Fraktion, eigene Zeile oben (5 px Gold, Grund, Trennlinie darunter) -->
+      <div style="position: absolute; left: 12px; top: 88px; width: 589px; display: flex; flex-direction: column">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+          <div title="{{r.tip}}" style="display: grid; grid-template-columns: 219px repeat(5, 74px); align-items: center; height: 18px; box-sizing: border-box; background: {{r.bg}}; border-bottom: {{r.line}}">
+            <span style="display: flex; align-items: center; height: 16px; overflow: hidden"><span style="flex: none; width: {{r.markWidth}}px; height: 16px; background: {{r.factionColor}}"></span><span style="flex: none; width: 24px; margin-left: 2px; text-align: right; color: #c8c8c8">{{r.rank}}</span><span style="flex: none; width: 178px; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{r.color}}">{{r.name}}</span></span>
+            <span style="text-align: right; padding-right: 8px">{{r.kb}}</span>
+            <span style="text-align: right; padding-right: 8px">{{r.deaths}}</span>
+            <span style="text-align: right; padding-right: 8px">{{r.damage}}</span>
+            <span style="text-align: right; padding-right: 8px">{{r.healing}}</span>
+            <span style="text-align: right; padding-right: 8px">{{r.honor}}</span>
           </div>
-          <div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 56px 56px 84px 84px 64px; align-items: center; height: 28px; border-bottom: 1px solid #333; font-size: 12px; font-weight: 600; color: #ffd100">
-            <span>#</span><span>Name</span>
-            <sc-for list="{{cols}}" as="c" hint-placeholder-count="5">
-              <span onClick="{{c.pick}}" title="{{c.tip}}" style="text-align: right; cursor: pointer; {{c.style}}">{{c.label}}</span>
-            </sc-for>
-          </div>
-          <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
-            <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
-              <div class="row" title="{{r.tip}}" style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 56px 56px 84px 84px 64px; align-items: center; min-height: 32px; font-size: 13px; font-variant-numeric: tabular-nums; background: {{r.bg}}; border-left: 2px solid {{r.selfMark}}">
-                <span style="color: #8a8a8a">{{r.rank}}</span>
-                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: {{r.factionColor}}; font-weight: 700">{{r.mark}}</span> <span style="color: {{r.color}}">{{r.name}}</span></span>
-                <span style="text-align: right">{{r.kb}}</span>
-                <span style="text-align: right">{{r.deaths}}</span>
-                <span style="text-align: right">{{r.damage}}</span>
-                <span style="text-align: right">{{r.healing}}</span>
-                <span style="text-align: right">{{r.honor}}</span>
-              </div>
-            </sc-for>
-          </div>
-          <span style="font-size: 12px; color: #8a8a8a">{{rankNote}}</span>
+        </sc-for>
+      </div>
+      <span style="position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: #8a8a8a">Plätze 1-14 von 80 · Mausrad</span>
+      <!-- Spalte "Ziele": Stände (nur Alteractal) und laufende Eroberungen als Balken (16 hoch), kürzeste Zeit zuerst -->
+      <div style="position: absolute; left: 613px; top: 12px; width: 228px">
+        <span style="display: block; height: 20px; font-weight: 600; color: #ffd100">Ziele</span>
+        <div style="display: {{standingDisplay}}; flex-direction: column; margin-top: 0">
+          <span title="Stehende Türme und Bunker je Fraktion (zerstörte zählen nicht)" style="height: 18px">{{towersLine}}</span>
+          <span title="Gehaltene Friedhöfe je Fraktion (ein umkämpfter gehört bis zur Eroberung dem Verteidiger)" style="height: 18px">{{graveyardsLine}}</span>
         </div>
-        <!-- Spalte "Ziele": Stände (nur Alteractal) und laufende Eroberungen als Balken, kürzeste Zeit zuerst -->
-        <div style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 8px">
-          <span style="font-size: 12px; font-weight: 600; color: #ffd100; height: 28px; display: flex; align-items: center; border-bottom: 1px solid #333">Ziele</span>
-          <div style="display: {{standingDisplay}}; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
-            <span title="Stehende Türme und Bunker je Fraktion (zerstörte zählen nicht)">{{towersLine}}</span>
-            <span title="Gehaltene Friedhöfe je Fraktion (ein umkämpfter gehört bis zur Eroberung dem Verteidiger)">{{graveyardsLine}}</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
-            <sc-for list="{{objectives}}" as="o" hint-placeholder-count="4">
-              <span title="{{o.tip}}" style="position: relative; display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 4px; border: 1px solid #333; border-radius: 3px; overflow: hidden; background: #111; box-sizing: border-box; font-size: 13px; font-variant-numeric: tabular-nums">
-                <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{o.fill}}%; background: {{o.color}}; opacity: 0.55"></span>
-                <span style="position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: {{o.color}}; filter: brightness(1.3); box-shadow: 0 0 0 1px rgba(0,0,0,0.5)"></span>
-                <span style="position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000">{{o.name}}</span>
-                <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; color: {{o.timeColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{o.state}}</span>
-              </span>
-            </sc-for>
-            <span style="display: {{objectivesEmpty}}; color: #8a8a8a">Keine laufenden Eroberungen</span>
-          </div>
-        </div>
+      </div>
+      <div style="position: absolute; left: 613px; top: 88px; width: 228px; display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{objectives}}" as="o" hint-placeholder-count="4">
+          <span title="{{o.tip}}" style="position: relative; display: flex; align-items: center; gap: 4px; height: 16px; padding: 0 4px; border: 1px solid #333; border-radius: 3px; overflow: hidden; background: #111; box-sizing: border-box; font-variant-numeric: tabular-nums">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{o.fill}}%; background: {{o.color}}; opacity: 0.55"></span>
+            <span style="position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: {{o.color}}; filter: brightness(1.3); box-shadow: 0 0 0 1px rgba(0,0,0,0.5)"></span>
+            <span style="position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000">{{o.name}}</span>
+            <span style="position: relative; flex: none; min-width: 32px; text-align: right; font-weight: 700; color: {{o.timeColor}}; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000">{{o.state}}</span>
+          </span>
+        </sc-for>
+        <span style="display: {{objectivesEmpty}}; color: #8a8a8a">Keine laufenden Eroberungen</span>
       </div>
     </div>
   </section>
   <!-- Weltkarte / Schlachtfeldkarte (UI/BattlegroundMapTimers.lua): Balken neben umkämpften Zielen -->
   <section style="display: flex; flex-direction: column; gap: 8px">
-    <span style="font-size: 12px; color: #9fb3a8">Weltkarte und Schlachtfeldkarte: neben jedem umkämpften Ziel nur Fraktionswappen und Restzeit (kompakt, ohne Namen, das Kartensymbol nennt das Ziel; blau = Allianz erobert, rot = Horde erobert); Einstellung "Eroberungszeiten auf der Karte" (Zeit-Anzeigen), Standard an</span>
+    <span style="font-size: 12px; color: #9fb3a8">Weltkarte und Schlachtfeldkarte (Einstellung im Reiter Battle Time, Abschnitt Karte)</span>
     <div style="position: relative; width: 480px; height: 340px; border: 1px solid #555; border-radius: 4px; background: radial-gradient(circle at 40% 45%, #4a5a3a, #2c3626 70%); overflow: hidden">
       <sc-for list="{{pins}}" as="p" hint-placeholder-count="3">
         <div title="{{p.tip}}" style="position: absolute; left: {{p.x}}px; top: {{p.y}}px; transform: translateY(-50%); display: flex; align-items: center; gap: 4px">
@@ -148,7 +166,7 @@ button,input{font-family:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { bg: 'ab', faction: 'all', sort: 'damage' };
+    this.state = { bg: 'ab', faction: 'all', sort: 'damage', desc: true, mode: 'hosted' };
   }
   renderVals() {
     const s = this.state;
@@ -165,7 +183,7 @@ class Component extends DCLogic {
       av: { title: 'Alteractal', scoreH: '412', scoreA: '389', duration: '21:05',
         obj: [['Turm Eisschwingen', 'Eisschwingen', 'H', 195, 150, 110], ['Friedhof Steinbruch', 'FH Steinbruch', 'A', 241, 190, 180],
           ['Bunker Dun Baldar Nord', 'DB Nord', 'H', 12, 140, 40], ['Turm Frostwolf West', 'FW West', 'H', null, 170, 300]] },
-      wsg: { title: 'Kriegshymnenschlucht', scoreH: '1 Flagge', scoreA: '2 Flaggen', duration: '8:12', obj: [] }
+      wsg: { title: 'Warsongschlucht', scoreH: '1 Flagge', scoreA: '2 Flaggen', duration: '8:12', obj: [] }
     };
     const CAP = { ab: 60, av: 300, wsg: 60 };  // Eroberungszeit in s
     const d = BG[s.bg];
@@ -180,30 +198,36 @@ class Component extends DCLogic {
       ['Shadowstep', 'Schurke', 'A', 6, 6, 199400, 0, 284], ['Gorrum', 'Krieger', 'H', 3, 4, 133300, 0, 308]
     ];
     const KEYS = { kb: 3, deaths: 4, damage: 5, healing: 6, honor: 7 };
-    const cols = [['kb', 'KB', 'Todesstöße (Tooltip: ehrenhafte Siege)'], ['deaths', 'Tode', 'Tode'], ['damage', 'Schaden', 'Verursachter Schaden'],
-      ['healing', 'Heilung', 'Heilung'], ['honor', 'Ehre', 'Ehre in diesem Match']];
-    const list = players.filter((p) => s.faction === 'all' || p[2] === s.faction).sort((a, b) => b[KEYS[s.sort]] - a[KEYS[s.sort]]);
+    const SORT_TIP = (what) => 'Klicken, um nach ' + what + ' zu sortieren. Erneut klicken kehrt die Reihenfolge um.';
+    const cols = [['kb', 'KB', SORT_TIP('Todesstößen')], ['deaths', 'Tode', SORT_TIP('Toden')], ['damage', 'Schaden', SORT_TIP('Schaden')],
+      ['healing', 'Heilung', SORT_TIP('Heilung')], ['honor', 'Ehre', SORT_TIP('Ehre')]];
+    const list = players.filter((p) => s.faction === 'all' || p[2] === s.faction).sort((a, b) => (s.desc ? 1 : -1) * (b[KEYS[s.sort]] - a[KEYS[s.sort]]));
+    const ARROW = 'display: inline-block; width: 0; height: 0; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; ';
+    const lay = s.mode === 'hosted' ? '/lt edit' : '/bt edit';
     const num = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(n);
     return {
-      bgs: [['ab', 'Arathibecken'], ['av', 'Alteractal'], ['wsg', 'Kriegshymnenschlucht']].map(([id, label]) => ({ label, tip: 'Beispiel ' + label,
+      bgs: [['ab', 'Arathibecken'], ['av', 'Alteractal'], ['wsg', 'Warsongschlucht']].map(([id, label]) => ({ label, tip: 'Beispiel ' + label,
         style: pill(s.bg === id), pick: () => this.setState({ bg: id }) })),
       title: d.title, scoreH: d.scoreH, scoreA: d.scoreA, duration: d.duration,
       factions: [['all', 'Alle'], ['H', 'Horde'], ['A', 'Allianz']].map(([id, label]) => ({ label, tip: 'Nur ' + label + ' zeigen',
         style: pill(s.faction === id), pick: () => this.setState({ faction: id }) })),
-      sortLabel: cols.find((c) => c[0] === s.sort)[1],
-      cols: cols.map(([id, label, tip]) => ({ label: s.sort === id ? '* ' + label : label, tip, style: s.sort === id ? 'color: #fff1a8' : '',
-        pick: () => this.setState({ sort: id }) })),
-      rows: [...list.filter((p) => p[8]), ...list.filter((p) => !p[8])].map((p, i) => ({ rank: list.indexOf(p) + 1, name: p[0], color: p[8] ? '#ffffff' : CLASS[p[1]], ...(() => { const f = fac(p[2]); return { factionColor: f.color, mark: f.mark }; })(),
-        kb: p[3], deaths: p[4], damage: num(p[5]), healing: num(p[6]), honor: p[7], bg: p[8] ? 'rgba(255,209,0,0.12)' : i % 2 ? 'rgba(255,255,255,0.05)' : 'transparent',
-        selfMark: p[8] ? GOLD : 'transparent', tip: p[0] + ' (' + p[1] + ')' + (p[8] ? ', du' : '') })),
-      rankNote: 'Plätze 1-14 von 80 · Mausrad (Zeilen neutral gestreift, links Farbmarke rot = Horde, blau = Allianz; deine Zeile mit weißem Namen, goldener Marke, Trennlinie darunter und immer oben)',
+      modes: [['hosted', 'Mit Level Time', 'Layout bearbeiten mit /lt edit'], ['alone', 'Battle Time allein', 'Layout bearbeiten mit /bt edit']].map(([id, label, tip]) => ({ label, tip,
+        style: pill(s.mode === id), pick: () => this.setState({ mode: id }) })),
+      windowTip: 'Klick auf einen Balken: Zeit an die Gruppe senden.\nShift+Klick: alle laufenden Zeiten senden.\nKlick auf den Kopf: ein- oder ausklappen.\n~ = geschätzte Zeit.\n\nRechtsklick: Schnellmenü\nZiehen: verschieben (/lt lock fixiert)\nGriff unten rechts: Größe\n' + lay + ': ' + (s.mode === 'hosted' ? 'alle Anzeigen anordnen' : 'Layout bearbeiten'),
+      cols: cols.map(([id, label, tip]) => ({ label, tip, style: '',
+        arrow: s.sort === id ? ARROW + (s.desc ? 'border-top: 8px solid #ffd100' : 'border-bottom: 8px solid #ffd100') : 'display: none',
+        pick: () => this.setState(s.sort === id ? { desc: !s.desc } : { sort: id, desc: true }) })),
+      rows: [...list.filter((p) => p[8]), ...list.filter((p) => !p[8])].map((p, i) => ({ rank: list.indexOf(p) + 1, name: p[0], color: p[8] ? '#ffffff' : CLASS[p[1]], factionColor: p[8] ? GOLD : fac(p[2]).color,
+        markWidth: p[8] ? 5 : 3, kb: p[3], deaths: p[4], damage: num(p[5]), healing: num(p[6]), honor: p[7],
+        bg: p[8] ? 'rgba(255,209,0,0.12)' : i % 2 ? 'rgba(255,255,255,0.05)' : 'transparent', line: p[8] ? '1px solid #333' : '0',
+        tip: p[0] + ' (' + p[1] + ')' + (p[8] ? ', du' : '') })),
       pins: timed.map((o) => ({ ...fac(o[2]), x: o[4], y: o[5], name: o[0], label: fmt(o[3]), timeColor: o[3] <= 10 ? '#ffd100' : '#f2f2f2', fill: Math.round(o[3] / CAP[s.bg] * 100),
         tip: o[0] + ': ' + fmt(o[3]) })),
       standingDisplay: s.bg === 'av' ? 'flex' : 'none',
       towersLine: 'Türme stehen: Horde 3/4 · Allianz 2/4', graveyardsLine: 'Friedhöfe: Horde 2 · Allianz 1',
       objectivesEmpty: timed.length ? 'none' : 'block',
-      queues: [['Alteractal', 344, 539], ['Warsongschlucht', 217, 1281], ['Darkspear-Inseln', 914, 803]].map(([name, waited, est]) => ({ name, waited: fmt(waited), estimate: '/ ' + fmt(est),
-        fill: Math.min(100, Math.round(waited / est * 100)), waitedColor: waited > est ? '#ff9a3c' : '#f2f2f2' })),
+      queues: [['Alteractal', 344, 539], ['Warsongschlucht', 217, 1281], ['Darkspear-Inseln', 914, 803]].map(([name, waited, est]) => ({ name, waited: (waited > est ? '+' : '') + fmt(waited), estimate: '/ ' + fmt(est),
+        fill: Math.min(100, Math.round(waited / est * 100)), waitedColor: '#f2f2f2' })),  // überfällig: "+" davor, nie farbig
       objectives: timed.map((o) => ({ ...fac(o[2]), name: o[0], state: fmt(o[3]), timeColor: o[3] <= 10 ? '#ffd100' : '#f2f2f2', fill: Math.round(o[3] / CAP[s.bg] * 100),
         tip: o[0] + ': ' + (o[2] === 'H' ? 'Horde' : 'Allianz') + ' erobert, fällt in ' + fmt(o[3]) + ' | Klick: an Gruppe senden, Shift+Klick: alle Zeiten' }))
     };

@@ -15,9 +15,25 @@ local function makeInert(namespace)
   setmetatable(namespace, getmetatable(inert))
 end
 
+-- Einmalige Meldung nach dem Login (Chat steht dann; beim Laden ginge sie im Login-Rauschen unter). Wie makeInert
+-- hier und in BattleTime/Core/Bootstrap.lua doppelt, weil die veraltete Basis keine gemeinsame
+-- Hilfe hat; englisch, weil keine Texte geladen sind.
+local WARNING_DELAY_SECONDS = 5
+local function warnOutdatedCore(name)
+  local frame = CreateFrame("Frame")
+  frame:RegisterEvent("PLAYER_LOGIN")
+  frame:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    C_Timer.After(WARNING_DELAY_SECONDS, function()
+      print("|cffff5555" .. name .. ":|r " .. name .. " is disabled: Level Time Core is too old or missing. "
+        .. "Update Level Time Core (CurseForge, Wago or your addon manager) and restart the game.")
+    end)
+  end)
+end
+
 -- Ist die Basis veraltet (gleicher Ordner nicht mit aktualisiert), fehlen ihr Module: lesbare Meldung statt Lua-Fehlerflut
 if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 3) then
-  print("|cffff5555Level Time:|r Level Time Core is outdated or missing, please update it.")
+  warnOutdatedCore("Level Time")
   makeInert(ns)
   return
 end

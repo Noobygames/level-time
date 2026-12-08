@@ -47,7 +47,7 @@ tick()
 rows = Display.QueueRows()
 expect("überfällig: Füllung voll", rows[2].fill, 1)
 expect("überfällig: markiert", rows[2].overdue, true)
-expect("überfällig: Zeiten", rows[2].waited .. " " .. rows[2].estimate, "10:00 " .. string.format(L.BG_QUEUE_ESTIMATE, "5:00"))
+expect("überfällig: Zeiten", rows[2].waited .. " " .. rows[2].estimate, "+10:00 " .. string.format(L.BG_QUEUE_ESTIMATE, "5:00"))
 state.battlefieldQueues = { queue }
 
 queue.estimated = 0
@@ -105,7 +105,7 @@ state.matchState = 2
 wow.fire("START_TIMER", 0, 60, 120)
 refresh()
 expect("Vorbereitung", Display.Text(), string.format(L.BG_STATE_PREPARING_TIME, "1:00"))
-expect("Kopf im Schlachtfeld: Fenstertitel", Display.Title(), L.EDIT_FRAME_BATTLEGROUND)
+expect("Kopf im Schlachtfeld: Kartenname", Display.Title(), "Arathibecken")
 tick(30)
 expect("Countdown läuft", Display.Text(), string.format(L.BG_STATE_PREPARING_TIME, "0:30"))
 wow.fire("START_TIMER", 1, 5, 5)
@@ -162,7 +162,16 @@ Display.ToggleCollapsed()
 expect("eingeklappt", Display.IsCollapsed(), true)
 expect("eingeklappt: keine Balken", #Display.Bars(), 0)
 expect("eingeklappt: Fenster bleibt", Display.Shown(), true)
-expectTrue("eingeklappt gespeichert", addon.db.frames.battleground.collapsed)
+-- eingeklappt bleibt die Geistheiler-Welle (dringend) sichtbar
+state.dead = true
+tick(0)
+expect("eingeklappt: Wellenbalken bleibt", #Display.QueueRows(), 1)
+state.dead = false
+tick(0)
+expect("eingeklappt: sonst keine Zeilen", #Display.QueueRows(), 0)
+expectTrue("eingeklappt gespeichert", addon.db.bgDisplayCollapsed)
+addon.Frames.Reset("battleground")
+expect("Rahmen-Reset behält Einklappen", Display.IsCollapsed(), true)
 Display.ToggleCollapsed()
 expect("wieder ausgeklappt", #Display.Bars(), 1)
 state.areaPois = nil
@@ -171,7 +180,7 @@ state.areaPois = nil
 state.instance = nil
 tick()
 Display.ToggleCollapsed()
-expect("draußen: Klick ändert nichts", addon.db.frames.battleground.collapsed, nil)
+expect("draußen: Klick ändert nichts", addon.db.bgDisplayCollapsed, false)
 expect("draußen verborgen", Display.Shown(), false)
 
 -- Edit-Modus: Vorschau auch bei ausgeschalteter Anzeige
@@ -212,4 +221,20 @@ expect("Schalter aus: keine Markenzeile", Display.Text():find(L.BG_MARK_WSG, 1, 
 addon.Set("bgDisplayMarks", true)
 expect("keine Lua-Fehler (Marken)", #wow.errors, 0)
 
+expect("keine Lua-Fehler", #wow.errors, 0)
+
+-- Vorschau im echten Schlachtfeld wird abgelehnt: eigene Meldung statt "Vorschau beendet"
+state.instance = { name = "Warsongschlucht", type = "pvp" }
+wow.printed = {}
+SlashCmdList.BATTLETIME("preview av")
+local refused, ended = 0, 0
+for _, line in ipairs(wow.printed) do
+  if line:find(L.BT_PREVIEW_UNAVAILABLE, 1, true) then refused = refused + 1 end
+  if line:find(L.BT_PREVIEW_OFF, 1, true) then ended = ended + 1 end
+end
+expect("Vorschau im Schlachtfeld: Meldung", refused, 1)
+expect("keine falsche Meldung 'beendet'", ended, 0)
+local hasPreview = false
+for _, item in ipairs(addon.Frames.Get("battleground").quickMenu()) do if item.label == "BT_PREVIEW" then hasPreview = true end end
+expect("Schnellmenü: keine Vorschau im Schlachtfeld", hasPreview, false)
 expect("keine Lua-Fehler", #wow.errors, 0)

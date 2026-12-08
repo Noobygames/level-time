@@ -21,6 +21,9 @@ function GetBattlefieldStatus(index)
   return queue.status, queue.mapName, nil, nil, queue.suspend
 end
 -- Einlass bereit (status "confirm"): queue.expiration in Sekunden
+-- Einladung annehmen/ablehnen: wow.battlefieldPorts = { { index, accept } }
+wow.battlefieldPorts = {}
+function AcceptBattlefieldPort(index, accept) table.insert(wow.battlefieldPorts, { index = index, accept = accept }) end
 function GetBattlefieldPortExpiration(index) return ((state.battlefieldQueues or {})[index] or {}).expiration or 0 end
 -- Geistheiler: state.spiritHealerTime (Sekunden bis zur nächsten Welle)
 function GetAreaSpiritHealerTime() return state.spiritHealerTime or 0 end

@@ -565,6 +565,13 @@ end
 -- Schwester-Addon Battle Time: lädt im Client nach Level Time (OptionalDeps) und hängt sich dort ein; global
 -- `battleTime` = sein Namespace (BattleTimeAPI)
 battleTime = {}
+-- Szenarien "*old_level_time*": Level Time ohne Einhänge-Marke (Version vor 4.x mit eigenem LevelTimerAPI)
+-- (dazu ohne die seit 4.0 vorhandene Einhängefunktion SetExternalView, bis Battle Time geladen ist)
+local oldLevelTime = (SCENARIO or ""):find("old_level_time", 1, true)
+local externalView = addon.WindowModel and addon.WindowModel.SetExternalView
+if oldLevelTime then addon.BATTLETIME_HOST, addon.WindowModel.SetExternalView = nil, nil end
+-- Szenarien "*level_time_41*": Level Time 4.0/4.1 (Einhängepunkte vorhanden, aber noch ohne Marke)
+if (SCENARIO or ""):find("level_time_41", 1, true) then addon.BATTLETIME_HOST = nil end
 for line in (withoutBattleTime and function() end or io.lines(ADDON_DIR .. "/BattleTime/BattleTime.toc")) do
   line = line:gsub("\r", ""):gsub("\\", "/")
   if line ~= "" and not line:match("^#") then
@@ -573,6 +580,7 @@ for line in (withoutBattleTime and function() end or io.lines(ADDON_DIR .. "/Bat
     chunk("BattleTime", battleTime)
   end
 end
+if oldLevelTime then addon.WindowModel.SetExternalView = externalView end
 
 
 -- Alerts.Notify schreibt für Einträge im Hinweisfenster und dringende Warnungen keine Chatzeile (Karten weiterhin).

@@ -170,6 +170,14 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
     return fallback
   end
 
+  -- Farbcode "|cffrrggbb" der Klasse, nil ohne bekannte Klasse
+  function Theme.ClassHex(class)
+    local color = Theme.ClassColor(class)
+    if not color then return nil end
+    local function byte(value) return math.floor(value * 255 + 0.5) end
+    return string.format("|cff%02x%02x%02x", byte(color[1]), byte(color[2]), byte(color[3]))
+  end
+
   local function accentFor(key)
     if key == "class" then return Theme.ClassColor(UnitClass and select(2, UnitClass("player"))) end
     return Theme.ACCENTS[key]

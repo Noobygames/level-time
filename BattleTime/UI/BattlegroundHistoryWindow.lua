@@ -5,6 +5,7 @@ local _, ns = ...
 if ns.HOSTED then return end
 local L = ns.L
 local Widgets = ns.Widgets
+local Theme = ns.Theme
 local Tables = ns.BattlegroundTables
 
 local CONTENT_WIDTH, CONTENT_HEIGHT = 960, 560  -- DESIGN.md: großes Fenster
@@ -17,7 +18,10 @@ local BUTTON_HEIGHT = 20
 local CHARACTER_BUTTON_MIN_WIDTH = 200
 local TAB_GAP = 12
 local HEADER_BUTTON_MIN_WIDTH = 90
-local DETAIL_ROW_HEIGHT = 24
+local DETAIL_ROW_HEIGHT = 32  -- DESIGN.md: Listenzeile 32
+local DETAIL_BUTTON_HEIGHT = 28  -- DESIGN.md: Controls 28 (kompakt)
+local DETAIL_ROWS_TOP = -40  -- unter Titel und Zurück-Knopf
+local DETAIL_BACKGROUND_ALPHA = 0.97
 local DETAIL_LABEL_WIDTH = 200  -- Mindestbreite der Beschriftungsspalte; längere Texte (fr/es) schieben die Werte weiter
 local DETAIL_LABEL_GAP = 12
 local UPDATE_INTERVAL = 1  -- Sekunden; eine laufende Partie erscheint, sobald sie gespeichert ist
@@ -101,18 +105,24 @@ detail:EnableMouse(true)  -- verdeckt die Tabelle darunter
 detail:Hide()
 local detailBackground = detail:CreateTexture(nil, "BACKGROUND")
 detailBackground:SetAllPoints()
-detailBackground:SetColorTexture(0.03, 0.03, 0.04, 0.97)
-detail.title = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+do
+  local red, green, blue = Theme.RGB("surface")
+  detailBackground:SetColorTexture(red, green, blue, DETAIL_BACKGROUND_ALPHA)
+end
+detail.title = detail:CreateFontString(nil, "OVERLAY", Theme.Font("heading"))
+detail.title:SetTextColor(Theme.RGB("accent"))
 detail.title:SetPoint("TOPLEFT", 0, -4)
-detail.backButton = Widgets.CreateButton(detail, HEADER_BUTTON_MIN_WIDTH, 24, function() detail:Hide() end)
-detail.backButton:SetPoint("TOPRIGHT", -MARGIN, -2)
+detail.backButton = Widgets.CreateButton(detail, HEADER_BUTTON_MIN_WIDTH, DETAIL_BUTTON_HEIGHT, function() detail:Hide() end)
+detail.backButton:SetPoint("TOPRIGHT", -MARGIN, 0)
 Widgets.AttachTooltip(detail.backButton, function() return L.BT_BACK end, function() return L.BT_BACK_TIP end)
 detail.rows = {}
 for index = 1, #Tables.COLUMNS do
-  local label = detail:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  label:SetPoint("TOPLEFT", 0, -36 - (index - 1) * DETAIL_ROW_HEIGHT)
-  local value = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  detail.rows[index] = { label = label, value = value, y = -36 - (index - 1) * DETAIL_ROW_HEIGHT }
+  local y = DETAIL_ROWS_TOP - (index - 1) * DETAIL_ROW_HEIGHT
+  local label = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  label:SetPoint("TOPLEFT", 0, y)
+  label:SetTextColor(Theme.RGB("labelText"))
+  local value = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
+  detail.rows[index] = { label = label, value = value, y = y }
 end
 
 local shownRecord

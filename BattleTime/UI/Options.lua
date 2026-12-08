@@ -1,6 +1,6 @@
--- Einstellungsfenster von Battle Time allein (ohne Level Time): eine Seite mit den Abschnitten Schlachtfeld und
--- Allgemein. Mit Level Time stehen dieselben Schalter auf der Seite Zeit-Anzeigen von Level Time (UI/Options/Battleground.lua
--- dort); Aufbau, Tooltips und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
+-- Einstellungsfenster von Battle Time allein (ohne Level Time): eine Seite mit Verlauf-Knopf und den Abschnitten Fenster,
+-- Karte, Rangliste und Allgemein. Mit Level Time stehen dieselben Schalter auf dessen Reiter Battle Time
+-- (UI/Options/Battleground.lua dort); Aufbau, Tooltips und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
 local _, ns = ...
 if ns.HOSTED then return end
 local L = ns.L
@@ -43,7 +43,9 @@ local function addFrameScaleSlider(label, id)
 end
 
 builder.AddPage("SECTION_BATTLEGROUND")
-builder.AddSection("SECTION_BATTLEGROUND")
+-- Verlauf ganz oben: der häufigste Weg von hier
+builder.AddButton("BT_OPEN_HISTORY", function() ns.ShowHistory() end)
+builder.AddSection("BT_SECTION_WINDOW")
 builder.AddToggles({
   toggle("BG_DISPLAY_TOGGLE", "bgDisplay"),
   dependent(toggle("BG_QUEUE_TOGGLE", "bgDisplayQueue"), "bgDisplay"),
@@ -51,15 +53,26 @@ builder.AddToggles({
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })
+builder.AddButton("BT_PREVIEW", function() ns.BattlegroundStatus.CyclePreview() end)
 addFrameScaleSlider("BG_SCALE", "battleground")
+builder.AddSection("BT_SECTION_MAP")
 builder.AddToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
 -- Rangliste per gehaltener Taste (nicht in Classic Era, dort fehlt die Schnittstelle)
 if ns.Client.HasBattlegroundScores() then
+  builder.AddSection("BT_SECTION_SCOREBOARD")
   builder.AddToggles({
     toggle("BG_OVERVIEW_TOGGLE", "bgOverview"),
     dependent(toggle("BG_OVERVIEW_TAB_TOGGLE", "bgOverviewTab"), "bgOverview"),
   })
 end
+
+-- Warteschlangen von Gilde und Freunden (Assist/BattlegroundGroupQueue.lua)
+builder.AddSection("SECTION_BG_GROUP_QUEUE")
+builder.AddToggles({
+  dependent(toggle("BG_SHOW_GROUP_QUEUE_TOGGLE", "bgShowGroupQueue"), "bgDisplay"),
+  toggle("BG_SHARE_QUEUE_GUILD_TOGGLE", "bgShareQueueGuild"),
+  toggle("BG_SHARE_QUEUE_FRIENDS_TOGGLE", "bgShareQueueFriends"),
+})
 
 builder.AddSection("SECTION_GENERAL")
 local choices = { { value = ns.AUTO_LANGUAGE, name = Builder.Localized("LANGUAGE_AUTO") } }
@@ -76,12 +89,11 @@ builder.AddToggles({
 })
 builder.FinishPage()
 
--- Fußleiste: Layout bearbeiten (Lib/EditMode.lua) und den Verlauf öffnen
+-- Fußleiste: Layout bearbeiten (Lib/EditMode.lua)
 builder.AddFooterButton("BT_EDIT_MODE", function()
   builder.panel:Hide()  -- Platz für die Anzeigen
   ns.EditMode.Enter()
 end):SetPrimary(true)
-builder.AddFooterButton("BT_OPEN_HISTORY", function() ns.ShowHistory() end)
 
 builder.Finish()
 ns.RegisterApply(builder.RefreshIfShown)

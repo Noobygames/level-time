@@ -73,9 +73,21 @@ expect("Niederlage", History.GetAll()[2].result, "loss")
 expect("Karte 2", History.GetAll()[2].map, "Arathibecken")
 
 -- /reload im beendeten Schlachtfeld: keine zweite Buchung derselben Partie
-wow.fire("PLAYER_ENTERING_WORLD")
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
 poll()
 expect("nach /reload weiter zwei Einträge", #History.GetAll(), 2)
+
+-- gleiche Karte gleich wieder (neue Partie über Ladebildschirm, kein Reload): eigener Eintrag, alter bleibt unverändert
+local before = History.GetAll()[2].kb
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+state.matchState, state.battlefieldWinner = 3, nil
+poll()
+state.matchState, state.battlefieldWinner = 5, ALLIANCE
+state.scores = { score({ killingBlows = 99, deaths = 0, honorableKills = 3, honorGained = 10, damageDone = 4, healingDone = 5 }) }
+poll()
+expect("Ersatzpartie derselben Karte: dritter Eintrag", #History.GetAll(), 3)
+expect("erster Eintrag unverändert", History.GetAll()[2].kb, before)
+expect("Ersatzpartie gewonnen", History.GetAll()[3].result, "win")
 
 -- Bilanz je Schlachtfeld
 local summary = History.Summaries()

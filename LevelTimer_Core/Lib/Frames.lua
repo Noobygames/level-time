@@ -10,7 +10,9 @@
 --     Goal), onScale(scale) (weitere Rahmen mitskalieren), available() (gibt es die Anzeige in diesem Client),
 --     preview(on) (Beispielinhalt im Edit-Modus), hide() (Anzeige ausschalten), settingsPage (Locale-Key des Reiters oder der Unterseite),
 --     protected (sichere Kinder: nicht im Kampf ändern), clickable (Anzeige nimmt sonst keine Maus: für den Rechtsklick
---     einschalten), rightClickSettings = false (Rechtsklick gehört der Anzeige selbst), shiftRightClick = { run, label }
+--     einschalten), quickMenu = function() -> Einträge
+--     (Rechtsklick öffnet statt der Einstellungen das Schnellmenü, Lib/QuickMenu.lua; die Einstellungen stehen darin),
+--     rightClickSettings = false (Rechtsklick gehört der Anzeige selbst), shiftRightClick = { run, label }
 --     (Shift+Rechtsklick führt run statt der Einstellungen aus; label = Locale-Key der Zeile im Bedienhinweis)
 --   })
 -- Rechtsklick außerhalb des Edit-Modus öffnet die Unterseite settingsPage (Roadmap 404), außer bei geschützten
@@ -283,7 +285,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
     local L = ns.L
     local lines = {}
     if reg.settingsPage and not reg.protected and reg.rightClickSettings ~= false then
-      table.insert(lines, L.FRAME_ACTION_SETTINGS)
+      table.insert(lines, reg.quickMenu and L.FRAME_ACTION_QUICKMENU or L.FRAME_ACTION_SETTINGS)
       if reg.shiftRightClick then table.insert(lines, L[reg.shiftRightClick.label]) end
     end
     if Frames.CanDrag(reg) then table.insert(lines, L.FRAME_ACTION_DRAG) end
@@ -327,7 +329,11 @@ LevelTimerCore.Define("Frames", function(_, ns)
           reg.shiftRightClick.run()
           return
         end
-        if ns.ToggleOptionsPage then ns.ToggleOptionsPage(reg.settingsPage) end
+        if reg.quickMenu and ns.QuickMenu then
+          ns.QuickMenu.Toggle(reg)
+        elseif ns.ToggleOptionsPage then
+          ns.ToggleOptionsPage(reg.settingsPage)
+        end
       end)
     end
     if reg.actionsTip then attachActionsTip(reg) end

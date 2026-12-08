@@ -10,8 +10,21 @@ expectTrue("Befehl /bt", SLASH_BATTLETIME2 == "/bt" and SlashCmdList.BATTLETIME 
 local history = _G.LevelTimerHistory
 expectTrue("Verlauf zu", not history:IsShown())
 SlashCmdList.BATTLETIME("")
-expectTrue("/bt öffnet den Verlauf von Level Time", history:IsShown())
+expectTrue("/bt öffnet die Einstellungen von Level Time", addon.OptionsWindow.panel:IsShown() and not history:IsShown())
+addon.OptionsWindow.panel:Hide()
+-- Reiter Battle Time: Verlauf-Knopf oben, dann die Abschnitte Fenster, Karte, Rangliste
+addon.OptionsWindow.SetSearchText(addon.L.BT_OPEN_HISTORY)
+local hit = addon.OptionsWindow.SearchResultRows()[1]
+expect("Verlauf-Knopf im Reiter Battle Time", hit.where, addon.L.OPTIONS_TAB_BATTLETIME)
+hit.click()
+hit.entry.left:GetScript("OnClick")(hit.entry.left)
+expectTrue("Knopf öffnet den Verlauf", history:IsShown())
 history:Hide()
+for _, key in ipairs({ "BT_SECTION_WINDOW", "BT_SECTION_MAP", "BT_SECTION_SCOREBOARD" }) do
+  addon.OptionsWindow.SetSearchText(addon.L[key])
+  expectTrue("Abschnitt " .. key, #addon.OptionsWindow.SearchResultRows() >= 1)
+end
+addon.OptionsWindow.SetSearchText("")
 SlashCmdList.BATTLETIME("history")
 expectTrue("/bt history öffnet ihn ebenso", history:IsShown())
 

@@ -59,6 +59,7 @@ end
 function GetPVPSessionStats() return state.honorableKills end
 function IsShiftKeyDown() return state.shiftDown end
 function IsControlKeyDown() return state.controlDown == true end
+function IsMetaKeyDown() return state.metaDown == true end
 function IsAltKeyDown() return state.altDown == true end
 -- Aktionsplätze: state.actions[platz] = { "item"/"spell"/"macro", id } (GetActionInfo)
 function GetActionInfo(slot)

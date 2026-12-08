@@ -51,6 +51,39 @@ expect("Sortierung nativ", state.scoreSorts[#state.scoreSorts], "damage")
 expectTrue("Ehre nur auf Forever vorhanden", wow.click(L.BG_COL_HONOR))
 expect("Ehre sortiert mit cp", state.scoreSorts[#state.scoreSorts], "cp")
 
+-- Sortierpfeil: nur an der gewählten Spalte, erster Klick absteigend, zweiter auf dieselbe Spalte aufsteigend
+local function sortedHeader()
+  for _, header in ipairs(Overview.Headers()) do
+    if header.arrow then return header end
+  end
+end
+local arrowHeader = sortedHeader()
+expect("Pfeil an Ehre", arrowHeader.sort, "cp")
+expect("erster Klick: absteigend", arrowHeader.descending, true)
+wow.click(L.BG_COL_HONOR)
+expect("zweiter Klick: aufsteigend", sortedHeader().descending, false)
+wow.click(L.BG_COL_DAMAGE)
+expect("andere Spalte: wieder absteigend", sortedHeader().sort .. tostring(sortedHeader().descending), "damagetrue")
+-- Spaltenbreite: mindestens so breit wie der Kopftext samt Pfeil, nie unter der Mindestbreite
+-- Langer Spaltenkopf (fr/es): die Spalte wächst über die Mindestbreite hinaus
+local shortHeader = addon.L.BG_COL_HEALING
+addon.L.BG_COL_HEALING = "Régénération totale"
+Overview.Hide()
+LevelTimer_BattlegroundOverview("down")
+local grew = false
+for _, header in ipairs(Overview.Headers()) do
+  expectTrue("Kopf passt " .. header.sort, header.width >= header.textWidth + 12 + 9)
+  if header.sort == "healing" and header.width > 74 then grew = true end
+end
+expectTrue("langer Kopf: Spalte breiter als 74", grew)
+addon.L.BG_COL_HEALING = shortHeader
+Overview.Hide()
+LevelTimer_BattlegroundOverview("down")
+for _, header in ipairs(Overview.Headers()) do
+  expectTrue("Kopf passt: " .. header.sort, header.width >= header.textWidth + 12 + 9)
+  expectTrue("Mindestbreite: " .. header.sort, header.width >= 74)
+end
+
 -- Fraktionsfilter
 expectTrue("Chip Horde", wow.click(L.THEME_HORDE))
 local hordeRows = Overview.Rows()

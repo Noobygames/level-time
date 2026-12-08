@@ -9,9 +9,12 @@ local questAction = stub.questAction
 wow.socialActions = {}
 local function socialAction(...) table.insert(wow.socialActions, { ... }) end
 function AcceptGroup() socialAction("acceptGroup") end
+-- Freundesliste: state.friends[Name oder GUID] = true; Reihenfolge mit Online-Status: state.friendList = { { name, connected } }
 C_FriendList = {
   IsFriend = function(guid) return state.friends[guid] == true end,
   GetFriendInfo = function(name) if state.friends[name] then return { name = name } end end,
+  GetNumFriends = function() return #(state.friendList or {}) end,
+  GetFriendInfoByIndex = function(index) return (state.friendList or {})[index] end,
 }
 C_BattleNet = {
   GetAccountInfoByGUID = function(guid) if state.bnetFriends[guid] then return { isFriend = true } end end,

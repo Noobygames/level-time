@@ -534,7 +534,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     active = true
     ns.Debug("edit", "enter")
     for _, reg in ipairs(Frames.All()) do
-      if reg.preview then reg.preview(true) end
+      if reg.preview then ns.SafeCall(reg.preview, true) end  -- eine kaputte Vorschau darf den Edit-Modus nicht abbrechen
       -- Geschlossenes Fenster ohne Vorschau (Gruppensuche): kein leerer Rahmen über anderen Anzeigen
       if reg.preview or reg.frame:IsShown() then
         local overlay = overlays[reg.id] or createOverlay(reg)
@@ -562,7 +562,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     for _, overlay in pairs(overlays) do overlay:Hide() end
     for _, listener in ipairs(leaveListeners) do ns.SafeCall(listener) end
     for _, reg in ipairs(Frames.All()) do
-      if reg.preview then reg.preview(false) end
+      if reg.preview then ns.SafeCall(reg.preview, false) end
     end
     if not InCombatLockdown() then toolbar:EnableKeyboard(false) end
     toolbar:Hide()

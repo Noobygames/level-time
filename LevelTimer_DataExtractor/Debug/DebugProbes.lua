@@ -447,17 +447,19 @@ for _, event in ipairs({ "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORD
 end
 
 -- LT626.bg.yells: Rufe und Emotes von NPCs im Schlachtfeld (AV-Generäle und Hauptmänner: Pull, Rückzug, Tod) im
--- genauen Wortlaut samt Sprecher; nur in PvP-Instanzen, höchstens MAX_BG_YELLS Zeilen je Sitzung
+-- genauen Wortlaut samt Sprecher; nur in PvP-Instanzen, höchstens MAX_BG_YELLS Zeilen je Sitzung. Forever: Text und
+-- Sprecher sind während der Partie geheim; daher auch die Sprecher-GUID (12. Argument, NPC-ID darin) und ob sie lesbar ist
 local MAX_BG_YELLS = 200
 local bgYells = 0
 for _, event in ipairs({ "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_RAID_BOSS_EMOTE" }) do
-  probeEvents.Add(event, nil, function(text, speaker)
+  probeEvents.Add(event, nil, function(text, speaker, _, _, _, _, _, _, _, _, _, guid)
     if not DebugLog.IsEnabled() or bgYells >= MAX_BG_YELLS then return end
     local _, instanceType = IsInInstance()
     if instanceType ~= "pvp" then return end
     bgYells = bgYells + 1
     write({ area = "event", probe = "LT626.bg.yells", event = event, text = ns.IsSecret(text) and "<secret>" or text,
-      speaker = ns.IsSecret(speaker) and "<secret>" or speaker, map = (call("GetInstanceInfo")) })
+      speaker = ns.IsSecret(speaker) and "<secret>" or speaker, map = (call("GetInstanceInfo")),
+      guid = ns.IsSecret(guid) and "<secret>" or guid })
   end)
 end
 

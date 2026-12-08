@@ -1,15 +1,16 @@
 -- Schlachtfeld-Anzeige (Daten: Assist/BattlegroundStatus.lua, Einstellung bgDisplay): kleines Fenster im Theme-Stil
--- (Frame LevelTimerBattleground, Edit-Modus-ID "battleground"). Von oben: Kopfzeile (im Schlachtfeld Titel in
+-- (Frame LevelTimerBattleground, Edit-Modus-ID "battleground"). Von oben: Kopfzeile (im Schlachtfeld der Kartenname in
 -- Akzentfarbe, Spielstand bzw. Start-Countdown rechtsbündig; draußen nur der Abschnittstitel "Warteschlange" gedimmt)
 -- mit Trenner, Warteschlangen als Balken gegen die Schätzung (UI/QueueBar.lua, Zeitspalten untereinander), im
 -- Alteractal die Stände von Türmen und Friedhöfen je Fraktion, Ziele als Eroberungsbalken (UI/CaptureBar.lua,
 -- kürzeste Zeit zuerst, Klick teilt die Zeit) und unter einem Trenner die Marken (Symbol, gedimmt).
 -- Einladungen (Einlass bereit) stehen als Countdown-Balken vorn und spielen einmal bei 10 s einen Ton (bgReadySound);
 -- tot im Schlachtfeld kommt ein Balken bis zur nächsten Geistheiler-Welle. Ein Klick auf den Kopf klappt das Fenster
--- im Schlachtfeld auf die Kopfzeile ein (Uhr und Spielstand); der Zustand liegt im Rahmeneintrag
--- db.frames.battleground.collapsed. Ohne Inhalt bleibt es verborgen. Aktualisierung im Ein-Sekunden-Takt
+-- im Schlachtfeld auf die Kopfzeile ein (Uhr und Spielstand); der Zustand liegt in der Einstellung
+-- bgDisplayCollapsed (übersteht Rahmen-Reset und Profilwechsel). Ohne Inhalt bleibt es verborgen. Aktualisierung im Ein-Sekunden-Takt
 -- (ns.Every, nur solange die Anzeige an ist), Texte nur bei Änderung gesetzt.
 local _, ns = ...
+if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
 local L = ns.L
 local Status = ns.BattlegroundStatus
 
@@ -59,6 +60,12 @@ local function newText(justify, colorName)
   return fontString
 end
 local title = newText("LEFT", "accent")
+-- Zeichen für ein-/ausgeklappt als Textur (Pfeil-Zeichen fehlen in Standardschriften): "+" = eingeklappt, "-" = ausgeklappt
+local COLLAPSE_ICON_SIZE = 12
+local COLLAPSED_TEXTURE = "Interface\\Buttons\\UI-PlusButton-Up"
+local EXPANDED_TEXTURE = "Interface\\Buttons\\UI-MinusButton-Up"
+local collapseIcon = frame:CreateTexture(nil, "OVERLAY")
+collapseIcon:SetSize(COLLAPSE_ICON_SIZE, COLLAPSE_ICON_SIZE)
 local state = newText("RIGHT")        -- Spielstand bzw. Countdown, rechtsbündig in der Kopfzeile
 local queueBars = {}
 local function newDivider()
@@ -69,6 +76,7 @@ local function newDivider()
 end
 local headerLine, footLine = newDivider(), newDivider()
 local standingText = newText("LEFT")
+local groupText = newText("LEFT")  -- Warteschlangen von Gilde und Freunden (UI/BattlegroundGroupQueueLines.lua)
 local tail = newText("LEFT", "muted")  -- Marken, gedimmt
 local bars = {}
 local shownText = ""
@@ -81,6 +89,12 @@ local function minutes(seconds)
   return string.format("%d:%02d", math.floor(seconds / SECONDS_PER_MINUTE), seconds % SECONDS_PER_MINUTE)
 end
 BattlegroundDisplay.Minutes = minutes
+
+-- Restzeit eines Ziels; "~" vor einer geschätzten Zeit (Standarddauer unbekannter Schlachtfelder)
+local function timeText(entry)
+  return (entry.estimated and "~" or "") .. minutes(entry.seconds)
+end
+BattlegroundDisplay.TimeText = timeText
 
 local function queueLine(queue)
   if queue.seconds then
@@ -134,17 +148,18 @@ function BattlegroundDisplay.StandingLines()
 end
 
 local function objectiveLine(objective)
-  return string.format(L.BG_OBJECTIVE_LINE, objective.name, minutes(objective.seconds))
+  return string.format(L.BG_OBJECTIVE_LINE, objective.name, timeText(objective))
 end
 
 -- Inhalt: { queue, state, stateShort, standing, objectives, foot }; Listen leer, state/stateShort nil ohne Spielstand
 local function sections()
   local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
   if ns.db.bgDisplayQueue then content.queue = Status.Queues() end
-  if Status.IsInBattleground() then
+  content.group = ns.BattlegroundGroupQueueLines.Lines()
+  if Status.ShowsBattleground() then
     local wave = Status.SpiritHealerSeconds()
     if wave then
-      table.insert(content.queue, { name = L.BG_SPIRIT_HEALER, seconds = wave, total = Status.SPIRIT_WAVE_SECONDS })
+      table.insert(content.queue, { name = L.BG_SPIRIT_HEALER, seconds = wave, total = Status.SPIRIT_WAVE_SECONDS, spirit = true })
     end
     content.state, content.stateShort = matchLine()
     if ns.db.bgDisplayObjectives then
@@ -154,7 +169,7 @@ local function sections()
   end
   -- Marken im Schlachtfeld oder solange eine Warteschlange läuft; sonst wäre das Fenster mit Marken im Beutel nie weg
   local active = #content.queue + #content.objectives + (content.state and 1 or 0) > 0
-  if ns.BattlegroundMarks.IsEnabled() and (active or Status.IsInBattleground()) then
+  if ns.BattlegroundMarks.IsEnabled() and (active or Status.ShowsBattleground()) then
     local marks, total, rate = ns.BattlegroundMarks.Get()
     local parts = {}
     for _, mark in ipairs(marks) do
@@ -178,6 +193,7 @@ end
 local function textLines(content)
   local lines = {}
   for _, queue in ipairs(content.queue) do table.insert(lines, queueLine(queue)) end
+  for _, line in ipairs(content.group or {}) do table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) end
   if content.state then table.insert(lines, content.state) end
   for _, line in ipairs(content.standing) do
     table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
@@ -276,8 +292,7 @@ end
 
 -- Eingeklappt gilt nur im Schlachtfeld (draußen stehen dort nur Einladungen und Warteschlangen)
 local function isCollapsed()
-  local stored = ns.db.frames and ns.db.frames[FRAME_ID]
-  return stored ~= nil and stored.collapsed == true
+  return ns.db.bgDisplayCollapsed == true
 end
 
 local function refresh()
@@ -300,30 +315,42 @@ local function refresh()
     return
   end
   shownText = table.concat(lines, "\n")
-  if not previewing and isCollapsed() and Status.IsInBattleground() then
-    content = { queue = {}, standing = {}, objectives = {}, foot = {}, state = content.state, stateShort = content.stateShort }
+  if not previewing and isCollapsed() and Status.ShowsBattleground() then
+    -- Einladung und Geistheiler-Welle bleiben sichtbar: ihre Zeit ist dringend, auch wenn das Fenster zugeklappt ist
+    local urgent = {}
+    for _, queue in ipairs(content.queue) do
+      if queue.ready or queue.spirit then table.insert(urgent, queue) end
+    end
+    content = { queue = urgent, standing = {}, objectives = {}, foot = {}, state = content.state, stateShort = content.stateShort }
     lines = textLines(content)
   end
 
   -- Kopf: im Schlachtfeld (und in der Vorschau) Fenstertitel, draußen gibt es nur Warteschlangen und Marken
-  local inBattleground = previewing or Status.IsInBattleground()
+  local inBattleground = previewing or Status.ShowsBattleground()
   title:SetWidth(0)
-  ns.Widgets.SetTextIfChanged(title, inBattleground and L.EDIT_FRAME_BATTLEGROUND or L.BG_QUEUE_HEADER)
+  ns.Widgets.SetTextIfChanged(title, inBattleground and (Status.MapName() or L.EDIT_FRAME_BATTLEGROUND) or L.BG_QUEUE_HEADER)
   title:SetTextColor(ns.Theme.RGB(inBattleground and "accent" or "labelText"))
   -- Breite folgt dem Inhalt (natürliche Breite von Text und Balken messen, dann begrenzen)
   state:SetWidth(0)
   ns.Widgets.SetTextIfChanged(state, content.stateShort or "")
-  local headerWidth = (title:GetStringWidth() or 0) + (content.stateShort and TITLE_STATE_GAP + (state:GetStringWidth() or 0) or 0)
+  local showIcon = Status.ShowsBattleground() and not previewing
+  local titleX = showIcon and PADDING + COLLAPSE_ICON_SIZE + TITLE_STATE_GAP / 2 or PADDING
+  collapseIcon:SetShown(showIcon)
+  collapseIcon:SetTexture(isCollapsed() and COLLAPSED_TEXTURE or EXPANDED_TEXTURE)
+  collapseIcon:ClearAllPoints()
+  collapseIcon:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
+  local headerWidth = (titleX - PADDING) + (title:GetStringWidth() or 0)
+    + (content.stateShort and TITLE_STATE_GAP + (state:GetStringWidth() or 0) or 0)
   local queueWidth, waitedWidth, estimateWidth = measureQueue(content.queue)
   local labelWidth = math.max(MIN_LABEL_WIDTH, headerWidth, queueWidth,
-    measure(standingText, content.standing), measure(tail, content.foot))
-  if Status.IsInBattleground() then
+    measure(standingText, content.standing), measure(tail, content.foot), measure(groupText, content.group or {}))
+  if Status.ShowsBattleground() then
     -- Namen der Ziele ändern die Breite nicht (sonst springt der linke Rand); breiterer Text darf sie vergrößern
     labelWidth = math.max(BATTLEGROUND_WIDTH, labelWidth)
   end
   for index, objective in ipairs(content.objectives) do
     local bar = barAt(index)
-    if not Status.IsInBattleground() then
+    if not Status.ShowsBattleground() then
       bar:SetEntry(objective)
       labelWidth = math.max(labelWidth, bar:GetWidth() or 0)
     end
@@ -331,19 +358,20 @@ local function refresh()
   labelWidth = math.min(MAX_LABEL_WIDTH, labelWidth)
 
   title:ClearAllPoints()
-  title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
+  title:SetPoint("TOPLEFT", frame, "TOPLEFT", titleX, -PADDING)
   state:SetShown(content.stateShort ~= nil)
   state:ClearAllPoints()
   state:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -PADDING)
   local below = #lines > (content.state and 1 or 0)  -- Spielstand steht im Kopf; Trenner nur mit Inhalt darunter
   local y = placeDivider(headerLine, below, PADDING + (title:GetStringHeight() or 0) + GROUP_GAP)
   y = placeQueue(content.queue, labelWidth, waitedWidth, estimateWidth, y)
+  y = place(groupText, labelWidth, y)
   y = place(standingText, labelWidth, y)
   for index, bar in ipairs(bars) do
     local objective = content.objectives[index]
     bar:SetShown(objective ~= nil)
     if objective then
-      bar:EnableMouse(not previewing)  -- in der Vorschau bleibt das Fenster im Edit-Modus greifbar
+      bar:EnableMouse(not previewing and not Status.PreviewKey())  -- in der Vorschau bleibt das Fenster im Edit-Modus greifbar
       bar:SetEntry(objective, labelWidth)
       bar:ClearAllPoints()
       bar:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -y)
@@ -362,11 +390,8 @@ function BattlegroundDisplay.IsCollapsed() return isCollapsed() end
 
 function BattlegroundDisplay.ToggleCollapsed()
   -- draußen wirkt Einklappen nicht; sonst startete das nächste Schlachtfeld unerwartet eingeklappt
-  if not Status.IsInBattleground() then return end
-  ns.db.frames = ns.db.frames or {}
-  local stored = ns.db.frames[FRAME_ID] or {}
-  ns.db.frames[FRAME_ID] = stored
-  stored.collapsed = not stored.collapsed or nil
+  if not Status.ShowsBattleground() then return end
+  ns.Set("bgDisplayCollapsed", not isCollapsed())
   refresh()
 end
 
@@ -400,12 +425,26 @@ end
 ns.Frames.Register({
   id = "battleground", frame = frame, label = "EDIT_FRAME_BATTLEGROUND",
   default = { "TOPRIGHT", "TOPRIGHT", -20, -330 },
-  settingsPage = "OPTIONS_TAB_TIME_DISPLAYS", clickable = true,
+  settingsPage = ns.HOSTED and "OPTIONS_TAB_BATTLETIME" or "BT_SECTION_WINDOW", clickable = true,
+  actionsTip = function() return L.BG_ACTIONS_TIP end,
+  -- Rechtsklick: Schalter der Anzeige direkt am Fenster (Lib/QuickMenu.lua), dazu Ausblenden und alle Einstellungen
+  quickMenu = function()
+    local items = {
+      { label = "BG_QUEUE_TOGGLE", setting = "bgDisplayQueue" },
+      { label = "BG_OBJECTIVES_TOGGLE", setting = "bgDisplayObjectives" },
+      { label = "BG_MARKS_TOGGLE", setting = "bgDisplayMarks" },
+      { label = "BG_READY_SOUND_TOGGLE", setting = "bgReadySound" },
+    }
+    -- im echten Schlachtfeld gibt es keine Vorschau
+    if not Status.IsInBattleground() then table.insert(items, { label = "BT_PREVIEW", run = function() Status.CyclePreview() end }) end
+    return items
+  end,
   preview = function(on)
     previewing = on and true or false
     refresh()
   end,
   hide = function()
+    Status.SetPreview(nil)  -- sonst hielte die Vorschau das Fenster sichtbar
     ns.SetBatch(function(db) db.bgDisplay = false end)
   end,
 })
@@ -417,6 +456,15 @@ frame:HookScript("OnMouseUp", function(self, mouseButton)
   local top = self:GetTop()
   if top and (top - cursorY / self:GetEffectiveScale()) <= PADDING + (title:GetStringHeight() or 0) + GROUP_GAP then
     BattlegroundDisplay.ToggleCollapsed()
+  end
+end)
+
+-- Altes Feld aus v4.1.0 (db.frames.battleground.collapsed) einmal in die Einstellung übernehmen
+ns.OnLogin(function()
+  local stored = ns.db.frames and ns.db.frames[FRAME_ID]
+  if stored and stored.collapsed ~= nil then
+    if stored.collapsed == true then ns.db.bgDisplayCollapsed = true end
+    stored.collapsed = nil
   end
 end)
 
