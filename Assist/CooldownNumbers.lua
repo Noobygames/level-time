@@ -73,7 +73,7 @@ local function updateCooldown(cooldown, info, now)
 
   local text, r, g, b = CooldownNumbers.FormatRemaining(remaining)
   overlay = getTextOverlay(cooldown)
-  overlay:SetText(text)
+  ns.Widgets.SetTextIfChanged(overlay, text)
   if overlay.SetTextColor then
     overlay:SetTextColor(r, g, b)
   end
@@ -90,6 +90,8 @@ end
 
 local function onCooldownSet(cooldown, start, duration, enable)
   if not cooldown or not ns.db or not ns.db.cooldownNumbers or isForbidden(cooldown) then return end
+  -- Kontrollverlust-Anzeige zeigt ihre Restzeit selbst (TimeLeft), die Zahl wäre doppelt
+  if LossOfControlFrame and cooldown == LossOfControlFrame.Cooldown then return end
   if ns.IsSecret(start) or ns.IsSecret(duration) or ns.IsSecret(enable) then return end
   local isEnabled = enable == nil or enable == 1 or enable == true
   if not isEnabled or not start or not duration or duration <= 1.5 then

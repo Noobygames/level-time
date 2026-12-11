@@ -244,7 +244,6 @@ addToggles({
   toggle("AUTO_INSTANCE_TAB", "autoInstanceTab"),
   toggle("AUTO_BATTLEGROUND_TAB", "autoBattlegroundTab"),
   advanced(requiresBar(toggle("QUEST_XP_ON_BAR", "questXpOnBar"))),
-  advanced(toggle("EDIT_MODE_WITH_BLIZZARD", "editModeWithBlizzard", function() return EditModeManagerFrame ~= nil end)),
 })
 addVisibilitySection()
 addSubPage("OPTIONS_PAGE_LAYOUT")

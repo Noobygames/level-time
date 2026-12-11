@@ -14,6 +14,8 @@ ObjectiveTrackerFrame = collapsible("ObjectiveTrackerFrame")
 ObjectiveTrackerFrame.modules = { quests }
 
 wow.login()
+expect("Standard aus (Taint im Tracker)", addon.db.rememberTrackerCollapse, false)
+addon.Set("rememberTrackerCollapse", true)
 wow.runTimers()
 quests:SetCollapsed(true)  -- Spieler klappt Quests ein
 expect("gemerkt", addon.character.trackerCollapsed.QuestObjectiveTracker, true)

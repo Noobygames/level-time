@@ -126,7 +126,7 @@ Neu zu extrahieren (noch nicht vorhanden):
 
 ## Icons
 
-- Größen 16 (Zeile, Reiter), 20 (Fensterkopf), 24 (Schrittkopf im Assistenten). Keine Zwischengrößen.
+- Größen 16 (Zeile, Reiter), 20 (Fensterkopf), 24 (Schrittkopf im Assistenten), 32 (Symbole in HUD-Leisten, z. B. Cooldown Time; dort wählbar 24/32/40). Keine weiteren Zwischengrößen.
 - Client-Symbole zuerst: `Interface\Icons\*` oder Atlas, die in Forever, Era und Retail existieren (Nachweis: Nutzung im Blizzard-UI-Code unter `.cache/wow-ui-source`). Eigene Grafiken nur, wenn der Client nichts Passendes hat.
 - Setzen nur über `Widgets.SetIcon(texture, quelle, größe)` / `header:SetIcon(quelle)`. Fehlt ein Atlas im Client, bleibt das Icon weg und das Layout rutscht nach (Fallback ohne Icon).
 - Ein Icon steht nie allein: immer neben Text oder mit Tooltip. Keine Farbe als Bedeutungsträger über das Icon.

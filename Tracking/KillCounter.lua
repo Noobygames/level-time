@@ -169,6 +169,21 @@ if COMBATLOG_XPGAIN_FIRSTPERSON then
 end
 
 ---------------------------------------------------------------------------
+-- Ohne XP-Meldungen (Max-Level, XP abgeschaltet) kommt kein Kill über die Chatmeldung. Dann zählt PARTY_KILL (eigene
+-- und Gruppen-Kills). In Forever ist die GUID im Kampf geheim (SecretWhenUnitIdentityRestricted): ein geheimer Kill
+-- zählt ohne Namen; lesbare Spieler-Ziele zählen nicht (PvP kommt aus der Ehre-Summe). Solange XP fließen, zählt
+-- nur die XP-Meldung, sonst würde jeder Kill doppelt gezählt.
+---------------------------------------------------------------------------
+ns.RegisterEvent("PARTY_KILL", function(_, targetGUID)
+  if ns.Experience.IsLeveling() then return end
+  if not ns.IsSecret(targetGUID) then
+    if type(targetGUID) ~= "string" or not targetGUID:find("^Creature") then return end
+  end
+  countKill(nil, 0)
+  ns.Debug("xp", "PARTY_KILL counted as kill without XP")
+end)
+
+---------------------------------------------------------------------------
 -- PvP-Zähler: ehrenhafte Siege. Der Client liefert nur die Summe seit Login bzw.
 -- Tagesbeginn, daher wird die Differenz zum zuletzt gesehenen Wert gezählt.
 ---------------------------------------------------------------------------

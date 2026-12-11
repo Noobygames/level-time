@@ -12,7 +12,7 @@ exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**
 globals = {
   "BINDING_HEADER_LEVELTIMER", "BINDING_HEADER_BATTLETIME", "BINDING_NAME_LEVELTIMER_CUSTOM_SPLIT", "BINDING_NAME_LEVELTIMER_INFO_CARD", "BINDING_NAME_LEVELTIMER_BG_OVERVIEW", "BINDING_NAME_LEVELTIMER_LFG_WINDOW",
   "GetMinimapShape", "LevelTimer_CustomSplit", "LevelTimer_InfoCard", "LevelTimer_BattlegroundOverview", "LevelTimer_LFGWindow", "LevelTimer_OnAddonCompartmentClick",
-  "BattleTimeAPI", "BattleTimeDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog",
+  "BattleTimeAPI", "BattleTimeDB", "CooldownTimeAPI", "CooldownTimeDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog", "LevelTimerBossLog",
   "LevelTimerExtractorDB", "LevelTimerStatsDB", "SLASH_LEVELTIMEREXTRACTOR1", "SLASH_STREAMGOAL1",
   "SLASH_STREAMGOAL2", "SlashCmdList", "StaticPopupDialogs", "StreamGoalDB",
   "UISpecialFrames", "UIPanelWindows",
@@ -20,6 +20,7 @@ globals = {
 
 -- WoW-Client-API, FrameXML und fremde Addons (nur lesen)
 read_globals = {
+  "C_EncounterTimeline", "C_VignetteInfo", "UnitCastingInfo", "UnitHealthPercent", "GetRaidTargetIndex",  -- Bosskampf-Mitschnitt (LT-708)
   "LevelTimerCore",  -- Basis-Addon, wird nur in LevelTimer_Core/Core.lua angelegt
   "CLASS_ICON_TCOORDS", "SetPortraitTexture",
   "C_EncounterJournal", "EJ_GetCurrentInstance", "EJ_GetCurrentTier", "EJ_GetEncounterInfoByIndex", "EJ_GetInstanceByIndex",
@@ -29,7 +30,7 @@ read_globals = {
   "AbandonQuest", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AcknowledgeAutoAcceptQuest", "Ambiguate",
   "ActionButton_UpdateRangeIndicator", "AddonList", "AddonList_Update", "AlertFrame", "Auctionator",
   "AutoLootMailItem", "BNDeclineFriendInvite", "BNET_CLIENT_WOW", "BNGetFriendInviteInfo", "BNGetNumFriendInvites",
-  "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_AddOns", "C_AreaPoiInfo", "C_Bank", "C_BattleNet",
+  "AnchorUtil", "CustomAuraContainerGroupDefaultOptions", "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_ActionBar", "C_AddOns", "C_AreaPoiInfo", "C_Bank", "C_BattleNet",
   "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_CVar", "C_DeathInfo", "C_DeathRecap", "C_EquipmentSet",
   "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LFGListRoles", "C_LootHistory", "C_LossOfControl", "C_Mail", "C_Map", "C_Minimap",
   "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DamageMeter", "C_CVar", "C_DeathInfo", "C_DeathRecap",
@@ -39,12 +40,12 @@ read_globals = {
   "C_TooltipInfo",
   "AcceptBattlefieldPort", "C_UIWidgetManager", "C_UnitAuras", "CancelDuel", "CancelTrade", "CanGuildBankRepair", "CanLootUnit", "CanMerchantRepair",
   "ChangeChatColor", "CharacterMainHandSlot", "CharacterRangedSlot", "CharacterSecondaryHandSlot", "CHAT_FRAMES",
-  "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "ChatFrame_SendTell", "ChatFrame2", "ChatFrame2Tab", "ChatFrameUtil", "GetBattlegroundInfo", "GetNumBattlegroundTypes",
-  "ChatTypeInfo", "CheckInteractDistance", "CinematicFrame", "CinematicFrameCloseDialogConfirmButton",
+  "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "ChatFrame_SendTell", "ChatFrame2", "ChatFrame2Tab", "ChatFrameUtil", "GetBattlegroundInfo", "GetNumBattlefieldFlagPositions", "GetNumBattlegroundTypes",
+  "ChatTypeInfo", "CheckInteractDistance", "UnitDistanceSquared", "CinematicFrame", "CinematicFrameCloseDialogConfirmButton",
   "ClassTrainerFrame", "ClassTrainerTrainButton", "ClearOverrideBindings", "ClickSendMailItemButton",
   "COMBATLOG_HONORAWARD", "COMBATLOG_HONORGAIN", "COMBATLOG_HONORGAIN_NO_RANK", "COMBATLOG_XPGAIN_FIRSTPERSON",
   "CombatLogGetCurrentEventInfo", "CompactUnitFrame_UpdateHealthColor", "CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot",
-  "Constants", "ContainerFrameItemButton_OnModifiedClick", "CooldownFrame_Set", "CreateFont", "CreateFrame",
+  "Constants", "ContainerFrameItemButton_OnModifiedClick", "CreateColor", "CooldownFrame_Set", "CreateFont", "CreateFrame",
   "CreateVector2D", "date", "debugprofilestop", "debugstack", "DeclineGroup", "DeclineGuild", "DeclineQuest",
   "DEFAULT_CHAT_FRAME", "DELETE_ITEM_CONFIRM_STRING", "DeleteCursorItem", "CursorHasItem", "ClearCursor", "DoEmote", "DressUpFrame",
   "DressUpFrameResetButton", "DressUpModelFrame", "EditModeManagerFrame", "Enum", "ERR_INV_FULL", "ERR_OUT_OF_MANA",
@@ -54,14 +55,14 @@ read_globals = {
   "FloatingChatFrame_UpdateBackgroundAnchors", "HideUIPanel", "GameFontNormalLarge", "GameRulesUtil", "GameTimeFrame",
   "GameTooltip", "GameTooltip_SetDefaultAnchor", "GameTooltipTextLeft1", "GENERAL_CHAT_DOCK",
   "GetAchievementCriteriaInfo", "GetAchievementInfo", "GetAchievementLink", "GetAchievementNumCriteria",
-  "GetActionInfo", "GetActiveLevel", "GetActiveLootRollIDs", "GetActiveTitle", "GetAddOnMetadata",
+  "LossOfControlFrame", "GetActionInfo", "GetActiveLevel", "GetActiveQuestID", "GetActiveLootRollIDs", "RandomRoll", "RANDOM_ROLL_RESULT", "GetActiveTitle", "GetAddOnMetadata",
   "GetAllowLowLevelRaid", "GetAvailableLevel", "GetAvailableQuestInfo", "GetAvailableTitle",
   "GetAreaSpiritHealerTime", "GetBattlefieldEstimatedWaitTime", "GetBattlefieldPortExpiration", "GetBattlefieldStatus", "GetBattlefieldTimeWaited",
   "GetBattlefieldScore", "GetBattlefieldWinner", "GetBuildInfo",
   "GetBuybackItemLink", "GetChatWindowInfo", "GetCoinTextureString", "GetCreatureDifficultyColor",
   "GetCurrentKeyBoardFocus", "GetCursorPosition", "GetCVar", "GetCVarBool", "GetDetailedItemLevelInfo",
   "geterrorhandler", "GetFactionInfo", "GetFactionInfoByID", "GetFileIDFromPath", "GetGuildBankWithdrawMoney", "GetGuildInfo",
-  "GetInboxHeaderInfo", "GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemDurability",
+  "GetInboxHeaderInfo", "GetSendMailMoney", "GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCooldown", "GetInventoryItemCount", "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemDurability",
   "GetInventoryItemLink", "GetLFGBootProposal", "GetItemCount", "GetItemIcon", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
   "GetLocale", "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GetLootSlotInfo",
   "GetLootSlotLink", "GetLootSlotType", "GetLootSourceInfo", "GetMaxBattlefieldID", "GetMaxPlayerLevel",
@@ -76,7 +77,7 @@ read_globals = {
   "GetQuestLogItemLink", "GetQuestLogLeaderBoard", "GetQuestLogRewardMoney", "GetQuestLogRewardXP",
   "GetQuestLogSpecialItemInfo", "GetQuestLogTitle", "GetQuestMoneyToGet", "GetQuestReward", "GetQuestUiMapID",
   "GetRealmName", "GetRealZoneText", "GetRepairAllCost", "GetRestState", "GetServerTime", "GetSkillLineInfo",
-  "GetSpellBookItemName", "GetSpellInfo", "GetSpellLink", "GetSpellSubtext", "GetSpellTabInfo", "GetSpellTexture",
+  "GetSpellBaseCooldown", "GetSpellBookItemName", "GetSpellInfo", "GetSpellLink", "GetSpellSubtext", "GetSpellTabInfo", "GetSpellTexture",
   "GetSubZoneText", "GetTaxiMapID", "GetTime",
   "GetTitleText", "GetTotalAchievementPoints", "GetTrainerServiceCost", "GetTrainerServiceIcon",
   "GetTrainerServiceInfo", "GetTrainerServiceLevelReq", "GetTrainerServiceSkillReq", "GetUnitName",
@@ -96,12 +97,12 @@ read_globals = {
   "NUM_CHAT_WINDOWS", "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "NumberFontNormal", "NumTaxiNodes", "OPEN_LOCK_SELF",
   "OpenWorldMap", "PaperDollFrame", "PetHitIndicator", "PickupContainerItem", "PlayerFrame",
   "PlayerFrame_GetAlternatePowerBar", "PlayerFrameManaBar", "PlayerFrameTexture", "PlayerHitIndicator", "PlayerName",
-  "PlayerRestGlow", "PlayerRestIcon", "PlaySound", "QuestFlagsPVP", "QuestFrameGreetingPanel", "QuestGetAutoAccept",
+  "PlayerRestGlow", "PlayerRestIcon", "PlaySound", "PlaySoundFile", "StopSound", "QuestFlagsPVP", "QuestFrameGreetingPanel", "QuestGetAutoAccept",
   "QuestInfo_Display", "QuestInfoFrame", "QuestLogListScrollFrame", "QuestLogQuests_Update",
   "QuestLogTitleButton_OnClick", "QuestLogTitleButton_OnEnter", "QuestMapLogTitleButton_OnEnter", "QUESTS_DISPLAYED",
   "QuestScrollFrame", "QuestWatchFrame", "RAID_CLASS_COLORS", "ReadyCheckFrame", "RepairAllItems", "RepopMe",
   "RequestTimePlayed", "ResetInstances", "Screenshot", "SelectActiveQuest", "SelectAvailableQuest",
-  "SELECTED_CHAT_FRAME", "SelectQuestLogEntry", "SendChatMessage", "SendMailFrame", "SendMailNameEditBox", 
+  "SELECTED_CHAT_FRAME", "SelectQuestLogEntry", "SendChatMessage", "SendMail", "SendMailFrame", "SendMailNameEditBox", 
   "SetAbandonQuest", "SetAllowLowLevelRaid", "SetCVar", "SetItemRef", "SetOverrideBinding", "SetOverrideBindingClick", "AbbreviateNumbers", "GetBindingKey",
   "GetNumBattlefieldScores", "RequestBattlefieldScoreData", "SortBattlefieldScoreData", "Settings",
   "SetUnitCursorTexture", "SKILL_RANK_UP", "SOUNDKIT", "StanceBar", "StaticPopup_FindVisible", "StaticPopup_Hide",
@@ -112,7 +113,7 @@ read_globals = {
   "UNIT_SKINNABLE_LEATHER", "UNKNOWNOBJECT", "UnitAffectingCombat", "UnitAttackSpeed", "UnitCanAssist", "UnitCanAttack",
   "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitCreatureFamily", "UnitCreatureType",
   "UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGroupRolesAssigned", "UnitGUID",
-  "UnitHealth", "UnitHealthMax", "UnitIsAFK", "UnitIsDead", "UnitIsDeadOrGhost", "UnitIsFeignDeath",
+  "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "CurveConstants", "C_CurveUtil", "C_DurationUtil", "UnitIsAFK", "UnitIsDead", "UnitIsDeadOrGhost", "UnitIsFeignDeath",
   "UnitInParty", "UnitInRaid", "UnitIsGameObject", "UnitIsGhost", "UnitIsGroupAssistant", "UnitIsGroupLeader", "UnitIsInInteractRange",
   "UnitIsPlayer", "UnitIsUnit", "UnitQuestTrivialLevelRange", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPlayerControlled", "UnitPower",
   "UnitPowerMax", "UnitPowerType", "UnitRace", "UnitRangedDamage", "UnitReaction", "UnitSelectionColor", "UnitStat",
@@ -121,7 +122,7 @@ read_globals = {
 }
 
 -- Datendateien: generiert oder lange Texte, Zeilenlänge egal
-local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
+local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "CooldownTime/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
   "LevelTimer_DataExtractor/Debug/CheckListData.lua" }
 for _, pattern in ipairs(DATA) do
   files[pattern] = { max_line_length = false }

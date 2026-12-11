@@ -7,7 +7,7 @@ local ns = X.LT
 if not ns then return end
 local DebugLog = X.DebugLog
 local Probe, H = DebugLog.Probe, DebugLog.Helpers
-local call = Probe.call
+local call, callValues = Probe.call, Probe.callValues
 local write = DebugLog.Write
 local check = DebugLog.AddCheck
 local frameState = H.frameState
@@ -33,7 +33,7 @@ end
 
 local function unitName(unit)
   if call("UnitExists", unit) ~= true then return nil end
-  return (call("UnitName", unit))
+  return (callValues("UnitName", unit))
 end
 
 -- Anzahl Zeilen des Tooltips, die line enthalten (Doppelzeilen finden); nil ohne Tooltip oder Text

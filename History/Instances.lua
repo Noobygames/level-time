@@ -127,6 +127,7 @@ end
 
 local function newRun(name, instanceType, startedAt, level)
   return {
+    meterFrom = ns.RunMeter and ns.RunMeter.LatestSessionID(),  -- Schadensmesser-Sitzungen davor gehören nicht zum Lauf
     name = name,
     instanceType = instanceType,
     startedAt = startedAt,
@@ -165,6 +166,7 @@ function Instances.ResetCurrent()
   run.unconfirmed = nil
   run.bosses, run.splits, run.rares, run.groupSize, run.moveAt = nil, nil, nil, nil, nil
   run.recapPlayers, run.recapMobs = nil, nil
+  run.meterFrom = ns.RunMeter and ns.RunMeter.LatestSessionID()
   Instances.NoteGroupSize(run)
   if runningSince then runningSince = GetTime() end
   ns.Debug("instances", "run reset: %s", run.name)
@@ -264,7 +266,8 @@ InstanceCopy.OnCorrected(function(name, instanceType, isNew)
     fresh.mapID, fresh.difficultyID, fresh.wing = run.mapID, run.difficultyID, run.wing
     fresh.seconds = run.seconds - before.seconds
     for counter, value in pairs(run.stats) do
-      fresh.stats[counter] = value - (before.stats[counter] or 0)
+      -- Höchstwerte (Stats.MAX_COUNTERS) lassen sich nicht aufteilen: der neue Lauf behält den aktuellen Wert
+      fresh.stats[counter] = ns.Stats.MAX_COUNTERS[counter] and value or value - (before.stats[counter] or 0)
     end
     fresh.bosses = appended(run.bosses, before.bosses)
     fresh.splits = shiftedSplits(appended(run.splits, before.splits), -before.seconds)

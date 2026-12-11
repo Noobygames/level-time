@@ -9,7 +9,7 @@ local Builder = ns.OptionsBuilder
 
 local builder = Builder.New({
   name = ns.GlobalName("Options"),
-  alpha = 0.95,
+  alpha = 1,  -- Einstellungsfenster deckend (DESIGN.md)
   title = function() return ns.DISPLAY_NAME .. " - " .. L.SETTINGS end,
   -- Schalter "Erweitert" oben rechts: aus = selten genutzte Bausteine verborgen
   advanced = {

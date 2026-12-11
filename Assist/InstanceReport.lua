@@ -35,11 +35,9 @@ ns.InstanceReport = InstanceReport
 
 local MIN_SECONDS = 60
 
-local LOOT_INTERVAL = 1  -- Sekunden zwischen zwei Folgenachrichten
 local REPORT_SEPARATOR = " | "
 local PART_SEPARATOR = ", "
 
-local lootQueue = {}    -- [i] = Folgenachricht mit Links, noch zu senden
 local lastReported  -- Stand des zuletzt gemeldeten Laufs ("Name:Sekunden:XP:Kills")
 
 -- Berichtszeile eines Laufs
@@ -120,9 +118,7 @@ end
 -- Bericht samt Beute senden: erste Nachricht sofort, Folgenachrichten über die Warteschlange
 local function sendReport(run, chatType)
   local messages = InstanceReport.Pack(Format.PlainText(InstanceReport.Text(run)), InstanceReport.LootParts(run))
-  GroupChat.SendWithLinks(messages[1], chatType)
-  for index = 2, #messages do lootQueue[#lootQueue + 1] = messages[index] end
-  if #lootQueue > 0 then ns.RefreshTasks() end
+  ns.GuideShare.Enqueue(messages, chatType)
 end
 
 -- Vorschau (Testen-Knopf): Bericht samt Beute nur im eigenen Chat; ohne laufenden Lauf mit einem Beispiellauf
@@ -138,20 +134,6 @@ function InstanceReport.Preview()
   local messages = InstanceReport.Pack(Format.PlainText(InstanceReport.Text(run)), InstanceReport.LootParts(run))
   for _, message in ipairs(messages) do GroupChat.Preview(message) end
 end
-
-ns.Every(LOOT_INTERVAL, function()
-  if #lootQueue == 0 then
-    ns.RefreshTasks()  -- leer: Aufgabe ruht, bis wieder etwas ansteht
-    return
-  end
-  if GroupChat.Locked() then return end
-  local chatType = GroupChat.PartyChannel()
-  if not chatType then
-    lootQueue = {}
-    return
-  end
-  GroupChat.SendWithLinks(table.remove(lootQueue, 1), chatType)
-end, function() return #lootQueue > 0 end)
 
 local function stateOf(run)
   local xp, kills = ns.Instances.Summarize(run)

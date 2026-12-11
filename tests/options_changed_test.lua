@@ -78,6 +78,17 @@ local sliderMark = markOf(slider)
 expectTrue("Regler markiert", sliderMark ~= nil and sliderMark:IsShown())
 slider.slider._scripts.OnMouseUp(slider.slider, "RightButton")
 expect("Regler zurück", db().alertDuration, addon.SettingDefault("alertDuration"))
+
+-- Lange Beschriftung (fr/es): der Regler wird breiter, statt den Wert zu überdecken
+expect("Regler: Standardbreite", slider:GetWidth(), addon.Widgets.SLIDER_MAX_WIDTH)
+local shortLabel = L.ALERT_DURATION
+rawset(L, "ALERT_DURATION", string.rep("x", 60))
+addon.ApplySettings()
+expectTrue("lange Beschriftung: breiter als Beschriftung plus Wert",
+  slider:GetWidth() >= slider.label:GetStringWidth() + slider.valueText:GetStringWidth())
+rawset(L, "ALERT_DURATION", shortLabel)
+addon.ApplySettings()
+expect("kurze Beschriftung: wieder Standardbreite", slider:GetWidth(), addon.Widgets.SLIDER_MAX_WIDTH)
 expect("alles zurück", #shownMarks(), 0)
 
 LevelTimerOptions:Hide()

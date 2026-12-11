@@ -12,6 +12,8 @@
 --     protected (sichere Kinder: nicht im Kampf ändern), clickable (Anzeige nimmt sonst keine Maus: für den Rechtsklick
 --     einschalten), quickMenu = function() -> Einträge
 --     (Rechtsklick öffnet statt der Einstellungen das Schnellmenü, Lib/QuickMenu.lua; die Einstellungen stehen darin),
+--     owner = { id, name, lockKey } (Addon, dem die Anzeige gehört; fehlt = dieses Addon: Frames.DefaultOwner. Edit-Modus und
+--     Sperre gelten je Besitzer; lockKey = Einstellung "Elemente sperren", Standard "locked"),
 --     rightClickSettings = false (Rechtsklick gehört der Anzeige selbst), shiftRightClick = { run, label }
 --     (Shift+Rechtsklick führt run statt der Einstellungen aus; label = Locale-Key der Zeile im Bedienhinweis)
 --   })
@@ -47,6 +49,13 @@ LevelTimerCore.Define("Frames", function(_, ns)
     streamGoalBingo = { "LEFT", "LEFT", 40, 100 },
   }
 
+  -- Besitzer der Anzeigen dieses Addons; Battle Time in Level Time meldet mit ns.EDIT_OWNER eigene Anzeigen an
+  local defaultOwner
+  function Frames.DefaultOwner()
+    defaultOwner = defaultOwner or { id = ns.ADDON_ID, name = ns.DISPLAY_NAME, lockKey = "locked" }
+    return defaultOwner
+  end
+
   local SCALE_EPSILON = 0.001
   local registry = {}  -- id -> Anmeldung
   local order = {}     -- Anmeldungen in Reihenfolge
@@ -74,7 +83,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
     local token = previewTokens[id]
     reg.preview(true)
     C_Timer.After(Frames.PREVIEW_SECONDS, function()
-      if previewTokens[id] ~= token or (ns.EditMode and ns.EditMode.IsActive()) then return end
+      if previewTokens[id] ~= token or (ns.EditMode and ns.EditMode.IsActive(reg)) then return end
       reg.preview(false)
     end)
     return true
@@ -89,7 +98,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
     if not (reg and reg.preview) then return false end
     previewTokens[id] = (previewTokens[id] or 0) + 1
     previewing[id] = on and true or nil
-    if on or not (ns.EditMode and ns.EditMode.IsActive()) then reg.preview(on and true or false) end
+    if on or not (ns.EditMode and ns.EditMode.IsActive(reg)) then reg.preview(on and true or false) end
     return true
   end
 
@@ -98,10 +107,11 @@ LevelTimerCore.Define("Frames", function(_, ns)
   end
 
   -- Alle Anmeldungen, die es in diesem Client gibt, in Anmeldereihenfolge
-  function Frames.All()
+  -- Mit owner nur dessen Anzeigen
+  function Frames.All(owner)
     local list = {}
     for _, reg in ipairs(order) do
-      if not reg.available or reg.available() then table.insert(list, reg) end
+      if (not owner or reg.owner.id == owner.id) and (not reg.available or reg.available()) then table.insert(list, reg) end
     end
     return list
   end
@@ -279,9 +289,12 @@ LevelTimerCore.Define("Frames", function(_, ns)
     Frames.Restore(id)
   end
 
-  -- /lt reset: alle Anzeigen
-  function Frames.ResetAll()
-    for _, reg in ipairs(order) do Frames.Reset(reg.id) end
+  -- /lt reset: alle Anzeigen des Besitzers (Standard: dieses Addon)
+  function Frames.ResetAll(owner)
+    owner = owner or Frames.DefaultOwner()
+    for _, reg in ipairs(order) do
+      if reg.owner.id == owner.id then Frames.Reset(reg.id) end
+    end
     ns.ApplySettings()
   end
 
@@ -289,8 +302,15 @@ LevelTimerCore.Define("Frames", function(_, ns)
   -- Kindern nie im Kampf (StartMoving ist dort gesperrt)
   function Frames.CanDrag(reg)
     if reg.protected and InCombatLockdown() then return false end
-    if ns.EditMode and ns.EditMode.IsActive() then return true end
-    return reg.dragWhenUnlocked == true and not (ns.db and ns.db.locked)
+    if ns.EditMode and ns.EditMode.IsActive(reg) then return true end
+    return reg.dragWhenUnlocked == true and not (ns.db and ns.db[reg.owner.lockKey])
+  end
+
+  -- true während des Ziehens und bis zum nächsten Frame danach: Linksklick-Aktionen (OnMouseUp) der Anzeige springen
+  -- dann nicht an (z.B. Einklappen über den Kopf der Schlachtfeld-Anzeige)
+  function Frames.IsDragging(id)
+    local reg = registry[id]
+    return reg ~= nil and reg.dragging == true
   end
 
   ---------------------------------------------------------------------------
@@ -316,7 +336,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
   local function attachActionsTip(reg)
     local title = reg.actionsTitle or function() return ns.L[reg.label] end
     Widgets.AttachTooltip(reg.frame, title, function()
-      if ns.EditMode and ns.EditMode.IsActive() then return nil end
+      if ns.EditMode and ns.EditMode.IsActive(reg) then return nil end
       -- mehrzeiliger Hinweis stört im Kampf
       if reg.noTipInCombat and UnitAffectingCombat("player") then return nil end
       local actions = Frames.ActionsText(reg.id)
@@ -332,6 +352,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
   function Frames.Register(config)
     assert(not registry[config.id], "frame id registered twice: " .. config.id)
     local reg = config
+    reg.owner = reg.owner or Frames.DefaultOwner()
     reg.default = Frames.DEFAULT_SLOTS[reg.id] or reg.default
     registry[reg.id] = reg
     table.insert(order, reg)
@@ -341,7 +362,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
     if reg.settingsPage and not reg.protected and reg.rightClickSettings ~= false then
       if reg.clickable then frame:EnableMouse(true) end
       frame:HookScript("OnMouseUp", function(_, mouseButton)
-        if mouseButton ~= "RightButton" or (ns.EditMode and ns.EditMode.IsActive()) then return end
+        if mouseButton ~= "RightButton" or (ns.EditMode and ns.EditMode.IsActive(reg)) then return end
         if reg.shiftRightClick and IsShiftKeyDown() then
           reg.shiftRightClick.run()
           return
@@ -357,7 +378,9 @@ LevelTimerCore.Define("Frames", function(_, ns)
     if reg.dragWhenUnlocked then
       frame:RegisterForDrag("LeftButton")
       frame:SetScript("OnDragStart", function(self)
-        if Frames.CanDrag(reg) then self:StartMoving() end
+        if not Frames.CanDrag(reg) then return end
+        reg.dragging = true
+        self:StartMoving()
       end)
       frame:SetScript("OnDragStop", function(self)
         -- Kampf begann während des Ziehens: Loslassen nach dem Kampf nachholen (PLAYER_REGEN_ENABLED)
@@ -367,6 +390,8 @@ LevelTimerCore.Define("Frames", function(_, ns)
         end
         self:StopMovingOrSizing()
         savePosition(reg)
+        -- erst nach dem OnMouseUp desselben Loslassens zurücksetzen
+        C_Timer.After(0, function() reg.dragging = false end)
       end)
     end
     return reg
@@ -387,6 +412,7 @@ LevelTimerCore.Define("Frames", function(_, ns)
     for _, reg in ipairs(order) do
       if reg.dragStopPending then
         reg.dragStopPending = false
+        reg.dragging = false
         reg.frame:StopMovingOrSizing()
         savePosition(reg)
       end

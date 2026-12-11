@@ -5,7 +5,9 @@
 -- Alteractal die Stände von Türmen und Friedhöfen je Fraktion, Ziele als Eroberungsbalken (UI/CaptureBar.lua,
 -- kürzeste Zeit zuerst, Klick teilt die Zeit) und unter einem Trenner die Marken (Symbol, gedimmt).
 -- Start-Countdown (Option, Blizzards eigenen auszublenden: UI/GameStartTimer.lua) und Geistheiler-Welle sind ebenfalls
--- Countdown-Balken, jede Balkenart einzeln abschaltbar. Einladungen (Einlass bereit) stehen als Countdown-Balken vorn
+-- Countdown-Balken, jede Balkenart einzeln abschaltbar. Flaggenträger (Leben) stehen wie die Generäle als Balken, eine
+-- fallen gelassene Flagge als Countdown bis zur Rückkehr (Assist/BattlegroundFlags.lua). Einladungen (Einlass bereit)
+-- stehen als Countdown-Balken vorn
 -- und spielen einmal bei 10 s einen Ton (bgReadySound);
 -- tot im Schlachtfeld kommt ein Balken bis zur nächsten Geistheiler-Welle. Ein Klick auf den Kopf klappt das Fenster
 -- im Schlachtfeld auf die Kopfzeile ein (Uhr und Spielstand); der Zustand liegt in der Einstellung
@@ -53,7 +55,7 @@ local function previewObjectives()
 end
 
 -- Balkenarten einzeln abschaltbar (LT-647); Warteschlange: bgDisplayQueue, Start: bgBarStart (UI/GameStartTimer.lua)
-ns.RegisterDefaults({ settings = { bgBarReady = true, bgBarSpirit = true, bgGroupQueueWindow = false } })
+ns.RegisterDefaults({ settings = { bgBarReady = true, bgBarSpirit = true, bgGroupQueueWindow = false, battleTimeLocked = false } })
 
 local frame = CreateFrame("Frame", ns.GlobalName("Battleground"), UIParent, "BackdropTemplate")
 frame:SetSize(MIN_LABEL_WIDTH + 2 * PADDING, 40)
@@ -85,6 +87,7 @@ local standingText = newText("LEFT")
 local groupText = newText("LEFT")  -- Warteschlangen von Gilde und Freunden (UI/BattlegroundGroupQueueLines.lua)
 local tail = newText("LEFT", "muted")  -- Marken, gedimmt
 local bars = {}
+local bossBars = {}  -- Gesundheitsbalken der Generäle (Alteractal)
 local shownText = ""
 
 local previewing = false
@@ -135,31 +138,60 @@ end
 
 BattlegroundDisplay.MatchLine = matchLine  -- Spielstandtext (auch von der Übersicht genutzt)
 
+-- Fraktionsname in der Farbe der Fraktion
+local function factionName(faction)
+  local text = faction == "Horde" and L.THEME_HORDE or L.THEME_ALLIANCE
+  return ns.Theme.Hex(FACTION_TINT[faction]) .. text .. "|r"
+end
+
 -- Türme und Friedhöfe je Fraktion (nur Alteractal) als zwei Zeilen, Fraktionsnamen farbig; leer ohne Stand.
 -- Auch von der Shift+Tab-Übersicht genutzt.
 function BattlegroundDisplay.StandingLines()
   local standing = Status.Standing()
   if not standing then return {} end
-  local function name(faction)
-    local text = faction == "Horde" and L.THEME_HORDE or L.THEME_ALLIANCE
-    return ns.Theme.Hex(FACTION_TINT[faction]) .. text .. "|r"
-  end
   local horde, alliance = standing.towers.Horde, standing.towers.Alliance
   return {
-    string.format(L.BG_OVERVIEW_TOWERS, name("Horde"), horde.standing, horde.total, name("Alliance"),
+    string.format(L.BG_OVERVIEW_TOWERS, factionName("Horde"), horde.standing, horde.total, factionName("Alliance"),
       alliance.standing, alliance.total),
-    string.format(L.BG_OVERVIEW_GRAVEYARDS, name("Horde"), standing.graveyards.Horde, name("Alliance"),
+    string.format(L.BG_OVERVIEW_GRAVEYARDS, factionName("Horde"), standing.graveyards.Horde, factionName("Alliance"),
       standing.graveyards.Alliance),
   }
+end
+
+-- Spielstand der Teams als eine Zeile ("Allianz 1130 : 960 Horde", im Alteractal als Verstärkung); nil ohne lesbaren
+-- Stand oder bei abgeschalteter Einstellung. Auch von der Shift+Tab-Übersicht genutzt.
+function BattlegroundDisplay.ScoreLine()
+  if not ns.BattlegroundSettings.Get("bgDisplayScore") then return nil end
+  local scores, reinforcements = Status.ShownScores()
+  if not scores then return nil end
+  return string.format(reinforcements and L.BG_REINFORCEMENTS_LINE or L.BG_SCORE_LINE, factionName("Alliance"), scores.Alliance,
+    scores.Horde, factionName("Horde"))
+end
+
+-- Siegprognose als Zeilen (Sieger, Zeit, Endstand; "braucht N Basen"; Hinweis bei angenommenen Raten); leer ohne
+-- Prognose, ohne laufendes Spiel oder bei abgeschalteter Einstellung
+function BattlegroundDisplay.ForecastLines()
+  local lines = {}
+  if not (ns.BattlegroundSettings.Get("bgDisplayForecast") and Status.IsEngaged()) then return lines end
+  local forecast = ns.BattlegroundForecast.Current()
+  if not forecast or forecast.done then return lines end
+  table.insert(lines, string.format(L.BG_FORECAST_WINS, factionName(forecast.side), minutes(forecast.left), forecast.Alliance,
+    forecast.Horde))
+  if forecast.need then
+    local behind = forecast.side == "Horde" and "Alliance" or "Horde"
+    table.insert(lines, string.format(forecast.need == 1 and L.BG_FORECAST_NEED_ONE or L.BG_FORECAST_NEED, factionName(behind),
+      forecast.need))
+  end
+  return lines
 end
 
 local function objectiveLine(objective)
   return string.format(L.BG_OBJECTIVE_LINE, objective.name, timeText(objective))
 end
 
--- Inhalt: { queue, state, stateShort, standing, objectives, foot }; Listen leer, state/stateShort nil ohne Spielstand
+-- Inhalt: { queue, state, stateShort, standing, bosses, objectives, foot }; Listen leer, state/stateShort nil ohne Spielstand
 local function sections()
-  local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
+  local content = { queue = {}, standing = {}, bosses = {}, objectives = {}, foot = {} }
   for _, queue in ipairs(Status.Queues()) do
     if (queue.ready and ns.db.bgBarReady) or (not queue.ready and ns.db.bgDisplayQueue) then table.insert(content.queue, queue) end
   end
@@ -175,12 +207,22 @@ local function sections()
     if startLeft then
       table.insert(content.queue, { name = L.BG_STATE_PREPARING, seconds = startLeft, total = startTotal, start = true })
     end
+    if ns.db.bgBarFlagReturn then
+      for _, bar in ipairs(ns.BattlegroundFlags.Returns()) do table.insert(content.queue, bar) end
+    end
     content.state, content.stateShort = matchLine()
     if startLeft then content.state, content.stateShort = nil, nil end  -- die Zeit steht im Balken
     if ns.BattlegroundSettings.Get("bgDisplayObjectives") then
       content.objectives = Status.Objectives()
       content.standing = BattlegroundDisplay.StandingLines()
     end
+    if ns.BattlegroundSettings.Get("bgDisplayBosses") then content.bosses = ns.BattlegroundBosses.Seen() end
+    if ns.BattlegroundSettings.Get("bgDisplayCarriers") then  -- Flaggenträger als Balken wie die Generäle
+      for _, entry in ipairs(ns.BattlegroundFlags.Carriers()) do table.insert(content.bosses, entry) end
+    end
+    local scoreLine = BattlegroundDisplay.ScoreLine()
+    if scoreLine then table.insert(content.standing, 1, scoreLine) end
+    for _, line in ipairs(BattlegroundDisplay.ForecastLines()) do table.insert(content.standing, line) end
   end
   -- Marken im Schlachtfeld oder solange eine Warteschlange läuft; sonst wäre das Fenster mit Marken im Beutel nie weg
   local active = #content.queue + #content.objectives + (content.state and 1 or 0) > 0
@@ -215,6 +257,7 @@ local function textLines(content)
   for _, line in ipairs(content.standing) do
     table.insert(lines, (line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
   end
+  for _, entry in ipairs(content.bosses) do table.insert(lines, entry.boss.name) end
   for _, objective in ipairs(content.objectives) do table.insert(lines, objectiveLine(objective)) end
   for _, line in ipairs(content.foot) do table.insert(lines, (line:gsub("|T.-|t ", ""))) end
   return lines
@@ -228,6 +271,11 @@ end
 local function barAt(index)
   if not bars[index] then bars[index] = ns.CaptureBar.Create(frame, { height = BAR_HEIGHT, share = true }) end
   return bars[index]
+end
+
+local function bossBarAt(index)
+  if not bossBars[index] then bossBars[index] = ns.BossBar.Create(frame, BAR_HEIGHT) end
+  return bossBars[index]
 end
 
 local function queueBarAt(index)
@@ -313,7 +361,7 @@ local function isCollapsed()
 end
 
 local function refresh()
-  local content = { queue = {}, standing = {}, objectives = {}, foot = {} }
+  local content = { queue = {}, standing = {}, bosses = {}, objectives = {}, foot = {} }
   if previewing then
     content.queue, content.objectives = previewQueue(), previewObjectives()
     content.state = string.format(L.BG_STATE_RUNNING, minutes(PREVIEW_DURATION))
@@ -336,9 +384,10 @@ local function refresh()
     -- Einladung und Geistheiler-Welle bleiben sichtbar: ihre Zeit ist dringend, auch wenn das Fenster zugeklappt ist
     local urgent = {}
     for _, queue in ipairs(content.queue) do
-      if queue.ready or queue.spirit or queue.start then table.insert(urgent, queue) end
+      if queue.ready or queue.spirit or queue.start or queue.flag then table.insert(urgent, queue) end
     end
-    content = { queue = urgent, standing = {}, objectives = {}, foot = {}, state = content.state, stateShort = content.stateShort }
+    content = { queue = urgent, standing = {}, bosses = {}, objectives = {}, foot = {}, state = content.state,
+      stateShort = content.stateShort }
     lines = textLines(content)
   end
 
@@ -365,6 +414,7 @@ local function refresh()
     -- Namen der Ziele ändern die Breite nicht (sonst springt der linke Rand); breiterer Text darf sie vergrößern
     labelWidth = math.max(BATTLEGROUND_WIDTH, labelWidth)
   end
+  for index in ipairs(content.bosses) do bossBarAt(index) end  -- Balken vor dem Platzieren anlegen
   for index, objective in ipairs(content.objectives) do
     local bar = barAt(index)
     if not Status.ShowsBattleground() then
@@ -385,6 +435,17 @@ local function refresh()
   y = placeDivider(groupLine, #(content.group or {}) > 0, y)  -- Gilde & Freunde abgesetzt von den eigenen Schlangen
   y = place(groupText, labelWidth, y)
   y = place(standingText, labelWidth, y)
+  for index, bar in ipairs(bossBars) do
+    local entry = content.bosses[index]
+    bar:SetShown(entry ~= nil)
+    if entry then
+      bar:SetEntry(entry, labelWidth)
+      bar:ClearAllPoints()
+      bar:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -y)
+      y = y + BAR_HEIGHT + BAR_GAP
+    end
+  end
+  if #content.bosses > 0 then y = y - BAR_GAP + GROUP_GAP end
   for index, bar in ipairs(bars) do
     local objective = content.objectives[index]
     bar:SetShown(objective ~= nil)
@@ -432,6 +493,15 @@ end
 -- Kopfzeilentitel (Tests)
 function BattlegroundDisplay.Title() return title._text end
 
+-- Sichtbare Gesundheitsbalken der Generäle (Tests): { { key } }
+function BattlegroundDisplay.BossBars()
+  local shown = {}
+  for _, bar in ipairs(bossBars) do
+    if bar:IsShown() then table.insert(shown, bar) end
+  end
+  return shown
+end
+
 function BattlegroundDisplay.Bars()
   local shown = {}
   for _, bar in ipairs(bars) do
@@ -441,9 +511,10 @@ function BattlegroundDisplay.Bars()
 end
 
 ns.Frames.Register({
-  id = "battleground", frame = frame, label = "EDIT_FRAME_BATTLEGROUND",
+  id = "battleground", frame = frame, owner = ns.EDIT_OWNER, label = "EDIT_FRAME_BATTLEGROUND",
   default = { "TOPRIGHT", "TOPRIGHT", -20, -330 },
   settingsPage = ns.HOSTED and "OPTIONS_TAB_BATTLETIME" or "BT_SECTION_WINDOW", clickable = true,
+  dragWhenUnlocked = true,
   actionsTip = function() return L.BG_ACTIONS_TIP end,
   -- Rechtsklick: Schalter der Anzeige direkt am Fenster (Lib/QuickMenu.lua), dazu Ausblenden und alle Einstellungen
   quickMenu = function()
@@ -451,6 +522,7 @@ ns.Frames.Register({
       { label = "BG_QUEUE_TOGGLE", setting = "bgDisplayQueue" },
       { label = "BG_OBJECTIVES_TOGGLE", setting = "bgDisplayObjectives" },
       { label = "BG_MARKS_TOGGLE", setting = "bgDisplayMarks" },
+      { label = "BG_MAP_HUD_TOGGLE", setting = "bgDisplayMap" },  -- Standard aus, hier mit einem Klick an
       { label = "BG_READY_SOUND_TOGGLE", setting = "bgReadySound" },
     }
     -- im echten Schlachtfeld gibt es keine Vorschau
@@ -470,6 +542,8 @@ ns.Frames.Register({
 -- Linksklick auf den Kopf (oberste Zeile) klappt ein oder aus, nicht im Edit-Modus
 frame:HookScript("OnMouseUp", function(self, mouseButton)
   if mouseButton ~= "LeftButton" or previewing or (ns.EditMode and ns.EditMode.IsActive()) then return end
+  -- Loslassen nach dem Verschieben klappt nicht um (IsDragging fehlt in älterem Level Time als Gastgeber)
+  if ns.Frames.IsDragging and ns.Frames.IsDragging(FRAME_ID) then return end
   local _, cursorY = GetCursorPosition()
   local top = self:GetTop()
   if top and (top - cursorY / self:GetEffectiveScale()) <= PADDING + (title:GetStringHeight() or 0) + GROUP_GAP then

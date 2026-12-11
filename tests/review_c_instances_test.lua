@@ -58,6 +58,15 @@ InstanceCopy.OnCorrected(function(_, _, _, enteredAt) reported = enteredAt end)
 InstanceCopy.ReportNewCopy()
 expect("ReportNewCopy: Zeit des Wiedereintritts", reported, reentered)
 
+-- Wiedereintritt als neue Kopie: Zähler werden geteilt, Höchstwerte (critMaxDamage) nicht abgezogen
+local split = run()
+split.stats.critMaxDamage, split.stats.pveKills = 9, 3
+split.unconfirmed = { at = time(), level = 20, seconds = 0, stats = { critMaxDamage = 5, pveKills = 1 },
+  bosses = "", splits = "", rares = "" }
+InstanceCopy.ReportNewCopy()
+expect("neuer Lauf: Zähler geteilt", run().stats.pveKills, 2)
+expect("neuer Lauf: Höchstwert nicht abgezogen", run().stats.critMaxDamage, 9)
+
 -- Abweisung "zu viele Instanzen" auch über die Fehlerzeile erkannt
 addon.Set("warnInstanceLimit", true)
 local printed = #wow.printed

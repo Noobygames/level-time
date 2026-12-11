@@ -1,0 +1,38 @@
+## Interface: 120105, 11509, 20506, 16001
+## Title: Cooldown Time
+## Version: @project-version@
+## Author: Nerzal
+## X-Curse-Project-ID: 1863663
+## X-Wago-ID: ZKxO9k6k
+## Notes: Aura alerts with a big icon, screen-edge glow and sound when a buff is missing, present or stacked
+## Notes-deDE: Aura-Alarme mit großem Symbol, Bildschirmrand-Leuchten und Ton, wenn ein Buff fehlt, aktiv ist oder Stapel erreicht
+## Notes-frFR: Alertes d'aura avec grande icône, lueur sur les bords de l'écran et son quand un buff manque, est actif ou atteint des charges
+## Notes-esES: Alertas de aura con icono grande, brillo en los bordes de la pantalla y sonido cuando falta un beneficio, está activo o acumula cargas
+## Notes-esMX: Alertas de aura con icono grande, brillo en los bordes de la pantalla y sonido cuando falta un beneficio, está activo o acumula cargas
+## Dependencies: LevelTimer_Core
+## SavedVariables: CooldownTimeDB
+
+Core\Bootstrap.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Core\Database.lua
+Assist\WeaponImbue.lua
+Assist\RuleConfig.lua
+Assist\AlertConditions.lua
+Assist\AuraRules.lua
+UI\SoundList.lua
+UI\AuraSprites.lua
+UI\AlertEffects.lua
+Assist\AuraAlerts.lua
+Assist\StackAuras.lua
+Assist\CooldownSpells.lua
+Assist\CooldownBar.lua
+Assist\AuraBar.lua
+Assist\AuraSounds.lua
+UI\AlertEditorPage.lua
+UI\OptionsPages.lua
+UI\Options.lua
+UI\MinimapButton.lua
+Core\Commands.lua

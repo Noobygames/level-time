@@ -48,8 +48,8 @@ panel():Hide()
 -- Zweiter Lauf schneller, mit Schadensmesser; Kill im Kampf: Zahlen erst nach PLAYER_REGEN_ENABLED
 enter(SHADOWFANG)
 local T = Enum.DamageMeterType
-wow.installDamageMeter({
-  { id = 1, name = Bosses.Name(list[1]),
+local meterSessions = {
+  { id = 2, name = Bosses.Name(list[1]),
     sources = {
       [T.DamageDone] = { { name = ownName, classFilename = "WARRIOR", totalAmount = 1000, isLocalPlayer = true },
         { name = "Lunaria", classFilename = "PRIEST", totalAmount = 200 },
@@ -61,16 +61,21 @@ wow.installDamageMeter({
       [T.Deaths] = { { name = "Lunaria" } },
     },
     spells = { ["Player-own"] = { { creatureName = "Gnarl", totalAmount = 400 }, { creatureName = "Kobold", totalAmount = 50 } } } },
-  { id = 2, name = "Gegnergruppe",
+  { id = 3, name = "Gegnergruppe",
     sources = {
       [T.DamageDone] = { { name = ownName, classFilename = "WARRIOR", totalAmount = 500, isLocalPlayer = true } },
       [T.Deaths] = { { name = "Lunaria" } },
       [T.DamageTaken] = { { name = ownName, totalAmount = 100, isLocalPlayer = true, sourceGUID = "Player-own" } },
     },
     spells = { ["Player-own"] = { { creatureName = "Gnarl", totalAmount = 100 } } } },
-})
+}
+-- Sitzung 1 stammt aus der Zeit vor dem Lauf: zählt nicht (Lauf merkt sich die höchste ID beim Start)
+wow.installDamageMeter({ { id = 1, name = "Alt", sources = { [T.DamageDone] = { { name = "Fremder", totalAmount = 99999 } } } } })
 enter(DEADMINES)
 local run = Instances.GetCurrentRun()
+expect("Lauf merkt Sitzungsstand", run.meterFrom, 1)
+table.insert(meterSessions, 1, { id = 1, name = "Alt", sources = { [T.DamageDone] = { { name = "Fremder", totalAmount = 99999 } } } })
+wow.installDamageMeter(meterSessions)
 wow.advance(5)
 wow.fire("PLAYER_STARTED_MOVING")
 wow.advance(60)

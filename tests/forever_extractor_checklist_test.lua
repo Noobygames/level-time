@@ -10,7 +10,7 @@ local function toastShown() return _G.LevelTimerCheckListToast ~= nil and _G.Lev
 -- Client-Filter: Forever-Ticket offen
 local open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expectTrue("Forever-Ticket offen", open["LT-321"])
+expectTrue("Forever-Ticket offen", open["LT-708"])
 
 -- Instanz betreten: ein Hinweis, ein zweites Mal nicht
 wow.state.instance = { type = "party", name = "Test" }
@@ -25,33 +25,33 @@ SlashCmdList.LEVELTIMEREXTRACTOR("todo")
 expectTrue("Liste offen", _G.LevelTimerCheckList ~= nil and _G.LevelTimerCheckList:IsShown())
 
 -- OK markiert und schreibt ins Debug-Log
-CheckList.Mark("LT-321", "ok", "")
-local result = LevelTimerDebugLog.checkResults["LT-321"]
+CheckList.Mark("LT-708", "ok", "")
+local result = LevelTimerDebugLog.checkResults["LT-708"]
 expect("Status ok", result and result.status, "ok")
 local logged = false
 for _, line in ipairs(LevelTimerDebugLog.lines or {}) do
-  if line:find("checklist", 1, true) and line:find("LT-321 ok", 1, true) then logged = true end
+  if line:find("checklist", 1, true) and line:find("LT-708 ok", 1, true) then logged = true end
 end
 expectTrue("Debug-Log-Zeile", logged)
 open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expect("erledigt nicht mehr offen", open["LT-321"], nil)
+expect("erledigt nicht mehr offen", open["LT-708"], nil)
 
 -- Später bleibt offen
-CheckList.Mark("LT-392", "skip", "")
+CheckList.Mark("LT-626", "skip", "")
 open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expectTrue("Später bleibt offen", open["LT-392"])
+expectTrue("Später bleibt offen", open["LT-626"])
 
 -- retry: nachgebesserter Eintrag, älteres "fail" ist wieder offen, neues Ergebnis nicht
-LevelTimerDebugLog.checkResults["LT-388"] = { status = "fail", t = "2026-11-17 16:05:51", note = "" }
+LevelTimerDebugLog.checkResults["LT-663"] = { status = "fail", t = "2026-11-17 16:05:51", note = "" }
 open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expectTrue("altes fail nach retry offen", open["LT-388"])
-CheckList.Mark("LT-388", "fail", "")
+expectTrue("altes fail nach retry offen", open["LT-663"])
+CheckList.Mark("LT-663", "fail", "")
 open = {}
 for _, item in ipairs(CheckList.Open()) do open[item.entry.id] = true end
-expect("neues fail bleibt zu", open["LT-388"], nil)
+expect("neues fail bleibt zu", open["LT-663"], nil)
 
 -- off: keine Hinweise mehr
 SlashCmdList.LEVELTIMEREXTRACTOR("todo off")

@@ -53,15 +53,7 @@ local panelName = ns.GlobalName("LFGWindow")
 local panel = CreateFrame("Frame", panelName, UIParent, "PortraitFrameTemplate")
 panel:SetSize(WIDTH, HEIGHT)
 panel:SetFrameStrata("DIALOG")
-panel:SetMovable(true)
-panel:EnableMouse(true)
-panel:SetClampedToScreen(true)
-panel:RegisterForDrag("LeftButton")
-panel:SetScript("OnDragStart", panel.StartMoving)
-panel:SetScript("OnDragStop", function(self)
-  self:StopMovingOrSizing()
-  ns.Frames.SavePosition("lfgWindow")
-end)
+panel:EnableMouse(true)  -- Ziehen, Speichern und Fixieren über Lib/Frames.lua (dragWhenUnlocked)
 if panel.SetPortraitToAsset then panel:SetPortraitToAsset(PORTRAIT) end
 if type(panel.CloseButton) == "table" then panel.CloseButton:SetScript("OnClick", function() panel:Hide() end) end
 panel:Hide()
@@ -266,7 +258,7 @@ function LFGWindow.Parts() return parts end
 
 ns.Frames.Register({
   id = "lfgWindow", frame = panel, label = "EDIT_FRAME_LFG", default = { "CENTER", "CENTER", 0, 20 },
-  settingsPage = "OPTIONS_TAB_LFG", available = LFGSearch.IsAvailable,
+  settingsPage = "OPTIONS_TAB_LFG", dragWhenUnlocked = true, available = LFGSearch.IsAvailable,
 })
 
 ns.RegisterApply(function()

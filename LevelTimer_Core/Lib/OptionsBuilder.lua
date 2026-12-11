@@ -30,6 +30,10 @@
 -- Fenster (LT-654): Größe am Griff unten rechts ziehbar (nie schmaler als fitWidth, höchstens MAX_PANEL_WIDTH x
 -- maxPanelHeight); Größe, Position und zuletzt gezeigte Seite stehen in db.optionsWindows[Fenstername] (nicht im Profil)
 -- und gelten ab dem ersten Refresh nach /reload.
+-- Look (DESIGN.md): das Fenster nutzt immer den neutralen Look (Theme.NEUTRAL: Panel #08080a deckend, Rahmen #555,
+-- Knöpfe #1d1d1d), unabhängig vom HUD-Preset; Akzent und Schrift kommen aus dem Preset. Raster 4/8/16: Zeilen 28,
+-- Abschnittskopf 32 in Schrift "heading", Gruppenabstand 16; Regler höchstens 280 breit, Knöpfe so breit wie ihr Text,
+-- Fußknöpfe rechtsbündig.
 -- Anbindung an das Addon (Sprache, Einstellungen, Chat) über einen host (OptionsBuilder.New({ host }), Toggle);
 -- ohne Angabe gilt Level Time (DEFAULT_HOST).
 LevelTimerCore.Define("OptionsBuilder", function(_, ns)
@@ -65,16 +69,18 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   local MAX_PANEL_HEIGHT = 680         -- und nie höher als DESIGN.md erlaubt; der Inhalt scrollt
   local MAX_PANEL_WIDTH = 1000         -- breiter zieht der Griff nicht (DESIGN.md "groß"), außer die Texte brauchen es
   local MIN_PANEL_HEIGHT = 300         -- kleiner zieht der Griff nicht
-  local BUTTON_ROW_GAP = 6          -- Abstand zwischen Buttons einer Zeile
+  local BUTTON_ROW_GAP = 8          -- Abstand zwischen Buttons einer Zeile
   local BUTTON_ROW_MIN_WIDTH = 60
   local BUTTON_TEXT_PADDING = Widgets.BUTTON_TEXT_PADDING  -- Rand im Button links und rechts zusammen
   local FOOTER_COLUMN_GAP = 8     -- Abstand zwischen den beiden Button-Spalten unten
   local COLUMN_GAP = 12        -- Mindestabstand zwischen einer Beschriftung und der rechten Spalte
-  local ROW_SECTION = 24
-  local ROW_CHECKBOX = 26
+  -- Raster 4 / 8 / 16 (DESIGN.md): Zeilen 28 (Controls kompakt), Abschnittskopf 32, Gruppenabstand 16
+  local ROW_SECTION = 32
+  local ROW_CHECKBOX = 28
   local ROW_SLIDER = 44
-  local ROW_CHOOSER = 26
-  local SECTION_GAP = 8
+  local SLIDER_VALUE_GAP = 12  -- Mindestabstand zwischen Regler-Beschriftung und Wert
+  local ROW_CHOOSER = 28
+  local SECTION_GAP = 16
   local MAX_CHOOSER_TABS = 4   -- mehr Möglichkeiten zeigt AddChooser als Auswahlliste (AddDropdown) statt als Reiter
   -- Auswahlpfeil-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local DROPDOWN = {}
@@ -93,7 +99,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       widget:EnableMouse(on)
     end
   end
-  local SIDEBAR_ROW = 28       -- Höhe eines Eintrags der Seitenleiste (Reiter 24 + Abstand)
+  local SIDEBAR_ROW = 32       -- Höhe eines Eintrags der Seitenleiste (DESIGN.md Listenzeile 32)
   local SIDEBAR_GAP = 16       -- Abstand zwischen Seitenleiste und Unterseite
   local TEXT_INPUT_WIDTH = 120 -- Standardbreite eines Eingabefelds (AddTextInput)
   local TEXT_INPUT_BORDER = 6  -- InputBoxTemplate zeichnet seinen Rand links außerhalb
@@ -109,13 +115,13 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   SEARCH.FUZZY_MIN_CHARS = 4 -- kürzere Eingaben suchen nicht unscharf (zu beliebig)
   SEARCH.FUZZY_LONG = 7      -- ab dieser Länge sind zwei Tippfehler erlaubt, sonst einer
   SEARCH.RECENT = 5          -- so viele zuletzt gewählte Treffer zeigt das leere Feld
-  SEARCH.ROW = 18
-  SEARCH.PADDING = 6
+  SEARCH.ROW = 24
+  SEARCH.PADDING = 8
   SEARCH.RESULTS_TOP = SEARCH.TOP - 24  -- Ergebnisliste unter dem Suchfeld, über Reitern und Inhalt
   SEARCH.WHERE_GAP = 12     -- Abstand zwischen Beschriftung und "Reiter > Unterseite" in der Ergebnisliste
   -- Hervorhebung-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local HIGHLIGHT = {}
-  HIGHLIGHT.PADDING = 3      -- Rand der Hervorhebung um einen gefundenen Baustein
+  HIGHLIGHT.PADDING = 4      -- Rand der Hervorhebung um einen gefundenen Baustein
   HIGHLIGHT.SECONDS = 2
   HIGHLIGHT.ALPHA = 0.3
   local SIDEBAR_BUTTON_GAP = 12      -- Abstand zwischen Seitenleiste und "Standard"
@@ -130,9 +136,9 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
   -- Für eigene Bausteine des Fensters (z.B. Profil-Liste)
   OptionsBuilder.MARGIN = MARGIN
-  OptionsBuilder.ROW_BUTTON = 30
-  OptionsBuilder.BUTTON_HEIGHT = 22
-  OptionsBuilder.CHOOSER_TAB_GAP = 10
+  OptionsBuilder.ROW_BUTTON = 36
+  OptionsBuilder.BUTTON_HEIGHT = 28  -- DESIGN.md: Controls 28 (kompakt)
+  OptionsBuilder.CHOOSER_TAB_GAP = 8
   local ROW_BUTTON = OptionsBuilder.ROW_BUTTON
   local BUTTON_HEIGHT = OptionsBuilder.BUTTON_HEIGHT
   local CHOOSER_TAB_GAP = OptionsBuilder.CHOOSER_TAB_GAP
@@ -266,7 +272,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local host = options.host or DEFAULT_HOST
     local L = host.L
 
-    local panel = Widgets.CreatePanel(options.name, options.alpha)
+    local panel = Widgets.CreatePanel(options.name, options.alpha, true)  -- immer neutraler Look (DESIGN.md)
     panel:SetWidth(MIN_WIDTH)  -- wächst mit den Texten der gewählten Sprache (fitWidth)
     panel:SetPoint("CENTER")
     panel:SetFrameStrata("DIALOG")
@@ -278,6 +284,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- Fensterkopf wie bei allen Fenstern: Titel links, rechts Schließen, davor Suchfeld und Schalter "Erweitert"
     local windowHeader = Widgets.CreateWindowHeader(panel, "")
     local title = windowHeader.title
+    title:SetFontObject(ns.Theme.Font("heading"))  -- DESIGN.md: Fenstertitel 16
 
     -- { run(db), owner }: owner = Seite oder Unterseite, auf der das Steuerelement steht (nil = immer sichtbar: Reiter,
     -- Fuß-Buttons). Bei offenem Fenster aktualisiert ein Apply nur die sichtbaren (Roadmap 395); verborgene Seiten
@@ -351,7 +358,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local function beginItem(definition, isSection)
       local item = {
         owner = page, startY = nextRowY, anchors = {}, widgets = {}, shift = 0, placedShift = 0, hidden = false,
-        advanced = definition and definition.advanced or false, resets = resetsOf(definition, host),
+        advanced = definition and definition.advanced or false, resets = resetsOf(definition, definition and definition.host or host),
         section = not isSection and sectionOf[page] or nil, isSection = isSection,
       }
       itemsOf[page] = itemsOf[page] or {}
@@ -379,6 +386,26 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     local stopPreviews  -- unten definiert: laufende Vorschauen beenden
 
+    -- Feste Seitenfelder (builder.SetSidePanel): rechts neben dem Scrollbereich, nur solange ihre Seite sichtbar ist; der
+    -- Scrollbereich und die Inhaltsbreite des Reiters schrumpfen um die Breite des gezeigten Felds
+    local sidePanels = {}  -- { owner = Seiten-Rahmen, tab, width, frame }
+    local layoutDone = false  -- Finish hat die Scrollbereiche verankert
+    local scrollBottomInset = 0
+
+    local function layoutSidePanels()
+      if not layoutDone then return end
+      for _, tab in ipairs(pages) do tab.sideWidth = 0 end
+      for _, side in ipairs(sidePanels) do
+        local visible = side.owner:IsVisible()
+        side.frame:SetShown(visible)
+        if visible then side.tab.sideWidth = side.width end
+      end
+      for _, tab in ipairs(pages) do
+        tab.scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -tab.sideWidth, scrollBottomInset)
+        tab.frame:SetWidth(panel:GetWidth() - tab.sideWidth)
+      end
+    end
+
     local function showPage(selected)
       stopPreviews()
       shownTab = selected
@@ -386,6 +413,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         entry.scroll:SetShown(entry == selected)
         entry.tabButton:SetActive(entry == selected)
       end
+      layoutSidePanels()
       savePage()
       catchUp()
     end
@@ -404,6 +432,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         entry.button:SetActive(entry == selected)
       end
       if bar.updateButtons then bar.updateButtons() end
+      layoutSidePanels()
       scrollTo(bar.tab)
       savePage()
       catchUp()
@@ -571,7 +600,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     results:SetPoint("TOPLEFT", MARGIN, SEARCH.RESULTS_TOP)
     results:SetPoint("TOPRIGHT", -MARGIN, SEARCH.RESULTS_TOP)
     results:Hide()
-    ns.Theme.RegisterPanel(results, 1)
+    ns.Theme.RegisterPanel(results, 1, true)
     local resultRows = {}  -- angelegt bei Bedarf, höchstens SEARCH.MAX_RESULTS + 1 (Zeile "... und n weitere")
     local rowEntries = {}  -- [Zeilennummer] = Treffer; false = Zeile ohne Sprung ("nichts gefunden", "... weitere")
     local selected         -- mit den Pfeiltasten gewählte Zeile (Enter)
@@ -844,7 +873,15 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- Zurücksetzen je Einstellung (LT-653)
     -------------------------------------------------------------------------
     -- Einstellungen, wie sie im Standard aussähen: get(defaultsDb) eines Bausteins mit setting liefert seinen Standard
-    local defaultsDb = setmetatable({}, { __index = function(_, key) return host.default(key) end })
+    -- Ein Baustein kann ein eigenes host tragen (Cooldown Time als Reiter in Level Time: Texte aus Level Time, aber
+    -- Einstellungen, Standardwerte und Setzen aus dem eigenen Addon); ohne Angabe gilt das host des Fensters
+    local function hostOf(definition) return definition.host or host end
+    local defaultsDbs = {}  -- [host] = Stand der Standardwerte
+    local function defaultsFor(definition)
+      local owner = hostOf(definition)
+      defaultsDbs[owner] = defaultsDbs[owner] or setmetatable({}, { __index = function(_, key) return owner.default(key) end })
+      return defaultsDbs[owner]
+    end
     local changedMarks = {}  -- alle Symbole (Tests)
 
     local function resetValues(resets)
@@ -926,7 +963,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     function builder.AddSection(labelKey, itemOptions)
       local item = beginItem(itemOptions, true)
       if nextRowY ~= CONTENT_TOP then nextRowY = nextRowY - SECTION_GAP end
-      local header = Widgets.CreateSectionHeader(page)
+      local header = Widgets.CreateSectionHeader(page, true)
       header:SetIcon(ns.OptionsIcons and ns.OptionsIcons[labelKey])
       index(localized(labelKey), nil, header)
       item.title = localized(labelKey)  -- Ort eines Treffers: "Reiter > Unterseite · Abschnitt"
@@ -958,15 +995,21 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       beginItem(slider)
       local control = Widgets.CreateSlider(page, slider.min, slider.max, slider.step, slider.set)
       index(localized(slider.label), slider.label .. "_TIP", control)
-      addRow(control, ROW_SLIDER, true)
+      control.label:SetFontObject(ns.Theme.Font("body"))  -- Beschriftung weiß wie bei den Schaltern, Wert leiser
+      control.valueText:SetTextColor(unpack(ns.Theme.COLORS.textSecondary))
+      control:SetWidth(Widgets.SLIDER_MAX_WIDTH)
+      addRow(control, ROW_SLIDER)
       addTooltip(control.slider, slider.label .. "_TIP", localized(slider.label))
       local updateChanged = attachChanged(control, control.label, currentItem.resets, { control.slider },
-        slider.setting and function() return slider.format(slider.get(defaultsDb)) end)
+        slider.setting and function() return slider.format(slider.get(defaultsFor(slider))) end)
       local updateLock = attachLock(slider, control, control, control, localized(slider.label), slider.label .. "_TIP")
       onRefresh(function(db)
         local value = slider.get(db)
         control.label:SetText(L[slider.label])
         control:SetValueSilently(value, slider.format(value))
+        -- lange Beschriftungen (fr/es) dürfen den Wert nicht überdecken: der Regler wird dann breiter
+        control:SetWidth(math.max(Widgets.SLIDER_MAX_WIDTH, (control.label:GetStringWidth() or 0) + SLIDER_VALUE_GAP
+          + (control.valueText:GetStringWidth() or 0)))
         applyEnabled(slider.enabled, db, control, control.slider)
         updateLock(db)
         updateChanged()
@@ -993,14 +1036,14 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         local cell = { checkbox = checkbox, column = column, y = y, advanced = toggle.advanced }
         table.insert(toggleCells, cell)
         table.insert(item.cells, cell)
-        local resets = resetsOf(toggle, host)
+        local resets = resetsOf(toggle, hostOf(toggle))
         for _, reset in ipairs(resets) do table.insert(item.resets, reset) end
         local tipKey = toggle.tip or (toggle.label .. "_TIP")
         local function labelText() return checkbox.label:GetText() end
         addTooltip(checkbox, tipKey, labelText)
         index(labelText, tipKey, checkbox, checkbox.label, y, cell)
         local updateChanged = attachChanged(checkbox, checkbox.label, resets, { checkbox }, toggle.setting and function()
-          return toggle.get(defaultsDb) and L.OPTIONS_VALUE_ON or L.OPTIONS_VALUE_OFF
+          return toggle.get(defaultsFor(toggle)) and L.OPTIONS_VALUE_ON or L.OPTIONS_VALUE_OFF
         end)
         local updateLock = attachLock(toggle, checkbox, checkbox, checkbox.label, labelText, tipKey)
         cell.isOn = function(db) return toggle.get(db) and true or false end  -- Zähler eingeklappter Abschnitte
@@ -1031,6 +1074,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       local widgets = {}
       for i, definition in ipairs(buttons) do
         local button = Widgets.CreateButton(row, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, definition.onClick)
+        button:SetNeutral(true)
         if i == 1 then
           button:SetPoint("TOPLEFT", row, "TOPLEFT")
         else
@@ -1038,14 +1082,11 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         end
         addTooltip(button, definition.label .. "_TIP", localized(definition.label))
         index(localized(definition.label), definition.label .. "_TIP", button)
-        onRefresh(function() setMeasuredText(button, "SetText", L[definition.label]) end)
+        onRefresh(function()
+          if setMeasuredText(button, "SetText", L[definition.label]) then Widgets.FitButton(button, BUTTON_ROW_MIN_WIDTH) end
+        end)
         widgets[i] = button
       end
-      -- Breite gleichmäßig auf die Buttons verteilen, sobald die Zeile ihre Größe kennt
-      row:SetScript("OnSizeChanged", function(_, width)
-        local each = (width - BUTTON_ROW_GAP * (#widgets - 1)) / #widgets
-        for _, button in ipairs(widgets) do button:SetWidth(math.max(BUTTON_ROW_MIN_WIDTH, each)) end
-      end)
       table.insert(buttonRows, widgets)
       endItem()
     end
@@ -1053,13 +1094,15 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- options = { advanced, text = function() -> Beschriftung statt L[labelKey], enabled = function(db) } optional
     function builder.AddButton(labelKey, onClick, itemOptions)
       beginItem(itemOptions)
-      local button = Widgets.CreateButton(page, MIN_WIDTH - 2 * MARGIN, BUTTON_HEIGHT, onClick)
+      local button = Widgets.CreateButton(page, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, onClick)
+      button:SetNeutral(true)
       index(localized(labelKey), labelKey .. "_TIP", button)
-      addRow(button, ROW_BUTTON, true)
+      addRow(button, ROW_BUTTON)  -- Breite folgt dem Text (SetButtonText)
       addTooltip(button, labelKey .. "_TIP", localized(labelKey))
       local updateLock = attachLock(itemOptions, button, button, button, localized(labelKey), labelKey .. "_TIP")
       onRefresh(function(db)
-        button:SetText(itemOptions and itemOptions.text and itemOptions.text() or L[labelKey])
+        Widgets.SetButtonText(button, itemOptions and itemOptions.text and itemOptions.text() or L[labelKey],
+          BUTTON_ROW_MIN_WIDTH)
         if itemOptions and itemOptions.enabled then applyEnabled(itemOptions.enabled, db, button) end
         updateLock(db)
       end)
@@ -1076,7 +1119,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       for _, entry in ipairs(previews) do
         if entry.started and entry.preview.active() then
           entry.preview.stop()
-          entry.button:SetText(entry.text())
+          Widgets.SetButtonText(entry.button, entry.text(), BUTTON_ROW_MIN_WIDTH)
         end
         entry.started = false
       end
@@ -1101,27 +1144,20 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
           preview.start()
         end
         entry.started = preview.active()
-        entry.button:SetText(definition.text())
+        Widgets.SetButtonText(entry.button, definition.text(), BUTTON_ROW_MIN_WIDTH)
       end, definition)
       table.insert(previews, entry)
     end
 
-    -- Buttons unten auf allen Reitern in zwei Spalten, Zeilen von unten nach oben
+    -- Buttons unten auf allen Reitern rechtsbündig in zwei Spalten, Zeilen von unten nach oben; Breite = längster Text
+    -- (alle gleich breit), Anordnung setzt placeFooter (fitWidth)
     local footerButtons = {}
     local function footerRows()
       return math.ceil(#footerButtons / 2)
     end
     function builder.AddFooterButton(labelKey, onClick)
-      local button = Widgets.CreateButton(panel, MIN_WIDTH / 2, BUTTON_HEIGHT, onClick)
-      local slot = #footerButtons
-      local y = MARGIN + math.floor(slot / 2) * ROW_BUTTON
-      if slot % 2 == 0 then
-        button:SetPoint("BOTTOMLEFT", MARGIN, y)
-        button:SetPoint("BOTTOMRIGHT", panel, "BOTTOM", -FOOTER_COLUMN_GAP / 2, y)
-      else
-        button:SetPoint("BOTTOMLEFT", panel, "BOTTOM", FOOTER_COLUMN_GAP / 2, y)
-        button:SetPoint("BOTTOMRIGHT", -MARGIN, y)
-      end
+      local button = Widgets.CreateButton(panel, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, onClick)
+      button:SetNeutral(true)
       table.insert(footerButtons, button)
       addTooltip(button, labelKey .. "_TIP", localized(labelKey))
       addRefresher(function() setMeasuredText(button, "SetText", L[labelKey]) end, nil)
@@ -1141,9 +1177,14 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         end
         return builder.AddDropdown({
           label = chooser.label, setting = chooser.setting, advanced = chooser.advanced, enabled = chooser.enabled,
-          choices = function() return choices end,
-          get = function(db) return db[chooser.setting] end,
-          set = function(value) host.set(chooser.setting, value) end,
+          choices = function()
+            -- group (optional, Funktion -> Überschrift) wird erst beim Öffnen aufgelöst (Sprachwechsel)
+            for i, choice in ipairs(chooser.choices) do choices[i].group = choice.group and choice.group() end
+            return choices
+          end,
+          host = chooser.host,
+          get = function(db) return (chooser.host and chooser.host.db() or db)[chooser.setting] end,
+          set = function(value) hostOf(chooser).set(chooser.setting, value) end,
           nameOf = function(value) return names[value] and names[value]() or tostring(value) end,
         })
       end
@@ -1155,7 +1196,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       local anchor = label
       for _, choice in ipairs(chooser.choices) do
         local tab = track(Widgets.CreateTab(page, "GameFontHighlight", function()
-          host.set(chooser.setting, choice.value)
+          hostOf(chooser).set(chooser.setting, choice.value)
         end))
         tab:SetPoint("LEFT", anchor, "RIGHT", CHOOSER_TAB_GAP, 0)
         anchor = tab
@@ -1163,14 +1204,14 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         addTooltip(tab, chooser.label .. "_TIP", localized(chooser.label))
         onRefresh(function(db)
           setMeasuredText(tab, "SetLabel", choice.name())
-          tab:SetActive(db[chooser.setting] == choice.value)
+          tab:SetActive((chooser.host and chooser.host.db() or db)[chooser.setting] == choice.value)
           applyEnabled(chooser.enabled, db, tab)
         end)
       end
       index(localized(chooser.label), chooser.label .. "_TIP", label, row.tabs[#row.tabs])
       nextRowY = nextRowY - ROW_CHOOSER
       local updateChanged = attachChanged(row.tabs[#row.tabs], row.tabs[#row.tabs], currentItem.resets, row.tabs, function()
-        local default = host.default(chooser.setting)
+        local default = hostOf(chooser).default(chooser.setting)
         for _, choice in ipairs(chooser.choices) do
           if choice.value == default then return choice.name() end
         end
@@ -1205,7 +1246,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         end
         ns.Dropdown.Open(button, {
           entries = entries,
-          current = dropdown.get(host.db()),
+          current = dropdown.get(hostOf(dropdown).db()),
           onPick = dropdown.set,
         })
       end))
@@ -1221,7 +1262,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       index(localized(dropdown.label), dropdown.label .. "_TIP", label, button)
       nextRowY = nextRowY - ROW_CHOOSER
       local updateChanged = attachChanged(button, button, currentItem.resets, { button },
-        dropdown.setting and function() return dropdown.nameOf(dropdown.get(defaultsDb)) end)
+        dropdown.setting and function() return dropdown.nameOf(dropdown.get(defaultsFor(dropdown))) end)
       local updateLock = attachLock(dropdown, button, label, button, localized(dropdown.label), dropdown.label .. "_TIP")
       onRefresh(function(db)
         updateLock(db)
@@ -1260,7 +1301,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       index(localized(input.label), input.label .. "_TIP", label, box)
       nextRowY = nextRowY - ROW_CHOOSER
       local updateChanged = attachChanged(box, box, currentItem.resets, { box },
-        input.setting and function() return input.get(defaultsDb) end)
+        input.setting and function() return input.get(defaultsFor(input)) end)
       local updateLock = attachLock(input, box, label, box, localized(input.label), input.label .. "_TIP")
       onRefresh(function(db)
         updateLock(db)
@@ -1271,6 +1312,19 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         applyEnabled(input.enabled, db, label, box)
       end)
       endItem()
+    end
+
+    -- Festes Feld rechts neben dem Scrollbereich der aktuellen (Unter-)Seite, z.B. die Vorschau im Alarm-Editor:
+    -- side = { width, build(frame) einmalig, refresh(frame, db) bei jedem Refresh der Seite }; es bleibt beim Scrollen stehen
+    -- und ist nur sichtbar, solange seine Seite es ist. Rückgabe: der Rahmen.
+    function builder.SetSidePanel(side)
+      local frame = CreateFrame("Frame", nil, panel)
+      frame:SetWidth(side.width)
+      frame:Hide()
+      table.insert(sidePanels, { owner = page, tab = currentTab, width = side.width + 2 * MARGIN, frame = frame })
+      side.build(frame)
+      if side.refresh then onRefresh(function(db) side.refresh(frame, db) end) end
+      return frame
     end
 
     -- Erklärung als "?" am Kopf des letzten Abschnitts der Seite (Tooltip) statt als dauerhafter Text; mehrere Hinweise
@@ -1338,6 +1392,11 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       local wanted = -lowestBottom + FOOTER_GAP + footerHeight - tabRowHeight
       wantedHeight = wanted
       panel:SetHeight(math.min(wanted, maxPanelHeight()))  -- noch ohne db; der erste Refresh nimmt die gespeicherte
+      scrollBottomInset = footerHeight
+      for _, side in ipairs(sidePanels) do
+        side.frame:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -MARGIN, SCROLL_TOP + tabRowHeight)
+        side.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -MARGIN, footerHeight)
+      end
       for _, entry in ipairs(pages) do
         entry.scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, SCROLL_TOP + tabRowHeight)
         entry.scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, footerHeight)
@@ -1352,6 +1411,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
           tab = pages[1], where = options.title,
         })
       end
+      layoutDone = true
       showPage(pages[1])
     end
 
@@ -1397,11 +1457,28 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       return button:GetTextWidth() + BUTTON_TEXT_PADDING
     end
 
-    -- Beide Button-Spalten sind gleich breit: so breit wie der längste Text, doppelt plus Abstand
-    local function footerWidth()
-      local widest = 0
+    -- Beide Button-Spalten sind gleich breit: so breit wie der längste Text (nie unter BUTTON_ROW_MIN_WIDTH)
+    local function footerButtonWidth()
+      local widest = BUTTON_ROW_MIN_WIDTH
       for _, button in ipairs(footerButtons) do widest = math.max(widest, fitButton(button)) end
-      return 2 * widest + FOOTER_COLUMN_GAP
+      return math.ceil(widest)
+    end
+
+    local function footerWidth()
+      return 2 * footerButtonWidth() + FOOTER_COLUMN_GAP
+    end
+
+    -- Fußknöpfe rechtsbündig: rechte Spalte am Rand, linke daneben
+    local function placeFooter()
+      local width = footerButtonWidth()
+      for slot, button in ipairs(footerButtons) do
+        local position = slot - 1
+        local y = MARGIN + math.floor(position / 2) * ROW_BUTTON
+        local column = position % 2  -- 1 = rechts
+        button:SetWidth(width)
+        button:ClearAllPoints()
+        button:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -(MARGIN + (1 - column) * (width + FOOTER_COLUMN_GAP)), y)
+      end
     end
 
     -- Eine Button-Zeile braucht Platz für alle Texte nebeneinander
@@ -1422,6 +1499,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         cell.checkbox:ClearAllPoints()
         cell.checkbox:SetPoint("TOPLEFT", MARGIN + cell.column * column, cell.y)
       end
+      placeFooter()
       local offset = sidebarOffset()
       for _, bar in ipairs(sidebars) do
         for _, entry in ipairs(bar.entries) do
@@ -1436,11 +1514,13 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         and Widgets.CHECKBOX_LABEL_GAP + builder.modeCheckbox.label:GetStringWidth() + 26 + HEADER_GAP or 0
       local titleRow = 16 + title:GetStringWidth() + HEADER_GAP + SEARCH.WIDTH + TEXT_INPUT_BORDER + HEADER_GAP + modeWidth
         + HEADER_CLOSE_WIDTH - 2 * MARGIN
-      local content = math.max(offset + 2 * column, widestChooserRow(), tabsHidden and 0 or pageTabs:Width(), footerWidth(),
+      local sideWidth = 0
+      for _, side in ipairs(sidePanels) do sideWidth = math.max(sideWidth, side.width) end
+      local content = math.max(offset + 2 * column + sideWidth, widestChooserRow(), tabsHidden and 0 or pageTabs:Width(), footerWidth(),
         buttonRowsWidth(), titleRow)
       fittedWidth = math.max(MIN_WIDTH, content + 2 * MARGIN)
       panel:SetWidth(panelWidth())
-      for _, entry in ipairs(pages) do entry.frame:SetWidth(panel:GetWidth()) end
+      for _, entry in ipairs(pages) do entry.frame:SetWidth(panel:GetWidth() - (entry.sideWidth or 0)) end
     end
 
     local refreshPending = false  -- Einstellungen haben sich bei geschlossenem Fenster geändert
@@ -1473,7 +1553,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     -- Beim Ziehen nur die Seiten mitziehen (Abschnitte und Regler strecken sich); fitWidth bleibt die Untergrenze
     panel:HookScript("OnSizeChanged", function(_, width)
-      for _, entry in ipairs(pages) do entry.frame:SetWidth(width) end
+      for _, entry in ipairs(pages) do entry.frame:SetWidth(width - (entry.sideWidth or 0)) end
     end)
 
     builder.sizeGrip = Widgets.CreateSizeGrip(panel, sizeBounds, function(width, height)
@@ -1732,6 +1812,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       bar.undoButton = Widgets.CreateButton(bar.parent, SIDEBAR_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
         if bar.shown then builder.UndoReset(bar.shown.key) end
       end)
+      bar.resetButton:SetNeutral(true)
+      bar.undoButton:SetNeutral(true)
       addTooltip(bar.resetButton, "OPTIONS_RESET_PAGE_TIP", localized("OPTIONS_RESET_PAGE"))
       addTooltip(bar.undoButton, "OPTIONS_RESET_UNDO_TIP", localized("OPTIONS_RESET_UNDO"))
       function bar.updateButtons()

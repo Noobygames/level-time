@@ -200,7 +200,8 @@ local function pack(argument)
       ns.Print(string.format("%s  (%s)", Packs.Label(entry.key), entry.key))
     end
   elseif action == "save" then
-    local err = Packs.Save(name)
+    -- Überschreiben nur über das Fenster (mit Rückfrage); hier erst löschen
+    local err = Packs.Exists(name) and string.format(L.SG_ERR_PACK_EXISTS, strtrim(name)) or Packs.Save(name)
     ns.Print(err or string.format(L.SG_CHAT_PACK_SAVED, name))
   elseif action == "delete" then
     ns.Print(Packs.Delete(name) and string.format(L.SG_CHAT_PACK_DELETED, name)

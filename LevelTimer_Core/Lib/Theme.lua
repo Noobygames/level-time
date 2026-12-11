@@ -5,6 +5,7 @@
 -- geladen hat, dessen Schriften), themeFontSize (Versatz in Punkten), themeOutline (none/outline/thick).
 -- Farben sind Tabellen, die beim Anwenden an Ort und Stelle überschrieben werden: wer sich eine Farbe merkt
 -- (local COLOR = Theme.COLORS.good), sieht nach einem Preset-Wechsel beim nächsten Zeichnen die neue.
+-- Theme.NEUTRAL: fester neutraler Look für Bedienfenster (Einstellungen), unabhängig vom Preset.
 -- Lädt vor allen UI-Modulen; sein Apply läuft daher vor ihren (Schriften und Farben stehen, wenn sie messen).
 LevelTimerCore.Define("Theme", function(addonName, ns)
 
@@ -70,6 +71,19 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
     -- XP-Balken: Erholung und XP der fertigen Quests (Deckkraft setzt UI/WindowElements.lua)
     xpRested = { 0.3, 0.55, 1 },
     xpQuests = { 1, 0.8, 0.2 },
+  }
+
+  -- Neutraler Look der Bedienfenster (Einstellungen, DESIGN.md): fest, unabhängig vom Preset; nur Akzent und Schrift
+  -- kommen weiter aus dem Preset. Panel #08080a, Rahmen #555, Knopf #1d1d1d (Hover #333, gedrückt #111).
+  Theme.NEUTRAL = {
+    background = { 8 / 255, 8 / 255, 10 / 255 },
+    border = { 0x55 / 255, 0x55 / 255, 0x55 / 255 },
+    buttonFace = { 0x1d / 255, 0x1d / 255, 0x1d / 255 },
+    buttonFaceHover = { 0.2, 0.2, 0.2 },
+    buttonFacePressed = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },
+    buttonFaceDisabled = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },
+    buttonBorder = { 0x55 / 255, 0x55 / 255, 0x55 / 255 },
+    buttonBorderDisabled = { 0.2, 0.2, 0.2 },
   }
 
   -- Rahmenstile: tooltip = Blizzards Tooltip-Grund mit goldenem Rand, flat = einfarbig mit 1-px-Rand (nur
@@ -386,11 +400,11 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
     return parts
   end
 
-  local function setFlat(frame, color, alpha, showBorder)
+  local function setFlat(frame, color, alpha, showBorder, borderColor)
     local parts = flatParts(frame)
     parts.background:SetColorTexture(color[1], color[2], color[3], alpha)
     parts.background:Show()
-    local border = Theme.COLORS.border
+    local border = borderColor or Theme.COLORS.border
     for _, line in pairs(parts.lines) do
       line:SetColorTexture(border[1], border[2], border[3], 1)
       line:SetShown(showBorder)
@@ -406,7 +420,15 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
 
   -- Fenster im Stil des Presets. alpha = Deckkraft des Grunds; bei 0 verschwindet auch der Rand (sonst bliebe ein
   -- schwebender Goldrahmen stehen). chroma = { r, g, b } für einen deckenden Grund ohne Rand (OBS-Freistellung).
+  local neutralPanels = setmetatable({}, { __mode = "k" })  -- Fenster im neutralen Look (Theme.NEUTRAL)
+
   function Theme.ApplyPanel(frame, alpha, chroma)
+    if neutralPanels[frame] and not chroma then
+      if rawget(frame, "themeStyle") ~= Theme.BORDER_FLAT and frame.ClearBackdrop then frame:ClearBackdrop() end
+      setFlat(frame, Theme.NEUTRAL.background, alpha, alpha > 0, Theme.NEUTRAL.border)
+      frame.themeStyle = Theme.BORDER_FLAT
+      return
+    end
     local style = active.panelBorder
     local color = chroma or Theme.COLORS.background
     local backgroundAlpha = chroma and 1 or alpha * active.panelAlpha
@@ -436,8 +458,10 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
   local cards = setmetatable({}, { __mode = "k" })
 
   -- Fenster mit fester Deckkraft (Einstellungen, Historie, ...), folgt dem Preset
-  function Theme.RegisterPanel(frame, alpha)
+  -- neutral = true: immer der neutrale Look, ohne Preset-Faktor für die Deckkraft (Einstellungsfenster)
+  function Theme.RegisterPanel(frame, alpha, neutral)
     panels[frame] = alpha
+    neutralPanels[frame] = neutral or nil
     Theme.ApplyPanel(frame, alpha)
   end
 

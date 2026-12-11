@@ -510,6 +510,25 @@ function wow.levelUp(newLevel, newXpMax, gains)
   wow.state.xpMax = newXpMax or wow.state.xpMax
 end
 
+-- Item-Links in den echten Formaten: Forever |cnIQ<q>:...|r, älter |cffRRGGBB...|r (Stufe fest 70)
+local QUALITY_HEX = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80", "00ccff" }
+function wow.itemLink(itemId, name, quality)
+  return string.format("|cnIQ%d:|Hitem:%d::::::::70:::::|h[%s]|h|r", quality or 2, itemId, name)
+end
+function wow.hexItemLink(itemId, name, quality)
+  return string.format("|cff%s|Hitem:%d::::::::70:::::|h[%s]|h|r", QUALITY_HEX[quality or 2], itemId, name)
+end
+
+-- Bosskampf wie im Client: Chat-Sperre während des Kampfs (ENCOUNTER_START/END: id, name, difficultyID, groupSize[, success])
+function wow.startEncounter(id, name)
+  wow.state.chatLockdown = true
+  wow.fire("ENCOUNTER_START", id, name, 1, 5)
+end
+function wow.endEncounter(id, name, success)
+  wow.state.chatLockdown = false
+  wow.fire("ENCOUNTER_END", id, name, 1, 5, success == false and 0 or 1)
+end
+
 ---------------------------------------------------------------------------
 -- WoW-Globals
 ---------------------------------------------------------------------------
@@ -517,7 +536,7 @@ local state = wow.state
 
 -- Nachgebaute API nach Bereichen (tests/stub/*.lua), in dieser Reihenfolge wie zuvor in einer Datei
 local stub = { state = state, newFrame = newFrame, ADDON_DIR = ADDON_DIR }
-for _, part in ipairs({ "ui", "chat", "units", "addons", "player", "comfort", "economy", "social", "damagemeter" }) do
+for _, part in ipairs({ "ui", "chat", "units", "addons", "player", "comfort", "economy", "social", "damagemeter", "cooldowns" }) do
   local chunk, err = loadfile(ADDON_DIR .. "/tests/stub/" .. part .. ".lua")
   if not chunk then error(err, 0) end
   chunk(stub)
@@ -541,8 +560,32 @@ if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = 2 e
 -- Szenarien mit "battletime_only" im Namen: Battle Time allein (ohne Level Time); "without_battletime": Level Time allein
 local battleTimeOnly = (SCENARIO or ""):find("battletime_only", 1, true) ~= nil
 local withoutBattleTime = (SCENARIO or ""):find("without_battletime", 1, true) ~= nil
+-- Szenarien mit "cooldowntime" im Namen laden Cooldown Time (global `cooldownTime`); mit "cooldowntime_only" allein:
+-- weder Level Time noch Battle Time
+local cooldownTimeLoaded = (SCENARIO or ""):find("cooldowntime", 1, true) ~= nil
+local cooldownTimeOnly = (SCENARIO or ""):find("cooldowntime_only", 1, true) ~= nil
 if withoutBattleTime then state.addOnsUnavailable = { BattleTime = true } end
-for line in (battleTimeOnly and function() end or io.lines(ADDON_DIR .. "/LevelTimer.toc")) do
+local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil
+if cooldownTimeLoaded and not cooldownTimeHosted then
+  state.addOnsUnavailable = state.addOnsUnavailable or {}
+  state.addOnsUnavailable.CooldownTime = true
+end
+-- Schwester-Addon Cooldown Time (Szenarien *cooldowntime*): eigener Namespace, global `cooldownTime` (CooldownTimeAPI);
+-- lädt im Client vor Level Time (dessen OptionalDeps), dessen Reiter baut daher mit. Nur Szenarien mit "cooldowntime_hosted"
+-- zeigen den Reiter; in den übrigen ist Cooldown Time für Level Time nicht ladbar und läuft mit eigenem Fenster
+if cooldownTimeLoaded then
+  cooldownTime = {}
+  for line in io.lines(ADDON_DIR .. "/CooldownTime/CooldownTime.toc") do
+    line = line:gsub("\r", ""):gsub("\\", "/")
+    if line ~= "" and not line:match("^#") then
+      local chunk, err = loadfile(ADDON_DIR .. "/CooldownTime/" .. line)
+      if not chunk then error(err, 0) end
+      chunk("CooldownTime", cooldownTime)
+    end
+  end
+end
+
+for line in ((battleTimeOnly or cooldownTimeOnly) and function() end or io.lines(ADDON_DIR .. "/LevelTimer.toc")) do
   line = line:gsub("\r", ""):gsub("\\", "/")  -- .toc-Pfade mit \ wie bei Blizzard
   if line ~= "" and not line:match("^#") then
     local chunk, err = loadfile(ADDON_DIR .. "/" .. line)
@@ -573,7 +616,7 @@ local externalView = addon.WindowModel and addon.WindowModel.SetExternalView
 if oldLevelTime then addon.BATTLETIME_HOST, addon.WindowModel.SetExternalView = nil, nil end
 -- Szenarien "*level_time_41*": Level Time 4.0/4.1 (Einhängepunkte vorhanden, aber noch ohne Marke)
 if (SCENARIO or ""):find("level_time_41", 1, true) then addon.BATTLETIME_HOST = nil end
-for line in (withoutBattleTime and function() end or io.lines(ADDON_DIR .. "/BattleTime/BattleTime.toc")) do
+for line in ((withoutBattleTime or cooldownTimeOnly) and function() end or io.lines(ADDON_DIR .. "/BattleTime/BattleTime.toc")) do
   line = line:gsub("\r", ""):gsub("\\", "/")
   if line ~= "" and not line:match("^#") then
     local chunk, err = loadfile(ADDON_DIR .. "/BattleTime/" .. line)

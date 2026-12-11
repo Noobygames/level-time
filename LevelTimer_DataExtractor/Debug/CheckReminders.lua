@@ -38,6 +38,14 @@ local SITUATIONS = {
   ["LT287.books.collected"] = { trigger = "bookRead" },
   ["LT279.kills.events"] = { trigger = "afterCombat", instance = true },
   ["LT267.combatlog.api"] = { trigger = "afterCombat" },
+  ["LT708.raid.capture"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.timelineLive"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.restrictions"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.castIdentity"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.bossUnits"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.bossEmote"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.targetSwap"] = { trigger = "afterCombat", instance = true },
+  ["LT708.raid.auraSound"] = { trigger = "afterCombat", instance = true },
   ["LT52.combatlog.guid"] = { trigger = "afterCombat", instance = true },  -- LT-278: unitCasts
   ["LT252.map.zoneLevels"] = { trigger = "worldMapOpen" },
 }

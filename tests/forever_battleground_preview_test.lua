@@ -49,7 +49,7 @@ expect("Vorschau av", Status.PreviewKey(), "av")
 expect("av: Zeilen für Türme und Friedhöfe", #Display.StandingLines(), 2)
 expect("av: zwei Ziele", #Status.Objectives(), 2)
 
--- Warsongschlucht: nur Spielstand, keine Ziele; Tiefwind: ein Ziel
+-- Warsongschlucht: nur Spielstand, keine Ziele; Darkspear-Inseln: ein Ziel
 SlashCmdList.BATTLETIME("preview wsg")
 refresh()
 expect("wsg: keine Ziele", #Status.Objectives(), 0)

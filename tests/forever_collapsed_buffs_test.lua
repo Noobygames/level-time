@@ -19,3 +19,50 @@ wow.update(1)
 expect("Wasserschild eingeklappt sichtbar", CollapsedBuffs.ShownCount(), 1)
 expect("Stapel", (CollapsedBuffs.IconTexts(1)), "3")
 expect("keine Fehler", #wow.errors, 0)
+
+-- LT-659: im Kampf (Auren gesperrt) zeigt Blizzards Aura-Container die gewählten Buffs; gebaut einmal ohne Sperre
+local containers = wow.state.auraContainers or {}
+expect("ein Container gebaut", #containers, 1)
+local container = containers[1]
+local group = container._groups.chosen
+expect("Vorlage", container._template, "CustomAuraContainerTemplate")
+expect("Einheit", container._unit, "player")
+expect("Filter", group.filterString, "HELPFUL")
+expectTrue("Forever-Wasserschild im Filter", group.options.candidateFilters.includeSpellIDs[FOREVER_WATER_SHIELD])
+expect("höchstens so viele wie Symbole", group.options.maxFrameCount, CollapsedBuffs.MAX_ICONS)
+local state = CollapsedBuffs.ContainerState()
+expectTrue("ohne Sperre: Halter aus", state.built and not state.holderShown)
+
+-- LT-712: der Halter bleibt gezeigt (Alpha 0), hängt nicht am Anzeigerahmen und wird im Kampf nie gezeigt/versteckt
+local holder = container._parent
+expectTrue("Halter gezeigt, Alpha 0", holder:IsShown() and holder:GetAlpha() == 0)
+expectTrue("Halter nicht am Anzeigerahmen", holder._parent == UIParent)
+local visibilityCalls = 0
+for _, method in ipairs({ "Show", "Hide", "SetShown" }) do
+  holder[method] = function() visibilityCalls = visibilityCalls + 1 end
+end
+wow.state.aurasSecret = true
+wow.state.combatLockdown = true
+wow.update(1)
+expectTrue("gesperrt: Halter sichtbar", CollapsedBuffs.ContainerState().holderShown)
+expect("gesperrt: Alpha 1", holder:GetAlpha(), 1)
+expectTrue("gesperrt: Halter weiter gezeigt", holder:IsShown())
+expect("gesperrt: eigene Symbole aus", CollapsedBuffs.ShownCount(), 0)
+expectTrue("gesperrt: Anzeige sichtbar", CollapsedBuffs.Frame():IsShown())
+bar.expanded = true
+wow.update(1)
+expectTrue("ausgeklappt: Halter aus", not CollapsedBuffs.ContainerState().holderShown)
+expect("im Kampf nie Show/Hide am Halter", visibilityCalls, 0)
+bar.expanded = false
+wow.state.combatLockdown = false
+
+-- Liste geändert: erst nach der Sperre übernommen, kein zweiter Container
+addon.Set("collapsedBuffsList", "974")
+wow.update(1)
+expectTrue("gesperrt: Filter unverändert", group.options.candidateFilters.includeSpellIDs[FOREVER_WATER_SHIELD])
+wow.state.aurasSecret = false
+wow.update(1)
+expectTrue("danach: neuer Filter", group.options.candidateFilters.includeSpellIDs[974]
+  and not group.options.candidateFilters.includeSpellIDs[FOREVER_WATER_SHIELD])
+expect("weiter ein Container", #containers, 1)
+expect("keine Fehler", #wow.errors, 0)

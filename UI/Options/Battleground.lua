@@ -24,8 +24,14 @@ addToggles({
   dependent(toggle("BG_BAR_SPIRIT_TOGGLE", "bgBarSpirit"), "bgDisplay"),
   dependent(toggle("BG_BAR_START_TOGGLE", "bgBarStart"), "bgDisplay"),
   dependent(toggle("BG_HIDE_GAME_START_TOGGLE", "bgHideGameStart"), "bgBarStart"),
+  dependent(toggle("BG_BAR_FLAG_RETURN_TOGGLE", "bgBarFlagReturn"), "bgDisplay"),
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
+  dependent(toggle("BG_SCORE_TOGGLE", "bgDisplayScore"), "bgDisplay"),
+  dependent(toggle("BG_FORECAST_TOGGLE", "bgDisplayForecast"), "bgDisplay"),
+  dependent(toggle("BG_BOSSES_TOGGLE", "bgDisplayBosses"), "bgDisplay", "bgDisplayMap"),
+  dependent(toggle("BG_CARRIERS_TOGGLE", "bgDisplayCarriers"), "bgDisplay", "bgDisplayMap"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
+  toggle("BT_LOCK_FRAME", "battleTimeLocked"),  -- eigene Sperre, unabhängig von der von Level Time
 })
 -- Jeder Klick zeigt das nächste Schlachtfeld; endet beim Seitenwechsel und Schließen (Haken von Battle Time, ältere
 -- Versionen ohne Stopp-Haken laufen weiter wie bisher)
@@ -36,9 +42,19 @@ O.builder.AddPreviewButton("BT_PREVIEW", {
   label = function() return ns.BattlegroundPreviewButtonText and ns.BattlegroundPreviewButtonText() end,
 })
 addFrameScaleSlider("BG_SCALE", "battleground", nil, true)
+-- Nur die Anzeigen von Battle Time verschieben (Besitzer BattleTimeAPI.EDIT_OWNER, Lib/Frames.lua)
+O.addButton("BT_EDIT_LAYOUT", function()
+  O.builder.panel:Hide()  -- Platz für die Anzeigen
+  ns.EditMode.Enter(BattleTimeAPI and BattleTimeAPI.EDIT_OWNER)
+end)
 -- Karte: Eroberungszeiten auf Welt- und Schlachtfeldkarte
 addSection("BT_SECTION_MAP")
-addToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
+addToggles({
+  toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers"),
+  toggle("BG_MAP_HUD_TOGGLE", "bgDisplayMap"),
+  toggle("BG_ALARM_TOGGLE", "bgAlarm"),
+  dependent(toggle("BG_ALARM_SOUND_TOGGLE", "bgAlarmSound"), "bgAlarm"),
+})
 -- Rangliste per gehaltener Taste (nicht in Classic Era, dort fehlt die Schnittstelle)
 if ns.Client.HasBattlegroundScores() then
   addSection("BT_SECTION_SCOREBOARD")

@@ -1,8 +1,11 @@
 -- Notfall bei wenig Leben (Roadmap 267, Einstellung emergencyHighlight, Standard aus), wie RXP: sobald das Leben unter
 -- die Beinahe-Tod-Schwelle fällt (NearDeath.LOW_HEALTH), leuchten die Aktionsknöpfe mit Heiltrank, Gesundheitsstein oder
 -- Notfallzauber, und der Bildschirmrand wird rot. Aus, sobald das Leben über EXIT_HEALTH steigt oder man stirbt.
--- Nur wo UnitHealth lesbar ist (NearDeath.IsAvailable: Classic Era und TBC). In Retail und WoW Forever ist das Leben
--- des Spielers immer geheim (generierte Doku, SecretReturns): dort gibt es weder Schalter noch Hinweis.
+-- Wo UnitHealth lesbar ist (NearDeath.IsAvailable: Classic Era und TBC), entscheidet der Wert mit Abstand (Hysterese).
+-- In Retail und WoW Forever ist das Leben des Spielers immer geheim (generierte Doku, SecretReturns). Dort nur Anzeige
+-- (LT-660): Rand und Knopf-Rahmen sind dauerhaft gezeigt, ihre Alpha kommt ungelesen aus UnitHealthPercent mit einer
+-- Stufenkurve (1 unter der Schwelle, sonst 0; SetAlpha nimmt geheime Werte, AllowedWhenTainted). Ohne Vergleich gibt es
+-- dort keinen Abstand und keinen Zähler (Beinahe-Tode bleiben aus).
 -- Quellen (Blizzard_ActionBar/Shared/ActionButton.lua, alle Clients): Knöpfe tragen ihren Aktionsplatz in button.action,
 -- GetActionInfo(platz) liefert Art ("item", "spell", "macro") und ID. Makros werden nicht ausgewertet.
 -- Die Markierungen sind eigene, ungeschützte Kind-Frames der Knöpfe (wie Glow-Bibliotheken); zeigen/verstecken geht
@@ -23,6 +26,7 @@ local EDGE_SIZE = 48       -- Breite des roten Rands in Pixeln
 local EDGE_ALPHA = 0.35
 local GLOW_SIZE = 3        -- Rahmenstärke um markierte Knöpfe
 local GLOW_ALPHA = 0.9
+local STEP_OFFSET = 0.001  -- Stufenkurven springen schon bei Gleichheit auf den nächsten Punkt: Schwelle selbst zählt mit
 
 -- Eigene Liste: Heiltränke und Gesundheitssteine (Classic Era, TBC), Item-IDs
 Emergency.ITEMS = {
@@ -53,9 +57,32 @@ local dirty = true      -- Leisten neu durchsuchen (Platz, Seite oder Haltung ge
 local marked = {}       -- markierte Knöpfe
 local glows = {}        -- [Knopf] = eigener Rahmen
 local edge              -- roter Bildschirmrand
+local displayAlpha = 1  -- Alpha von Rand und Rahmen; im Nur-Anzeige-Modus geheim, wird nie gelesen
+local lowHealthCurve
+
+-- Leben geheim, aber per Kurve anzeigbar (Retail, Forever)
+local function isDisplayOnly()
+  return not ns.NearDeath.IsAvailable() and UnitHealthPercent ~= nil and C_CurveUtil ~= nil
+    and C_CurveUtil.CreateCurve ~= nil and Enum ~= nil and Enum.LuaCurveType ~= nil
+end
+Emergency.IsDisplayOnly = isDisplayOnly
 
 function Emergency.IsAvailable()
-  return ns.NearDeath.IsAvailable()
+  return ns.NearDeath.IsAvailable() or isDisplayOnly()
+end
+
+-- 1 unter der Beinahe-Tod-Schwelle, sonst 0, als (geheimer) Wert direkt für SetAlpha
+local function lowHealthAlpha()
+  if not lowHealthCurve then
+    lowHealthCurve = C_CurveUtil.CreateCurve()
+    lowHealthCurve:SetType(Enum.LuaCurveType.Step)
+    lowHealthCurve:AddPoint(0, 1)
+    lowHealthCurve:AddPoint(ns.NearDeath.LOW_HEALTH + STEP_OFFSET, 0)
+  end
+  local ok, alpha = pcall(UnitHealthPercent, "player", true, lowHealthCurve)
+  if ok then return alpha end
+  ns.Debug("emergency", "UnitHealthPercent failed: %s", alpha)
+  return 0
 end
 
 local function spellName(spellId)
@@ -130,6 +157,11 @@ local function edgeFrame()
   return edge
 end
 
+local function applyAlpha()
+  if edge then edge:SetAlpha(displayAlpha) end
+  for button in pairs(marked) do glows[button]:SetAlpha(displayAlpha) end
+end
+
 local function clearMarks()
   for button in pairs(marked) do
     if glows[button] then glows[button]:Hide() end
@@ -149,6 +181,7 @@ local function markButtons()
   end
   ns.Debug("emergency", "marked %s", table.concat(names, ", "))
   dirty = false
+  applyAlpha()
 end
 
 local function setActive(on)
@@ -161,6 +194,7 @@ local function setActive(on)
   if on then
     markButtons()
     edgeFrame():Show()
+    applyAlpha()
   else
     clearMarks()
     if edge then edge:Hide() end
@@ -171,9 +205,20 @@ function Emergency.IsActive()
   return active
 end
 
+local function isDead()
+  local dead = UnitIsDeadOrGhost("player")
+  return not ns.IsSecret(dead) and not not dead
+end
+
 local function update()
-  if not (ns.db and ns.db.emergencyHighlight) or not Emergency.IsAvailable() or UnitIsDeadOrGhost("player") then
+  if not (ns.db and ns.db.emergencyHighlight) or not Emergency.IsAvailable() or isDead() then
     setActive(false)
+    return
+  end
+  if isDisplayOnly() then
+    displayAlpha = lowHealthAlpha()
+    setActive(true)
+    applyAlpha()
     return
   end
   local fraction = ns.NearDeath.HealthFraction()
@@ -192,13 +237,22 @@ end
 
 -- Vorschau (Testen-Knopf): Markierung und Rand ein paar Sekunden zeigen, danach gilt wieder der echte Zustand
 function Emergency.Preview()
+  displayAlpha = 1
   setActive(true)
+  applyAlpha()
   C_Timer.After(ns.Frames.PREVIEW_SECONDS, update)
 end
 
+-- Ereignisse kommen gebündelt: höchstens einmal pro Frame neu markieren
+local remarkPending = false
 local function onSlotsChanged()
   dirty = true
-  if active then markButtons() end
+  if not active or remarkPending then return end
+  remarkPending = true
+  C_Timer.After(0, function()
+    remarkPending = false
+    if active and dirty then ns.SafeCall(markButtons) end
+  end)
 end
 
 -- Lebens-Events nur für den Spieler und nur, solange der Hinweis an und verfügbar ist

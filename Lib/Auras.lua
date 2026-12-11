@@ -110,6 +110,18 @@ end
 
 ns.RegisterUnitEvent("UNIT_AURA", "player", Auras.Invalidate)
 
+-- Beschränkung beginnt oder endet (Retail/Forever; fehlt das Event, meldet RegisterEvent nur false): sofort neu lesen
+-- statt bis zu MAX_SNAPSHOT_AGE zu warten. Bei Activating ist die Sperre laut Blizzard-Doku erst nach dem Event-Versand
+-- aktiv; ein in diesem Fenster gelesener Stand wird im nächsten Frame noch einmal verworfen (LT-106).
+ns.RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED", function(_, state)
+  local states = Enum and Enum.AddOnRestrictionState
+  if states and not ns.IsSecret(state) and state == states.Activating then
+    ns.NowAndNextFrame(Auras.Invalidate)
+  else
+    Auras.Invalidate()
+  end
+end)
+
 -- Geht die Buffs des Spielers durch; visit(aura) liefert true zum Abbrechen.
 -- Rückgabe: true, wenn gelesen (vollständig oder bis zum Abbruch), nil wenn der Client Auren verbirgt.
 function Auras.ForEachBuff(visit)

@@ -21,7 +21,6 @@ end
 expect("keine Lua-Fehler", #wow.errors, 0)
 
 -- Proben schreiben nur bei laufendem Log
-addon.DebugLog.SetEnabled(true)
 addon.Runs.Import("kein Lauf")
 expectTrue("Import-Probe", hasLine('"event":"runs.import"') ~= nil and hasLine('"length":9') ~= nil)
 addon.ShowRunImport()

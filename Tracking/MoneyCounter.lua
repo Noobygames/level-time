@@ -39,11 +39,13 @@ ns.RegisterDefaults({
   },
 })
 local Stats = ns.Stats
+local ChatPatterns = ns.ChatPatterns
 
 local CLOSE_GRACE = 2          -- Sekunden, die eine Art nach dem Schließen ihres Fensters noch gilt
 local REPAIR_GRACE = 3         -- Sekunden, in denen die Abbuchung einer Reparatur erwartet wird
 local TRANSFER_GRACE = 3       -- Sekunden, in denen die Goldänderung einer Ein-/Auszahlung an der Bank erwartet wird
 local MONEY_MESSAGE_WAIT = 1   -- Sekunden Abstand zwischen CHAT_MSG_MONEY und der Einnahme, die als Beute gelten
+local MAIL_GRACE = 3           -- Sekunden, in denen die Goldänderung einer Post-Entnahme/-Sendung erwartet wird
 
 -- Fenster: Ereignisse zum Öffnen/Schließen, Zähler für Ausgaben und Einnahmen darin (nil = Sonstiges)
 local WINDOWS = {
@@ -65,6 +67,7 @@ local closedUntil
 local repairUntil    -- GetTime(), bis zu der eine Abbuchung als Reparatur gilt; nil = keine erwartet
 local transferUntil  -- GetTime(), bis zu der eine Goldänderung als Ein-/Auszahlung an der Bank gilt; nil = keine
 local lastMoneyMessageAt  -- GetTime() der letzten CHAT_MSG_MONEY
+local ignoredMail = {}    -- { amount, income, until }: Post-Gold, das kein Verdienst/keine Ausgabe ist (LT-499)
 
 -- true, wenn das Fenster als offen gemerkt war
 local function forgetOpen(window)
@@ -145,6 +148,48 @@ local function bookIncome(amount)
   end)
 end
 
+-- Betreff-Muster der Gebots-Rückerstattungen (überboten, Auktion abgebrochen); fehlt der String, entfällt das Muster
+local refundSubjects = ChatPatterns.CompileGlobals({ "AUCTION_OUTBID_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT" })
+
+local function isOwnCharacter(name)
+  if type(name) ~= "string" or name == "" then return false end
+  local key = name:find("-", 1, true) and name or ns.Database.CharacterKey(name, ns.Database.RealmName())
+  return ns.Database.GetCharacters()[key] ~= nil
+end
+
+local function ignoreMail(amount, income)
+  table.insert(ignoredMail, { amount = amount, income = income, ["until"] = GetTime() + MAIL_GRACE })
+end
+
+-- Gold, das der nächste PLAYER_MONEY als Verdienst (income) bzw. Ausgabe meldet, aber keins ist; Rückgabe: Rest
+local function takeIgnoredMail(amount, income)
+  local now = GetTime()
+  for index = #ignoredMail, 1, -1 do
+    local entry = ignoredMail[index]
+    if now > entry["until"] then
+      table.remove(ignoredMail, index)
+    elseif entry.income == income then
+      local part = math.min(amount, entry.amount)
+      entry.amount = entry.amount - part
+      amount = amount - part
+      if entry.amount <= 0 then table.remove(ignoredMail, index) end
+    end
+  end
+  return amount
+end
+
+-- Post-Gold vom eigenen Charakter und zurückerstattete Gebote sind kein Verdienst (echte Verkäufe kommen als
+-- Rechnungspost "Auktion erfolgreich" und bleiben Einnahme)
+local function noteMailMoney(index)
+  local _, _, sender, subject, money = GetInboxHeaderInfo(index)
+  if ns.IsSecret(sender) or ns.IsSecret(subject) or ns.IsSecret(money) then return end
+  if type(money) ~= "number" or money <= 0 then return end
+  if isOwnCharacter(sender) or (type(subject) == "string" and ChatPatterns.MatchAny(subject, refundSubjects)) then
+    ns.Debug("money", "mail money %s from %s (%s) is no income", money, tostring(sender), tostring(subject))
+    ignoreMail(money, true)
+  end
+end
+
 ns.OnLogout(function()
   for entry in pairs(pendingIncome) do
     pendingIncome[entry] = nil
@@ -157,6 +202,7 @@ ns.OnLogin(function()
   ns.character.money = lastMoney
   openWindows, closedWindow, closedUntil = {}, nil, nil
   repairUntil, transferUntil, lastMoneyMessageAt = nil, nil, nil
+  ignoredMail = {}
 end)
 
 ns.RegisterEvent("PLAYER_MONEY", function()
@@ -166,11 +212,15 @@ ns.RegisterEvent("PLAYER_MONEY", function()
   if lastMoney and transfer then
     ns.Debug("money", "bank transfer %s ignored", current - lastMoney)
   elseif lastMoney and current > lastMoney then
-    bookIncome(current - lastMoney)
+    local amount = takeIgnoredMail(current - lastMoney, true)
+    if amount > 0 then bookIncome(amount) end
   elseif lastMoney and current < lastMoney then
-    local kind = spendingKind()
-    ns.Debug("money", "spent %s as %s", lastMoney - current, kind)
-    Stats.Increment(kind, lastMoney - current)
+    local amount = takeIgnoredMail(lastMoney - current, false)
+    if amount > 0 then
+      local kind = spendingKind()
+      ns.Debug("money", "spent %s as %s", amount, kind)
+      Stats.Increment(kind, amount)
+    end
   end
   lastMoney = current
   ns.character.money = current
@@ -190,6 +240,18 @@ for _, name in ipairs({ "DepositGuildBankMoney", "WithdrawGuildBankMoney" }) do
 end
 for _, name in ipairs({ "DepositMoney", "WithdrawMoney" }) do
   if C_Bank and C_Bank[name] then hooksecurefunc(C_Bank, name, expectTransfer) end
+end
+
+-- Post: Entnahme des Golds (Einzeln oder "Alles öffnen") und Senden an eigene Charaktere
+for _, name in ipairs({ "TakeInboxMoney", "AutoLootMailItem" }) do
+  if type(_G[name]) == "function" then hooksecurefunc(name, noteMailMoney) end
+end
+if type(SendMail) == "function" and GetSendMailMoney then
+  hooksecurefunc("SendMail", function(recipient)
+    local money = GetSendMailMoney()
+    if ns.IsSecret(recipient) or ns.IsSecret(money) or type(money) ~= "number" or money <= 0 then return end
+    if isOwnCharacter(recipient) then ignoreMail(money, false) end
+  end)
 end
 
 for _, window in ipairs(WINDOWS) do

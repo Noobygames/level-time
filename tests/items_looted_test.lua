@@ -6,11 +6,8 @@ local RecentCounts = addon.RecentCounts
 local Format = addon.Format
 local L = addon.L
 
-local function link(color, name)
-  return "|cff" .. color .. "|Hitem:1234::::::::20:::::|h[" .. name .. "]|h|r"
-end
-local CLOTH = link("ffffff", "Leinenstoff")
-local JUNK = link("9d9d9d", "Zerbrochener Zahn")
+local CLOTH = wow.itemLink(1234, "Leinenstoff", 1)  -- Forever-Format
+local JUNK = wow.hexItemLink(1234, "Zerbrochener Zahn", 0)  -- älteres Hex-Format
 
 local function row(setting, index)
   for _, line in ipairs(addon.STAT_LINES) do
@@ -31,19 +28,17 @@ wow.fire("CHAT_MSG_LOOT", wow.SECRET)
 expect("einzeln + Stapel + grau", items(Stats.SESSION), 7)
 expect("auch im Level", items(Stats.LEVEL), 7)
 
--- Erhaltene Gegenstände (Questbelohnung) zählen, Käufe beim Händler nicht (auch kurz nach dem Schließen)
+-- Erhaltene Gegenstände (Post, Handel, Kauf, Quest) sind keine Beute und zählen nicht (LT-499); echte Beute am Händler schon
 wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet einen Gegenstand: " .. CLOTH .. "x2.")
-expect("erhaltener Stapel zählt", items(Stats.SESSION), 9)
 wow.fire("MERCHANT_SHOW")
 wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet einen Gegenstand: " .. CLOTH .. "x20.")
-wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet Beute: " .. CLOTH .. ".")  -- echte Beute zählt auch am Händler
+wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet Beute: " .. CLOTH .. ".")
 wow.fire("MERCHANT_CLOSED")
-wow.advance(1)
 wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet einen Gegenstand: " .. CLOTH .. ".")
-expect("Kauf zählt nicht", items(Stats.SESSION), 10)
+expect("nur echte Beute", items(Stats.SESSION), 8)
 wow.advance(5)
-wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet einen Gegenstand: " .. CLOTH .. ".")
-expect("nach dem Händler wieder", items(Stats.SESSION), 11)
+wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet Beute: " .. CLOTH .. "x3.")
+expect("danach wieder", items(Stats.SESSION), 11)
 
 -- Gegenstände/h über die Spielzeit wie XP/h, Zeilen im Fenster
 wow.advance(600 - 6)

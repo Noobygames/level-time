@@ -160,6 +160,11 @@ function Packs.Save(name)
   return nil
 end
 
+-- Gibt es schon ein eigenes Paket dieses Namens (Speichern würde es überschreiben)?
+function Packs.Exists(name)
+  return ns.db.packs[strtrim(name or "")] ~= nil
+end
+
 function Packs.Delete(name)
   if not ns.db.packs[name] then return false end
   ns.db.packs[name] = nil

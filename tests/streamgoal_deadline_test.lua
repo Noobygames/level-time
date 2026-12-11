@@ -10,6 +10,8 @@ expect("Stunden und Minuten", Deadlines.ParseDuration("1h30m"), 5400)
 expect("Tage", Deadlines.ParseDuration("2d"), 2 * 86400)
 expect("Tage in der Sprache von Level Time", Deadlines.ParseDuration("1" .. addon.L.UNIT_DAY_SHORT), 86400)
 expect("Unsinn", Deadlines.ParseDuration("bald"), nil)
+expect("0 ist ungültig", Deadlines.ParseDuration("0"), nil)
+expect("zu groß", Deadlines.ParseDuration("99999999"), nil)
 
 -- Formular: Frist in Echtzeit
 SlashCmdList.STREAMGOAL("")

@@ -308,6 +308,8 @@ if C_SwingTimer then  -- PLAYER_SWING gibt es nur in WoW Forever (mit C_SwingTim
   events.Add("PLAYER_SWING", nil, function(swingDuration, swingType)
     local hand = not ns.IsSecret(swingType) and SWING_TYPE_HAND[swingType]
     if not hand then return end
+    -- PLAYER_SWING liefert die Zeiten: das teure Kampflog wird nicht mehr gebraucht
+    if swingSource ~= "player_swing" then setCombatLog(false) end
     swingSource = "player_swing"
     SwingTimer.Start(hand, nil, swingDuration)
   end)
@@ -330,7 +332,7 @@ ns.RegisterApply(function(db)
   local active = db.swingTimer == true and SwingTimer.IsAvailable()
   layout(db)
   events.SetActive(active)
-  setCombatLog(active)
+  setCombatLog(active and swingSource ~= "player_swing")  -- PLAYER_SWING ersetzt das Kampflog
   -- Blizzards eigene Schwungbalken (nur Forever kennt die CVar; anderswo übergeht CVars sie)
   if active and db.swingTimerHideBlizzard then
     ns.CVars.Override(SwingTimer.BLIZZARD_CVAR, "0")

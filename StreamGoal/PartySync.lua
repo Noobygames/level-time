@@ -109,8 +109,11 @@ function PartySync.ShareGoal(goalId)
     return false, L.SG_ERR_NOT_IN_GROUP
   end
   goal.shared = true
-  goal.sharedKey = goalSharedKey(goal)
-  local message = "S:" .. goal.kind .. ":" .. (goal.target or "") .. ":" .. PartySync.EncodeParams(goal.params)
+  -- Eingabe vor prepare senden (z.B. Gold in Gold, nicht Kupfer): der Empfänger ruft Goals.Create und bereitet selbst vor.
+  -- Der Schlüssel entsteht aus denselben Werten wie beim Empfänger. Alte Ziele ohne source: Fallback auf target/params.
+  local source = goal.source or goal
+  goal.sharedKey = PartySync.SharedKey(goal.kind, source.target, source.params)
+  local message = "S:" .. goal.kind .. ":" .. (source.target or "") .. ":" .. PartySync.EncodeParams(source.params)
   enqueue(message, channel)
   ns.Print(string.format(L.SG_PARTY_SHARED, Goals.Title(goal)))
   return true
@@ -129,8 +132,6 @@ end
 ---------------------------------------------------------------------------
 -- Nur Gruppenkanäle; Flüstern von Fremden darf keine Ziele anlegen oder Fortschritt melden
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
--- Obergrenze je empfangenem Fortschrittspaket
-local MAX_REMOTE_DELTA = 1000
 
 local function readable(value)
   return type(value) == "string" and not LT.IsSecret(value) and value or nil
@@ -169,9 +170,10 @@ end
 
 local function handleProgress(sharedKey, delta)
   if not enabled() or not delta or delta <= 0 then return end
-  delta = math.min(delta, MAX_REMOTE_DELTA)
   for _, goal in ipairs(Goals.Active()) do
     if goal.shared and goalSharedKey(goal) == sharedKey then
+      -- Obergrenze je Paket: das Ziel selbst (Einheit der Art, z.B. Kupfer bei Gold)
+      if type(goal.target) == "number" then delta = math.min(delta, goal.target) end
       receivingRemote = true
       Goals.Update(goal, goal.progress + delta)
       receivingRemote = false

@@ -198,7 +198,13 @@ end
 
 -- Level hat sich geändert, während das Addon nicht lief (oder erster Start)
 ns.OnLogin(function()
-  if ns.character.currentLevel.level ~= ns.level then
+  local old = ns.character.currentLevel
+  if old.level ~= ns.level then
+    -- Zähler des verlassenen Levels sichern (Spielzeit unbekannt, nie Bestzeit)
+    if old.level and old.level > 0 and not ns.character.levelHistory[old.level] then
+      ns.character.levelHistory[old.level] = { level = old.level, seconds = nil, xp = old.xp, counters = old.counters,
+        partial = true }
+    end
     startLevel(ns.level)
     ns.character.currentLevel.seconds = nil  -- unbekannt, bis der Server /played beantwortet
   end

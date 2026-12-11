@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"sort"
@@ -51,8 +52,18 @@ func planMigrations(p *Plan, a *Addon) error {
 func planLegacyCleanup(p *Plan, a *Addon) error {
 	var present []string
 	err := filepath.WalkDir(p.Target, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
+		}
+		// Git-Klon oder fremdes Addon im Zielordner: ohne Manifest nicht aufräumen (würde Hunderte Dateien löschen)
+		if d.IsDir() && d.Name() == ".git" {
+			return fmt.Errorf("%s ist ein Git-Klon; Installation ohne Manifest verweigert", p.Target)
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if strings.EqualFold(filepath.Ext(path), ".toc") && filepath.Dir(path) != p.Target {
+			return fmt.Errorf("%s enthält ein weiteres Addon (%s); Installation ohne Manifest verweigert", p.Target, path)
 		}
 		switch strings.ToLower(filepath.Ext(path)) {
 		case ".lua", ".toc", ".xml":

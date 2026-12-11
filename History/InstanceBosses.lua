@@ -313,7 +313,8 @@ end
 local function recordKill(id, source)
   local run = ns.Instances.GetCurrentRun()
   if not run or not ns.Instances.IsRunning() then return false end
-  if run.unconfirmed and InstanceBosses.Killed(run.unconfirmed)[id] then
+  -- Einheiten-Fallback: die tote Boss-Leiche bleibt nach dem Wiederbetreten sichtbar, das ist keine neue Kopie
+  if source ~= "unit" and run.unconfirmed and InstanceBosses.Killed(run.unconfirmed)[id] then
     ns.InstanceCopy.ReportNewCopy()
     run = ns.Instances.GetCurrentRun()
   end

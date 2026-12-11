@@ -162,7 +162,7 @@ end
 
 -- Drehen; rerollsLeft = verbleibende Neuwürfe für diese Drehung. Rückgabe: false und Fehlertext, wenn nicht möglich
 local function spin(rerollsLeft)
-  if spinning then return false, L.SG_WHEEL_BUSY end
+  if spinning or activeVote then return false, L.SG_WHEEL_BUSY end  -- auch während einer Abstimmung
   if Goals.UsedSlots() >= Goals.MAX_ACTIVE then return false, string.format(L.SG_ERR_TOO_MANY, Goals.MAX_ACTIVE) end
   local items = Wheel.Pool()
   if #items == 0 then return false, L.SG_WHEEL_EMPTY end
@@ -327,16 +327,9 @@ end
 function Wheel.FinishVote()
   if not activeVote then return false end
   local vote = activeVote
+  local counts = Wheel.VoteResults()
   voteToken = voteToken + 1
   activeVote = nil
-  local counts, total = {}, 0
-  for i = 1, #vote.options do counts[i] = 0 end
-  for _, optIndex in pairs(vote.votes) do
-    if counts[optIndex] then
-      counts[optIndex] = counts[optIndex] + 1
-      total = total + 1
-    end
-  end
   local maxVotes = -1
   local winners = {}
   for i, count in ipairs(counts) do
@@ -351,7 +344,9 @@ function Wheel.FinishVote()
   local winner = vote.options[winningIndex]
   announce(string.format(L.SG_WHEEL_VOTE_WON, winningIndex, Pool.Title(winner)))
   changed()
-  return Wheel.SpinTo(winner, 0)
+  local ok, err = Wheel.SpinTo(winner, 0)
+  if not ok and err then ns.Print(err) end  -- Gewinner nicht stillschweigend verlieren (z.B. Ziele voll)
+  return ok, err
 end
 
 local CHAT_VOTE_EVENTS = {

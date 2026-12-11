@@ -20,6 +20,7 @@ Archive.INBOX_MAX = 3000    -- so viele Einträge in einem Eingang lösen beim L
 Archive.KEEP_RECENT = 500   -- so viele neueste Einträge bleiben im Eingang
 local SCHEMA_VERSION = 1
 local PENDING_DELETES = "pendingArchiveDeletes"  -- LevelTimerStatsDB[...][characterKey] = true (LT-503)
+local PENDING_RENAMES = "pendingArchiveRenames"  -- LevelTimerStatsDB[...][alterSchlüssel] = neuer Schlüssel
 local EMPTY = {}
 
 local state = "unloaded"    -- "unloaded" | "loaded" | "unavailable" (Laden schlug in dieser Sitzung fehl)
@@ -88,6 +89,39 @@ local function flushCharacter(characterKey, character)
   return moved
 end
 
+-- Archiv des alten Schlüssels unter den neuen ziehen; existiert dort schon eines, kommen die alten Zeilen davor
+-- (Zeilen werden mit dem Wörterbuch des alten Archivs gelesen und mit dem des neuen geschrieben)
+local function moveArchive(oldKey, newKey)
+  local characters = db().characters
+  local old, new = characters[oldKey], characters[newKey]
+  if not old then return end
+  if new then
+    local oldDict, newDict = dictionaryOf(oldKey, old), dictionaryOf(newKey, new)
+    for logName, lines in pairs(old.logs) do
+      local merged, codec = {}, codecs[logName]
+      for _, line in ipairs(lines) do merged[#merged + 1] = codec.Encode(codec.Decode(line, oldDict), newDict) end
+      for _, line in ipairs(new.logs[logName] or {}) do merged[#merged + 1] = line end
+      local max = Journal.LOGS[logName] and Journal.LOGS[logName].max
+      if max and #merged > max then dropOldest(merged, #merged - max) end
+      new.logs[logName] = merged
+    end
+  else
+    characters[newKey] = old
+  end
+  characters[oldKey] = nil
+  dictionaries[oldKey] = nil
+  if not new then dictionaries[newKey] = nil end
+  changed()
+end
+
+-- Offene Umbenennungen ausführen (vor dem Umziehen, sonst legt es unter dem neuen Schlüssel ein leeres Archiv an)
+local function applyRenames()
+  local pending = LevelTimerStatsDB[PENDING_RENAMES]
+  if not pending then return end
+  LevelTimerStatsDB[PENDING_RENAMES] = nil
+  for oldKey, newKey in pairs(pending) do moveArchive(oldKey, newKey) end
+end
+
 -- Alle Charaktere umziehen (nur mit geladenem Archiv)
 function Archive.FlushAll()
   if state ~= "loaded" then return end
@@ -120,6 +154,7 @@ function Archive.Load()
   db().characters = db().characters or {}
   state = "loaded"
   ns.Debug("archive", "loaded")
+  applyRenames()
   -- Löschungen nachholen, die ohne ladbares Archiv offen blieben (vor dem Umziehen neuer Einträge)
   for characterKey in pairs(LevelTimerStatsDB[PENDING_DELETES] or {}) do db().characters[characterKey] = nil end
   LevelTimerStatsDB[PENDING_DELETES] = nil
@@ -158,13 +193,11 @@ end
 ns.Database.OnCharacterDeleted(deleteCharacter)
 ns.Database.OnCharacterReplaced(function(_, characterKey) deleteCharacter(characterKey) end)
 -- Umbenannter Charakter: sein Archiv zieht mit unter den neuen Schlüssel
+-- Ohne ladbares Archiv bleibt die Umbenennung in LevelTimerStatsDB vorgemerkt; Archive.Load führt sie vor dem Umziehen aus.
 ns.Database.OnCharacterRenamed(function(oldKey, newKey)
-  if not Archive.Load() then return end
-  local characters = db().characters
-  if not characters[oldKey] or characters[newKey] then return end
-  characters[newKey], characters[oldKey] = characters[oldKey], nil
-  dictionaries[oldKey] = nil
-  changed()
+  LevelTimerStatsDB[PENDING_RENAMES] = LevelTimerStatsDB[PENDING_RENAMES] or {}
+  LevelTimerStatsDB[PENDING_RENAMES][oldKey] = newKey
+  if Archive.Load() then applyRenames() end
 end)
 
 local function inboxFull(character)

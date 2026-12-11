@@ -175,6 +175,12 @@ greeting.available = { { title = "Runenstoff", isTrivial = false, isRepeatable =
 wow.fire("QUEST_GREETING")
 expect("Liste: wiederholbare nicht", lastAction(), nil)
 greeting.available = {}
+greeting.active = { { title = "Runenstoff", isComplete = true, questID = 77 } }
+C_QuestLog.IsRepeatableQuest = function(id) return id == 77 end
+wow.fire("QUEST_GREETING")
+expect("Liste: wiederholbare Abgabe nicht", lastAction(), nil)
+C_QuestLog.IsRepeatableQuest = nil
+greeting.active = {}
 
 ---------------------------------------------------------------------------
 -- Gespräch überspringen (skipGossip): nur ohne Quests und mit genau einer verfügbaren Option

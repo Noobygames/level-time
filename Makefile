@@ -52,7 +52,7 @@ extract-check:
 
 # CurseForge-Logo und Addon-Icon aus tools/artwork neu erzeugen
 artwork:
-	go -C $(ARTWORK) run . -logo "$(CURDIR)/curseforge/logo.png" -icon "$(CURDIR)/Media/Icon.tga" -goal-logo "$(CURDIR)/curseforge/streamgoal/logo.png" -goal-icon "$(CURDIR)/StreamGoal/Media/Icon.tga" -battle-logo "$(CURDIR)/curseforge/battletime/logo.png" -battle-icon "$(CURDIR)/BattleTime/Media/Icon.tga" -core-logo "$(CURDIR)/curseforge/core/logo.png" -glint "$(CURDIR)/Media/Glint.tga" -bars "$(CURDIR)/Media" -wheel "$(CURDIR)/StreamGoal/Media" -sparkles "$(CURDIR)/Media"
+	go -C $(ARTWORK) run . -logo "$(CURDIR)/curseforge/logo.png" -icon "$(CURDIR)/Media/Icon.tga" -goal-logo "$(CURDIR)/curseforge/streamgoal/logo.png" -goal-icon "$(CURDIR)/StreamGoal/Media/Icon.tga" -battle-logo "$(CURDIR)/curseforge/battletime/logo.png" -battle-icon "$(CURDIR)/BattleTime/Media/Icon.tga" -core-logo "$(CURDIR)/curseforge/core/logo.png" -cooldown-logo "$(CURDIR)/curseforge/cooldowntime/logo.png" -glint "$(CURDIR)/Media/Glint.tga" -bars "$(CURDIR)/Media" -wheel "$(CURDIR)/StreamGoal/Media" -sparkles "$(CURDIR)/Media" -auras "$(CURDIR)/CooldownTime/Media/Auras"
 
 # Speedrun-Rekorde von speedrun.com holen und Speedrun/SpeedrunRecords.lua neu schreiben (braucht Internet)
 records:

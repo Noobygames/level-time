@@ -121,6 +121,18 @@ for _, row in ipairs(CollectionView.packRows) do
   if row.key == "Meins" then ownRow = row end
 end
 expect("eigenes Paket mit Teilen", ownRow and ownRow.share:IsShown(), true)
+-- Gleichnamiges Paket: erst Rückfrage, dann überschreiben
+for _, goal in ipairs(Goals.Active()) do Goals.Cancel(goal.id) end
+Goals.Create("kills", {}, 20)
+CollectionView.nameBox:SetText("Meins")
+wow.popup = nil
+expect("Überschreiben: nicht sofort gespeichert", CollectionView.SavePack(), false)
+expect("Überschreiben: Rückfrage", wow.popup and wow.popup.name, "STREAMGOAL_OVERWRITE_PACK")
+StaticPopupDialogs["STREAMGOAL_OVERWRITE_PACK"].OnAccept(nil, wow.popup.data)
+expect("Überschreiben nach Bestätigung", streamGoal.db.packs["Meins"].goals[1].target, 20)
+SlashCmdList.STREAMGOAL("pack save Meins")
+expect("Slash-Befehl überschreibt nicht", streamGoal.db.packs["Meins"].goals[1].target, 20)
+for _, goal in ipairs(Goals.Active()) do Goals.Cancel(goal.id) end
 for _, goal in ipairs(Goals.Active()) do Goals.Cancel(goal.id) end
 
 ---------------------------------------------------------------------------

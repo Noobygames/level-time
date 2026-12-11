@@ -21,7 +21,6 @@ end
 expect("keine Lua-Fehler", #wow.errors, 0)
 
 -- Proben: schreiben nur bei laufendem Log
-addon.DebugLog.SetEnabled(true)
 addon.Alerts.Raise("questComplete", "Testquest", "+10 XP")
 expectTrue("Probe Einblendung", hasLine('"event":"ui.alert.raise"') ~= nil)
 addon.ToggleOptionsPage("OPTIONS_PAGE_DUNGEON_RUNS")

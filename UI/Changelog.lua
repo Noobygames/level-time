@@ -42,11 +42,24 @@ function Changelog.Version()
   return type(version) == "string" and version or nil
 end
 
+-- Zeile sichtbar: ohne addon-Feld immer, sonst nur, wenn das Addon installiert ist
+local function visible(entry)
+  if not entry.addon then return true end
+  return C_AddOns and C_AddOns.IsAddOnLoadable and C_AddOns.IsAddOnLoadable(entry.addon) or false
+end
+
+local function hasVisible(day)
+  for _, entry in ipairs(day.entries) do
+    if visible(entry) then return true end
+  end
+  return false
+end
+
 -- Tage nach dem Datum "seen" (YYYY-MM-DD, Textvergleich reicht); nil = alle Tage
 function Changelog.DaysAfter(seen)
   local days = {}
   for _, day in ipairs(ns.CHANGELOG) do
-    if not seen or day.date > seen then days[#days + 1] = day end
+    if (not seen or day.date > seen) and hasVisible(day) then days[#days + 1] = day end
   end
   return days
 end
@@ -56,9 +69,13 @@ function Changelog.Recent(now)
   local since = date("%Y-%m-%d", (now or time()) - RECENT_DAYS * SECONDS_PER_DAY)
   local days = {}
   for _, day in ipairs(ns.CHANGELOG) do
-    if day.date >= since then days[#days + 1] = day end
+    if day.date >= since and hasVisible(day) then days[#days + 1] = day end
   end
-  if #days == 0 and ns.CHANGELOG[1] then days[1] = ns.CHANGELOG[1] end
+  if #days == 0 then
+    for _, day in ipairs(ns.CHANGELOG) do
+      if hasVisible(day) then days[1] = day break end
+    end
+  end
   return days
 end
 
@@ -74,7 +91,7 @@ function Changelog.FormatDay(day)
   for _, kind in ipairs(KIND_ORDER) do
     for _, entry in ipairs(day.entries) do
       local entryKind = KIND_LABELS[entry.kind] and entry.kind or "change"
-      if entryKind == kind then
+      if entryKind == kind and visible(entry) then
         lines[#lines + 1] = string.format("• |c%s%s:|r %s", KIND_COLORS[kind], L[KIND_LABELS[kind]],
           Changelog.EntryText(entry))
       end

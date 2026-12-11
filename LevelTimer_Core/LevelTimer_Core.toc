@@ -36,3 +36,4 @@ Lib\OptionsBuilder.lua
 Lib\SlashCommands.lua
 Lib\EditMode.lua
 Lib\MinimapButton.lua
+Lib\SecretDisplay.lua

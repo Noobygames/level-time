@@ -309,7 +309,7 @@ card.frame:SetFrameStrata("DIALOG")
 ns.Widgets.EnableItemLinks(card.frame)  -- Item-Links im Text: Tooltip beim Drüberfahren, Shift-Klick
 ns.Frames.Register({
   id = "lootRolls", frame = card.frame, label = "EDIT_FRAME_LOOT_ROLLS", default = DEFAULT_POS,
-  settingsPage = "OPTIONS_PAGE_LOOT_ROLLS", clickable = true, actionsTip = cardTooltipText,
+  settingsPage = "OPTIONS_PAGE_LOOT_ROLLS", clickable = true, dragWhenUnlocked = true, actionsTip = cardTooltipText,
   preview = function(on)
     previewing = on and true or false
     LootRollDisplay.Refresh()

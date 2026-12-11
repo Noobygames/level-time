@@ -98,16 +98,34 @@ local function addMobDamage(sessionID, source, damage)
   end
 end
 
+-- Höchste Sitzungs-ID des Schadensmessers (0 ohne Sitzungen, nil ohne Schadensmesser); der Lauf merkt sie sich beim Start
+-- (run.meterFrom), damit Collect nur Sitzungen danach zählt.
+-- Liegt die höchste ID unter meterFrom, hat der Client die IDs zurückgesetzt: dann zählen alle Sitzungen.
+-- shortcut: wachsen die IDs nach einem Zurücksetzen über meterFrom hinaus, fehlen die ersten Kämpfe (Prüfung
+--   LT707.runMeter.sessionsReset); dann statt der ID den Zeitpunkt merken
+function RunMeter.LatestSessionID()
+  if not RunMeter.IsAvailable() then return nil end
+  local latest = 0
+  for _, session in ipairs(tableOf(C_DamageMeter.GetAvailableCombatSessions) or {}) do
+    local id = type(session) == "table" and readable(session.sessionID)
+    if type(id) == "number" and id > latest then latest = id end
+  end
+  return latest
+end
+
 -- Alle Sitzungen zusammenzählen: { players = { {name, class, damage, ...} nach Schaden }, mobs = { {name, damage} } }
 function RunMeter.Collect(run)
   local types = Enum.DamageMeterType
   local sessions = tableOf(C_DamageMeter.GetAvailableCombatSessions) or {}
   local bosses = bossNames(run)
   local players, order, mobDamage = {}, {}, {}
+  local from = run.meterFrom or 0
+  local latest = RunMeter.LatestSessionID()
+  if latest and latest < from then from = 0 end  -- IDs zurückgesetzt
   for index = math.max(1, #sessions - MAX_SESSIONS + 1), #sessions do
     local session = sessions[index]
     local id = type(session) == "table" and readable(session.sessionID)
-    if id then
+    if id and id > from then
       local sessionName = readable(session.name)
       local isBoss = type(sessionName) == "string" and bosses[sessionName:lower()] or false
       eachSource(id, types.DamageDone, function(source)

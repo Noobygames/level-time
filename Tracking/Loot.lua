@@ -43,12 +43,13 @@ local function lastEntry(log)
   return log[#log]
 end
 
-local function guessSource()
+local function guessSource(pushed)
   local now = time()
   local quest = lastEntry(ns.character.questLog)
   if quest and now - quest.time <= QUEST_SOURCE_MAX_AGE then
     return quest.name
   end
+  if pushed then return nil end  -- Post, Handel, Kauf: kein Kill als Quelle
   local kill = lastEntry(ns.character.killLog)
   if kill and now - kill.time <= KILL_SOURCE_MAX_AGE then
     return kill.name
@@ -75,13 +76,15 @@ if #lootFormats > 0 then
     for _, listener in ipairs(selfLootListeners) do ns.SafeCall(listener, link, quantity, pushed) end
     local quality = Loot.QualityOf(link)
     if not quality or quality < MIN_QUALITY then return end
+    local source = guessSource(pushed)
+    if pushed and not source then return end  -- nur Questbelohnungen kommen als erhaltener Gegenstand ins Journal
 
     Journal.AddLoot({
       link = link,
       name = link:match("%[(.-)%]") or link,
       quality = quality,
       quantity = quantity,
-      source = guessSource(),
+      source = source,
       value = ns.Items.GetSellPrice(link),  -- je Stück; nil, solange der Client das Item nicht kennt
     })
   end)

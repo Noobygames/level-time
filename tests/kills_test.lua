@@ -21,3 +21,7 @@ wow.fire("PLAYER_PVP_KILLS_CHANGED")
 expect("PvP nach Tageswechsel", Stats.Get(Stats.LEVEL, Stats.PVP_KILLS), 3)
 
 expect("Kills gesamt", Stats.GetTotalKills(Stats.LEVEL), 5)
+
+-- Auf Level 1 zählt PARTY_KILL nicht zusätzlich (die XP-Meldung zählt schon)
+wow.fire("PARTY_KILL", "Player-1-0000ABCD", "Creature-0-1-2-3-299-0000000009")
+expect("PARTY_KILL beim Leveln ohne Doppelzählung", Stats.Get(Stats.LEVEL, Stats.PVE_KILLS), 2)

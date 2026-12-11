@@ -11,9 +11,13 @@ function IsInInstance()
   if state.instance then return true, state.instance.type end
   return false, "none"
 end
-function UnitFactionGroup() return state.faction end
+-- andere Einheiten: units[unit].faction (sonst die des Spielers)
+function UnitFactionGroup(unit)
+  local other = unit and unit ~= "player" and state.units[unit]
+  return other and other.faction or state.faction
+end
 function GetBattlefieldWinner() return state.battlefieldWinner end
--- Punktestand-Widgets oben mittig: state.uiWidgets = { { id, type (0 Text, 3 Doppelbalken), text, left, right } }
+-- Punktestand-Widgets oben mittig: state.uiWidgets = { { id, type (0 Text, 3 Doppelbalken), text, state, left, right } }
 C_UIWidgetManager = {
   GetTopCenterWidgetSetID = function() return 1 end,
   GetAllWidgetsBySetID = function()
@@ -25,12 +29,12 @@ C_UIWidgetManager = {
   end,
   GetDoubleStatusBarWidgetVisualizationInfo = function(id)
     for _, widget in ipairs(state.uiWidgets or {}) do
-      if widget.id == id then return { leftBarValue = widget.left, rightBarValue = widget.right } end
+      if widget.id == id then return { leftBarValue = widget.left, rightBarValue = widget.right, leftBarMax = widget.max } end
     end
   end,
   GetIconAndTextWidgetVisualizationInfo = function(id)
     for _, widget in ipairs(state.uiWidgets or {}) do
-      if widget.id == id then return { text = widget.text } end
+      if widget.id == id then return { text = widget.text, state = widget.state or 1 } end
     end
   end,
 }
@@ -333,13 +337,17 @@ function GetInboxHeaderInfo(index)
   return nil, nil, item.sender, item.subject, item.money or 0, item.CODAmount or 0, item.daysLeft, item.hasItem or 0, item.wasRead,
     item.wasReturned, item.textCreated, item.canReply, item.isGM
 end
+-- Wie im Client ändert sich die Post erst nach dem Server-Update (hooksecurefunc-Zuhörer sehen noch das Gold)
+local function clearMailMoney(item)
+  C_Timer.After(0, function() item.money = 0 end)
+end
 function AutoLootMailItem(index)
   local item = (state.inbox or {})[index]
   if not item then return end
   table.insert(wow.mailLooted, { index = index, money = item.money or 0, hasItem = item.hasItem or 0 })
   if item.money and item.money > 0 then
     state.money = (state.money or 0) + item.money
-    item.money = 0
+    clearMailMoney(item)
   end
   item.hasItem = 0
 end
@@ -348,13 +356,21 @@ function TakeInboxMoney(index)
   if not item or not item.money then return end
   table.insert(wow.mailLooted, { index = index, money = item.money })
   state.money = (state.money or 0) + item.money
-  item.money = 0
+  clearMailMoney(item)
 end
 function TakeInboxItem(index)
   local item = (state.inbox or {})[index]
   if not item then return end
   table.insert(wow.mailLooted, { index = index, hasItem = item.hasItem })
   item.hasItem = 0
+end
+-- Senden: state.sendMailMoney = angehängtes Gold; SendMail bucht es samt Porto ab (wow.state.postage)
+AUCTION_OUTBID_MAIL_SUBJECT = "Überboten: %s"
+AUCTION_REMOVED_MAIL_SUBJECT = "Auktion abgebrochen: %s"
+function GetSendMailMoney() return state.sendMailMoney or 0 end
+function SendMail(recipient)
+  wow.mailSent = { recipient = recipient, money = state.sendMailMoney or 0 }
+  state.money = (state.money or 0) - (state.sendMailMoney or 0) - (state.postage or 0)
 end
 function ClickSendMailItemButton()
   if state.cursorItem then

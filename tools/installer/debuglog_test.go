@@ -84,3 +84,20 @@ func TestRunDebugLogFindsAccountsAndTails(t *testing.T) {
 		t.Fatalf("unexpected output:\n%s", text)
 	}
 }
+
+// Bosskampf-Mitschnitt (LT-708): eigene Variable neben dem Debug-Log, beide Parser sehen nur ihre Zeilen
+func TestParseBossLog(t *testing.T) {
+	sample := "LevelTimerDebugLog = {\n[\"lines\"] = {\n\"debug\",\n},\n}\nLevelTimerBossLog = {\n[\"attempt\"] = 2,\n[\"lines\"] = {\n\"{\\\"a\\\":1,\\\"k\\\":\\\"begin\\\"}\",\n\"{\\\"a\\\":1,\\\"k\\\":\\\"end\\\"}\",\n},\n}\nLevelTimerStatsDB = {\n[\"lines\"] = {\n\"not mine\",\n},\n}\n"
+	boss, err := ParseBossLog(strings.NewReader(sample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`{"a":1,"k":"begin"}`, `{"a":1,"k":"end"}`}
+	if !reflect.DeepEqual(boss, want) {
+		t.Fatalf("boss lines = %q, want %q", boss, want)
+	}
+	debug, err := ParseDebugLog(strings.NewReader(sample))
+	if err != nil || !reflect.DeepEqual(debug, []string{"debug"}) {
+		t.Fatalf("debug lines = %q (%v)", debug, err)
+	}
+}

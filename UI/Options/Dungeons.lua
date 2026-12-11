@@ -172,8 +172,11 @@ addToggles({
   toggle("LOOT_ROLL_SUMMARY_TOGGLE", "lootRollSummary"),
   advanced(toggle("LOOT_ROLL_JOURNAL_TOGGLE", "lootRollJournal")),
   toggle("LOOT_ROLL_HISTORY_TOGGLE", "lootRollHistory"),
+  toggle("POSTED_LOOT_TOGGLE", "postedLoot"),
 })
 addFrameScaleSlider("LOOT_ROLL_CARD_SCALE", "lootRolls", nil, true)
 O.addFramePreview("LOOT_ROLL_PREVIEW", "lootRolls")
+addFrameScaleSlider("POSTED_LOOT_SCALE", "postedLoot", nil, true)
+O.addFramePreview("POSTED_LOOT_PREVIEW", "postedLoot")
 finishSubPages()
 finishPage()

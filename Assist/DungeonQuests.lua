@@ -276,6 +276,7 @@ function DungeonQuests.InstanceQuests(mapID)
     if seen[questID] or not info or not isOpen(questID, info) then return end
     seen[questID] = true
     local entry = offerOf(questID, mapID)
+    if not entry then return end  -- z. B. Quest zugleich in einem ausgeblendeten Raid
     entry.available = DungeonQuests.CanTake(questID)
     table.insert(list, entry)
   end

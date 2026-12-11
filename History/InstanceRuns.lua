@@ -58,16 +58,32 @@ function InstanceRuns.Seconds(record)
   return endBossSplit(record) or math.max(0, (record.seconds or 0) - (record.moveAt or 0))
 end
 
-function InstanceRuns.IsCompleted(record)
-  for id in pairs(InstanceBosses.Killed(record)) do
-    if InstanceBosses.IsEndBoss(record, id) then return true end
+-- Flügel und "abgeschlossen" je Lauf gemerkt, bis sich Bosse, Karte, Schwierigkeit oder Flügel ändern (die Vergleiche
+-- fragen jeden Lauf je Zeile und Sekunde viele Male)
+local derivedCache = setmetatable({}, { __mode = "k" })  -- record -> { Schlüssel..., wing, completed }
+
+local function derived(record)
+  local cached = derivedCache[record]
+  if cached and cached.bosses == record.bosses and cached.mapID == record.mapID
+    and cached.difficultyID == record.difficultyID and cached.recordWing == record.wing then
+    return cached
   end
-  return false
+  cached = { bosses = record.bosses, mapID = record.mapID, difficultyID = record.difficultyID,
+    recordWing = record.wing, wing = InstanceBosses.Wing(record), completed = false }
+  for id in pairs(InstanceBosses.Killed(record)) do
+    if InstanceBosses.IsEndBoss(record, id) then cached.completed = true break end
+  end
+  derivedCache[record] = cached
+  return cached
+end
+
+function InstanceRuns.IsCompleted(record)
+  return derived(record).completed
 end
 
 function InstanceRuns.SameInstance(a, b)
   if a.mapID and b.mapID then
-    return a.mapID == b.mapID and a.difficultyID == b.difficultyID and InstanceBosses.Wing(a) == InstanceBosses.Wing(b)
+    return a.mapID == b.mapID and a.difficultyID == b.difficultyID and derived(a).wing == derived(b).wing
   end
   return a.name == b.name
 end

@@ -1,18 +1,18 @@
 -- Dauerhaftes Debug-Log von Level Time (im Data Extractor, nur lokal): sammelt über Sitzungen hinweg Daten für die
--- Fehlersuche und für geplante Funktionen; Standard an; aus nur per /lt debug log off (bleibt aus, Hinweis bei jedem Login). Dazu das
+-- Fehlersuche und für geplante Funktionen; immer an (ab dem Login, kein Ausschalter). Dazu das
 -- Chat-Logging (/lt debug ohne Befehl, bis /reload).
 -- Diese Datei ist Speicher, JSON und Befehle; was gesammelt wird (Ereignis-Proben, Zustand, Schnappschüsse,
 -- API-Proben, Prüfungen), steht in DebugProbes.lua.
 -- Jeder Eintrag ist eine JSON-Zeile (JSON Lines) mit Zeit ("t" Uhrzeit, "gt" GetTime) und Bereich ("area"):
---   - laufendes Log (/lt debug log, bleibt über /reload an): jede ns.Debug-Zeile aller Module ("msg"), von
+--   - laufendes Log (immer an): jede ns.Debug-Zeile aller Module ("msg"), von
 --     ns.SafeCall abgefangene Lua-Fehler mit Aufrufstapel und alles aus DebugProbes.lua;
---   - einmalige Prüfung (/lt debug check, auch bei ausgeschaltetem Log): alle mit DebugLog.AddCheck gemeldeten.
+--   - einmalige Prüfung (/lt debug check): alle mit DebugLog.AddCheck gemeldeten.
 -- Level Time meldet seine Zeilen über den Haken ns.SetDebugRecorder (Lib/Lifecycle.lua): ns.Debug, ns.Print (Bereich
 -- "print") und von ns.SafeCall abgefangene Fehler ("error"). Addons können keine Dateien schreiben: die Zeilen liegen in
 -- der SavedVariable LevelTimerDebugLog, die der Client bei /reload und Logout nach
 -- WTF\Account\<Konto>\SavedVariables\LevelTimer_DataExtractor.lua schreibt (`make debuglog` liest sie).
--- Höchstens MAX_LINES Zeilen, die ältesten fallen weg. Zeilen vor dem Login werden gepuffert, bis feststeht, ob das
--- Log an ist. Geheime Werte erscheinen als "<secret>".
+-- Höchstens MAX_LINES Zeilen, die ältesten fallen weg (Bosskämpfe: eigene SavedVariable, Collect/BossLog.lua). Zeilen
+-- vor dem Login werden gepuffert. Geheime Werte erscheinen als "<secret>".
 local _, X = ...
 local ns = X.LT  -- Namespace von Level Time (LevelTimerAPI); ohne Level Time gibt es keinen Debug-Teil
 if not ns then return end
@@ -152,8 +152,9 @@ local function write(entry)
   end
 end
 
+-- Läuft ab dem Login immer; vorher (Dateiladen) gibt es den Speicher noch nicht
 function DebugLog.IsEnabled()
-  return store ~= nil and store.enabled == true
+  return store ~= nil
 end
 
 function DebugLog.LineCount()
@@ -284,7 +285,7 @@ local function recordDebugLine(area, text)
   if X.chatDebug and not CHAT_SKIPPED_AREAS[area] then
     print(chatPrefix() .. string.format(DEBUG_PREFIX, area) .. text)
   end
-  if not store or DebugLog.IsEnabled() then write({ area = area, msg = text }) end
+  write({ area = area, msg = text })
 end
 
 local stateListeners = {}
@@ -293,9 +294,18 @@ function DebugLog.OnStateChanged(listener)
   stateListeners[#stateListeners + 1] = listener
 end
 
+-- Cooldown Time hat einen eigenen Namespace (und damit eigenen Empfänger): Zeilen unter dem Bereich "ct.<Bereich>"
+local function recordCooldownTimeLine(area, text)
+  recordDebugLine("ct." .. area, text)
+end
+
 local function attach()
   local enabled = DebugLog.IsEnabled()
-  ns.SetDebugRecorder((enabled or X.chatDebug) and recordDebugLine or nil)
+  local recording = enabled or X.chatDebug
+  ns.SetDebugRecorder(recording and recordDebugLine or nil)
+  if CooldownTimeAPI and CooldownTimeAPI.SetDebugRecorder then
+    CooldownTimeAPI.SetDebugRecorder(recording and recordCooldownTimeLine or nil)
+  end
   for _, listener in ipairs(stateListeners) do ns.SafeCall(listener, enabled) end
   ns.RefreshTasks()  -- Aufgaben, die nur mit Log laufen (DebugProbes)
 end
@@ -303,29 +313,22 @@ end
 -- Empfänger neu setzen (nach dem Umschalten des Chat-Loggings)
 DebugLog.Refresh = attach
 
-function DebugLog.SetEnabled(enabled)
-  if not store then return end
-  store.enabled = enabled
-  attach()
-  if enabled then writeHeader("enabled") end
-end
-
 function DebugLog.Clear()
   if store then store.lines = {} end
 end
 
 -- Vor dem Login puffern; danach entscheidet die gespeicherte Einstellung
 ns.SetDebugRecorder(recordDebugLine)
+if CooldownTimeAPI and CooldownTimeAPI.SetDebugRecorder then CooldownTimeAPI.SetDebugRecorder(recordCooldownTimeLine) end
 
--- Lokal installiert = immer mitschreiben: jeder Login und /reload schaltet das Log an, "/lt debug log off" gilt nur
--- bis dahin (ein dauerhaft ausgeschaltetes Log verlor sonst unbemerkt ganze Spielabende)
+-- Lokal installiert = immer mitschreiben (ein ausschaltbares Log verlor unbemerkt ganze Spielabende)
 ns.OnLogin(function()
   LevelTimerDebugLog = LevelTimerDebugLog or {}
   local firstLogin = store == nil
   store = LevelTimerDebugLog
   store.lines = store.lines or {}
+  store.enabled = nil  -- alter Schalter früherer Fassungen
   if firstLogin then
-    store.enabled = true
     for _, line in ipairs(pending) do store.lines[#store.lines + 1] = line end
     store.lines = trim(store.lines)
   end
@@ -345,18 +348,14 @@ local function feedback(text)
   attach()
 end
 
--- /lt debug log [off|clear|status]: ohne Argument an (nicht umschalten: das Log ist Standard an, ältere Anleitungen
--- sagen "/lt debug log an")
+-- /lt debug log [clear|status]: ohne Argument der Status (das Log lässt sich nicht ausschalten)
 function DebugLog.Command(argument)
   if argument == "clear" then
     DebugLog.Clear()
     feedback(L.DEBUG_LOG_CLEARED)
-  elseif argument == "status" then
+  else
     feedback(string.format(L.DEBUG_LOG_STATUS, DebugLog.IsEnabled() and L.DEBUG_LOG_STATE_ON or L.DEBUG_LOG_STATE_OFF,
       DebugLog.LineCount(), DebugLog.MAX_LINES))
-  else
-    DebugLog.SetEnabled(argument ~= "off")
-    feedback(DebugLog.IsEnabled() and L.DEBUG_LOG_ON or L.DEBUG_LOG_OFF)
   end
 end
 

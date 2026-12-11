@@ -346,4 +346,11 @@ wow.fire("PLAYER_LOGIN")
 expect("Kontinent-Anleger entfernt", Transports.Data().docks["Eastern Kingdoms"], nil)
 expect("Strecke entfernt", Transports.Data().routes["Orgrimmar>Eastern Kingdoms"], nil)
 expectTrue("andere Strecken bleiben", Transports.Data().routes["Orgrimmar>Tirisfal Glades"] ~= nil)
+-- Gegenrichtung ohne eigene Periode: die gelernte Periode desselben Rundkurses gilt (kein geschätztes Tempo)
+do
+  local routes = Transports.Data().routes
+  routes["Foo>Bar"] = { from = "Foo", to = "Bar", kind = "unknown", samples = { 1000 }, syncAt = 1000 }
+  routes["Bar>Foo"] = { from = "Bar", to = "Foo", kind = "unknown", samples = {}, period = 240 }
+  expect("Periode der Gegenrichtung ohne Drift", Transports.SecondsToDeparture(routes["Foo>Bar"], 1000 + 240 * 5000 - 7), 7)
+end
 expect("keine Fehler am Ende", #wow.errors, 0)

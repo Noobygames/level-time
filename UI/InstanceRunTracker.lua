@@ -13,7 +13,9 @@
 -- Zeiten ab der ersten Bewegung (InstanceRuns.lua).
 -- Position und Größe über Lib/Frames.lua (Id "dungeonRun", im Edit-Modus mit Beispiel-Lauf). Aktualisiert einmal je
 -- Sekunde, solange die Einstellung an ist. Linksklick (ohne Ziehen) öffnet den Dungeon-Recap mit dem Zwischenstand
--- (LT-405), der Tooltip sagt das.
+-- (LT-405), der Tooltip sagt das. Unten drei Symbolknöpfe: Guide der Instanz, Lauf-Fenster, Recap.
+-- Kampf mit Boss (ENCOUNTER_START/END, auch in Forever lesbar, wo Kampflog, Ziel und Rufe geheim sind): die Zeile des
+-- Bosses zeigt "!" und die Versuchszeit, nach einem Wipe "N Wipes"; Zähler gelten je Lauf.
 local _, ns = ...
 local L = ns.L
 local Theme = ns.Theme
@@ -38,6 +40,7 @@ local NEXT_MARK = "›"
 local MARK_WIDTH = 16  -- eigene Spalte für Haken und nächsten Boss (unabhängig von der Schriftbreite)
 local BORDER_SIZE = 1
 local LOOT_ICON_SIZE = 16
+local BUTTON_SIZE, BUTTON_GAP = 18, 4
 -- Beispiel für den Edit-Modus: Todesminen (Classic-Bossliste; ohne Liste nur Zeit und Werte)
 local SAMPLE_MAP, SAMPLE_DIFFICULTY = 36, 1
 local SAMPLE_SECONDS = 1458
@@ -82,6 +85,7 @@ card.frame:SetScript("OnHyperlinkEnter", function(self, link)
   GameTooltip:Show()
 end)
 local previewing = false
+local encounter = { run = nil, active = nil, startedAt = 0, wipes = {} }  -- Boss im Kampf und Wipes des Laufs (run = Startzeit)
 local cachedBest = {}  -- Bestzeit zum offenen Lauf: { key, record }
 local portrait  -- Porträt des nächsten Bosses, beim ersten Bedarf angelegt
 local bossCount, expanded = 0, true  -- zuletzt gezeigter Lauf (für Layout())
@@ -148,6 +152,17 @@ local function compact(lines, lastKilled)
   return result
 end
 
+-- Boss im Kampf: "!" und Versuchszeit; Wipes dieses Laufs als gedämpfter Zusatz (nur für Bosse ohne Kill)
+local function markEncounter(line, id, name, record)
+  if encounter.run ~= record.time then return end
+  local wipes = encounter.wipes[id]
+  if wipes then line.delta = Theme.Hex("muted") .. string.format(L.DUNGEON_RUN_WIPES, wipes) .. "|r" end
+  if encounter.active == id then
+    line.mark, line.name, line.keep = Theme.Hex("bad") .. "!|r", name, true
+    line.split = Format.Duration(math.max(0, GetTime() - encounter.startedAt))
+  end
+end
+
 -- Zeilen { name, split, delta } der Bossliste, Abstand zur Bestzeit beim zuletzt besiegten Boss (nil ohne Vergleich) und nächster Boss
 local function bossLines(record, best)
   local fullList = InstanceBosses.RunList(record)
@@ -178,8 +193,10 @@ local function bossLines(record, best)
     elseif not nextID and not InstanceBosses.IsRare(id) then
       nextID = id
       lines[#lines + 1] = { mark = Theme.Hex("accent") .. NEXT_MARK .. "|r", name = name, keep = true }
+      markEncounter(lines[#lines], id, name, record)
     else
       lines[#lines + 1] = { name = Theme.Hex("muted") .. name .. "|r" }
+      markEncounter(lines[#lines], id, name, record)
     end
   end
   bossCount, expanded = #list, #list <= COLLAPSE_ABOVE_BOSSES
@@ -273,13 +290,37 @@ local function layoutLine(field, text, y, height)
   return y + height + ROW_SPACING
 end
 
--- Bossreihen und Beute-Symbole in der Fläche; Rückgabe: Höhe und die Texte (Zeilen, Beute)
+-- Symbolknöpfe unten rechts (keine geschützten Aktionen, auch im Kampf bedienbar); Klicks erreichen die Karte nicht
+local BUTTONS = {
+  { key = "guide", icon = "Interface\\Icons\\INV_Misc_ScrollUnrolled01", title = "DUNGEON_RUN_BTN_GUIDE",
+    tip = "DUNGEON_RUN_BTN_GUIDE_TIP", click = function() ns.DungeonGuide.Show(true) end },
+  { key = "runs", icon = "Interface\\Icons\\INV_Misc_Book_09", title = "DUNGEON_RUN_BTN_RUNS",
+    tip = "DUNGEON_RUN_BTN_RUNS_TIP", click = function()
+      local records = ns.History.GetInstanceLog(ns.characterKey)
+      ns.InstanceRunWindow.Show(ns.characterKey, records[1] and records[1].time)
+    end },
+  { key = "recap", icon = "Interface\\Icons\\INV_Misc_Note_01", title = "DUNGEON_RUN_BTN_RECAP",
+    tip = "DUNGEON_RUN_BTN_RECAP_TIP", click = function() ns.DungeonRecapWindow.Show() end },
+}
+local buttons = {}
+for index, def in ipairs(BUTTONS) do
+  local button = CreateFrame("Button", nil, content)
+  button:SetSize(BUTTON_SIZE, BUTTON_SIZE)
+  button:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -(#BUTTONS - index) * (BUTTON_SIZE + BUTTON_GAP), 0)
+  button:SetNormalTexture(def.icon)
+  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  button:SetScript("OnClick", function() if not previewing then def.click() end end)
+  Widgets.AttachTooltip(button, function() return L[def.title] end, function() return L[def.tip] end)
+  buttons[def.key] = button
+end
+
+-- Bossreihen, Beute-Symbole und Knopfzeile in der Fläche; Rückgabe: Höhe und die Texte (Zeilen, Beute)
 local function layoutContent(rows, loot)
   lootLine = lootLine or newText("LEFT")
   local y, texts = layoutRows(rows)
   y = layoutLine(lootLine, loot, y, LOOT_HEIGHT)
   texts[#texts + 1] = loot
-  return math.max(0, y - ROW_SPACING), texts
+  return math.max(0, y - ROW_SPACING) + ROW_SPACING + BUTTON_SIZE, texts
 end
 
 function InstanceRunTracker.Refresh()
@@ -307,6 +348,24 @@ function InstanceRunTracker.Refresh()
   card.frame:Show()
 end
 
+-- Boss im Kampf und Wipes: ENCOUNTER_START/END (geheime Werte werden ignoriert)
+local function onEncounter(encounterID, success, started)
+  local run = ns.Instances.IsRunning() and ns.Instances.GetCurrentRun()
+  if not run or ns.IsSecret(encounterID) or type(encounterID) ~= "number" then return end
+  if encounter.run ~= run.startedAt then encounter = { run = run.startedAt, wipes = {} } end
+  local id = InstanceBosses.Normalize(InstanceBosses.List(run.mapID, run.difficultyID), encounterID)
+  if started then
+    encounter.active, encounter.startedAt = id, GetTime()
+  else
+    encounter.active = nil
+    if not ns.IsSecret(success) and success ~= 1 then encounter.wipes[id] = (encounter.wipes[id] or 0) + 1 end
+  end
+  ns.Debug("tracker", "encounter %s %s, wipes %s", id, started and "start" or "end", encounter.wipes[id] or 0)
+  InstanceRunTracker.Refresh()
+end
+ns.RegisterEvent("ENCOUNTER_START", function(encounterID) onEncounter(encounterID, nil, true) end)
+ns.RegisterEvent("ENCOUNTER_END", function(encounterID, _, _, _, success) onEncounter(encounterID, success, false) end)
+
 -- Aufbau des Trackers (Boss-Anzahl, ausgeklappt?, Reihenabstand, Porträtrahmen); für Tests und Checks
 function InstanceRunTracker.Layout()
   return { bosses = bossCount, expanded = expanded, rowSpacing = ROW_SPACING, rows = rowCount,
@@ -316,6 +375,11 @@ end
 -- Test-Zugriff: Texte der Zeilen und Beute mit "\n" verbunden, und die Zeile unter der Zeit
 function InstanceRunTracker.Lines()
   return lastLines, lastNote
+end
+
+-- Test-Zugriff: die Symbolknöpfe (guide, runs, recap)
+function InstanceRunTracker.Buttons()
+  return buttons
 end
 
 -- Test-Zugriff: die Karte (frame.title/.note/.time) und das Porträt des nächsten Bosses (nil = nie gebraucht)

@@ -622,4 +622,6 @@ ns.AddLocale("deDE", {
   SG_ACTIVE_TIP_CLICK = "Klick: bearbeiten. Rechtsklick: Bearbeiten, Teilen, Aufgeben",
   SG_ACTIVE_TIP_MENU = "Rechtsklick: Teilen, Aufgeben",
   SG_BINGO_CONFIRM_CLEAR = "Alle Felder des Scheins leeren?",
+  SG_CONFIRM_OVERWRITE_PACK = "Paket „%s“ überschreiben?",
+  SG_ERR_PACK_EXISTS = "Das Paket „%s“ gibt es schon. Erst mit /sg pack delete löschen oder im Fenster überschreiben.",
 })

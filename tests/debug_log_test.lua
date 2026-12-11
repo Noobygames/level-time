@@ -1,7 +1,7 @@
 -- Dauerhaftes Debug-Log (im lokalen Data Extractor, nach Neuinstallation an): /lt debug log schreibt Debug-Zeilen, abgefangene Fehler,
 -- Ereignis-Proben und Schnappschüsse
--- als JSON-Zeilen in LevelTimerDebugLog, bleibt über Neuladen an und kürzt auf MAX_LINES; /lt debug check schreibt
--- alle Prüfungen einmal, auch bei ausgeschaltetem Log.
+-- als JSON-Zeilen in LevelTimerDebugLog, ist immer an (kein Ausschalter) und kürzt auf MAX_LINES; /lt debug check schreibt
+-- alle Prüfungen einmal.
 local DebugLog = addon.DebugLog
 local L = extractor.L
 
@@ -15,11 +15,8 @@ end
 
 wow.login()
 expect("an nach Neuinstallation", DebugLog.IsEnabled(), true)
-SlashCmdList.LEVELTIMER("debug log off")
 SlashCmdList.LEVELTIMER("debug log clear")
-expect("ausgeschaltet", DebugLog.IsEnabled(), false)
-addon.Debug("test", "nicht geschrieben")
-expect("aus: nichts geschrieben", DebugLog.LineCount(), 0)
+expect("geleert", DebugLog.LineCount(), 0)
 
 -- JSON: Escapes, Zahlen, Listen mit Lücken, Objekte mit sortierten Schlüsseln, geheime Werte
 expect("JSON Text", DebugLog.Encode('a"b\\c\nd'), '"a\\"b\\\\c\\nd"')
@@ -31,7 +28,7 @@ expect("JSON unendlich", DebugLog.Encode(math.huge), "null")
 expect("JSON tief", DebugLog.Encode({ result = { { reminder = { spells = { { id = 1 } } } } } }),
   '{"result":[{"reminder":{"spells":[{"id":1}]}}]}')
 
--- Prüfung schreibt auch bei ausgeschaltetem Log, Fehler einer Prüfung halten die anderen nicht auf
+-- Fehler einer Prüfung halten die anderen nicht auf
 SlashCmdList.LEVELTIMER("debug check")
 expect("Prüfung gemeldet", lastPrint():find(L.DEBUG_CHECK_DONE:match("^[^%%]+"), 1, true) ~= nil, true)
 expect("Prüfung mit Ergebnis", hasLine('"area":"check"') and hasLine('"name":"xp.state","result":[0,'), true)
@@ -43,8 +40,8 @@ SlashCmdList.LEVELTIMER("debug log clear")
 
 SlashCmdList.LEVELTIMER("debug log")
 expect("an", DebugLog.IsEnabled(), true)
-expect("Meldung an", lastPrint():find(L.DEBUG_LOG_ON, 1, true) ~= nil, true)
-expect("Kopfzeile", hasLine('"area":"session"') and hasLine('"reason":"enabled"'), true)
+expect("Status ohne Argument", lastPrint():find(string.format(L.DEBUG_LOG_STATUS, L.DEBUG_LOG_STATE_ON, DebugLog.LineCount(),
+  DebugLog.MAX_LINES), 1, true) ~= nil, true)
 
 -- Debug-Zeilen ohne Chat-Logging, geheime Werte nur als Platzhalter
 addon.Debug("test", "wert %s, geheim %s", 42, wow.SECRET)
@@ -99,8 +96,3 @@ expect("gekürzt", DebugLog.LineCount() <= DebugLog.MAX_LINES + 1000, true)
 expect("neueste bleibt", hasLine('"msg":"' .. (DebugLog.MAX_LINES + 1100) .. '"'), true)
 SlashCmdList.LEVELTIMER("debug log clear")
 expect("geleert", DebugLog.LineCount(), 0)
-
-SlashCmdList.LEVELTIMER("debug log off")
-expect("aus", DebugLog.IsEnabled(), false)
-addon.Debug("test", "danach")
-expect("aus: nichts mehr", DebugLog.LineCount(), 0)

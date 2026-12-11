@@ -214,3 +214,14 @@ LevelTimerDB.bgDisplay = "ja"
 wow.logout()
 wow.login({ name = "Erster" })
 expect("aktiver Stand geprüft", LevelTimerDB.bgDisplay, false)
+
+-- Import: bgPer nur mit bekannten Schlachtfeldern, überschreibbaren Schlüsseln und Wahrheitswerten
+local bgClean = addon.Database.SanitizeSettings({
+  bgPer = { av = 5, ab = { bgDisplayScore = true, bgDisplay = true, bgMapTimers = "x" }, xx = {} },
+})
+expect("bgPer: Nicht-Tabelle weg", bgClean.bgPer.av, nil)
+expect("bgPer: unbekanntes Schlachtfeld weg", bgClean.bgPer.xx, nil)
+expect("bgPer: gültiger Wert bleibt", bgClean.bgPer.ab.bgDisplayScore, true)
+expect("bgPer: nicht überschreibbar weg", bgClean.bgPer.ab.bgDisplay, nil)
+expect("bgPer: falscher Typ weg", bgClean.bgPer.ab.bgMapTimers, nil)
+expect("bgPer: kein Table", addon.Database.SanitizeSettings({ bgPer = 3 }).bgPer, nil)

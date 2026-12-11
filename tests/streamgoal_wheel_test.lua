@@ -209,6 +209,16 @@ finishSpin()
 local won = Goals.Active()[1]
 expect("Gewinner entspricht Option 2", Goals.Title(won), streamGoal.Pool.Title(vote.options[2]))
 
+-- Während einer Abstimmung dreht das Rad nicht von allein
+for _, goal in ipairs(Goals.Active()) do Goals.Cancel(goal.id) end
+Wheel.Dismiss()
+SlashCmdList.STREAMGOAL("wheel vote 30")
+local spun, busy = Wheel.Spin()
+expect("Spin während Abstimmung gesperrt", spun, false)
+expect("Spin: Grund", busy, L.SG_WHEEL_BUSY)
+Wheel.FinishVote()
+finishSpin()
+
 -- Button "Abstimmung" im Reiter Glücksrad
 expect("Abstimmungs-Button existiert", WheelView.voteButton ~= nil, true)
 streamGoal.Manager.Toggle("wheel")

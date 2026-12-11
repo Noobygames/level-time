@@ -4,8 +4,8 @@
 ## Author: Nerzal
 ## Notes: Local developer tool: collects game data (NPCs, quests, items, loot, vendors, trainers, flights, instances) and holds the Level Time debug log. Not published.
 ## Notes-deDE: Lokales Entwickler-Werkzeug: sammelt Spieldaten (NPCs, Quests, Gegenstände, Beute, Händler, Lehrer, Flüge, Instanzen) und enthält das Debug-Log von Level Time. Nicht veröffentlicht.
-## OptionalDeps: LevelTimer, BattleTime
-## SavedVariables: LevelTimerExtractorDB, LevelTimerDebugLog
+## OptionalDeps: LevelTimer, BattleTime, CooldownTime
+## SavedVariables: LevelTimerExtractorDB, LevelTimerDebugLog, LevelTimerBossLog
 
 # Kern: Texte, Namespace, Ereignisse, Speicher (läuft auch ohne Level Time)
 Locale.lua
@@ -24,6 +24,20 @@ Collect\DamageMeter.lua
 
 # Debug-Werkzeug von Level Time (nur mit Level Time, über LevelTimerAPI)
 Debug\DebugLog.lua
+
+# Bosskampf-Mitschnitt (LT-708, braucht das Debug-Log für die JSON-Zeilen): Speicher LevelTimerBossLog
+Collect\BossLog.lua
+Collect\BossEncounters.lua
+Collect\BossSnapshot.lua
+Collect\BossCasts.lua
+Collect\BossCombatLog.lua
+Collect\BossAuras.lua
+Collect\BossChat.lua
+Collect\BossTimeline.lua
+Collect\BossUnits.lua
+Collect\BossDeaths.lua
+Collect\BossBattleground.lua
+
 Debug\DebugProbes.lua
 Debug\Profiler.lua
 Debug\DebugChecks.lua

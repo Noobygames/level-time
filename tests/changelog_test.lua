@@ -57,4 +57,14 @@ Changelog.HideCheck():GetParent():Hide()
 SlashCmdList.LEVELTIMER("changelog")
 expect("per Befehl gezeigt", Changelog.IsShown(), true)
 expect("14 Tage nach dem neuesten Tag", #Changelog.Recent(time({ year = 2099, month = 1, day = 1 })), 1)
+
+-- Zeilen anderer Addons (addon-Feld) nur, wenn das Addon installiert ist
+local ctDay = { date = "2099-01-01", entries = { { kind = "new", addon = "CooldownTime", deDE = "CT-Zeile", enUS = "CT line" } } }
+table.insert(addon.CHANGELOG, 1, ctDay)
+expectTrue("installiert: Zeile sichtbar", Changelog.FormatDay(ctDay):find("CT", 1, true) ~= nil)
+wow.state.addOnsUnavailable = { CooldownTime = true }
+expect("fehlt: Zeile ausgeblendet", Changelog.FormatDay(ctDay), "")
+expectTrue("fehlt: Tag ohne sichtbare Zeile übersprungen", Changelog.DaysAfter("2098-12-31")[1] == nil)
+table.remove(addon.CHANGELOG, 1)
+wow.state.addOnsUnavailable = nil
 expect("keine Lua-Fehler", #wow.errors, 0)

@@ -11,15 +11,15 @@ local SCALE_STEP = 5  -- Prozent je Schritt des Größenreglers
 
 local builder = Builder.New({
   name = ns.GlobalName("Options"),
-  alpha = 0.95,
+  alpha = 1,  -- Einstellungsfenster deckend (DESIGN.md)
   title = function() return ns.DISPLAY_NAME .. " - " .. L.SETTINGS end,
   hideSingleTab = true,
 })
 local toggle = Builder.Toggle
 
 -- Unteroption: ausgegraut, solange der Schalter darüber aus ist; der Tooltip nennt ihn
-local function dependent(definition, setting)
-  return Builder.Requires(definition, "any", { setting })
+local function dependent(definition, ...)
+  return Builder.Requires(definition, "any", { ... })
 end
 
 local function toPercent(fraction)
@@ -53,7 +53,13 @@ builder.AddToggles({
   dependent(toggle("BG_BAR_SPIRIT_TOGGLE", "bgBarSpirit"), "bgDisplay"),
   dependent(toggle("BG_BAR_START_TOGGLE", "bgBarStart"), "bgDisplay"),
   dependent(toggle("BG_HIDE_GAME_START_TOGGLE", "bgHideGameStart"), "bgBarStart"),
+  dependent(toggle("BG_BAR_FLAG_RETURN_TOGGLE", "bgBarFlagReturn"), "bgDisplay"),
+  toggle("BT_LOCK_FRAME", ns.LOCK_SETTING),
   dependent(toggle("BG_OBJECTIVES_TOGGLE", "bgDisplayObjectives"), "bgDisplay"),
+  dependent(toggle("BG_SCORE_TOGGLE", "bgDisplayScore"), "bgDisplay"),
+  dependent(toggle("BG_FORECAST_TOGGLE", "bgDisplayForecast"), "bgDisplay"),
+  dependent(toggle("BG_BOSSES_TOGGLE", "bgDisplayBosses"), "bgDisplay", "bgDisplayMap"),
+  dependent(toggle("BG_CARRIERS_TOGGLE", "bgDisplayCarriers"), "bgDisplay", "bgDisplayMap"),
   dependent(toggle("BG_MARKS_TOGGLE", "bgDisplayMarks"), "bgDisplay"),
 })
 -- Jeder Klick zeigt das nächste Schlachtfeld; endet beim Schließen
@@ -65,7 +71,12 @@ builder.AddPreviewButton("BT_PREVIEW", {
 })
 addFrameScaleSlider("BG_SCALE", "battleground")
 builder.AddSection("BT_SECTION_MAP")
-builder.AddToggles({ toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers") })
+builder.AddToggles({
+  toggle("BG_MAP_TIMERS_TOGGLE", "bgMapTimers"),
+  toggle("BG_MAP_HUD_TOGGLE", "bgDisplayMap"),
+  toggle("BG_ALARM_TOGGLE", "bgAlarm"),
+  dependent(toggle("BG_ALARM_SOUND_TOGGLE", "bgAlarmSound"), "bgAlarm"),
+})
 -- Rangliste per gehaltener Taste (nicht in Classic Era, dort fehlt die Schnittstelle)
 if ns.Client.HasBattlegroundScores() then
   builder.AddSection("BT_SECTION_SCOREBOARD")
@@ -115,7 +126,7 @@ builder.FinishPage()
 -- Fußleiste: Layout bearbeiten (Lib/EditMode.lua)
 builder.AddFooterButton("BT_EDIT_MODE", function()
   builder.panel:Hide()  -- Platz für die Anzeigen
-  ns.EditMode.Enter()
+  ns.EditMode.Enter(ns.EDIT_OWNER)
 end):SetPrimary(true)
 
 builder.Finish()

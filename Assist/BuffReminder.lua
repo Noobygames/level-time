@@ -126,7 +126,7 @@ end
 -- Je Hinweis: Einstellung, Prüfung, Text (Schlüssel oder Funktion), Symbol (Schlüssel aus Alerts.ICONS oder
 -- Funktion, die eine Spell-ID oder einen Pfad liefert) und Zeitpunkt des letzten Hinweises
 local REMINDERS = {
-  -- Essen auch auf Maximallevel in Dungeons und Raids (Buff-Essen gehört dort dazu)
+  -- Essen auch auf Maximallevel in Dungeons und Raids (Buff-Essen gehört dort dazu), nicht in Schlachtfeldern
   { setting = "remindFood", isMissing = BuffReminder.IsFoodMissing, message = "REMIND_FOOD", icon = "food",
     anyLevelInInstance = true, auraOnly = true },
   { setting = "remindCamp", isMissing = BuffReminder.IsCampMissing, message = "REMIND_CAMP", icon = "camp",
@@ -180,7 +180,9 @@ local function readContext()
   context.taxi = UnitOnTaxi("player")
   context.resting = IsResting()
   context.combat = UnitAffectingCombat("player")
-  context.instance = IsInInstance()
+  local inInstance, instanceType = IsInInstance()
+  context.instance = inInstance
+  context.pvp = instanceType == "pvp" or instanceType == "arena"
   context.leveling = ns.Experience.IsLeveling()
 end
 
@@ -189,7 +191,8 @@ end
 local function allowedNow(reminder)
   if context.dead or context.resting or context.taxi then return false end
   if context.combat and not reminder.inCombat then return false end
-  local anyLevel = reminder.anyLevel or (reminder.anyLevelInInstance and context.instance)
+  -- Schlachtfeld/Arena zählt nicht als Instanz fürs Leveln: dort gibt es kein XP, also keinen Grund für XP-Hinweise
+  local anyLevel = reminder.anyLevel or (reminder.anyLevelInInstance and context.instance and not context.pvp)
   if not anyLevel and not context.leveling then return false end
   return not (reminder.outdoorsOnly and context.instance)
 end

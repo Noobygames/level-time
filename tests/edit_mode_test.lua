@@ -1,11 +1,11 @@
 -- Edit-Modus (/lt edit): Betreten und Verlassen, Beispielinhalt, Ziehen mit Einrasten, Mausrad, Pfeiltasten,
--- Menü per Rechtsklick, Raster, Esc, Kampf beendet, Blizzards Bearbeitungsmodus.
+-- Menü per Rechtsklick, Raster, Esc, Kampf beendet; Blizzards Bearbeitungsmodus löst nichts aus.
 local L = addon.L
 local EditMode = addon.EditMode
 local Frames = addon.Frames
 UIParent._width, UIParent._height = 1024, 768
 
--- Blizzards Bearbeitungsmodus (Retail/Forever): nur nachhaken
+-- Blizzards Bearbeitungsmodus (Retail/Forever): unser Modus reagiert nicht darauf
 EditModeManagerFrame = { EnterEditMode = function() end, ExitEditMode = function() end }
 wow.login({ level = 20 })
 local db = LevelTimerDB
@@ -45,7 +45,7 @@ expect("nächste Linie gewinnt", dx, 1)
 -- Ziehen: Fläche zieht den Rahmen, Loslassen rastet ein und speichert mit dem eigenen Ankerpunkt
 -- Nur Raster und Bildschirmmitte als Linien: die anderen Flächen aus (im Stub stehen alle Rahmen bei 100/500)
 for _, reg in ipairs(Frames.All()) do
-  if reg.id ~= "flight" then EditMode.Overlay(reg.id):Hide() end
+  if reg.id ~= "flight" and EditMode.Overlay(reg.id) then EditMode.Overlay(reg.id):Hide() end
 end
 local flight = LevelTimerFlight
 flight.GetLeft = function() return 395 end
@@ -152,14 +152,14 @@ expect("Minimap: an", EditMode.IsActive(), true)
 EditMode.Toggle()
 expect("Umschalten: aus", EditMode.IsActive(), false)
 
--- Blizzards Bearbeitungsmodus schaltet mit (Einstellung editModeWithBlizzard)
+-- Blizzards Bearbeitungsmodus löst unseren nie aus und beendet ihn nicht
 EditModeManagerFrame:EnterEditMode()
-expect("mit Blizzard an", EditMode.IsActive(), true)
+expect("Blizzard an: unser Modus bleibt aus", EditMode.IsActive(), false)
+EditMode.Enter()
 EditModeManagerFrame:ExitEditMode()
-expect("mit Blizzard aus", EditMode.IsActive(), false)
-addon.Set("editModeWithBlizzard", false)
-EditModeManagerFrame:EnterEditMode()
-expect("ohne Einstellung: bleibt aus", EditMode.IsActive(), false)
+expect("Blizzard aus: unser Modus läuft weiter", EditMode.IsActive(), true)
+EditMode.Leave()
+expect("Alter Wert editModeWithBlizzard ist bedeutungslos", db.editModeWithBlizzard, nil)
 
 -- Außerhalb des Modus keine Arbeit: keine Fläche und kein Raster
 expect("Raster aus", LevelTimerEditGrid:IsShown(), false)

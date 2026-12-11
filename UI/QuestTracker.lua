@@ -80,7 +80,7 @@ end
 
 ns.Frames.Register({
   id = "questTracker", frame = card.frame, label = "EDIT_FRAME_QUEST_TRACKER", default = DEFAULT_POS,
-  settingsPage = "COMFORT_PAGE_QUEST_DISPLAY", clickable = true,
+  settingsPage = "COMFORT_PAGE_QUEST_DISPLAY", clickable = true, dragWhenUnlocked = true,
   preview = function(on)
     previewing = on and true or false
     QuestTracker.Refresh()

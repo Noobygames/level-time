@@ -223,6 +223,13 @@ function QuestAutomation.HandleGossip()
   return false
 end
 
+-- Wiederholbar wie im Gesprächspfad (quest.repeatable); ohne die APIs (Era) unbekannt = nicht wiederholbar
+local function isRepeatableActive(index)
+  if not GetActiveQuestID or not (C_QuestLog and C_QuestLog.IsRepeatableQuest) then return false end
+  local questID = GetActiveQuestID(index)
+  return questID and questID > 0 and C_QuestLog.IsRepeatableQuest(questID) or false
+end
+
 function QuestAutomation.HandleGreeting()
   if Blocklist.IsBlockedNpc() then
     ns.Debug("quests", "greeting: blocked npc")
@@ -231,7 +238,7 @@ function QuestAutomation.HandleGreeting()
   if Comfort.IsActive("autoTurnIn") then
     for index = 1, GetNumActiveQuests() do
       local title, isComplete = GetActiveTitle(index)
-      if isComplete and not Blocklist.IsBlockedQuest(nil, title) then
+      if isComplete and not isRepeatableActive(index) and not Blocklist.IsBlockedQuest(nil, title) then
         ns.Debug("quests", "greeting: turning in quest %s", index)
         SelectActiveQuest(index)
         return true

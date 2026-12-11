@@ -141,7 +141,7 @@ button,input{font-family:inherit}
             </label>
           </sc-for>
         </div>
-        <button type="button" title="Zeigt das Schlachtfeld-Fenster mit einem laufenden Beispielspiel. Jeder Klick wechselt das Schlachtfeld (Alteractal, Arathibecken, Warsongschlucht, Tiefwindschlucht), nach dem letzten endet die Vorschau, ebenso beim Schließen der Einstellungen. Änderungen in den Einstellungen wirken sofort. Auch mit /bt preview av|ab|wsg|ds|off." style="height: 22px; flex: none; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Vorschau mit Beispieldaten</button>
+        <button type="button" title="Zeigt das Schlachtfeld-Fenster mit einem laufenden Beispielspiel. Jeder Klick wechselt das Schlachtfeld (Alteractal, Arathibecken, Warsongschlucht, Darkspear-Inseln), nach dem letzten endet die Vorschau, ebenso beim Schließen der Einstellungen. Änderungen in den Einstellungen wirken sofort. Auch mit /bt preview av|ab|wsg|ds|off." style="height: 22px; flex: none; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Vorschau mit Beispieldaten</button>
         <label title="Größe der Schlachtfeld-Anzeige." style="display: flex; flex-direction: column; gap: 4px; min-height: 32px">
           <span>Größe</span>
           <input type="range" min="50" max="150" value="100" style="width: 100%; accent-color: #ffd100">
@@ -183,7 +183,7 @@ button,input{font-family:inherit}
           <span>Je Schlachtfeld</span>
           <span title="Gilt nur im gewählten Schlachtfeld; alles, was du hier nicht änderst, übernimmt den globalen Wert. Ein Klick auf die Markierung hinter einer Einstellung (oder Rechtsklick) übernimmt wieder den globalen Wert." style="color: #aaa; font-weight: 400">?</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px"><span>Schlachtfeld:</span><span style="color: #ffd100">Alteractal</span><span>Arathibecken</span><span>Warsongschlucht</span><span>Tiefwindschlucht</span></div>
+        <div style="display: flex; align-items: center; gap: 12px"><span>Schlachtfeld:</span><span style="color: #ffd100">Alteractal</span><span>Arathibecken</span><span>Warsongschlucht</span><span>Darkspear-Inseln</span></div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
           <label title="Ziele im Schlachtfeld-Fenster, nur für das gewählte Schlachtfeld" style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>Ziele zeigen</span></label>
           <label title="Marken im Schlachtfeld-Fenster; hier abweichend vom globalen Wert (Markierung hinter dem Schalter)" style="display: flex; align-items: center; gap: 6px"><input type="checkbox"  style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>Marken zeigen</span></label>
@@ -303,7 +303,8 @@ class Component extends DCLogic {
         opt('Warteschlange zeigen', 'queue', 'Zeigt je Schlachtfeld-Warteschlange die bisherige und die geschätzte Wartezeit, auch außerhalb des Schlachtfelds.', 'display'),
         opt('Warnton vor Ablauf der Einladung', 'readySound', 'Spielt einen Warnton, wenn dir nur noch 10 Sekunden bleiben, das Schlachtfeld zu betreten.', 'display'),
         opt('Zeiten der Ziele zeigen', 'objectives', 'Zeigt im Schlachtfeld die Restzeit umkämpfter Ziele, sofern das Spiel sie als Zeit meldet (z.B. Basen oder Friedhöfe).', 'display'),
-        opt('Marken zeigen', 'marks', 'Zeigt im Schlachtfeld die Ehrenmarken (Warsongschlucht, Arathibecken, Alteractal) samt den in dieser Session dazugekommenen und der Rate je Stunde im Schlachtfeld. Nur sichtbar, wenn du Marken besitzt.', 'display')
+        opt('Marken zeigen', 'marks', 'Zeigt im Schlachtfeld die Ehrenmarken (Warsongschlucht, Arathibecken, Alteractal) samt den in dieser Session dazugekommenen und der Rate je Stunde im Schlachtfeld. Nur sichtbar, wenn du Marken besitzt.', 'display'),
+        opt('Anzeigen fixieren', 'lock', 'Die Fenster von Battle Time lassen sich nicht mehr mit der Maus ziehen oder per Ecke skalieren. Bei "Layout bearbeiten" geht beides weiter. Gilt nur für diese Anzeigen.'),
       ],
       mapOptions: [
         opt('Eroberungszeiten auf der Karte', 'mapTimers', 'Zeigt auf der Weltkarte (und der Schlachtfeldkarte) neben jedem umkämpften Ziel einen Balken mit der Zeit bis zur Eroberung. Blau = Allianz erobert, rot = Horde erobert.')

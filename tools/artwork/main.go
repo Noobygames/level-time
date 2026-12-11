@@ -25,12 +25,23 @@ func main() {
 	battleLogoPath := flag.String("battle-logo", "curseforge/battletime/logo.png", "Ziel für das Battle-Time-Logo (PNG)")
 	battleIconPath := flag.String("battle-icon", "BattleTime/Media/Icon.tga", "Ziel für das Battle-Time-Icon (TGA)")
 	coreLogoPath := flag.String("core-logo", "curseforge/core/logo.png", "Ziel für das Logo von Level Time Core (PNG)")
+	cooldownLogoPath := flag.String("cooldown-logo", "curseforge/cooldowntime/logo.png", "Ziel für das Cooldown-Time-Logo (PNG)")
 	glintPath := flag.String("glint", "Media/Glint.tga", "Ziel für das Funkeln der Beute-Glitzer (TGA)")
 	barsDir := flag.String("bars", "Media", "Ordner für die Balkentexturen (TGA)")
 	wheelDir := flag.String("wheel", "StreamGoal/Media", "Ordner für die Teile des Glücksrads von Level Time Goals (TGA)")
 	sparklesDir := flag.String("sparkles", "Media", "Ordner für die Beute-Glitzer-Effekttexturen (TGA)")
 	sparklePreview := flag.String("sparkle-preview", "", "Nur: Kontaktbogen der Glitzer-Stile als PNG schreiben (Prüfhilfe, nicht im Repo ablegen)")
+	aurasDir := flag.String("auras", "CooldownTime/Media/Auras", "Ordner für die Aura-Sprites von Cooldown Time (TGA)")
+	aurasPreview := flag.String("aura-preview", "", "Nur: Vorschau-PNGs der Aura-Sprites in diesen Ordner schreiben (Prüfhilfe, nicht im Repo ablegen)")
 	flag.Parse()
+
+	if *aurasPreview != "" {
+		if err := runAuraPreview(*aurasPreview); err != nil {
+			fmt.Fprintln(os.Stderr, "Fehler:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *sparklePreview != "" {
 		if err := runSparklePreview(*sparklePreview); err != nil {
@@ -60,6 +71,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}
+	if err := writeLogo("Cooldown-Time-Logo", *cooldownLogoPath, renderCooldown(logoSize, logoStyle)); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
 	if err := runGlint(*glintPath); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
@@ -73,6 +88,10 @@ func main() {
 		os.Exit(1)
 	}
 	if err := runSparkles(*sparklesDir); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
+	if err := runAuras(*aurasDir); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}

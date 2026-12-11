@@ -105,6 +105,20 @@ local matches = wow.shownTable()
 expect("Partien in der Tabelle", #matches:GetVisibleRecords(), 2)
 local detail = battleTime.BattlegroundHistoryWindow.Detail()
 expectTrue("Detail zu", not detail:IsShown())
+-- Kacheln: Summaries nur bei geänderter Partienzahl neu berechnen, nicht jede Sekunde
+local BGHistory = battleTime.BattlegroundHistory
+local realSummaries, summaryCalls = BGHistory.Summaries, { 0 }
+BGHistory.Summaries = function(...) summaryCalls[1] = summaryCalls[1] + 1; return realSummaries(...) end
+battleTime.ShowHistory()
+local afterOpen = summaryCalls[1]
+expectTrue("Öffnen berechnet", afterOpen > 0)
+wow.advance(3) wow.update(3) wow.advance(3) wow.update(3)
+expect("Kacheln ohne neue Partie nicht neu berechnet", summaryCalls[1], afterOpen)
+table.insert(BGHistory.GetAll(), { time = 3000, map = "Alteractal", result = "win" })
+wow.advance(3) wow.update(3)
+expectTrue("neue Partie berechnet neu", summaryCalls[1] > afterOpen)
+table.remove(BGHistory.GetAll())
+BGHistory.Summaries = realSummaries
 local row = wow.findFrame(function(frame) return rawget(frame, "cells") ~= nil and frame._scripts.OnMouseUp ~= nil and frame:IsShown()
 end)
 row._scripts.OnMouseUp(row, "LeftButton")
@@ -134,9 +148,18 @@ local frame = battleTime.Frames.Get("battleground").frame
 frame._scripts.OnMouseUp(frame, "RightButton")
 local menuState = battleTime.QuickMenu.State()
 expectTrue("allein: Schnellmenü offen", menuState.open)
-expect("allein: Einträge", #menuState.entries, 6)
-menuState.entries[6].row._scripts.OnClick(menuState.entries[6].row)
+expect("allein: Einträge", #menuState.entries, 7)
+menuState.entries[7].row._scripts.OnClick(menuState.entries[7].row)
 expectTrue("allein: Einstellungen offen", BattleTimeOptions:IsShown())
+-- /bt edit allein: eigener Edit-Modus mit den Anzeigen von Battle Time, Sperre unter "locked" der eigenen Datenbank
+SlashCmdList.BATTLETIME("edit")
+expectTrue("/bt edit allein", battleTime.EditMode.IsActive() and battleTime.EditMode.Overlay("battleground"):IsShown())
+battleTime.EditMode.Leave()
+expect("Sperre in BattleTimeDB", battleTime.LOCK_SETTING, "locked")
+battleTime.Set("locked", true)
+expect("gesperrt: nicht ziehbar", battleTime.Frames.CanDrag(battleTime.Frames.Get("battleground")), false)
+battleTime.Set("locked", false)
+
 local keys = {}
 for key in pairs(missing) do table.insert(keys, key) end
 table.sort(keys)

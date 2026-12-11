@@ -30,6 +30,55 @@ CreateFrame = function(kind, name, parent)
   if name then _G[name] = frame end
   return frame
 end
+-- Forever: Blizzards Aura-Container (Blizzard_AuraContainer). AddAuraGroup merkt Filter und Optionen in frame._groups
+-- und ruft initializeFrame einmal mit einem Knopf auf; alle Container in state.auraContainers
+if state.interface == 16001 then
+  CustomAuraContainerGroupDefaultOptions = {}
+  AnchorUtil = AnchorUtil or {}
+  AnchorUtil.FlowDirection = { Left = -1, Right = 1, Up = 1, Down = -1 }
+  local createPlain = CreateFrame
+  -- Blizzard sperrt Knopf und alles darunter (DenyTaintedAccessWhenAurasAreSecret): Show/Hide/SetShown werfen, solange
+  -- state.aurasSecret gilt; abgewiesene Aufrufe zählt state.auraButtonDenied
+  local function restrict(frame)
+    frame._auraRestricted = true
+    local index = getmetatable(frame).__index
+    for _, method in ipairs({ "Show", "Hide", "SetShown" }) do
+      frame[method] = function(self, ...)
+        if state.aurasSecret then
+          state.auraButtonDenied = (state.auraButtonDenied or 0) + 1
+          error("Aura button: " .. method .. "() denied while tainted and auras are secret")
+        end
+        return index(self, method)(self, ...)
+      end
+    end
+  end
+  CreateFrame = function(kind, name, parent, template)
+    local frame = createPlain(kind, name, parent)
+    if parent and rawget(parent, "_auraRestricted") then restrict(frame) end
+    if kind == "AuraContainer" then
+      frame._template, frame._groups = template, {}
+      state.auraContainers = state.auraContainers or {}
+      table.insert(state.auraContainers, frame)
+      frame.SetUnit = function(self, unit) self._unit = unit end
+      frame.AddAuraGroup = function(self, key, filterString, options)
+        self._groups[key] = { filterString = filterString, options = options }
+        if options.initializeFrame then
+          local button = createPlain("AuraButton", nil, self)
+          restrict(button)
+          button.SetIcon = function(b, texture) b._icon = texture end
+          button.SetApplicationBar = function(b, bar, barOptions) b._applicationBar, b._applicationBarOptions = bar, barOptions end
+          self._groups[key].button = button
+          options.initializeFrame(button)
+        end
+      end
+      frame.UpdateAllAuras = function(self) rawset(self, "_rebuilds", (rawget(self, "_rebuilds") or 0) + 1) end
+      frame.SetAuraGroupCandidateFilters = function(self, key, filters)
+        self._groups[key].options.candidateFilters = filters
+      end
+    end
+    return frame
+  end
+end
 function CooldownFrame_Set(self, start, duration, enable)
   if self then
     self._cdStart = start
@@ -182,3 +231,5 @@ function ClearOverrideBindings(owner)
     wow.overrideBindings = {}
   end
 end
+-- Farbwert wie im Client (CreateColor)
+function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end

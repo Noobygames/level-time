@@ -54,8 +54,7 @@ jobs:
             git clone -q . "split-$dir"
             (cd "split-$dir" && git filter-branch -f --subdirectory-filter "$dir" --tag-name-filter cat -- --all && git checkout -q "$GITHUB_REF_NAME")
           done
-      # Ohne GITHUB_OAUTH legen diese Läufe kein weiteres GitHub-Release für denselben Tag an. Core und Battle Time
-      # brechen das Release nicht ab, falls eine Plattform die Version ablehnt (v4.0.0 wurde dort zuerst von Hand hochgeladen).
+      # Ohne GITHUB_OAUTH legen diese Läufe kein weiteres GitHub-Release für denselben Tag an.
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
@@ -64,7 +63,6 @@ jobs:
         with:
           args: -t split-StreamGoal -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
-        continue-on-error: true
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
@@ -72,7 +70,6 @@ jobs:
         with:
           args: -t split-LevelTimer_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
-        continue-on-error: true
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}

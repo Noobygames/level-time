@@ -3,8 +3,10 @@
 -- gar nicht mehr als Beginn). Der Beginn geht an BattlegroundStatus.NoteAnnouncedAssault; dort wird daraus der exakte
 -- Start des Eroberungs-Timers und die gelernte Eroberungszeit (LT-621).
 -- Gehört: CHAT_MSG_BG_SYSTEM_ALLIANCE/HORDE/NEUTRAL und CHAT_MSG_MONSTER_YELL (Herold im Alteractal), nur im
--- Schlachtfeld und nur, solange jemand die Ziele abfragt (BattlegroundStatus.PointsWanted). Laut Blizzards Doku haben
--- diese Chatereignisse keine geheimen Werte; geprüft wird trotzdem.
+-- Schlachtfeld und nur, solange jemand die Ziele abfragt (BattlegroundStatus.PointsWanted). Laut Forever-Doku
+-- (ChatInfoDocumentation.lua) sind CHAT_MSG_BG_SYSTEM_* nicht gesperrt; CHAT_MSG_MONSTER_YELL trägt aber
+-- SecretInChatMessagingLockdown: der Herold kann im Match geheim sein und fällt dann still aus (ns.IsSecret vor jeder
+-- Auswertung).
 -- Erkennung wie bei Wortlisten statt fester Muster: das Ziel ist der längste Zielname der Karte (Namen des Clients, in
 -- derselben Sprache wie die Ansage), der als ganzes Wort in der Zeile steht; "Angriff" ein Wortstamm je Sprache;
 -- der Angreifer steht im Text (genau eine Fraktion), sonst gilt die Fraktion des Chatkanals. Der genaue Wortlaut je
@@ -61,7 +63,7 @@ end
 -- oder kein bekanntes Ziel). names = { [Name klein] = true }, channelFaction = Fraktion des Chatkanals oder nil.
 function BattlegroundAnnounce.Parse(text, channelFaction, names)
   if type(text) ~= "string" or ns.IsSecret(text) then return nil end
-  local low = text:lower()
+  local low = (text:lower():gsub("%s+", " "))  -- wie die gemerkten Punktnamen
   if not hasStem(low, ASSAULT_STEMS) then return nil end
   local best
   for name in pairs(names) do

@@ -125,6 +125,12 @@ addon.Alerts.Clear()
 addon.Hints.Clear()
 BuffReminder.Check()
 expect("Maximallevel im Dungeon: Essen", reminders(), foodBefore + 2)
+wow.state.instance = { name = "Alteractal", type = "pvp" }
+wow.advance(301)
+addon.Alerts.Clear()
+addon.Hints.Clear()
+BuffReminder.Check()
+expect("Maximallevel im Schlachtfeld: kein Essen", reminders(), foodBefore + 2)
 wow.state.instance = nil
 wow.advance(301)
 BuffReminder.Check()

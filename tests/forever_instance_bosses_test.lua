@@ -138,4 +138,11 @@ wow.fire("ENCOUNTER_END", 478, "Balnazzar", 1, 5, 1)
 records = addon.History.GetInstanceLog(addon.characterKey)
 local best = addon.InstanceRuns.Reference(records, 1, addon.InstanceRuns.BEST)
 expectTrue("Bestzeit aus demselben Flügel", best ~= nil and Bosses.Wing(best) == livingWing)
+-- Gemerktes "abgeschlossen"/Flügel folgt Änderungen der Bosse desselben Laufs
+local savedBosses = best.bosses
+expectTrue("Bestlauf abgeschlossen", addon.InstanceRuns.IsCompleted(best))
+best.bosses = nil
+expectTrue("ohne Bosse nicht mehr abgeschlossen", not addon.InstanceRuns.IsCompleted(best))
+best.bosses = savedBosses
+expectTrue("Bosse zurück: wieder abgeschlossen", addon.InstanceRuns.IsCompleted(best))
 expect("keine Lua-Fehler", #wow.errors, 0)

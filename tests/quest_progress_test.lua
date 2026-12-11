@@ -115,3 +115,8 @@ IsInGroup = function() return true end
 expect("Zufallsgruppe: Gruppenkanal wäre INSTANCE_CHAT", GroupChat.PartyChannel(), "INSTANCE_CHAT")
 expect("Zufallsgruppe: kein Kanal", GroupChat.PremadeChannel(), nil)
 IsInGroup, LE_PARTY_CATEGORY_INSTANCE = isInGroup, nil
+
+-- freie "|" im Nutzertext werden verdoppelt (sonst "invalid escape code")
+wow.sentChat = {}
+GroupChat.Send("Run 1 | HC", "PARTY")
+expect("freies | verdoppelt", wow.sentChat[1].message, "Level Time: Run 1 || HC")

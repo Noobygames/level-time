@@ -22,7 +22,6 @@ end
 expect("keine Lua-Fehler", #wow.errors, 0)
 
 -- Proben schreiben nur bei laufendem Log
-addon.DebugLog.SetEnabled(true)
 wow.fire("RAID_TARGET_UPDATE")
 expectTrue("Zielmarker-Probe", hasLine('"event":"RAID_TARGET_UPDATE"') ~= nil)
 wow.fire("MERCHANT_SHOW")

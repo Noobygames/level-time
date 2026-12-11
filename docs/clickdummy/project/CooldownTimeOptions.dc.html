@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Cooldown Time: Einstellungen (Reiter in Level Time, eigenes Fenster, Töne)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<!-- Stand Zusammenfassen (LT-725): Abschnitt "Zusammenfassen" unter der Zauberliste: drei Auswahlen (Zauber, mit, Gruppe auflösen); Gruppe = ein Symbol, Symbol und Zeit vom ersten gelernten Mitglied; Schamanen-Schocks standardmäßig eine Gruppe. -->
+<!-- Stand Zauberbuch-Auswahl: die Liste "Zauber der Klasse" auf der Seite Abklingzeiten zeigt neben den Voreinstellungen (an) alle weiteren aktiven Zauber des Zauberbuchs (aus, Symbol + Name, Ränge als ein Eintrag) zum Anhaken; Auswahl je Klasse. Schmuck (Schalter) und Gegenstand per ID (Eingabe) bleiben wie gezeigt; Anzeigeziel je Eintrag entfällt (nur die Leiste). -->
+<!-- Stand Umsetzung (LT-696): der Reiter in Level Time (links) ist gebaut, mit denselben Seiten als Unterreiter. Abweichungen vom Entwurf: der Minimap-Knopf von Cooldown Time bleibt als Schalter auf der Seite Alarme (gehostet standardmäßig aus, /ct und der Knopf öffnen den Reiter); die Sprache fehlt gehostet (gilt die von Level Time); "Anzeigen verschieben" steht gehostet als Knopf oben auf der Seite Alarme statt in der Fußleiste von Level Time; Einstellungen bleiben in CooldownTimeDB. Davor (LT-668): Seite "Töne" gebaut, aber abweichend vom Entwurf unten: kein Tabellenraster, sondern Auswahl "Aura" (Voreinstellungen der Leiste + eigene, Eingabe per ID/Name, Entfernen-Auswahl) mit je einer Auswahl für Erhalten/Verlieren/Stapelton und Stapelzahl-Regler; Stumm-Schalter; Kanal nur Gesamt/Soundeffekte (AddAuraSound kennt nur outputChannel); Stapelton nur außerhalb des Kampfs. Davor (Schritt 4, LT-666): Seite "Abklingzeiten" zusätzlich mit "Leuchten, wenn bereit" und "Nach Restzeit sortieren"; Fußknopf heißt "Anzeigen verschieben" (bewegt Alarme und Leiste, Leiste zeigt Beispielsymbole). Davor (Schritt 3, LT-666):zweite Seite "Abklingzeiten" gebaut (Leiste zeigen, nur bei Abklingzeit zeigen, Symbolgröße 24-48, Abstand 0-16, Wachstumsrichtung rechts/links/oben/unten); Buffs und Verbrauchsgüter folgen. Davor (Schritt 2, LT-694): gebaut ist erst EINE Seite "Alarme" ohne Unterreiter (je Alarm Aktiv/Ton/Leuchten, Symbolgröße, Alarmton, Alarme testen, Sprache, Minimap-Knopf, Fußknopf "Alarme verschieben"); die Unterreiter Leisten/Töne/Allgemein folgen mit den Leisten (LT-666 ff.). Cooldown Time läuft immer allein, der Reiter in Level Time (links) ist noch offen. -->
+<!-- LT-694 Alarm-Editor (Lückenliste gegen ForeverAuras, docs/research/foreverauras.md §2/§6, nur Ideen, kein Code; Schamane; ForeverAuras kennt Anzeigetypen Icon/Balken/Text, Trigger Gefunden/Fehlt mit Stapel- und Restzeitfilter, Bedingungen Farbe/Alpha, Aktionen Ton/Glühen, Trigger Totem/Waffenverzauberung/Talent/Gestalt, im Kampf Kurven für Schwellen). Schon da: Schild fehlt, Waffe des Mahlstroms 5 Stapel,
+     Freizaubern, Abklingzeiten-Leiste, Aura-Leiste, Töne je Aura. Lücke -> Entscheidung: (1) Einstellungen je Alarm (Schwelle Stapel/Restzeit, Bedingung
+     Kampf/Ziel/Gruppe, Leuchtart, Farbe, Text, Ton) -> GEBAUT als Seite "Alarm-Editor" (Auswahl oben, Werte darunter, Zurücksetzen einzeln/alle);
+     (2) Waffen-Verzauberung fehlt (Windzorn/Flammenzunge/Felsbeißer) -> GEBAUT, Haupthand, Era/Forever-API getrennt; (3) Elementarbeherrschung,
+     Schnelligkeit der Natur, Schamanistische Wut, Kampfrausch/Heldentum als Buff-Alarme mit Restzeit-Text, Ton aus -> GEBAUT; (4) Sturmschlag,
+     Elementarbeherrschung, Natur-Schnelligkeit, Wut, Kampfrausch/Heldentum auf der Abklingzeiten-Leiste -> GEBAUT; (5) Flammenschock/Schocks (Ziel-Debuff,
+     Abklingzeit) -> Leisten schon da, kein eigener Alarm; Erdschild: bewusst ohne Alarm (wird von anderen gewirkt); Totems, Talent-/Spezialisierungs-/
+     Gestalt-Bedingungen, Anzeige als Leiste statt Symbol, Größe und Position je Gruppe, Preset-Import -> später (Ticket), brauchen Spieldaten oder
+     Edit-Modus-Gruppen. Im Kampf (Forever geheim): Bedingungen und Stapel-Schwelle wirken über Blizzards Knöpfe, Restzeit-Schwelle und Text im Symbol nur
+     außerhalb des Kampfs (Tooltips sagen das). -->
+<!-- Planung LT-694 (Cooldown Time, Epic LT-662): links der Reiter "Cooldown Time" in den Einstellungen von Level Time (nach Battle Time, Datei UI/Options/CooldownTime.lua in Level Time),
+     rechts das eigene Fenster, wenn Cooldown Time allein läuft (/ct, Mittel 640 x 520). Beide zeigen denselben Inhalt mit den Unterreitern Leisten, Töne (LT-668), Allgemein.
+     Der Reiter-Mock ist statisch und nicht aus options-data.json erzeugt (Cooldown Time gibt es im Code noch nicht). Texte deutsch, Werte Beispielwerte (Schamane).
+     Orange Marke "Forever: im Kampf nur Anzeige" mit Tooltip: Werte kommen im Kampf geheim, Cooldown Time zeigt sie ungelesen. -->
+<div style="width: 1740px; min-height: 760px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #f2f2f2; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+  <!-- 1. Gehostet: Einstellungen von Level Time (/lt), Reiter Cooldown Time -->
+  <div style="width: 1000px; height: 680px; flex: none; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 16px; height: 40px; padding: 0 16px; border-bottom: 1px solid #333">
+      <span style="font-size: 16px; font-weight: 700; color: #ffd100">Level Time</span>
+      <input type="search" placeholder="Suchen …" title="Durchsucht alle Einstellungen, auch die von Cooldown Time." style="margin-left: auto; width: 240px; height: 28px; box-sizing: border-box; padding: 0 12px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+      <span title="Schließen (Esc)" style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid #555; border-radius: 4px; color: #c8c8c8">
+        <svg width="12" height="12" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg>
+      </span>
+    </div>
+    <div style="display: flex; flex: 1; min-height: 0">
+      <div style="width: 210px; flex: none; border-right: 1px solid #333; padding: 8px 0; display: flex; flex-direction: column; gap: 4px">
+        <sc-for list="{{ltTabs}}" as="p" hint-placeholder-count="11">
+          <span title="{{p.tip}}" style="{{p.style}}"><span style="display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center; vertical-align: middle; margin-right: 8px">{{p.emoji}}</span>{{p.label}}</span>
+        </sc-for>
+      </div>
+      <div style="flex: 1; min-width: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto">
+
+        <div style="display: flex; gap: 16px; border-bottom: 1px solid #333; padding-bottom: 4px; flex: none">
+          <sc-for list="{{subtabs}}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{t.pick}}" title="{{t.tip}}" style="{{t.style}}">{{t.label}}</button>
+          </sc-for>
+        </div>
+
+        <!-- Unterreiter Leisten: Klassenprofil, Abklingzeiten, Buffs & Debuffs, Verbrauchsgüter -->
+        <sc-if value="{{isBars}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span style="color: #9fb3a8">Klassenprofil</span>
+            <button type="button" title="Vorauswahl je Klasse mit den Rängen, die du kennst. Automatisch = Klasse dieses Charakters." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Schamane (automatisch) ▾</button>
+            <button type="button" title="Setzt die Auswahl dieser Klasse auf die Vorauswahl zurück, nach einer Rückfrage." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Zurücksetzen</button>
+            <span title="In WoW Forever gibt Blizzard Abklingzeiten und Auren im Kampf nur geheim heraus. Cooldown Time zeigt sie trotzdem (Swipe, Restzeit, Stapel), kann im Kampf aber nicht damit rechnen: kein Bereit-Leuchten, keine Umsortierung, keine Erinnerung." style="margin-left: auto; padding: 0 8px; border: 1px solid #ff9a3c; border-radius: 4px; color: #ff9a3c; font-weight: 600; cursor: help">◆ Forever: im Kampf nur Anzeige</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Abklingzeiten</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{barOptions}}" as="o" hint-placeholder-count="4">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; border: 1px solid #333; border-radius: 4px">
+            <sc-for list="{{spellRows}}" as="r" hint-placeholder-count="6">
+              <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid #333">
+                <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
+                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center">{{r.emoji}}</span>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span>
+                <span style="color: #8a8a8a; font-size: 12px">{{r.kind}}</span>
+              </label>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Zusammenfassen</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center; color: #f2f2f2; font-size: 13px">
+            <span title="Wähle einen Zauber, der mit einem anderen als ein Symbol angezeigt werden soll (z. B. Zauber mit gemeinsamer Abklingzeit wie die Schocks).">Zauber zusammenfassen</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Erdschock</span>
+            <span title="Der zweite Zauber (oder dessen Gruppe). Symbol und Abklingzeit zeigt der erste gelernte Zauber der Gruppe.">Zusammenfassen mit</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Zauber wählen ...</span>
+            <span title="Zeigt die Zauber einer Gruppe wieder als einzelne Symbole.">Gruppe auflösen</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Erdschock + Flammenschock + Frostschock</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <input type="search" placeholder="Zauber oder Gegenstand (Name oder ID) …" title="Fügt einen Zauber, Gegenstand oder Schmuck-Platz hinzu. Name, ID oder Gegenstand mit Umschalt+Klick einfügen." style="flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 12px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+            <button type="button" title="Fügt den Eintrag der Leiste hinzu." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Hinzufügen</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Buffs &amp; Debuffs</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{auraOptions}}" as="o" hint-placeholder-count="4">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Verbrauchsgüter</span><span style="color: #8a8a8a; font-weight: 400; font-size: 12px">später</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{consumableOptions}}" as="o" hint-placeholder-count="3">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Unterreiter Töne: je gewähltem Buff drei Auslöser (LT-668), Blizzard spielt sie auch im Kampf -->
+        <sc-if value="{{isSounds}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Töne für Buffs</span><span title="Blizzard spielt die Töne selbst, auch im Kampf und in WoW Forever. In Classic Era nicht verfügbar (ausgegraut)." style="color: #aaa; font-weight: 400; cursor: help">?</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{soundOptions}}" as="o" hint-placeholder-count="2">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: minmax(140px, 2fr) repeat(3, minmax(96px, 1fr)) auto; border: 1px solid #333; border-radius: 4px">
+            <sc-for list="{{soundHead}}" as="h" hint-placeholder-count="5">
+              <span style="padding: 8px 12px; background: #1a1a1a; color: #ffd100; font-weight: 600; border-bottom: 1px solid #333; white-space: nowrap">{{h.label}}</span>
+            </sc-for>
+            <sc-for list="{{soundCells}}" as="c" hint-placeholder-count="20">
+              <span title="{{c.tip}}" style="{{c.style}}">{{c.text}}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="color: #9fb3a8">Kanal</span>
+            <button type="button" title="Lautstärke-Kanal der Töne: Gesamt, Effekte oder Dialog." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Gesamt ▾</button>
+          </div>
+        </sc-if>
+
+        <!-- Unterreiter Allgemein: Sichtbarkeit, Deckkraft, Sprache/Minimap nur allein -->
+        <sc-if value="{{isGeneral}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Sichtbarkeit</span></div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="color: #9fb3a8">Leisten zeigen</span>
+            <button type="button" title="Immer, nur im Kampf oder nur mit Ziel. Die Umschaltung passiert ohne geheime Werte (Kampfbeginn und -ende sind lesbar)." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Immer ▾</button>
+          </div>
+          <label title="Deckkraft der Leisten außerhalb des Kampfs. Im Kampf immer voll sichtbar." style="display: flex; align-items: center; gap: 12px; min-height: 32px">
+            <span style="color: #9fb3a8">Deckkraft ohne Kampf</span>
+            <input type="range" min="0" max="100" value="60" style="flex: 1; accent-color: #ffd100">
+            <span style="font-variant-numeric: tabular-nums">60 %</span>
+          </label>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{generalOptions}}" as="o" hint-placeholder-count="2">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+        </sc-if>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Allein: eigenes Fenster (/ct), gleicher Inhalt, Fußleiste Layout bearbeiten (/ct edit) -->
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="width: 640px; height: 520px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 16px; height: 40px; flex: none; border-bottom: 1px solid #333">
+        <span style="font-size: 16px; font-weight: 700; color: #ffd100">Cooldown Time - Einstellungen</span>
+        <span title="Schließen (Esc)" style="margin-left: auto; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid #555; border-radius: 4px; color: #c8c8c8">
+          <svg width="12" height="12" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg>
+        </span>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+
+        <div style="display: flex; gap: 16px; border-bottom: 1px solid #333; padding-bottom: 4px; flex: none">
+          <sc-for list="{{subtabs}}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{t.pick}}" title="{{t.tip}}" style="{{t.style}}">{{t.label}}</button>
+          </sc-for>
+        </div>
+
+        <!-- Unterreiter Leisten: Klassenprofil, Abklingzeiten, Buffs & Debuffs, Verbrauchsgüter -->
+        <sc-if value="{{isBars}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span style="color: #9fb3a8">Klassenprofil</span>
+            <button type="button" title="Vorauswahl je Klasse mit den Rängen, die du kennst. Automatisch = Klasse dieses Charakters." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Schamane (automatisch) ▾</button>
+            <button type="button" title="Setzt die Auswahl dieser Klasse auf die Vorauswahl zurück, nach einer Rückfrage." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Zurücksetzen</button>
+            <span title="In WoW Forever gibt Blizzard Abklingzeiten und Auren im Kampf nur geheim heraus. Cooldown Time zeigt sie trotzdem (Swipe, Restzeit, Stapel), kann im Kampf aber nicht damit rechnen: kein Bereit-Leuchten, keine Umsortierung, keine Erinnerung." style="margin-left: auto; padding: 0 8px; border: 1px solid #ff9a3c; border-radius: 4px; color: #ff9a3c; font-weight: 600; cursor: help">◆ Forever: im Kampf nur Anzeige</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Abklingzeiten</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{barOptions}}" as="o" hint-placeholder-count="4">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; border: 1px solid #333; border-radius: 4px">
+            <sc-for list="{{spellRows}}" as="r" hint-placeholder-count="6">
+              <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid #333">
+                <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
+                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center">{{r.emoji}}</span>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span>
+                <span style="color: #8a8a8a; font-size: 12px">{{r.kind}}</span>
+              </label>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Zusammenfassen</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center; color: #f2f2f2; font-size: 13px">
+            <span title="Wähle einen Zauber, der mit einem anderen als ein Symbol angezeigt werden soll (z. B. Zauber mit gemeinsamer Abklingzeit wie die Schocks).">Zauber zusammenfassen</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Erdschock</span>
+            <span title="Der zweite Zauber (oder dessen Gruppe). Symbol und Abklingzeit zeigt der erste gelernte Zauber der Gruppe.">Zusammenfassen mit</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Zauber wählen ...</span>
+            <span title="Zeigt die Zauber einer Gruppe wieder als einzelne Symbole.">Gruppe auflösen</span><span style="height: 28px; line-height: 28px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px">Erdschock + Flammenschock + Frostschock</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <input type="search" placeholder="Zauber oder Gegenstand (Name oder ID) …" title="Fügt einen Zauber, Gegenstand oder Schmuck-Platz hinzu. Name, ID oder Gegenstand mit Umschalt+Klick einfügen." style="flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 12px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+            <button type="button" title="Fügt den Eintrag der Leiste hinzu." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Hinzufügen</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Buffs &amp; Debuffs</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{auraOptions}}" as="o" hint-placeholder-count="4">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Verbrauchsgüter</span><span style="color: #8a8a8a; font-weight: 400; font-size: 12px">später</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{consumableOptions}}" as="o" hint-placeholder-count="3">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Unterreiter Töne: je gewähltem Buff drei Auslöser (LT-668), Blizzard spielt sie auch im Kampf -->
+        <sc-if value="{{isSounds}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Töne für Buffs</span><span title="Blizzard spielt die Töne selbst, auch im Kampf und in WoW Forever. In Classic Era nicht verfügbar (ausgegraut)." style="color: #aaa; font-weight: 400; cursor: help">?</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{soundOptions}}" as="o" hint-placeholder-count="2">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: minmax(140px, 2fr) repeat(3, minmax(96px, 1fr)) auto; border: 1px solid #333; border-radius: 4px">
+            <sc-for list="{{soundHead}}" as="h" hint-placeholder-count="5">
+              <span style="padding: 8px 12px; background: #1a1a1a; color: #ffd100; font-weight: 600; border-bottom: 1px solid #333; white-space: nowrap">{{h.label}}</span>
+            </sc-for>
+            <sc-for list="{{soundCells}}" as="c" hint-placeholder-count="20">
+              <span title="{{c.tip}}" style="{{c.style}}">{{c.text}}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="color: #9fb3a8">Kanal</span>
+            <button type="button" title="Lautstärke-Kanal der Töne: Gesamt, Effekte oder Dialog." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Gesamt ▾</button>
+          </div>
+        </sc-if>
+
+        <!-- Unterreiter Allgemein: Sichtbarkeit, Deckkraft, Sprache/Minimap nur allein -->
+        <sc-if value="{{isGeneral}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: 600; color: #ffd100"><span>Sichtbarkeit</span></div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="color: #9fb3a8">Leisten zeigen</span>
+            <button type="button" title="Immer, nur im Kampf oder nur mit Ziel. Die Umschaltung passiert ohne geheime Werte (Kampfbeginn und -ende sind lesbar)." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Immer ▾</button>
+          </div>
+          <label title="Deckkraft der Leisten außerhalb des Kampfs. Im Kampf immer voll sichtbar." style="display: flex; align-items: center; gap: 12px; min-height: 32px">
+            <span style="color: #9fb3a8">Deckkraft ohne Kampf</span>
+            <input type="range" min="0" max="100" value="60" style="flex: 1; accent-color: #ffd100">
+            <span style="font-variant-numeric: tabular-nums">60 %</span>
+          </label>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 4px; align-items: center">
+            <sc-for list="{{generalOptions}}" as="o" hint-placeholder-count="2">
+              <label title="{{o.tip}}" style="{{o.style}}"><input type="checkbox" checked="{{o.checked}}" onChange="{{o.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100"><span>{{o.label}}</span></label>
+            </sc-for>
+          </div>
+        </sc-if>
+
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; flex: none">
+        <button type="button" title="Zeigt die Leisten mit Beispielinhalt in jeder Kategorie, bis die Einstellungen schließen." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Vorschau</button>
+        <button type="button" title="Zeigt alle Leisten mit Beispielinhalt: ziehen zum Verschieben, Mausrad zum Skalieren, Rechtsklick für Optionen. Esc beendet (/ct edit). Nicht im Kampf." style="margin-left: auto; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Layout bearbeiten</button>
+      </div>
+    </div>
+    <span style="font-size: 12px; color: #9fb3a8">Mit Level Time: Reiter "Cooldown Time" in dessen Einstellungen, kein eigenes Fenster, kein eigener Minimap-Knopf</span>
+    <span style="font-size: 12px; color: #9fb3a8">Änderungen im Kampf greifen nach Kampfende (Leisten werden nur außerhalb des Kampfs umgebaut)</span>
+  </div>
+  <!-- 3. Neu (LT-694): Unterreiter "Alarm-Editor", Beispiel Schamane / Waffe des Mahlstroms  Vorschau fest rechts neben den Einstellungen (bleibt beim Scrollen stehen), Steuerelemente links -->
+  <div style="width: 880px; flex: none; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; gap: 16px; border-bottom: 1px solid #333; padding-bottom: 4px"><span style="color: #8a8a8a">Alarme</span><span style="color: #ffd100; font-weight: 600">Alarm-Editor</span><span style="color: #8a8a8a">Abklingzeiten</span><span style="color: #8a8a8a">Auren</span><span style="color: #8a8a8a">Töne</span></div>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Alarm wählen</div>
+<div title="Wähle den Alarm deiner Klasse: Schild fehlt, Waffe des Mahlstroms, Freizaubern, Waffen-Verzauberung fehlt, Elementarbeherrschung, Schnelligkeit der Natur, Schamanistische Wut, Kampfrausch / Heldentum." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Alarm</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Waffe des Mahlstroms ▾</span></div>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 28px"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #ffd100"><span>Aktiv</span></label>
+<div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Auslöser und Bedingung</div>
+<div title="Anzahl Stapel, ab der der Alarm erscheint. Im Kampf übernimmt Blizzard eine geänderte Schwelle erst nach dem Kampf." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Ab Stapeln</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">5  (1 bis 20)</span></div>
+<div title="Nur außerhalb des Kampfs: im Kampf sind Restzeiten geheim." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Restzeit unter</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Aus  (0 bis 120 s)</span></div>
+<div title="Funktioniert auch im Kampf." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Nur wenn</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Immer ▾  (Kampf, außerhalb, Ziel, Gruppe/Instanz)</span></div>
+<div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Darstellung und Ton</div>
+<div title="Wie der Alarm hervorgehoben wird." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Leuchtart</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Symbol und Rand ▾  (Pulsieren, Rand, beides, keins)</span></div>
+<div title="Farbe von Leuchten und Rand." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Farbe</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Gold ▾  (Standard, Blau, Grün, Rot, Violett, Weiß)</span></div>
+<div title="Nur außerhalb des Kampfs." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Text im Symbol</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Stapel ▾  (Kein Text, Restzeit, Stapel, beides)</span></div>
+<div title="Die Auswahl spielt den Ton zur Probe." style="display: flex; align-items: center; gap: 12px; min-height: 32px"><span style="width: 220px; color: #9fb3a8">Ton dieses Alarms</span><span style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; min-width: 220px">Allgemeiner Alarmton ▾  (Aus, Allgemein, Töne der Liste)</span><span title="Spielt den gewählten Ton zur Probe ab, auch wenn der Alarmton stummgeschaltet ist." style="height: 28px; line-height: 26px; box-sizing: border-box; padding: 0 12px; background: #2a2a2a; border: 1px solid #555; border-radius: 4px">Ton abspielen</span></div>
+<div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Zurücksetzen</div>
+<div style="display: flex; gap: 8px"><button type="button" title="Setzt diesen Alarm auf die Voreinstellung der Klasse zurück." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">Diesen Alarm zurücksetzen</button><button type="button" title="Setzt alle Alarme der Klasse zurück, nach Rückfrage." style="height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">Alle Alarme der Klasse zurücksetzen</button></div>
+</div>
+<div style="width: 200px; flex: none; position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Vorschau</div><div title="Live-Vorschau des gewählten Alarms: Symbol, Leuchten, Farbe, Text und eine kleine Randprobe." style="position: relative; height: 200px; background: rgba(0,0,0,0.45); box-shadow: inset 0 0 20px 6px rgba(255,217,51,0.55); display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 56px; height: 56px; background: #3a3a5a; border: 1px solid #aaa; box-shadow: 0 0 14px 4px rgba(255,217,51,0.7); display: flex; align-items: flex-end; justify-content: center; font-weight: 600; font-size: 16px; padding-bottom: 2px">5</span></div><span style="font-size: 12px; color: #9fb3a8; text-align: center">Echte Größe: 128 px (bei großen Symbolen verkleinert gezeigt)</span></div>
+</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1740,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sub: 0, cdBar: true, hideGcd: true, readyGlow: true, items: true, buffBar: true, debuffBar: true, missing: true, onlyMine: true,
+      consBar: false, consRemind: true, weaponOil: true, sounds: true, soundPreview: true, minimap: true, lockBars: false,
+      s0: true, s1: true, s2: true, s3: true, s4: true, s5: false };
+  }
+  // Reiter von Level Time (Reihenfolge wie UI/Options/*.lua), Cooldown Time nach Battle Time
+  static LT_TABS = [['🗔', 'Hauptfenster'], ['🏰', 'Dungeons'], ['📜', 'Quests'], ['🔔', 'Hinweise & Warnungen'], ['⏱', 'Zeit-Anzeigen'], ['⚔', 'Battle Time'], ['⏳', 'Cooldown Time'], ['🛋', 'Komfort'], ['🎨', 'Oberfläche'], ['🎥', 'Stream & Speedrun'], ['⚙', 'Allgemein']];
+  static SPELLS = [
+    ['🌍', 'Erdungstotem', 'Abklingzeit', 'Rang 1, bekannt seit Stufe 30'],
+    ['⚡', 'Erdschock', 'Abklingzeit', 'höchster bekannter Rang (6) wird automatisch genommen'],
+    ['🔥', 'Feuernova-Totem', 'Abklingzeit', 'Rang 2'],
+    ['💍', 'Schmuck-Platz oben', 'Gegenstand', 'Platz 13; in WoW Forever im Kampf eventuell ausgeblendet (wird noch geprüft)'],
+    ['🧪', 'Heiltränke', 'Gegenstand', 'gemeinsame Abklingzeit aller Heiltränke'],
+    ['🏠', 'Ruhestein', 'Gegenstand', 'aus der Vorauswahl abgewählt']
+  ];
+  static SOUNDS = [
+    ['Blitzschlagschild', 'Kein Ton', 'Glocke', 'Kein Ton'],
+    ['Stärke der Erde', 'Kein Ton', 'Raid-Warnung', 'Kein Ton'],
+    ['Flammenschock (Ziel)', 'Kein Ton', 'Trommel', 'Kein Ton'],
+    ['Satt', 'Kein Ton', 'Glocke', 'Kein Ton']
+  ];
+  renderVals() {
+    const s = this.state;
+    const opt = (label, key, tip, parent) => {
+      const off = parent && !s[parent];
+      return {
+        label, tip, checked: s[key],
+        style: 'display: flex; align-items: center; gap: 8px; min-height: 32px;' + (parent ? ' padding-left: 16px;' : '') + (off ? ' opacity: 0.5;' : ''),
+        toggle: () => this.setState({ [key]: !s[key] })
+      };
+    };
+    const tabStyle = (on) => 'background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: 14px; color: ' + (on ? '#ffd100; font-weight: 600' : '#8a8a8a');
+    const CELL = 'padding: 0 12px; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px solid #333; white-space: nowrap;';
+    const soundCells = [];
+    Component.SOUNDS.forEach((r) => {
+      r.forEach((t, i) => soundCells.push({
+        text: i ? t + ' ▾' : t,
+        tip: i ? 'Ton, wenn der Buff ' + ['kommt', 'endet', 'einen Stapel gewinnt'][i - 1] + '. Kein Ton = aus.' : 'Buff aus der Leiste Buffs & Debuffs',
+        style: CELL + (i && t !== 'Kein Ton' ? ' color: #ffd100;' : i ? ' color: #c8c8c8;' : '')
+      }));
+      soundCells.push({ text: '▶', tip: 'Spielt den gewählten Ton „endet“ zur Probe.', style: CELL + ' cursor: pointer; color: #ffd100;' });
+    });
+    return {
+      ltTabs: Component.LT_TABS.map((t) => ({
+        emoji: t[0], label: t[1], tip: t[1] === 'Cooldown Time' ? 'Nur sichtbar, wenn das Addon Cooldown Time installiert und aktiv ist.' : '',
+        style: 'display: block; padding: 4px 12px; font-size: 13px;' + (t[1] === 'Cooldown Time' ? ' background: #3a2e0c; color: #ffd100; font-weight: 600; border-left: 2px solid #ffd100;' : ' color: #c8c8c8;')
+      })),
+      subtabs: [['Leisten', 'Abklingzeiten, Buffs und Debuffs, Verbrauchsgüter'], ['Töne', 'Töne für Buffs'], ['Allgemein', 'Sichtbarkeit und Deckkraft']].map((t, i) => ({
+        label: t[0], tip: t[1], style: tabStyle(i === s.sub), pick: () => this.setState({ sub: i })
+      })),
+      isBars: s.sub === 0, isSounds: s.sub === 1, isGeneral: s.sub === 2,
+      barOptions: [
+        opt('Abklingzeit-Leiste', 'cdBar', 'Verschiebbare Leiste mit deinen wichtigen Abklingzeiten: Symbol, Swipe, Restzeit und Ladungen.'),
+        opt('Globale Abklingzeit ausblenden', 'hideGcd', 'Zeigt die kurze globale Abklingzeit nach jedem Zauber nicht als Abklingzeit an.', 'cdBar'),
+        opt('Leuchten, wenn bereit', 'readyGlow', 'Goldener Rand, sobald eine Abklingzeit endet. In WoW Forever nur außerhalb des Kampfs.', 'cdBar'),
+        opt('Gegenstände und Schmuck', 'items', 'Zeigt auch Abklingzeiten von Tränken, Schmuck und Ruhestein.', 'cdBar')
+      ],
+      spellRows: Component.SPELLS.map((r, i) => ({
+        emoji: r[0], label: r[1], kind: r[2], tip: r[3], checked: s['s' + i], toggle: () => this.setState({ ['s' + i]: !s['s' + i] })
+      })),
+      auraOptions: [
+        opt('Buff-Leiste (du)', 'buffBar', 'Gewählte Buffs an dir mit Restzeit und Stapeln, auch im Kampf.'),
+        opt('Hinweis, wenn ein Buff fehlt', 'missing', 'Zeigt ein entsättigtes Symbol mit „!“, solange ein gewählter Buff fehlt (z. B. Blitzschlagschild).', 'buffBar'),
+        opt('Debuff-Leiste (Ziel)', 'debuffBar', 'Deine eigenen Debuffs am Ziel (z. B. Flammenschock) mit Restzeit.'),
+        opt('Nur eigene Debuffs', 'onlyMine', 'Zeigt nur Debuffs, die du selbst gewirkt hast.', 'debuffBar')
+      ],
+      consumableOptions: [
+        opt('Verbrauchsgüter-Leiste', 'consBar', 'Essen, Elixiere, Fläschchen und Waffenöl mit Restzeit.'),
+        opt('Erinnerung beim Betreten', 'consRemind', 'Hinweis beim Betreten eines Dungeons oder Schlachtfelds und beim Bereitschaftscheck, wenn etwas fehlt. Nie im Kampf.'),
+        opt('Waffenöl und Gifte', 'weaponOil', 'Zeigt Waffenöl, Gift oder Wetzstein je Hand.', 'consBar')
+      ],
+      soundOptions: [
+        opt('Töne für Buffs', 'sounds', 'Spielt einen Ton, wenn ein gewählter Buff kommt, endet oder einen Stapel gewinnt. Funktioniert auch im Kampf.'),
+        opt('Probe beim Auswählen', 'soundPreview', 'Spielt den Ton einmal, sobald du ihn in der Liste wählst.', 'sounds')
+      ],
+      soundHead: ['Buff', 'Kommt', 'Endet', 'Stapel', ''].map((label) => ({ label })),
+      soundCells,
+      generalOptions: [
+        opt('Leisten sperren', 'lockBars', 'Verhindert versehentliches Verschieben. Verschieben geht dann nur im Layout-Modus.'),
+        opt('Minimap-Knopf anzeigen', 'minimap', 'Nur wenn Cooldown Time allein läuft; mit Level Time gibt es dessen Knopf.')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -83,3 +83,7 @@ function print(...)
 end
 
 function GetLocale() return "deDE" end
+
+-- Eigener Wurf (/roll): nur gesammelt, Tests prüfen wow.randomRolls = { { min, max } }
+wow.randomRolls = {}
+function RandomRoll(min, max) table.insert(wow.randomRolls, { min, max }) end

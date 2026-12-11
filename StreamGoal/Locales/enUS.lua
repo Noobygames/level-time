@@ -622,4 +622,6 @@ ns.AddLocale("enUS", {
   SG_ACTIVE_TIP_CLICK = "Click: edit. Right-click: edit, share, give up",
   SG_ACTIVE_TIP_MENU = "Right-click: share, give up",
   SG_BINGO_CONFIRM_CLEAR = "Clear all fields of the board?",
+  SG_CONFIRM_OVERWRITE_PACK = "Overwrite the pack \"%s\"?",
+  SG_ERR_PACK_EXISTS = "The pack \"%s\" already exists. Delete it first with /sg pack delete or overwrite it in the window.",
 })

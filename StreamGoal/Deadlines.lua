@@ -36,8 +36,8 @@ end
 function Deadlines.ParseDuration(text)
   text = strtrim(text or "")
   if text == "" then return nil end
-  if text:match("^%d+$") then return tonumber(text) * DEFAULT_UNIT end
   local total, rest = 0, text
+  if text:match("^%d+$") then total, rest = tonumber(text) * DEFAULT_UNIT, "" end
   while rest ~= "" do
     local number, letter, remainder = rest:match("^(%d+)%s*(%a+)%s*(.*)$")
     local factor = letter and unitSeconds(letter)

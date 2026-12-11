@@ -52,6 +52,18 @@ local function call(path, ...)
   return safe(api(path), ...)
 end
 
+local function unpacked(ok, ...)
+  if not ok then return "error: " .. tostring((...)) end
+  return ...
+end
+
+-- Wie call, aber mehrere Rückgaben einzeln statt als Liste: für local a, b = callValues(...) und (callValues(...))
+local function callValues(path, ...)
+  local fn = api(path)
+  if type(fn) ~= "function" then return nil end
+  return unpacked(pcall(fn, ...))
+end
+
 ---------------------------------------------------------------------------
 -- Zustand
 ---------------------------------------------------------------------------
@@ -187,12 +199,12 @@ end
 local function groupInfo()
   return listOf(call("GetNumSubgroupMembers"), function(index)
     local unit = "party" .. index
-    return { level = call("UnitLevel", unit), class = (call("UnitClass", unit)) }
+    return { level = call("UnitLevel", unit), class = (callValues("UnitClass", unit)) }
   end)
 end
 
 local function instanceInfo()
-  return (call("GetInstanceInfo"))
+  return (callValues("GetInstanceInfo"))
 end
 
 local function equipmentSlot(slot)
@@ -442,7 +454,7 @@ for _, event in ipairs({ "CHAT_MSG_BG_SYSTEM_ALLIANCE", "CHAT_MSG_BG_SYSTEM_HORD
     if not DebugLog.IsEnabled() or bgMessages >= MAX_BG_MESSAGES then return end
     bgMessages = bgMessages + 1
     write({ area = "event", probe = "LT597.bg.messages", event = event, text = ns.IsSecret(text) and "<secret>" or text,
-      map = (call("GetInstanceInfo")) })
+      map = (callValues("GetInstanceInfo")) })
   end)
 end
 
@@ -458,7 +470,7 @@ for _, event in ipairs({ "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHA
     if instanceType ~= "pvp" then return end
     bgYells = bgYells + 1
     write({ area = "event", probe = "LT626.bg.yells", event = event, text = ns.IsSecret(text) and "<secret>" or text,
-      speaker = ns.IsSecret(speaker) and "<secret>" or speaker, map = (call("GetInstanceInfo")),
+      speaker = ns.IsSecret(speaker) and "<secret>" or speaker, map = (callValues("GetInstanceInfo")),
       guid = ns.IsSecret(guid) and "<secret>" or guid })
   end)
 end
@@ -809,6 +821,6 @@ end)
 
 -- Helfer für weitere Proben und Prüfungen (DebugChecks.lua, lädt nach allen Modulen)
 DebugLog.Probe = {
-  api = api, call = call, safe = safe, listOf = listOf, playerState = playerState, unitInfo = unitInfo,
+  api = api, call = call, callValues = callValues, safe = safe, listOf = listOf, playerState = playerState, unitInfo = unitInfo,
   MAX_EVENT_ARGS = MAX_EVENT_ARGS,
 }

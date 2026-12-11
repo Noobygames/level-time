@@ -59,6 +59,9 @@ end
 
 if LevelTimerAPI then
   ns.HOSTED = true
+  -- Eigener Besitzer im Edit-Modus und eigene Sperre von Level Time (Lib/Frames.lua: owner); allein gilt der Standard
+  ns.LOCK_SETTING = "battleTimeLocked"
+  ns.EDIT_OWNER = { id = "BattleTime", name = "Battle Time", lockKey = ns.LOCK_SETTING }
   setmetatable(ns, { __index = LevelTimerAPI })
   -- Texte von Level Time zuerst; Schlüssel, die eine ältere Version nicht kennt, kommen aus Battle Times eigenen Tabellen
   -- (Locales/*.lua füllen ns.ownLocales)
@@ -75,4 +78,5 @@ if LevelTimerAPI then
   })
 else
   LevelTimerCore.Embed(addonName, ns, { displayName = "Battle Time", addonId = "BattleTime" })
+  ns.LOCK_SETTING = "locked"
 end

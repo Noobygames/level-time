@@ -82,6 +82,7 @@ end
 function UnitExists(unit) return unit == "player" or state.units[unit] ~= nil end
 function UnitIsPlayer(unit) return unit == "player" or (state.units[unit] and state.units[unit].isPlayer) or false end
 function UnitClassification(unit) return state.units[unit] and state.units[unit].classification or "normal" end
+function GetRaidTargetIndex(unit) return state.units[unit] and state.units[unit].mark end
 function GetRealmName() return state.realm end
 -- Wie der Client: Realm ohne Leerzeichen und Bindestriche ("Azjol-Nerub" -> "AzjolNerub")
 -- Ambiguate(name, "none"): Realm weg, wenn es der eigene ist, sonst bleibt "Name-Realm"
@@ -121,6 +122,31 @@ function UnitHealth(unit)
   local other = otherUnit(unit)
   return other and other.health or state.health
 end
+-- Forever: Kurven (C_CurveUtil, Stufe = Wert des letzten Punkts <= x) und UnitHealthPercent(unit, predicted, curve);
+-- im Client ist das Ergebnis geheim, der Stub rechnet es aus, damit Tests die gesetzte Alpha prüfen können
+if state.interface == 16001 then
+  Enum = Enum or {}
+  Enum.LuaCurveType = { Linear = 0, Step = 1, Cosine = 2, Cubic = 3 }
+  C_CurveUtil = {
+    CreateCurve = function()
+      local curve = { points = {} }
+      function curve:SetType(curveType) self.curveType = curveType end
+      function curve:AddPoint(x, y) self.points[#self.points + 1] = { x, y } end
+      function curve:Evaluate(x)
+        local value = self.points[1] and self.points[1][2]
+        for _, point in ipairs(self.points) do
+          if point[1] <= x then value = point[2] end
+        end
+        return value
+      end
+      return curve
+    end,
+  }
+  function UnitHealthPercent(unit, _, curve)
+    local fraction = UnitHealth(unit) / UnitHealthMax(unit)
+    return curve and curve:Evaluate(fraction) or fraction
+  end
+end
 -- Reichweite / Interaktionsdistanz (1 = ~28 yd / Untersuchen, 2 = ~11 yd / Handeln, 3 = ~10 yd / Duell, 4 = Folgen)
 function CheckInteractDistance(unit, distIndex)
   if unit and unit ~= "player" and not UnitExists(unit) then return false end
@@ -157,10 +183,19 @@ function IsPlayerSpell(spellId) return (state.knownSpells or {})[spellId] == tru
 function UnitIsDead(unit) return state.units[unit] ~= nil and state.units[unit].dead == true end
 -- Temporäre Waffen-Verzauberung der Haupthand: state.mainHandEnchant = true
 function GetWeaponEnchantInfo() return state.mainHandEnchant == true end
+-- Forever: das globale liegt in Blizzard_Deprecated (Ersatz C_Item.GetWeaponEnchantInfo in social.lua)
+if state.interface == 16001 then
+  GetWeaponEnchantInfo = nil
+end
 -- Ausrüstung je Platz: state.equippedIds[slot] = itemID; ohne die Tabelle trägt die Haupthand (16) eine Waffe
 function GetInventoryItemID(_, slot)
   if state.equippedIds then return state.equippedIds[slot] end
   return slot == 16 and 25 or nil
+end
+-- Abklingzeit eines Ausrüstungsplatzes: state.slotCooldowns[slot] = { start, duration } (fehlt = frei)
+function GetInventoryItemCooldown(_, slot)
+  local cd = (state.slotCooldowns or {})[slot] or { 0, 0 }
+  return cd[1], cd[2], 1
 end
 function GetInventoryItemCount(_, slot) return state.inventoryCounts[slot] or 0 end
 function GetInventoryItemTexture(_, slot) return (state.inventoryCounts[slot] or 0) > 0 and "tex" or nil end
@@ -174,6 +209,17 @@ function IsResting() return state.resting end
 function GetBindLocation() return state.bindLocation or "Orgrimmar" end
 C_Spell = {
   GetSpellName = function(spellID) return state.spellNames[spellID] end,
+  -- Nur Zauber mit Reichweite (per ID): state.spellRanges[spellID] = maxRange, state.spellMinRanges[spellID] = minRange (0)
+  GetSpellInfo = function(spell)
+    -- Name -> ID: state.spellByName[name] = spellID
+    local byName = (state.spellByName or {})[spell]
+    if byName then return { spellID = byName, name = spell } end
+    local range = (state.spellRanges or {})[spell]
+    if range then
+      return { spellID = spell, name = state.spellNames[spell], minRange = (state.spellMinRanges or {})[spell] or 0,
+        maxRange = range }
+    end
+  end,
   GetSpellTexture = function(spellID) return "Interface\\Icons\\Spell_" .. spellID end,
   -- Hilfreiche Zauber: state.helpfulSpells[spellID] = true
   IsSpellHelpful = function(spellID) return (state.helpfulSpells or {})[spellID] == true end,
@@ -181,6 +227,15 @@ C_Spell = {
 -- Beschränkte Auren (Retail/Forever, z.B. Bosskampf): wie im Client bricht die Abfrage mit Fehler ab
 -- Einzelne Auren per Spell-ID: state.secretSpellAuras[id] = true sperrt sie; aktiv ist eine Spell-ID, wenn ein Buff
 -- in state.buffs sie trägt
+-- Reichweite je Aktionsplatz: state.actionInRange[slot] (true/false/nil); eingeschaltete Prüfungen in state.rangeChecks
+C_ActionBar = C_ActionBar or {}
+C_ActionBar.EnableActionRangeCheck = function(slot, enable)
+  state.rangeChecks = state.rangeChecks or {}
+  state.rangeChecks[slot] = enable
+end
+C_ActionBar.IsActionInRange = function(slot) return (state.actionInRange or {})[slot] end
+Enum = Enum or {}
+Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 }
 C_Secrets = {
   ShouldAurasBeSecret = function() return state.aurasSecret == true end,
   ShouldSpellAuraBeSecret = function(spellId) return (state.secretSpellAuras or {})[spellId] == true end,
@@ -201,6 +256,27 @@ C_UnitAuras = {
     return buff
   end,
 }
+-- Debuffs des Ziels (Aura-Leiste): state.targetDebuffs = { { spellId, duration, expirationTime, applications, icon }, ... };
+-- GetAuraDataByIndex("target", i, filter) liefert sie, alle anderen Einheiten gehen an die vorige Fassung
+local playerAuraByIndex = C_UnitAuras.GetAuraDataByIndex
+C_UnitAuras.GetAuraDataByIndex = function(unit, index, filter)
+  if unit ~= "target" then return playerAuraByIndex(unit, index, filter) end
+  if state.aurasSecret then error("GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'LevelTimer'") end
+  return (state.targetDebuffs or {})[index]
+end
+-- Aura-Töne im Kampf (Cooldown Time): state.auraSounds[id] = { trigger, info }
+Enum.UnitAuraSoundTrigger = { Added = 0, ApplicationsIncreased = 1, Removed = 2 }
+state.auraSounds, state.nextAuraSoundId = {}, 1
+C_UnitAuras.AddAuraSound = function(trigger, info)
+  local id = state.nextAuraSoundId
+  state.nextAuraSoundId = id + 1
+  state.auraSounds[id] = { trigger = trigger, info = info }
+  return id
+end
+C_UnitAuras.RemoveAuraSound = function(id) state.auraSounds[id] = nil end
+-- abgespielte Dateien (PlaySoundFile) in state.soundFiles
+state.soundFiles = {}
+function PlaySoundFile(file) table.insert(state.soundFiles, file) end
 function IsInGroup() return state.inGroup end
 -- Gruppengröße samt Spieler (state.groupSize), Schlachtzug (state.inRaid)
 function GetNumGroupMembers() return state.groupSize or (state.inGroup and 2 or 0) end
@@ -245,3 +321,10 @@ C_Spell.GetSpellCooldown = function(spellID)
 end
 C_SpellBook = C_SpellBook or {}
 C_SpellBook.IsSpellKnown = function(spellID) return (state.knownSpells or {})[spellID] == true end
+-- Abstand in Yards: units[unit].distance (Zahl, wow.SECRET oder nil = nicht prüfbar); Rückgabe ist das Quadrat
+function UnitDistanceSquared(unit)
+  local distance = state.units[unit] and state.units[unit].distance
+  if distance == wow.SECRET then return wow.SECRET, wow.SECRET end
+  if type(distance) ~= "number" then return 0, false end
+  return distance * distance, true
+end

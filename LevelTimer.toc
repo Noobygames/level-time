@@ -12,7 +12,7 @@
 ## IconTexture: Interface\AddOns\LevelTimer\Media\Icon
 ## AddonCompartmentFunc: LevelTimer_OnAddonCompartmentClick
 ## Dependencies: LevelTimer_Core
-## OptionalDeps: LFGForever
+## OptionalDeps: LFGForever, CooldownTime
 ## SavedVariables: LevelTimerDB, LevelTimerStatsDB
 # LevelTimerCharDB: veraltet, nur noch geladen, um alte Daten in LevelTimerStatsDB zu übernehmen
 ## SavedVariablesPerCharacter: LevelTimerCharDB
@@ -244,7 +244,9 @@ Assist\LootTarget.lua
 Assist\LootSparkles.lua
 Assist\LootRollReport.lua
 Tracking\RollLog.lua
+Tracking\PostedLoot.lua
 UI\LootRollDisplay.lua
+UI\PostedLootWindow.lua
 UI\InstanceRunTracker.lua
 UI\QuestTracker.lua
 Assist\DungeonQuests.lua
@@ -368,6 +370,7 @@ UI\Options\Quests.lua
 UI\Options\Notifications.lua
 UI\Options\TimeDisplays.lua
 UI\Options\Battleground.lua
+UI\Options\CooldownTime.lua
 UI\Options\Comfort.lua
 UI\Options\Interface.lua
 UI\Options\StreamSpeedrun.lua
@@ -381,3 +384,4 @@ UI\SetupWizard.lua
 UI\ChangelogData.lua
 UI\Changelog.lua
 Core\Commands.lua
+Assist\RangeCheck.lua

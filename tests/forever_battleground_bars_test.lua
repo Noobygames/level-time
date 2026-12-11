@@ -60,6 +60,39 @@ addon.Set("bgGroupQueueWindow", true)
 tick(0)
 expect("Fenster: nicht mehr im Hauptfenster", Display.Text():find("Gildi", 1, true), nil)
 expectTrue("Fenster: Zeilen dort", battleTime.BattlegroundGroupQueueWindow.Text():find("Gildi", 1, true) ~= nil)
+-- Fenster direkt mit der Maus verschiebbar, ohne Edit-Modus; "fixieren" sperrt, gespeichert wie im Edit-Modus
+local moves = { count = 0 }
+local function drag(id)
+  local frame = addon.Frames.Get(id).frame
+  frame.StartMoving = function() moves.count = moves.count + 1 end
+  frame._scripts.OnDragStart(frame)
+  frame._scripts.OnDragStop(frame)
+  frame.StartMoving = nil
+  return frame
+end
+for _, id in ipairs({ "battlegroundGroupQueue", "battlegroundmap", "battleground" }) do
+  expectTrue("ziehbar: Maus an " .. id, addon.Frames.Get(id).frame:IsMouseEnabled())
+  moves.count = 0
+  drag(id)
+  expect("ziehbar ohne Edit-Modus: " .. id, moves.count, 1)
+  expectTrue("Ziehen speichert: " .. id, addon.db.frames[id].point ~= nil)
+  wow.runTimers()
+end
+addon.Set("locked", true)  -- Sperre von Level Time gilt nicht für Battle Time
+moves.count = 0
+drag("battlegroundGroupQueue")
+expect("Level Time fixiert: Battle Time bleibt ziehbar", moves.count, 1)
+addon.Set("locked", false)
+addon.Set("battleTimeLocked", true)
+moves.count = 0
+drag("battlegroundGroupQueue")
+expect("Battle Time fixiert: nicht ziehbar", moves.count, 0)
+addon.Set("battleTimeLocked", false)
+-- Loslassen nach dem Ziehen zählt noch als Ziehen (Kopf-Klick der Schlachtfeld-Anzeige klappt dann nicht um)
+drag("battleground")
+expect("direkt nach dem Ziehen", addon.Frames.IsDragging("battleground"), true)
+wow.runTimers()
+expect("einen Frame später kein Ziehen mehr", addon.Frames.IsDragging("battleground"), false)
 addon.Set("bgGroupQueueWindow", false)
 state.battlefieldQueues = {}
 tick(0)

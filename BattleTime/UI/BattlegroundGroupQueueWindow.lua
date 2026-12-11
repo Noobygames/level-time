@@ -1,7 +1,8 @@
 -- Eigenes kleines Fenster für die Warteschlangen von Gilde und Freunden (LT-644, Einstellung bgGroupQueueWindow, aus):
 -- zeigt dieselben Zeilen wie sonst die Schlachtfeld-Anzeige darunter (UI/BattlegroundGroupQueueLines.lua; mit dem
 -- Fenster fehlen sie dort, UI/BattlegroundDisplay.lua). Frame LevelTimerBattlegroundGroupQueue, Edit-Modus-ID
--- "battlegroundGroupQueue", verschiebbar und skalierbar. Ohne Zeilen bleibt es verborgen; Aktualisierung im Ein-Sekunden-Takt
+-- "battlegroundGroupQueue", skalierbar; direkt mit der linken Maustaste verschiebbar (auch ohne Edit-Modus, außer
+-- "Fenster fixieren"), Rechtsklick öffnet die Einstellungen. Ohne Zeilen bleibt es verborgen; Aktualisierung im Ein-Sekunden-Takt
 -- (ns.Every, nur solange die Option und die Anzeige an sind).
 local _, ns = ...
 if ns.INERT then return end
@@ -46,9 +47,10 @@ end
 function Window.Text() return frame:IsShown() and text._text or nil end
 
 ns.Frames.Register({
-  id = "battlegroundGroupQueue", frame = frame, label = "EDIT_FRAME_BATTLEGROUND_GROUP",
+  id = "battlegroundGroupQueue", frame = frame, owner = ns.EDIT_OWNER, label = "EDIT_FRAME_BATTLEGROUND_GROUP",
   default = { "TOPRIGHT", "TOPRIGHT", -20, -460 },
   settingsPage = ns.HOSTED and "OPTIONS_TAB_BATTLETIME" or "BT_SECTION_WINDOW",
+  clickable = true, dragWhenUnlocked = true,
   preview = function(on)
     previewing = on and true or false
     refresh()

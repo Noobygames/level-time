@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +18,7 @@ import (
 
 const (
 	debugLogVariable = "LevelTimerDebugLog"
+	bossLogVariable  = "LevelTimerBossLog" // Bosskampf-Mitschnitt (LT-708), eigener Speicher neben dem Debug-Log
 	savedVarsFile    = "LevelTimer_DataExtractor.lua"
 )
 
@@ -33,10 +35,21 @@ type DebugLogFile struct {
 	Account string
 	Path    string
 	Lines   []string
+	// BossLines sind die Zeilen des Bosskampf-Mitschnitts (JSON mit "a" Versuch, "k" Art, "dt" Sekunden seit Beginn)
+	BossLines []string
 }
 
 // ParseDebugLog holt die Log-Zeilen aus dem Inhalt einer SavedVariables-Datei (leer, wenn die Variable fehlt).
 func ParseDebugLog(r io.Reader) ([]string, error) {
+	return parseSavedLines(r, debugLogVariable)
+}
+
+// ParseBossLog holt die Zeilen des Bosskampf-Mitschnitts (LevelTimerBossLog) aus derselben Datei.
+func ParseBossLog(r io.Reader) ([]string, error) {
+	return parseSavedLines(r, bossLogVariable)
+}
+
+func parseSavedLines(r io.Reader, variable string) ([]string, error) {
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 1024*1024), 16*1024*1024)
 	var lines []string
@@ -44,7 +57,7 @@ func ParseDebugLog(r io.Reader) ([]string, error) {
 	for scanner.Scan() {
 		text := scanner.Text()
 		switch {
-		case strings.HasPrefix(text, debugLogVariable+" = "):
+		case strings.HasPrefix(text, variable+" = "):
 			inVariable = true
 		case inVariable && globalAssignmentPattern.MatchString(text):
 			inVariable, inLines = false, false // nächste globale Variable
@@ -79,27 +92,30 @@ func FindDebugLogs(root string) ([]DebugLogFile, error) {
 	for _, f := range flavors {
 		paths, _ := filepath.Glob(filepath.Join(f.Dir, "WTF", "Account", "*", "SavedVariables", savedVarsFile))
 		for _, path := range paths {
-			lines, err := readDebugLog(path)
+			lines, bossLines, err := readDebugLog(path)
 			if err != nil {
 				return nil, err
 			}
-			if len(lines) == 0 {
+			if len(lines) == 0 && len(bossLines) == 0 {
 				continue
 			}
 			account := filepath.Base(filepath.Dir(filepath.Dir(path)))
-			logs = append(logs, DebugLogFile{Flavor: f.Name, Account: account, Path: path, Lines: lines})
+			logs = append(logs, DebugLogFile{Flavor: f.Name, Account: account, Path: path, Lines: lines, BossLines: bossLines})
 		}
 	}
 	return logs, nil
 }
 
-func readDebugLog(path string) ([]string, error) {
-	file, err := os.Open(path)
+func readDebugLog(path string) (lines, bossLines []string, err error) {
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	defer file.Close()
-	return ParseDebugLog(file)
+	if lines, err = ParseDebugLog(bytes.NewReader(data)); err != nil {
+		return nil, nil, err
+	}
+	bossLines, err = ParseBossLog(bytes.NewReader(data))
+	return lines, bossLines, err
 }
 
 // runDebugLog gibt die Logs als JSON Lines nach out aus (je Eintrag eine Zeile), Überschriften und Hinweise nach
@@ -129,8 +145,16 @@ func runDebugLog(o options, out, info io.Writer) error {
 		if o.tail > 0 && len(lines) > o.tail {
 			lines = lines[len(lines)-o.tail:]
 		}
-		fmt.Fprintf(info, "== %s / %s (%d Zeilen): %s\n", log.Flavor, log.Account, len(log.Lines), log.Path)
+		boss := ""
+		if len(log.BossLines) > 0 {
+			boss = fmt.Sprintf(", %d Bosskampf-Zeilen", len(log.BossLines))
+		}
+		fmt.Fprintf(info, "== %s / %s (%d Zeilen%s): %s\n", log.Flavor, log.Account, len(log.Lines), boss, log.Path)
 		for _, line := range lines {
+			fmt.Fprintln(out, line)
+		}
+		// Bosskampf-Mitschnitt zuletzt, ohne tail (er ist nach Versuchen gegliedert, "a")
+		for _, line := range log.BossLines {
 			fmt.Fprintln(out, line)
 		}
 	}

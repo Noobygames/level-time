@@ -4,7 +4,10 @@
 -- Battle Time geladen ist; welches Schlachtfeld gerade läuft, meldet Battle Time über SetKeyProvider.
 -- Neue überschreibbare Einstellung (Prognose, Boss-Leben, Balken ...): eine Zeile in KEYS, Lesen im Modul mit
 -- BattlegroundSettings.Get(key) statt ns.db[key]; die Oberfläche (AddOptions) baut sich aus KEYS.
--- Überschreibbar: bgDisplayObjectives (Ziele im Fenster), bgDisplayMarks (Marken im Fenster), bgMapTimers (Kartenzeiten).
+-- Überschreibbar: bgDisplayObjectives (Ziele im Fenster), bgDisplayMarks (Marken im Fenster), bgDisplayScore (Spielstand),
+-- bgDisplayForecast (Siegprognose), bgDisplayBosses (Gesundheit der Generäle), bgDisplayCarriers (Flaggenträger, LT-670),
+-- bgMapTimers (Kartenzeiten),
+-- bgDisplayMap (eigene Karte als Fenster, LT-630).
 LevelTimerCore.Define("BattlegroundSettings", function(_, ns)
   local BattlegroundSettings = {}
   ns.BattlegroundSettings = BattlegroundSettings
@@ -12,11 +15,19 @@ LevelTimerCore.Define("BattlegroundSettings", function(_, ns)
   -- Schlachtfeld-Schlüssel (wie die Vorschau von Battle Time) und ihre Namen (Locale-Schlüssel)
   local BATTLEGROUNDS = { "av", "ab", "wsg", "ds" }
   BattlegroundSettings.BATTLEGROUNDS = BATTLEGROUNDS
-  -- { key = Einstellung, label = Locale-Schlüssel des Schalters, requires = Einstellung, die an sein muss (optional) }
+  -- { key = Einstellung, label = Locale-Schlüssel des Schalters, requires = Einstellungen, von denen eine an sein muss
+  -- (optional) }
+  local WINDOW = { "bgDisplay" }
+  local BOSS_DISPLAYS = { "bgDisplay", "bgDisplayMap" }  -- Generäle und Träger zeigt auch das Karten-Fenster
   local KEYS = {
-    { key = "bgDisplayObjectives", label = "BG_OBJECTIVES_TOGGLE", requires = "bgDisplay" },
-    { key = "bgDisplayMarks", label = "BG_MARKS_TOGGLE", requires = "bgDisplay" },
+    { key = "bgDisplayObjectives", label = "BG_OBJECTIVES_TOGGLE", requires = WINDOW },
+    { key = "bgDisplayMarks", label = "BG_MARKS_TOGGLE", requires = WINDOW },
+    { key = "bgDisplayScore", label = "BG_SCORE_TOGGLE", requires = WINDOW },
+    { key = "bgDisplayForecast", label = "BG_FORECAST_TOGGLE", requires = WINDOW },
+    { key = "bgDisplayBosses", label = "BG_BOSSES_TOGGLE", requires = BOSS_DISPLAYS },
+    { key = "bgDisplayCarriers", label = "BG_CARRIERS_TOGGLE", requires = BOSS_DISPLAYS },
     { key = "bgMapTimers", label = "BG_MAP_TIMERS_TOGGLE" },
+    { key = "bgDisplayMap", label = "BG_MAP_HUD_TOGGLE" },
   }
   BattlegroundSettings.KEYS = KEYS
 
@@ -44,6 +55,21 @@ LevelTimerCore.Define("BattlegroundSettings", function(_, ns)
     ns.db.bgPer[battleground] = ns.db.bgPer[battleground] or {}
     ns.db.bgPer[battleground][key] = value
     ns.ApplySettings()
+  end
+
+  local OVERRIDABLE = {}
+  for _, entry in ipairs(KEYS) do OVERRIDABLE[entry.key] = true end
+  function BattlegroundSettings.IsOverridable(key) return OVERRIDABLE[key] == true end
+
+  -- Wirksamen Wert im aktuellen Schlachtfeld ändern (Schnellmenü, Ausblenden im Edit-Modus): hat es einen eigenen Wert,
+  -- diesen, sonst den globalen
+  function BattlegroundSettings.SetEffective(key, value)
+    local battleground = keyProvider()
+    if battleground and OVERRIDABLE[key] and BattlegroundSettings.Stored(battleground, key) ~= nil then
+      BattlegroundSettings.Set(battleground, key, value)
+    else
+      ns.Set(key, value)
+    end
   end
 
   -- Zurück auf den globalen Wert (Rechtsklick in den Einstellungen); leere Tabelle entfällt
@@ -80,7 +106,7 @@ LevelTimerCore.Define("BattlegroundSettings", function(_, ns)
           default = function() return nil end,
         },
       }
-      if entry.requires then Builder.Requires(toggles[index], "any", { entry.requires }) end
+      if entry.requires then Builder.Requires(toggles[index], "any", entry.requires) end
     end
     builder.AddSection("BT_SECTION_PER_BG")
     builder.AddHint("BT_PER_BG_HINT")

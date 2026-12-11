@@ -44,7 +44,7 @@ ns.SlashCommands.Register({
     [""] = showSettings,
     settings = showSettings,
     history = showHistory,
-    edit = function() ns.EditMode.Toggle() end,
+    edit = function() ns.EditMode.Toggle(ns.EDIT_OWNER) end,
     preview = preview,
     help = showHelp,
   },

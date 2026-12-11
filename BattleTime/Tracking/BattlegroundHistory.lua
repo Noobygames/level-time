@@ -158,7 +158,10 @@ local function check()
     if record then
       fillScores(record)
       fillTeamScores(record)
-      record.rep = repGained() or record.rep
+      -- Marken kommen erst kurz nach dem Partieende; nie senken (nach /reload fehlen sonst die Ausgangswerte)
+      local rep, marks = repGained(), marksGained()
+      if rep then record.rep = math.max(record.rep or 0, rep) end
+      if marks then record.marks = math.max(record.marks or 0, marks) end
     end
   elseif isEnded() then
     book()
@@ -170,11 +173,23 @@ local function onEntering(isInitialLogin, isReloadingUi)
   matchId = matchId + 1
   record = nil
   if Status.IsInBattleground() then
+    -- /reload mitten in der Partie: Ausgangswerte aus dem Charakter holen (GetTime() läuft über den Reload weiter).
+    -- Nur beim Reload: nach neuem Login stimmen Sitzungs-Ehre und (nach Neustart des Rechners) GetTime() nicht mehr
+    local saved = ns.character and ns.character.battlegroundStart
+    if isReloadingUi == true and saved and saved.map == mapName() then
+      enteredAt, marksAtStart, honorAtStart, repAtStart = saved.enteredAt, saved.marks, saved.honor, saved.rep
+      return
+    end
     enteredAt, marksAtStart = GetTime(), ns.BattlegroundMarks and ns.BattlegroundMarks.TotalCount()
     honorAtStart = ns.Stats and ns.Stats.Get(ns.Stats.SESSION, ns.Stats.HONOR_GAINED)  -- Ehre-Zähler nur mit Level Time
     repAtStart = standings()
+    if ns.character then
+      ns.character.battlegroundStart = { map = mapName(), enteredAt = enteredAt, marks = marksAtStart, rep = repAtStart,
+        honor = honorAtStart }
+    end
   else
     enteredAt, marksAtStart, repAtStart, honorAtStart = nil, nil, nil, nil
+    if ns.character then ns.character.battlegroundStart = nil end
   end
 end
 

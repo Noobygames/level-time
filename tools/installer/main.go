@@ -331,7 +331,7 @@ func parseSelection(input string, plans []*Plan, defaults []int) ([]int, error) 
 		}
 		found := false
 		for i, p := range plans {
-			if strings.Trim(strings.ToLower(p.Flavor.Name), "_") == strings.Trim(token, "_") {
+			if flavorWanted(token, p.Flavor.Name) {
 				add(i)
 				found = true
 			}

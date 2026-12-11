@@ -66,6 +66,7 @@ expect("de: greift an", parse("Die Allianz greift die Farm an!", "Horde").attack
 expect("de: angegriffen", parse("Die Horde hat die Farm angegriffen!").name, "farm")
 expect("fr: attaqué", parse("La Horde a attaqué la Farm !").attacker, "Horde")
 expect("es: asaltado", parse("¡La Alianza ha asaltado la Farm!").attacker, "Alliance")
+expect("doppeltes Leerzeichen im Chat", parse("The Horde has assaulted the  Gold   Mine!").name, "gold mine")
 expect("längster Name gewinnt", parse("The Horde has assaulted the Gold Mine!").name, "gold mine")
 expect("nur ganze Wörter", parse("The Horde is attacking the Farmland"), nil)
 expect("Fraktion aus dem Kanal, wenn der Text keine nennt", parse("The Farm is under attack!", "Alliance").attacker, "Alliance")

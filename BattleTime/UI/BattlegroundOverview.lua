@@ -14,12 +14,15 @@
 -- weißen Namen, goldene breitere Marke, schwachen Goldgrund und eine Trennlinie darunter.
 -- Rechts die Spalte "Ziele": laufende Eroberungen als Balken (UI/CaptureBar.lua, kürzeste Zeit zuerst) und im Alteractal
 -- darüber die Stände der Türme und Friedhöfe je Fraktion (Status.Standing()).
--- Ehre ("cp") kennt nur Forevers Kamelot-Oberfläche. Mannschaftsstand liefert diese Schnittstelle nicht.
+-- Ganz rechts die Karte des Schlachtfelds mit Zielen und Flaggen (UI/BattlegroundMap.lua).
+-- Ehre ("cp") kennt nur Forevers Kamelot-Oberfläche. Den Mannschaftsstand (im Alteractal die Verstärkung, LT-595) liefern
+-- die Widgets oben mittig (Status.ShownScores): er steht hinter dem Spielstand im Kopf (Einstellung bgDisplayScore).
 local _, ns = ...
 if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
 local L = ns.L
 local Theme = ns.Theme
 local Status = ns.BattlegroundStatus
+local SCORE_SEPARATOR = "  |  "  -- zwischen Spielstand und Teamstand im Kopf
 
 ns.RegisterDefaults({
   settings = {
@@ -60,6 +63,7 @@ local DEFAULT_OFFSET_Y = 80  -- über der Spielerleiste
 local HEADER_HEIGHT = 20
 local CHIP_PADDING = 16  -- Rand links und rechts um den Chip-Text
 local OBJECTIVES_WIDTH = 240  -- Spalte "Ziele" rechts (Balken füllen sie)
+local MAP_WIDTH = 240  -- Spalte "Karte" ganz rechts (UI/BattlegroundMap.lua, LT-593/LT-630)
 local OBJECTIVES_UPDATE_SECONDS = 1
 local STANDING_LINES = 2  -- Türme, Friedhöfe
 local FACTION_HORDE, FACTION_ALLIANCE = 0, 1
@@ -135,6 +139,7 @@ local function columnOffset(index)  -- Abstand der Spalte vom Beginn der Zahlens
   return x
 end
 local objectiveBars = {}
+local overviewMap  -- Karte der Spalte "Karte" (BattlegroundMap.Create), erst beim ersten Aufbau
 local objectivesHeader = frame:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
 objectivesHeader:SetTextColor(Theme.RGB("accent"))
 local objectivesEmpty = frame:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
@@ -331,6 +336,7 @@ local function drawObjectives()
   end
   objectivesEmpty:SetShown(#list == 0)
   drawStanding()
+  if overviewMap then overviewMap:Refresh() end
 end
 
 local function redraw()
@@ -342,7 +348,9 @@ local function redraw()
   for index = 1, VISIBLE_ROWS do drawRow(rows[index], entryAt(index), cols, index) end
   ownDivider:SetShown(ownEntry ~= nil)
   -- Spielstand wie im Schlachtfeld-Fenster: Vorbereitung mit Countdown, Läuft, Beendet
-  ns.Widgets.SetTextIfChanged(runtime, ns.BattlegroundDisplay.MatchLine() or "")
+  local matchText, scoreLine = ns.BattlegroundDisplay.MatchLine(), ns.BattlegroundDisplay.ScoreLine()
+  ns.Widgets.SetTextIfChanged(runtime, matchText and scoreLine and matchText .. SCORE_SEPARATOR .. scoreLine
+    or matchText or scoreLine or "")
   local first, last = offset + 1, math.min(#entries, offset + scrollRows())
   ns.Widgets.SetTextIfChanged(note, #entries > 0 and string.format(L.BG_OVERVIEW_RANGE, first, last, #entries) or "")
 end
@@ -408,7 +416,8 @@ local function build()
   local width = 2 * PADDING + MARK_WIDTH + rankWidth + NAME_WIDTH + numbersWidth  -- linke Hälfte
   local summaryTop = -(PADDING + HEADER_HEIGHT)
   local top = summaryTop - SUMMARY_LINES * ROW_HEIGHT
-  frame:SetSize(width + OBJECTIVES_WIDTH, PADDING * 2 + HEADER_HEIGHT * 2 + (VISIBLE_ROWS + SUMMARY_LINES) * ROW_HEIGHT + ROW_HEIGHT)
+  frame:SetSize(width + OBJECTIVES_WIDTH + MAP_WIDTH,
+    PADDING * 2 + HEADER_HEIGHT * 2 + (VISIBLE_ROWS + SUMMARY_LINES) * ROW_HEIGHT + ROW_HEIGHT)
   for index, faction in ipairs({ FACTION_HORDE, FACTION_ALLIANCE }) do
     local summary = summaries[faction]
     if not summary then
@@ -428,7 +437,7 @@ local function build()
   local chipDefs = { { value = ALL, text = L.BG_OVERVIEW_ALL, tip = "BG_OVERVIEW_ALL_TIP" },
     { value = FACTION_HORDE, text = L.THEME_HORDE, tip = "BG_OVERVIEW_HORDE_TIP" },
     { value = FACTION_ALLIANCE, text = L.THEME_ALLIANCE, tip = "BG_OVERVIEW_ALLIANCE_TIP" } }
-  local chipX = -PADDING - OBJECTIVES_WIDTH  -- von rechts nach links, Breite folgt dem Text
+  local chipX = -PADDING - OBJECTIVES_WIDTH - MAP_WIDTH  -- von rechts nach links, Breite folgt dem Text
   for index = #chipDefs, 1, -1 do
     local chipDef = chipDefs[index]
     local chip = chips[index] or textButton(frame, function(self) setFilter(self.value) end)
@@ -520,6 +529,9 @@ local function build()
     bar:ClearAllPoints()
     bar:SetPoint("TOPLEFT", frame, "TOPLEFT", width, top - HEADER_HEIGHT - (index - 1) * ROW_HEIGHT)
   end
+  overviewMap = overviewMap or ns.BattlegroundMap.Create(frame, MAP_WIDTH - PADDING)
+  overviewMap:ClearAllPoints()
+  overviewMap:SetPoint("TOPLEFT", frame, "TOPLEFT", width + OBJECTIVES_WIDTH, -PADDING)
   title:SetText(L.BG_OVERVIEW_TITLE)
   note:ClearAllPoints()
   note:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
@@ -553,7 +565,7 @@ end
 function Overview.IsShown() return frame:IsShown() end
 
 ns.Frames.Register({
-  id = "battlegroundOverview", frame = frame, label = "EDIT_FRAME_BATTLEGROUND_OVERVIEW",
+  id = "battlegroundOverview", frame = frame, owner = ns.EDIT_OWNER, label = "EDIT_FRAME_BATTLEGROUND_OVERVIEW",
   available = Overview.IsAvailable,
   default = { "CENTER", "CENTER", 0, DEFAULT_OFFSET_Y },
   -- im Edit-Modus leer zeigen, damit man das Fenster greifen kann
@@ -579,6 +591,8 @@ function Overview.Objectives()
   end
   return list
 end
+-- Karte der Übersicht (Tests): BattlegroundMap-Rahmen oder nil vor dem ersten Aufbau
+function Overview.Map() return overviewMap end
 -- Kopf- und Fußtext (Tests): Spielstand, gezeigter Platzbereich
 function Overview.StateText() return runtime._text or "" end
 function Overview.RangeText() return note._text or "" end

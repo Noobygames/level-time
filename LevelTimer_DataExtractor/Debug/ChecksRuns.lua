@@ -7,7 +7,7 @@ local ns = X.LT
 if not ns then return end
 local DebugLog = X.DebugLog
 local Probe, H = DebugLog.Probe, DebugLog.Helpers
-local call, safe, api = Probe.call, Probe.safe, Probe.api
+local call, callValues, safe, api = Probe.call, Probe.callValues, Probe.safe, Probe.api
 local write = DebugLog.Write
 local check = DebugLog.AddCheck
 local plain, chunked, method, frameState, recentEntries = H.plain, H.chunked, H.method, H.frameState, H.recentEntries
@@ -287,7 +287,7 @@ local function questState(mapID)
   end
   return { mapID = mapID, name = ns.InstanceInfo.MapName(mapID), missing = chunked(missing),
     line = ns.InstanceQuestCheck.Text(mapID) or false,
-    instanceQuests = chunked(all), ghost = call("UnitIsGhost", "player"), faction = (call("UnitFactionGroup", "player")),
+    instanceQuests = chunked(all), ghost = call("UnitIsGhost", "player"), faction = (callValues("UnitFactionGroup", "player")),
     setting = ns.db.instanceQuestCheck }
 end
 

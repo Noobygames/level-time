@@ -6,10 +6,19 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT725.cooldowns.groups",
+  "LT720.sprites.slots",
   "LT592.bg.status",
   "LT593.bg.overview",
   "LT600.bg.marks",
   "LT595.bg.widgets",
+  "LT619.bg.forecast",
+  "LT626.bg.generalUnit",
+  "LT670.bg.carriers",
+  "LT671.bg.flagState",
+  "LT599.bg.flag",
+  "LT630.bg.map",
+  "LT602.bg.alarm",
   "LT620.bg.finalScore",
   "LT617.bg.ds",
   "LT618.bg.announce",
@@ -38,18 +47,33 @@ local CHECKS = {
   "450.mail", "451.minimapBar.buttons", "character.guid", "452.swing.combatlog",
   "479.lootSparkles.skinning",
   "488.reagents", "500.collapsedBuffs",
-  "LT52.combatlog.guid", "LT279.kills.events", "LT267.combatlog.api", "LT259.questArrow.state", "LT254.attunements",
+  "LT52.combatlog.guid", "LT708.raid.capture",
+  "LT708.raid.timelineLive", "LT708.raid.restrictions", "LT708.raid.castIdentity", "LT708.raid.bossUnits",
+  "LT708.raid.bossEmote", "LT708.raid.targetSwap", "LT708.raid.auraSound",
+  "LT279.kills.events", "LT267.combatlog.api", "LT259.questArrow.state", "LT254.attunements",
   "LT252.map.zoneLevels",
   "LT271.lfg.finder", "LT271.lfg.encounters", "LT271.lfg.languages",
   "LT273.questmarks.instance",
   "LT285.damageMeter.api",
   "LT393.dungeonArt.coverage", "LT395.icons.spells",
   "LT404.guide.spellLinks", "LT408.lfg.realms",
-  "LT405.recap.run", "LT407.lfg.levelOrder", "LT411.dungeonQuests.markAll",
+  "LT405.recap.run", "LT707.runMeter.sessionsReset", "LT407.lfg.levelOrder", "LT411.dungeonQuests.markAll",
   "LT416.alerts.eliteGate", "LT416.cleanup.leftoversTitles",
   "LT401.tracker.layout",
   "LT321.bossKills.sources",
   "LT349.waterShield.display",
+  "LT659.auras.container",
+  "LT663.auras.alertSecrecy",
+  "LT663.auras.alertContainer",
+  "LT663.auras.combatTrace",
+  "LT663.auras.coverState", "LT713.range.sources", "LT717.ct.baseCooldown",
+  "LT666.cd.durationObject", "LT666.cd.charges", "LT666.cd.barState",
+  "LT668.sounds.fileIds", "LT668.sounds.auraSoundFileId", "LT668.sounds.lsm",
+  "LT667.auras.restriction", "LT667.auras.container", "LT667.auras.barState",
+  "LT668.sounds.registrations", "LT668.sounds.targets",
+  "LT658.classbuffs.weaponEnchant",
+  "LT660.emergency.curve",
+  "LT661.range.event",
   "LT278.spells.casts",
   "LT392.lfg.players",
   "LT353.quests.added",
@@ -70,7 +94,6 @@ end
 expect("keine Lua-Fehler", #wow.errors, 0)
 
 -- Laufendes Log: Taint-Meldungen und Chatzeilen des Addons
-addon.DebugLog.SetEnabled(true)
 wow.fire("ADDON_ACTION_BLOCKED", "LevelTimer", "TargetUnit()")
 expectTrue("Taint-Probe", hasLine('"event":"ADDON_ACTION_BLOCKED"') ~= nil and hasLine('"TargetUnit()"') ~= nil)
 addon.Print("Testzeile")

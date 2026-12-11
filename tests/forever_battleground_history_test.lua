@@ -27,7 +27,6 @@ expect("laufend: kein Eintrag", #History.GetAll(), 0)
 
 -- Ende: Winner Allianz, Werte teils geheim
 state.matchState, state.matchDuration, state.battlefieldWinner = 5, 1234, ALLIANCE
-state.itemCounts = { [20558] = 5 }
 state.reputation = { [890] = 1035, [730] = 500 }
 state.scores = { score({ killingBlows = 7, deaths = wow.SECRET, honorableKills = 12, honorGained = 345,
   damageDone = wow.SECRET, healingDone = 800 }) }
@@ -43,7 +42,10 @@ expect("Tode geheim = nil", match.deaths, nil)
 expect("Schaden geheim = nil", match.damage, nil)
 expect("Heilung", match.healing, 800)
 expect("Ehre", match.honor, 345)
-expect("Marken seit Beginn", match.marks, 3)
+expect("Marken noch nicht da", match.marks, 0)
+state.itemCounts = { [20558] = 5 }  -- Marken kommen erst kurz nach dem Partieende
+poll()
+expect("Marken seit Beginn nachgetragen", match.marks, 3)
 expect("Ruf seit Beginn", match.rep, 35)
 
 -- mehrfach melden/pollen: weiter ein Eintrag; später lesbare Werte füllen nach, bekannte bleiben
@@ -76,6 +78,22 @@ expect("Karte 2", History.GetAll()[2].map, "Arathibecken")
 wow.fire("PLAYER_ENTERING_WORLD", false, true)
 poll()
 expect("nach /reload weiter zwei Einträge", #History.GetAll(), 2)
+
+-- /reload im beendeten Schlachtfeld senkt die gebuchten Marken nicht (Ausgangswerte beim Betreten bleiben erhalten)
+state.itemCounts = { [20558] = 8 }
+poll()
+expect("Marken vor dem Reload", History.GetAll()[2].marks, 3)
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
+poll()
+expect("Marken nach /reload nicht gesenkt", History.GetAll()[2].marks, 3)
+
+-- /reload mitten in der Partie behält den Beginn (enteredAt) und die Ausgangswerte
+wow.fire("PLAYER_ENTERING_WORLD", false, false)
+local startedAt = History.Current().enteredAt
+wow.advance(600)
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
+expect("Beginn nach /reload mitten in der Partie", History.Current().enteredAt, startedAt)
+expect("Marken seit Beginn nach /reload", History.Current().marks, 0)
 
 -- gleiche Karte gleich wieder (neue Partie über Ladebildschirm, kein Reload): eigener Eintrag, alter bleibt unverändert
 local before = History.GetAll()[2].kb

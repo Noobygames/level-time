@@ -82,6 +82,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   local INACTIVE_TAB_COLOR = Theme.COLORS.inactive
   local TAB_PADDING = 8
   local SECTION_HEADER_HEIGHT = 18
+  local SECTION_HEADER_LARGE_HEIGHT = 28  -- Abschnittskopf mit Schrift "heading" (Einstellungsfenster)
   local CLOSE_BUTTON_SIZE = 24
   local SCROLLBAR_WIDTH = 8
   local SCROLLBAR_THUMB_HEIGHT = 30
@@ -89,7 +90,8 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   Widgets.WHITE_TEXTURE = WHITE_TEXTURE  -- einfarbige Fläche für Hintergründe und Balken
 
   local CHECKBOX_SIZE = 26
-  Widgets.CHECKBOX_LABEL_GAP = 2  -- Abstand Kästchen zu Beschriftung (UI/Options rechnet damit)
+  Widgets.CHECKBOX_LABEL_GAP = 8  -- Abstand Kästchen zu Beschriftung, DESIGN.md "Gap in einer Gruppe 8" (UI/Options rechnet damit)
+  Widgets.SLIDER_MAX_WIDTH = 280  -- breiter wird ein Regler im Einstellungsfenster nicht (Blizzard: 250 plus Wert)
   local SLIDER_HEIGHT = 17
   local SLIDER_LABEL_HEIGHT = 18
 
@@ -110,9 +112,10 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     shownTexts[fontString] = nil
   end
 
-  function Widgets.CreatePanel(name, backgroundAlpha)
+  -- neutral = true: immer der neutrale Look (Theme.NEUTRAL) statt des Presets, für Bedienfenster
+  function Widgets.CreatePanel(name, backgroundAlpha, neutral)
     local panel = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
-    Theme.RegisterPanel(panel, backgroundAlpha)  -- Grund und Rand im Stil des Themes, auch nach einem Wechsel
+    Theme.RegisterPanel(panel, backgroundAlpha, neutral)  -- Grund und Rand im Stil des Themes, auch nach einem Wechsel
     panel:SetMovable(true)
     panel:EnableMouse(true)
     panel:SetClampedToScreen(true)
@@ -263,6 +266,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   local TAB_UNDERLINE_HEIGHT = 2
   local TAB_VERTICAL_PADDING = { filled = 10, plain = 4 }  -- Höhe = Schrifthöhe + dieser Wert
   local TAB_ALPHA = { normal = 0.55, hover = 0.9, active = 1 }
+  local TAB_ICON_ALPHA = { normal = 0.64, hover = 0.85, active = 1 }  -- Reiter mit Fläche: nur der aktive Reiter bunt
   local ICON_SIZE = 16
   local ICON_GAP = 4
   local ICON_CROP = { 0.07, 0.93, 0.07, 0.93 }  -- Blizzard-Symbole haben einen eigenen Rand
@@ -285,10 +289,14 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
 
     local function paint(self)
       local state = self.active and "active" or (self.hovered and "hover" or "normal")
-      local color = self.active and Theme.COLORS.rowSelected or Theme.COLORS.buttonFace
+      local color = self.active and Theme.COLORS.rowSelected or (filled and Theme.NEUTRAL or Theme.COLORS).buttonFace
       self.background:SetColorTexture(color[1], color[2], color[3], filled and TAB_ALPHA[state] or 0)
       local text = self.active and Widgets.COLORS.highlight or (self.hovered and Theme.COLORS.text or INACTIVE_TAB_COLOR)
       self.label:SetTextColor(unpack(text))
+      if filled and self.iconShown then  -- ruhig: Symbol der nicht aktiven Reiter entsättigt und gedimmt
+        self.iconTexture:SetDesaturated(not self.active)
+        self.iconTexture:SetVertexColor(1, 1, 1, TAB_ICON_ALPHA[state])
+      end
     end
     tab:HookScript("OnEnter", function(self) self.hovered = true; paint(self) end)
     tab:HookScript("OnLeave", function(self) self.hovered = false; paint(self) end)
@@ -336,6 +344,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
       self.iconTexture:SetTexCoord(unpack(ICON_CROP))
       self.iconTexture:SetPoint("LEFT", TAB_PADDING / 2, 0)
       placeLabel(self)
+      paint(self)
     end
 
     function tab:SetActive(active)
@@ -367,6 +376,15 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     disabled = { background = C.buttonFaceDisabled, alpha = 0.8, border = C.buttonBorderDisabled, text = C.buttonTextDisabled },
   }
 
+  -- Neutrale Variante (Theme.NEUTRAL) für Bedienfenster: Grund und Rand fest, Schrift und Hover-Rand aus dem Akzent
+  local N = Theme.NEUTRAL
+  local NEUTRAL_BUTTON_COLORS = {
+    normal = { background = N.buttonFace, alpha = 1, border = N.buttonBorder, text = C.accent },
+    hover = { background = N.buttonFaceHover, alpha = 1, border = C.accent, text = C.text },
+    pressed = { background = N.buttonFacePressed, alpha = 1, border = C.accent, text = C.accent },
+    disabled = { background = N.buttonFaceDisabled, alpha = 1, border = N.buttonBorderDisabled, text = C.buttonTextDisabled },
+  }
+
   function Widgets.CreateButton(parent, width, height, onClick)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width, height)
@@ -376,16 +394,17 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
 
     local hovered, pressed = false, false
     local function paint()
-      local colors = BUTTON_COLORS.normal
+      local palette = button.neutral and NEUTRAL_BUTTON_COLORS or BUTTON_COLORS
+      local colors = palette.normal
       if button:IsEnabled() == false then
-        colors = BUTTON_COLORS.disabled
+        colors = palette.disabled
       elseif pressed then
-        colors = BUTTON_COLORS.pressed
+        colors = palette.pressed
       elseif hovered then
-        colors = BUTTON_COLORS.hover
+        colors = palette.hover
       end
       local face, border = colors.background, colors.border
-      if button.primary and colors == BUTTON_COLORS.normal then border = C.gold end
+      if button.primary and colors == palette.normal then border = C.gold end
       button:SetBackdropColor(face[1], face[2], face[3], colors.alpha)
       button:SetBackdropBorderColor(border[1], border[2], border[3], 1)
       button.label:SetTextColor(unpack(colors.text))
@@ -398,6 +417,11 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     button:HookScript("OnDisable", paint)
     paint()
 
+    -- Neutraler Look statt des Presets (Einstellungsfenster)
+    function button:SetNeutral(on)
+      self.neutral = on and true or false
+      paint()
+    end
     -- Primärvariante: goldener Rand im Ruhezustand (ein Primärbutton je Fenster, rechts unten)
     function button:SetPrimary(on)
       self.primary = on and true or false
@@ -509,6 +533,11 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   -- unterschiedlich lang); minWidth bleibt die kleinste Breite
   function Widgets.SetButtonText(button, text, minWidth)
     button:SetText(text)
+    Widgets.FitButton(button, minWidth)
+  end
+
+  -- Breite aus dem aktuellen Text (nie schmaler als minWidth)
+  function Widgets.FitButton(button, minWidth)
     button:SetWidth(math.max(minWidth, math.ceil(button:GetTextWidth()) + BUTTON_TEXT_PADDING))
   end
 
@@ -545,11 +574,12 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   end
 
   -- Abschnitts-Überschrift: Text mit feiner Linie bis zum rechten Rand
-  function Widgets.CreateSectionHeader(parent)
+  -- large = true: Schrift "heading" (16, gold) und 28 hoch (Einstellungsfenster), sonst 12 und 18
+  function Widgets.CreateSectionHeader(parent, large)
     local header = CreateFrame("Frame", nil, parent)
-    header:SetHeight(SECTION_HEADER_HEIGHT)
+    header:SetHeight(large and SECTION_HEADER_LARGE_HEIGHT or SECTION_HEADER_HEIGHT)
 
-    header.label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    header.label = header:CreateFontString(nil, "OVERLAY", large and Theme.Font("heading") or "GameFontNormal")
     header.label:SetPoint("LEFT")
     header.iconTexture = false  -- erst SetIcon legt die Textur an
 

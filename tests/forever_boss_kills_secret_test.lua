@@ -31,3 +31,17 @@ expect("tote Boss-Einheit zählt einmal", Bosses.ProgressText(run), "2/7")
 expect("Quelle unit", Bosses.LastEvent().source, "unit")
 expect("Split je Kill", addon.InstanceRuns.Splits(run)[second] ~= nil, true)
 expect("Quellen protokolliert", #Bosses.Sources().counted, 2)
+
+-- Wiederbetreten: die tote Boss-Leiche (Einheiten-Fallback) darf keine neue Kopie melden; BOSS_KILL desselben Bosses schon
+wow.state.units.boss1 = nil
+wow.state.instance = nil
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.advance(60)
+wow.state.instance = { name = "Die Todesminen", type = "party", difficulty = 1, mapID = 36, maxPlayers = 5 }
+wow.fire("PLAYER_ENTERING_WORLD")
+local reentered = addon.Instances.GetCurrentRun()
+expectTrue("Wiedereintritt: unbestätigter Stand", reentered.unconfirmed ~= nil)
+wow.state.units.boss1 = { name = Bosses.Name(first), dead = true }
+Bosses.CheckDeadUnits()
+expect("Leiche nach Wiedereintritt: gleicher Lauf", addon.Instances.GetCurrentRun(), reentered)
+expectTrue("Leiche nach Wiedereintritt: Stand bleibt unbestätigt", reentered.unconfirmed ~= nil)

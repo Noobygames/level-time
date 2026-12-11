@@ -82,12 +82,28 @@
       "y": 0
     },
     "Battleground.dc.html": {
-      "h": 900,
+      "h": 1200,
       "is_interactive": true,
       "title": "Schlachtfeld: HUD und Übersicht (Shift+Tab halten)",
       "w": 1400,
       "x": 0,
       "y": 2440
+    },
+    "CooldownTimeHud.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "Cooldown Time: Leisten im und außerhalb des Kampfs (Planung)",
+      "w": 1400,
+      "x": 0,
+      "y": 3740
+    },
+    "CooldownTimeOptions.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "Cooldown Time: Einstellungen (Reiter in Level Time, eigenes Fenster, Töne)",
+      "w": 1740,
+      "x": 1500,
+      "y": 3740
     }
   },
   "createdOnFiles": {
@@ -131,7 +147,9 @@
     "DungeonRecap.dc.html",
     "DungeonQuestHints.dc.html",
     "Battleground.dc.html",
-    "BattleTime.dc.html"
+    "BattleTime.dc.html",
+    "CooldownTimeHud.dc.html",
+    "CooldownTimeOptions.dc.html"
   ],
   "pages": [],
   "title": "Level Time Clickdummy",

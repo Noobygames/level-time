@@ -353,3 +353,15 @@ func TestTargetLinkedToSourceIsRefused(t *testing.T) {
 		t.Error("Ziel = Quellordner muss abgelehnt werden")
 	}
 }
+
+func TestLegacyCleanupRefusesGitCloneAndNestedAddon(t *testing.T) {
+	for name, marker := range map[string]string{"git": ".git/HEAD", "nested": "Sub/Sub.toc"} {
+		a, f := setup(t)
+		target := filepath.Join(f.AddOnsDir(), "LevelTimer")
+		writeFile(t, filepath.Join(target, "LevelTimer.toc"), "LevelTimer.lua\n")
+		writeFile(t, filepath.Join(target, filepath.FromSlash(marker)), "x")
+		if _, err := BuildPlan(a, f); err == nil {
+			t.Errorf("%s: BuildPlan sollte ohne Manifest verweigern", name)
+		}
+	}
+}

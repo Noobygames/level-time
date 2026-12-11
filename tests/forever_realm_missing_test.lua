@@ -52,12 +52,13 @@ wow.logout()
 LevelTimerStatsDB.splitCharacters = nil
 LevelTimerStatsDB.characters = {
   [KEY] = { schemaVersion = addon.Database.CHARACTER_SCHEMA_VERSION, guid = GUID, name = "Testchar", realm = "CAMWOW EU4 Realm 3 PvE",
-    currentLevel = { level = 45, seconds = 100, xp = 10, counters = { pveKills = 5 } },
+    currentLevel = { level = 45, seconds = 100, xp = 10, counters = { pveKills = 5, critMaxDamage = 4 } },
+    levelHistory = { [44] = { level = 44, seconds = 50, xp = 5, counters = { pveKills = 1, critMaxDamage = 9 } } },
     killLog = { { time = 10, name = "a" }, { time = 30, name = "c" } },
     zoneStats = { Elwynn = { seconds = 50, kills = 2 } } },
   ["Testchar-"] = { schemaVersion = addon.Database.CHARACTER_SCHEMA_VERSION, guid = GUID, name = "Testchar", realm = "",
-    currentLevel = { level = 45, seconds = 40, xp = 4, counters = { pveKills = 3 } },
-    levelHistory = { [44] = { level = 44, seconds = 60, xp = 6, counters = { pveKills = 2 } } },
+    currentLevel = { level = 45, seconds = 40, xp = 4, counters = { pveKills = 3, critMaxDamage = 8 } },
+    levelHistory = { [44] = { level = 44, seconds = 60, xp = 6, counters = { pveKills = 2, critMaxDamage = 3 } } },
     killLog = { { time = 20, name = "b" }, { time = 40, name = "d" } },
     zoneStats = { Elwynn = { seconds = 5, kills = 1 }, Durotar = { seconds = 7, kills = 0 } } },
 }
@@ -70,8 +71,13 @@ expect("Spielzeit des Eintrags", orphans[1].seconds, 100)
 local before = addon.Journal.EditRevision("killLog")
 expectTrue("zusammengeführt", addon.SplitEntry.Merge(KEY))
 expect("Zähler addiert", addon.character.currentLevel.counters.pveKills, 8)
-expect("Spielzeit addiert", addon.character.currentLevel.seconds, 140)
-expect("abgeschlossenes Level übernommen", addon.character.levelHistory[44].seconds, 60)
+expect("Spielzeit ist Gesamtstand des Levels: Maximum", addon.character.currentLevel.seconds, 100)
+expect("XP: Maximum", addon.character.currentLevel.xp, 10)
+expect("Höchstwert-Zähler: Maximum", addon.character.currentLevel.counters.critMaxDamage, 8)
+expect("abgeschlossenes Level: Spielzeit Maximum", addon.character.levelHistory[44].seconds, 60)
+expect("abgeschlossenes Level: XP Maximum", addon.character.levelHistory[44].xp, 6)
+expect("abgeschlossenes Level: Zähler addiert", addon.character.levelHistory[44].counters.pveKills, 3)
+expect("abgeschlossenes Level: Höchstwert bleibt", addon.character.levelHistory[44].counters.critMaxDamage, 9)
 expect("Zonen addiert", addon.character.zoneStats.Elwynn.seconds, 55)
 expect("neue Zone übernommen", addon.character.zoneStats.Durotar.seconds, 7)
 local names = {}

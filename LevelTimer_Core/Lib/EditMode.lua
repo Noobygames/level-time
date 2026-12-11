@@ -4,15 +4,14 @@
 --   Loslassen = frei), Mausrad skaliert, Pfeiltasten schieben die zuletzt angeklickte Anzeige um 1 px (Shift: 10 px),
 --   Rechtsklick öffnet ein kleines Menü (Größe, Zurücksetzen, Ausblenden, Einstellungen). Esc oder "Fertig" beendet.
 -- Nicht im Kampf: geschützte Rahmen (Quest-Item-Leiste) und Tastatur-Weitergabe sind dann gesperrt, daher beendet
--- PLAYER_REGEN_DISABLED den Modus. Retail/Forever: Einstellung editModeWithBlizzard schaltet ihn zusammen mit
--- Blizzards Bearbeitungsmodus (Nachhaken an EditModeManagerFrame:EnterEditMode/ExitEditMode, kein Eingriff).
+-- PLAYER_REGEN_DISABLED den Modus. Der Modus gehört einem Addon (Frames.Register: owner): Enter(owner) zeigt nur dessen
+-- Anzeigen (Level Time, Battle Time, Cooldown Time getrennt); Blizzards Bearbeitungsmodus ist unabhängig davon.
 -- Außerhalb des Modus läuft hier nichts (keine OnUpdate-Skripte, Raster und Flächen werden erst beim Betreten gebaut).
 LevelTimerCore.Define("EditMode", function(_, ns)
 
   ns.RegisterDefaults({
     settings = {
       editGrid = true,
-      editModeWithBlizzard = true,
     },
   })
   local L = ns.L
@@ -45,14 +44,17 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   local ARROWS = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
 
   local active = false
+  local activeOwner  -- Besitzer (Frames.OwnerOf), dessen Anzeigen im Modus sind
   local selected     -- zuletzt angeklickte Anzeige (Pfeiltasten)
   local overlays = {}  -- id -> Fläche
   local OVERLAY_LEVEL_ABOVE = 100  -- Ebenen über der Anzeige (Platz für ihre Kind-Rahmen)
   local MAX_FRAME_LEVEL = 10000    -- höchste Ebene, die der Client annimmt
   local enterListeners, leaveListeners = {}, {}
 
-  function EditMode.IsActive()
-    return active
+  -- Mit reg: nur wahr, wenn der Modus gerade die Anzeigen von deren Besitzer bearbeitet
+  function EditMode.IsActive(reg)
+    if not active then return false end
+    return reg == nil or reg.owner.id == activeOwner.id
   end
 
   -- Andere Module beim Betreten und Verlassen (z.B. Flächen über Blizzards Elementen, UI/BlizzardOverlays.lua)
@@ -125,7 +127,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   local function snapLines(moving, rect)
     local width, height = UIParent:GetWidth(), UIParent:GetHeight()
     local lines = { x = { width / 2 }, y = { height / 2 } }
-    for _, reg in ipairs(Frames.All()) do
+    for _, reg in ipairs(Frames.All(activeOwner)) do
       local overlay = overlays[reg.id]
       if reg ~= moving and overlay and overlay:IsShown() then
         local other = EditMode.RectOf(reg.frame)
@@ -339,7 +341,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   -- Position und Größe aller Anzeigen zurücksetzen, nur nach Rückfrage (Knopf und /lt reset): lässt sich nicht
   -- rückgängig machen
   local confirmResetAll = Widgets.ConfirmPopup(ns.PopupKey("RESET_ALL_FRAMES"), "RESET_ALL_CONFIRM", function()
-    Frames.ResetAll()
+    Frames.ResetAll(activeOwner)
     for _, overlay in pairs(overlays) do paintOverlay(overlay) end
     ns.Print(L.RESET_DONE)
   end)
@@ -397,7 +399,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   end
 
   local function layoutToolbar()
-    toolbar.title:SetText(L.EDIT_MODE_TITLE)
+    toolbar.title:SetText(L.EDIT_MODE_TITLE:format(activeOwner.name))
     toolbar.hint:SetText(L.EDIT_MODE_HINT_1)
     toolbar.hint2:SetText(L.EDIT_MODE_HINT_2)
     local width = 0
@@ -525,15 +527,18 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   ---------------------------------------------------------------------------
   -- Betreten und Verlassen
   ---------------------------------------------------------------------------
-  function EditMode.Enter()
-    if active then return true end
+  function EditMode.Enter(owner)
+    owner = owner or Frames.DefaultOwner()
+    if active and activeOwner.id == owner.id then return true end
+    if active then EditMode.Leave() end
     if InCombatLockdown() then
       ns.Print(L.EDIT_MODE_COMBAT)
       return false
     end
     active = true
-    ns.Debug("edit", "enter")
-    for _, reg in ipairs(Frames.All()) do
+    activeOwner = owner
+    ns.Debug("edit", "enter %s", owner.id)
+    for _, reg in ipairs(Frames.All(owner)) do
       if reg.preview then ns.SafeCall(reg.preview, true) end  -- eine kaputte Vorschau darf den Edit-Modus nicht abbrechen
       -- Geschlossenes Fenster ohne Vorschau (Gruppensuche): kein leerer Rahmen über anderen Anzeigen
       if reg.preview or reg.frame:IsShown() then
@@ -561,17 +566,19 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     popup:Hide()
     for _, overlay in pairs(overlays) do overlay:Hide() end
     for _, listener in ipairs(leaveListeners) do ns.SafeCall(listener) end
-    for _, reg in ipairs(Frames.All()) do
+    for _, reg in ipairs(Frames.All(activeOwner)) do
       if reg.preview then ns.SafeCall(reg.preview, false) end
     end
+    activeOwner = nil
     if not InCombatLockdown() then toolbar:EnableKeyboard(false) end
     toolbar:Hide()
     updateGrid()
     ns.ApplySettings()  -- Anzeigen zeigen wieder ihren echten Zustand
   end
 
-  function EditMode.Toggle()
-    if active then EditMode.Leave() else EditMode.Enter() end
+  function EditMode.Toggle(owner)
+    owner = owner or Frames.DefaultOwner()
+    if active and activeOwner.id == owner.id then EditMode.Leave() else EditMode.Enter(owner) end
   end
 
   -- Kampf: Modus sofort beenden (geschützte Rahmen, gesperrte Tastatur-Weitergabe)
@@ -582,19 +589,6 @@ LevelTimerCore.Define("EditMode", function(_, ns)
   end)
 
   ns.OnLogout(function() if active then EditMode.Leave() end end)
-
-  -- Blizzards Bearbeitungsmodus (Retail, WoW Forever): nur nachhaken, nichts an Blizzards Rahmen ändern
-  ns.OnLogin(function()
-    local manager = EditModeManagerFrame
-    if EditMode.blizzardHooked or not manager or not manager.EnterEditMode or not manager.ExitEditMode then return end
-    EditMode.blizzardHooked = true
-    hooksecurefunc(manager, "EnterEditMode", function()
-      if ns.db.editModeWithBlizzard then EditMode.Enter() end
-    end)
-    hooksecurefunc(manager, "ExitEditMode", function()
-      if ns.db.editModeWithBlizzard then EditMode.Leave() end
-    end)
-  end)
 
   -- Sprache oder Akzent gewechselt: offene Flächen und Leiste neu beschriften
   ns.RegisterApply(function()

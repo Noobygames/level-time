@@ -64,6 +64,12 @@ local function honorRate()
   return Format.Number(math.floor(current.honor * SECONDS_PER_HOUR / seconds + 0.5))
 end
 
+-- Teamstand "Allianz : Horde" aus den Widgets oben mittig (im Alteractal die Verstärkung), Strich ohne lesbaren Stand
+local function teamScore()
+  local scores = Status.ShownScores()
+  return scores and string.format("%d : %d", scores.Alliance, scores.Horde) or NO_VALUE
+end
+
 ns.BATTLEGROUND_ROWS = {
   score("BG_COL_DAMAGE", "damageDone"),
   score("BG_COL_HEALING", "healingDone"),
@@ -74,6 +80,7 @@ ns.BATTLEGROUND_ROWS = {
   score("ROW_BG_HK", "honorableKills"),
   plain("HISTORY_BG_MARKS", function() local current = History.Current(); return number(current and current.marks) end),
   plain("ROW_BG_REP", function() local current = History.Current(); return number(current and current.rep) end),
+  plain("ROW_BG_SCORE", teamScore),
 }
 
 ns.WindowModel.SetExternalView({

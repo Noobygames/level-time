@@ -57,7 +57,6 @@ local function hasLine(text)
     if logged:find(text, 1, true) then return logged end
   end
 end
-addon.DebugLog.SetEnabled(true)
 wow.fire("START_LOOT_ROLL", 10, 60000)
 wow.fire("LOOT_HISTORY_UPDATE_DROP", 100, 3)
 wow.fire("CHAT_MSG_LOOT", wow.SECRET)

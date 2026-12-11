@@ -2,12 +2,13 @@
 -- eingeklappt war; nach Login und /reload ist alles offen. Hier wird der Zustand des Ganzen (ObjectiveTrackerFrame)
 -- und jedes Abschnitts (Quests, Erfolge, ...; Rahmenname als Schlüssel) je Charakter gemerkt und beim Login
 -- wiederhergestellt. Merken über hooksecurefunc auf SetCollapsed (Klick auf Minimieren, nichts verändert).
--- Wiederherstellen ruft Blizzards SetCollapsed aus Addon-Code und nur außerhalb des Kampfs: Der Tracker zeigt
--- Quest-Gegenstände als geschützte Knöpfe, Taint dort wäre im Kampf sichtbar. Darum abschaltbar
--- (rememberTrackerCollapse). Classic Era hat keinen einklappbaren Tracker: dort nichts.
+-- Wiederherstellen ruft Blizzards SetCollapsed aus Addon-Code und nur außerhalb des Kampfs. Das schreibt isCollapsed
+-- als verunreinigten (tainted) Wert: danach liest der Tracker ihn, und jeder Aurenzugriff im Update (MawBuffs,
+-- GetAuraDataByIndex) scheitert "while tainted by LevelTimer". Darum standardmäßig aus (rememberTrackerCollapse,
+-- Opt-in). Classic Era hat keinen einklappbaren Tracker: dort nichts.
 local _, ns = ...
 
-ns.RegisterDefaults({ settings = { rememberTrackerCollapse = true } })
+ns.RegisterDefaults({ settings = { rememberTrackerCollapse = false } })
 
 local TrackerCollapse = {}
 ns.TrackerCollapse = TrackerCollapse

@@ -200,7 +200,18 @@ local function hasLivingPet()
   return UnitExists("pet") and not UnitIsDead("pet")
 end
 
+-- Forever: nur C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand) (Liste von WeaponEnchantInfo); das globale
+-- GetWeaponEnchantInfo liegt dort in Blizzard_Deprecated und lädt nur mit CVar. Era/Retail: globales Mehrfach-Return.
 local function hasMainHandEnchant()
+  if C_Item and C_Item.GetWeaponEnchantInfo and Enum and Enum.WeaponSlot then
+    local enchants = C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand)
+    if ns.IsSecret(enchants) or type(enchants) ~= "table" then return nil end
+    for _, enchant in pairs(enchants) do  -- wie Blizzard_BuffFrame (pairs)
+      if ns.IsSecret(enchant.hasEnchant) then return nil end
+      if enchant.hasEnchant then return true end
+    end
+    return false
+  end
   if not GetWeaponEnchantInfo then return nil end
   local hasMainHand = GetWeaponEnchantInfo()
   if ns.IsSecret(hasMainHand) then return nil end

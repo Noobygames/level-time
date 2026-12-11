@@ -39,6 +39,18 @@ function GuideShare.PageMessages(units)
   return all
 end
 
+-- Gemeinsame Warteschlange (auch InstanceReport): die erste Zeile geht nur sofort raus, wenn nichts mehr wartet,
+-- sonst käme sie zwischen die Zeilen einer früheren Ausgabe
+function GuideShare.Enqueue(messages, chatType)
+  local first = 1
+  if #queue == 0 then
+    GroupChat.SendWithLinks(messages[1], chatType)
+    first = 2
+  end
+  for index = first, #messages do queue[#queue + 1] = messages[index] end
+  ns.RefreshTasks()
+end
+
 local function send(messages, label)
   if not messages then return end
   local chatType = GroupChat.PartyChannel()
@@ -51,9 +63,7 @@ local function send(messages, label)
     return
   end
   ns.Debug("guide", "share %s: %s lines", label, #messages)
-  GroupChat.SendWithLinks(messages[1], chatType)
-  for index = 2, #messages do queue[#queue + 1] = messages[index] end
-  ns.RefreshTasks()
+  GuideShare.Enqueue(messages, chatType)
 end
 
 function GuideShare.Share(unit)

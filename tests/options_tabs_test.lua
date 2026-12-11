@@ -37,3 +37,10 @@ expectTrue("Fenster begrenzt", LevelTimerOptions:GetHeight() <= 360)
 UIParent:SetHeight(100000)
 addon.ApplySettings()  -- Fensterhöhe neu (offenes Fenster)
 expect("große Bildschirme: volle Höhe", LevelTimerOptions:GetHeight(), fullHeight)
+
+-- Ohne Cooldown Time (nicht geladen) gibt es seinen Reiter nicht
+local hasCooldownTab = false
+for _, entry in ipairs(addon.OptionsWindow.PageKeys()) do
+  if entry.tab == "OPTIONS_TAB_COOLDOWNTIME" then hasCooldownTab = true end
+end
+expect("kein Reiter Cooldown Time ohne das Addon", hasCooldownTab, false)

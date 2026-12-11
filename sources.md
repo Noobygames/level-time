@@ -37,6 +37,8 @@ Each of these files names the game build it was generated from.
 
 By hand (one-time export, 2026-12-08): English names of the Alterac Valley and Arathi Basin objectives (DB2 AreaPOI, Classic Era) for shared capture times (`BattleTime/Assist/BattlegroundPoiNames.lua`).
 Battleground capture times (`BattleTime/Assist/BattlegroundStatus.lua`, LT-617/LT-618/LT-621, 2026-12-08): Alterac Valley 300 s and Arathi Basin 60 s measured in our own debug log; Darkspear Islands 60 s is an unverified assumption (same as the Fojji Core reference, shown with `~`) until the addon has learned the real time from announced assaults (`BattleTime/Tracking/BattlegroundLearned.lua`). The assault wording stems per language in `BattleTime/Assist/BattlegroundAnnounce.lua` are our own guesses; the real wording is checked in game (`LT618.bg.announce`). Held-state map icons (18/20, 23/25, 28/30, 33/35, 38/40) follow the same texture index scheme as the contested icons already used.
+Battleground map, flag carriers and alarm (`BattleTime/UI/BattlegroundMap.lua`, `BattleTime/Assist/BattlegroundAlarm.lua`, LT-630/LT-599/LT-602, 2026-12-08): map art from `C_Map.GetMapArtLayers`/`GetMapArtLayerTextures`, objective positions and icons from `C_AreaPoiInfo` (normalized API positions, no own coordinate table), flag positions from `GetNumBattlefieldFlagPositions`/`C_PvP.GetBattlefieldFlagPosition` (Blizzard `BattlefieldFlagDataProvider` technique); drawing approach follows the Fojji Core reference (`FojjiCore_Battlegrounds/Chart.lua`), own implementation. Alarm uses the existing assault announcements and map icons; whether flag positions are readable in combat on Forever is unverified (`LT599.bg.flag`).
+Battleground win forecast (`BattleTime/Assist/BattlegroundForecast.lua`, LT-619, 2026-12-08): Arathi Basin goal 2000 points and the fallback point rates (Arathi Basin 10 points every 12/9/6/3 s for 1 to 4 bases and 30 per second for 5; Darkspear Islands 1/1.5/2/10 points per second for 1 to 4 bases) are the values of the Fojji Core reference (`FojjiCore_Battlegrounds/Init.lua` BG.Defs pace); measured rates from `BattlegroundLearned` replace them. The forecast technique (event simulation over the running captures) follows the Fojji Core reference idea, own implementation. Alterac Valley general NPC ids 11948 Vanndar Stormpike, 11949 Captain Balinda Stonehearth, 11946 Drek'Thar, 11947 Captain Galvangar (`BattleTime/Assist/BattlegroundBosses.lua`, LT-626) are public game data; the Alterac Valley reinforcement widget wording is unverified (`LT595.bg.widgets`).
 
 ## 3. Speedrun records
 
@@ -62,6 +64,12 @@ prerequisites in the dungeon database (section 4). The Skeleton Key chain was mi
 warcraft.wiki.gg (Araj's Scarab) and the quest series on wowhead classic; quest levels from the wiki, required level
 55 only confirmed for Araj's Scarab, giver NPCs 11056/11057 without coordinates. Stand 2026-11-15; all chains are
 Classic data and unconfirmed for WoW Forever (marked in game).
+
+`BattleTime/Assist/BattlegroundFlags.lua` (Warsong Gulch dropped flag, LT-671): the return time of a dropped flag
+(10 s) and the meaning of score widget state 2 ("flag carried") come from the Forever BG addon (vanities/ForeverBG,
+`Battlegrounds.lua`, technique only); the flag carriers in `arena1`/`arena2` come from WSGForever (lichuu/WSGForever,
+`Carriers.lua`). Not confirmed by Blizzard data; checked in game with `LT670.bg.carriers` and `LT671.bg.flagState`.
+Stand 2026-12-09.
 
 ## 4. Dungeon database
 

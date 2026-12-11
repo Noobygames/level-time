@@ -36,7 +36,8 @@ end
 local function addNumbers(dst, src)
   for key, value in pairs(src) do
     if type(value) == "number" and type(dst[key] or 0) == "number" then
-      dst[key] = (dst[key] or 0) + value
+      -- Höchstwert-Zähler addiert man nicht, sondern nimmt den größeren
+      dst[key] = ns.Stats.MAX_COUNTERS[key] and math.max(dst[key] or 0, value) or (dst[key] or 0) + value
     elseif type(value) == "table" and type(dst[key]) == "table" then
       addNumbers(dst[key], value)
     elseif dst[key] == nil then
@@ -45,10 +46,10 @@ local function addNumbers(dst, src)
   end
 end
 
--- Spielzeit, XP und Zähler eines Levels
+-- Spielzeit, XP und Zähler eines Levels; Spielzeit und XP sind Gesamtstände des Levels (nicht addieren), Zähler schon
 local function addLevel(dst, src)
-  dst.seconds = (dst.seconds or 0) + (src.seconds or 0)
-  dst.xp = (dst.xp or 0) + (src.xp or 0)
+  dst.seconds = math.max(dst.seconds or 0, src.seconds or 0)
+  dst.xp = math.max(dst.xp or 0, src.xp or 0)
   dst.counters = dst.counters or {}
   addNumbers(dst.counters, src.counters or {})
 end

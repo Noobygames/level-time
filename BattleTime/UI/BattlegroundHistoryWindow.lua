@@ -128,8 +128,15 @@ for index = 1, TILE_COUNT do
   tiles[index] = tile
 end
 
-local function updateTiles()
-  local data = Tables.WinRateTiles(selectedCharacter or ns.characterKey)
+-- Kacheln nur neu berechnen, wenn sich Charakter oder Partienzahl ändern (Summaries geht über alle Partien);
+-- force bei refresh (Sprache, Einstellungen)
+local tilesSignature
+local function updateTiles(force)
+  local characterKey = selectedCharacter or ns.characterKey
+  local signature = characterKey .. "#" .. #ns.BattlegroundHistory.GetAll(characterKey)
+  if not force and signature == tilesSignature then return end
+  tilesSignature = signature
+  local data = Tables.WinRateTiles(characterKey)
   for index, tile in ipairs(tiles) do
     local entry = data[index]
     if entry then
@@ -254,7 +261,7 @@ function refresh()
   header:SetTitle(ns.DISPLAY_NAME .. " - " .. L.HISTORY)
   Widgets.SetButtonText(settingsButton, L.SETTINGS, HEADER_BUTTON_MIN_WIDTH)
   Widgets.SetButtonText(clearButton, L.HISTORY_BG_CLEAR, HEADER_BUTTON_MIN_WIDTH)
-  updateTiles()
+  updateTiles(true)
   -- Breite folgt dem Text (lange Namen, fr/es), plus Platz für den Pfeil
   Widgets.SetButtonText(characterButton, string.format(L.HISTORY_CHARACTER_BUTTON, selectedCharacter),
     CHARACTER_BUTTON_MIN_WIDTH)

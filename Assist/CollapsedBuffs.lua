@@ -11,6 +11,15 @@
 -- Nie verschoben: die Anzeige hängt direkt hinter den sichtbaren Buffs der eingeklappten Leiste (nur angedockt,
 -- Blizzards Leiste selbst bleibt unberührt, sonst Taint am Rechtsklick-Abbrechen). Verschoben: eigene Position.
 -- Prüfung 500.collapsedBuffs, Proben in LevelTimer_DataExtractor/Debug/DebugChecks.lua.
+-- Im Kampf (Forever, LT-659): Auren gesperrt, Stapel und Restzeit geheim. Dann zeigt Blizzards Aura-Container
+-- (CreateFrame("AuraContainer", ..., "CustomAuraContainerTemplate"), Blizzard_AuraContainer) die gewählten Buffs: eine
+-- Gruppe "HELPFUL" mit candidateFilters.includeSpellIDs (Map; für eigene Buffs am Spieler erlaubt,
+-- Blizzard_AuraContainerUtil.lua CanApplyIdentityCandidateFilters). Blizzard schreibt Symbol, Stapel und Restzeit in die
+-- im initializeFrame gebundenen Regionen (SetIcon, SetApplicationCount, SetDurationText) und pflegt sie im Kampf selbst.
+-- Gebaut wird nur ohne Sperre und einmal; die 10 Knöpfe entstehen beim AddAuraGroup auf einmal (FrameCreationBatchSize),
+-- mit höchstens MAX_ICONS kommt also im Kampf kein initializeFrame. Die Regionen tragen danach geheime Aspekte: nie
+-- zurücklesen. An den Container wird nichts verankert (seine Größe ist geheim), umgeschaltet wird nur unser Halter.
+-- Namen ohne Spell-ID gehen im Container nicht (nur Spell-IDs). Prüfung LT659.collapsedBuffs.container.
 local _, ns = ...
 
 -- Blitzschlagschild, Wasserschild (TBC, Forever, Retail), Erdschild; Forever kennt Wasserschild nur als 408510
@@ -41,6 +50,7 @@ local SEPARATORS = "[^,;]+"
 local PREVIEW_TEXTURE = "Interface\\Icons\\Spell_Nature_LightningShield"
 local PREVIEW_COUNT = 3
 local PREVIEW_SECONDS = 540
+local CONTAINER_GROUP = "chosen"
 
 -- true, solange Blizzards Buffleiste eingeklappt ist; nil, wenn der Client keine einklappbare Leiste hat
 function CollapsedBuffs.IsBarCollapsed()
@@ -161,11 +171,94 @@ end
 
 local previewing = false
 
+---------------------------------------------------------------------------
+-- Blizzards Aura-Container für den Kampf (Forever)
+---------------------------------------------------------------------------
+-- Der Halter bleibt immer gezeigt (nur Alpha 0/1) und hängt nicht am Anzeigerahmen: Blizzards Container hört auf
+-- UNIT_AURA nur, solange er sichtbar ist, und ein Show() im Kampf liefe mit Taint gegen geheime Auren.
+local holder = CreateFrame("Frame", nil, UIParent)
+holder:SetSize(CollapsedBuffs.MAX_ICONS * (ICON_SIZE + ICON_GAP), ICON_SIZE + TIME_HEIGHT)
+holder:SetPoint("TOPRIGHT", frame, "TOPRIGHT")
+holder:SetAlpha(0)
+local container, containerFailed, containerListText
+
+local function containerFilters()
+  local map = {}
+  for spellId in pairs((wanted())) do map[spellId] = true end
+  return { includeSpellIDs = map }
+end
+
+-- Läuft in Blizzards Umgebung für jeden neuen Knopf; nur hier dürfen wir ihn gestalten
+local function initializeButton(button)
+  button:SetSize(ICON_SIZE, ICON_SIZE)
+  local texture = button:CreateTexture(nil, "ARTWORK")
+  texture:SetAllPoints()
+  local count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+  count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
+  local time = button:CreateFontString(nil, "OVERLAY", ns.Theme.Font("body"))
+  time:SetPoint("TOP", button, "BOTTOM", 0, -1)
+  button:SetIcon(texture)
+  button:SetApplicationCount(count)
+  button:SetDurationText(time)
+  -- Halter liegt mit Alpha 0 über dem ziehbaren Rahmen: unsichtbare Knöpfe dürfen keine Maus fangen
+  button:EnableMouse(false)
+end
+
+local function createContainer()
+  local created = CreateFrame("AuraContainer", nil, holder, "CustomAuraContainerTemplate")
+  created:SetPoint("TOPRIGHT", holder, "TOPRIGHT")
+  created:SetUnit("player")
+  created:SetFlowLayoutAnchorPoint("TOPRIGHT")
+  created:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Left, AnchorUtil.FlowDirection.Down)
+  created:AddAuraGroup(CONTAINER_GROUP, "HELPFUL", {
+    maxFrameCount = CollapsedBuffs.MAX_ICONS, candidateFilters = containerFilters(),
+    initializeFrame = initializeButton, layout = { elementSpacing = ICON_GAP },
+  })
+  return created
+end
+
+-- Nur ohne Sperre: bauen (einmal) und eine geänderte Liste übernehmen
+local function prepareContainer()
+  if containerFailed or not CustomAuraContainerGroupDefaultOptions or InCombatLockdown() then return end
+  wanted()
+  if not container then
+    local ok, result = pcall(createContainer)
+    if not ok then
+      containerFailed = true
+      ns.Debug("collapsedBuffs", "aura container failed: %s", result)
+      return
+    end
+    container, containerListText = result, parsedText
+    ns.Debug("collapsedBuffs", "aura container built for %s", parsedText)
+  elseif containerListText ~= parsedText then
+    local ok, err = pcall(container.SetAuraGroupCandidateFilters, container, CONTAINER_GROUP, containerFilters())
+    if ok then containerListText = parsedText else ns.Debug("collapsedBuffs", "filter update failed: %s", err) end
+  end
+end
+
+function CollapsedBuffs.ContainerState()
+  return { available = CustomAuraContainerGroupDefaultOptions ~= nil, built = container ~= nil,
+    failed = containerFailed == true, holderShown = holder:GetAlpha() > 0, list = containerListText }
+end
+
 -- Gezeigte Buffs: nur bei eingeklappter Leiste. Ist die Buff-Liste gesperrt (Retail/Forever im Kampf), fragt die
 -- Anzeige die gewählten Spell-IDs einzeln ab: Blizzard gibt manche Auren trotzdem frei (C_Secrets). Geheime bleiben
 -- weg (nichts zeigen statt alter Stände); Namen ohne Spell-ID gehen dann nicht.
 function CollapsedBuffs.Update()
   if previewing then return end
+  local restricted = Auras.Restricted()
+  if not restricted then prepareContainer() end
+  local enabled = ns.db and ns.db.collapsedBuffs and CollapsedBuffs.IsBarCollapsed()
+  if container and restricted then
+    -- Blizzard zeigt die gewählten Buffs; eigene Symbole aus, sonst stünden freigegebene doppelt da
+    -- shortcut: wächst immer nach links ab dem rechten Rand; bei nach rechts wachsender Buffleiste bleibt eine Lücke
+    showCount(0)
+    frame:SetWidth(holder:GetWidth())
+    holder:SetAlpha(enabled == true and 1 or 0)
+    frame:SetShown(enabled == true)
+    return
+  end
+  holder:SetAlpha(0)
   local shown = 0
   local function show(aura)
     shown = shown + 1
@@ -174,7 +267,7 @@ function CollapsedBuffs.Update()
     fill(icons[shown], aura.icon, count, (Auras.RemainingSeconds(aura)))
     return shown >= CollapsedBuffs.MAX_ICONS
   end
-  if ns.db and ns.db.collapsedBuffs and CollapsedBuffs.IsBarCollapsed() then
+  if enabled then
     local readable = Auras.ForEachBuff(function(aura)
       if not CollapsedBuffs.Matches(aura) then return false end
       return show(aura)
@@ -187,7 +280,8 @@ function CollapsedBuffs.Update()
       end
     end
   end
-  if shown > 0 then dockToBuffBar() end
+  -- mit Container auch ohne Symbole andocken: im Kampf wird nicht neu angedockt (liest Blizzards Knöpfe)
+  if shown > 0 or container then dockToBuffBar() end
   showCount(shown)
 end
 
@@ -216,6 +310,7 @@ ns.Frames.Register({
   preview = function(on)
     previewing = on
     if on then
+      holder:SetAlpha(0)
       fill(icons[1], PREVIEW_TEXTURE, PREVIEW_COUNT, PREVIEW_SECONDS)
       showCount(1)
     else

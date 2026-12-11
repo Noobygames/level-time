@@ -427,6 +427,21 @@ local function sanitizeValue(key, value)
     local range = SETTING_RANGES[key]
     if range then return math.max(range[1], math.min(range[2], value)) end
   end
+  if key == "bgPer" then  -- Schlachtfeld -> Einstellung -> an/aus (BattlegroundSettings), alles andere verwerfen
+    local BG = ns.BattlegroundSettings
+    local copy = {}
+    if type(value) ~= "table" or not BG then return copy end
+    for _, battleground in ipairs(BG.BATTLEGROUNDS) do
+      local own = value[battleground]
+      if type(own) == "table" then
+        copy[battleground] = {}
+        for settingKey, on in pairs(own) do
+          if BG.IsOverridable(settingKey) and type(on) == "boolean" then copy[battleground][settingKey] = on end
+        end
+      end
+    end
+    return copy
+  end
   if key == "tableColumns" then  -- Tab -> Spaltenkopf -> an/aus (TableView.lua), alles andere verwerfen
     local copy = {}
     for tab, flags in pairs(value) do

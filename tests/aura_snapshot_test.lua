@@ -72,3 +72,20 @@ addon.Set("foodTimer", true)
 addon.FoodTimer.Check()
 expectTrue("Essen-Timer an: gelesen", scan.calls > before)
 expect("Countdown läuft", LevelTimerFood and LevelTimerFood:IsShown(), true)
+
+-- Beschränkung beginnt/endet: sofort neu lesen; bei Activating auch im nächsten Frame noch einmal (LT-106)
+Auras.Snapshot()
+before = scan.calls
+wow.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, Enum.AddOnRestrictionState.Inactive)
+Auras.Snapshot()
+expect("Sperre vorbei: neu gelesen", scan.calls > before, true)
+before = scan.calls
+wow.fire("ADDON_RESTRICTION_STATE_CHANGED", 0, Enum.AddOnRestrictionState.Activating)
+Auras.Snapshot()
+expect("Activating: sofort neu gelesen", scan.calls > before, true)
+before = scan.calls
+Auras.Snapshot()
+expect("im selben Frame kein weiterer Scan", scan.calls, before)
+wow.runTimers()
+Auras.Snapshot()
+expect("Activating: im nächsten Frame noch einmal", scan.calls > before, true)

@@ -240,10 +240,12 @@ function Transports.EstimatePeriod(samples, seed, maxCycles)
   return math.floor(period + 0.5)
 end
 
--- Periode: gelernt, sonst aus ROUTES, sonst aus den Spieldaten
+-- Periode: gelernt, sonst aus ROUTES, sonst die gelernte der Gegenrichtung (derselbe Rundkurs, exakt), zuletzt aus den
+-- Spieldaten (geschätztes Tempo: der Fehler wächst mit der Zahl der Zyklen seit der Phase)
 local function periodOf(route)
   local known = routeDefaults(route.from, route.to)
-  return route.period or (known and known.period) or ns.TransportPaths.Period(route)
+  local reverse = Transports.Data().routes[Transports.RouteKey(route.to, route.from)]
+  return route.period or (known and known.period) or (reverse and reverse.period) or ns.TransportPaths.Period(route)
 end
 
 -- Phase (Serverzeit einer Abfahrt): eigene, sonst aus der Gegenrichtung über Fahrzeit und Liegezeit

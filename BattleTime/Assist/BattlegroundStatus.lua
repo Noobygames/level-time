@@ -10,6 +10,11 @@
 --                  ist ungeprüft (Prüfung LT592.bg.status). Ersatz: Beginn aus den Ansagen des Schlachtfelds
 --                  (BattlegroundAnnounce, LT-618) und gelernte Eroberungszeiten (BattlegroundLearned, LT-621); gleiches
 --                  Lernen für die Punkte-Rate je gehaltener Basis (Arathibecken, Darkspear Islands LT-617).
+--   Teamstand      TeamScores (Widgets oben mittig, auch für den Verlauf), Reinforcements (Alteractal, Verstärkung) und
+--                  ShownScores (mit Vorschau) für Fenster und Übersicht (LT-595); BaseState: gehaltene Basen und laufende
+--                  Eroberungen für die Siegprognose (Assist/BattlegroundForecast.lua, LT-619).
+--   Besitzer       Holder(point): haltende Fraktion eines Punkts; OnAssault(fn): Beobachter beginnender Angriffe (Alarm,
+--                  Assist/BattlegroundAlarm.lua, LT-602); Karte und Flaggen zeichnet UI/BattlegroundMap.lua (LT-630, LT-599).
 -- Ereignisse nur, solange die Einstellung an ist (ns.NewEventGroup).
 local _, ns = ...
 if ns.INERT then return end  -- veraltete Basis oder Level Time: Platzhalter-Namespace, keine Rahmen anlegen
@@ -21,6 +26,8 @@ ns.RegisterDefaults({
     bgDisplayCollapsed = false,  -- Einklappen im Schlachtfeld (Klick auf den Kopf)
     bgDisplayQueue = true,
     bgDisplayObjectives = true,
+    bgDisplayScore = true,  -- Spielstand der Teams im Fenster und in der Übersicht (LT-595)
+    bgDisplayForecast = true,  -- Siegprognose im Fenster (LT-619)
     bgReadySound = true,
   },
 })
@@ -295,32 +302,88 @@ function BattlegroundStatus.Winner()
 end
 
 -- Punktestand der Teams aus den Widgets oben mittig (wie Fojji: Doppelbalken links = Allianz, rechts = Horde; sonst
--- die ersten beiden Textwidgets "n/max" in Reihenfolge): { Alliance = n, Horde = n }; nil ohne lesbare Werte. Die
--- Widget-Funktionen haben keine geheimen Rückgabewerte (UIWidgetManagerDocumentation), geprüft wird trotzdem.
+-- die ersten beiden Textwidgets "n/max" in Reihenfolge): { Alliance = n, Horde = n, goal = max oder nil }; nil ohne
+-- lesbare Werte. Die Widget-Funktionen haben keine geheimen Rückgabewerte (UIWidgetManagerDocumentation), geprüft wird
+-- trotzdem. Bei Textwidgets zusätzlich carrying = { Alliance = bool, Horde = bool }: das Widget zeigt das blinkende
+-- Flaggen-Symbol (state ShownWithDynamicIconFlashing, Technik von Forever BG; Prüfung LT671.bg.flagState).
 local WIDGET_ICON_AND_TEXT, WIDGET_DOUBLE_STATUS_BAR = 0, 3  -- Enum.UIWidgetVisualizationType
+local ICON_FLASHING = 2  -- Enum.IconAndTextWidgetState.ShownWithDynamicIconFlashing
+local MIN_GOAL = 100  -- kleinere Höchstwerte sind kein Siegpunktestand (Flaggen "n/3" ausgenommen: dort ist es das Ziel)
 
-function BattlegroundStatus.TeamScores()
+local function topCenterWidgets()
   local widgets = C_UIWidgetManager
   if not (widgets and widgets.GetTopCenterWidgetSetID and widgets.GetAllWidgetsBySetID) then return nil end
   local list = widgets.GetAllWidgetsBySetID(widgets.GetTopCenterWidgetSetID())
-  if type(list) ~= "table" then return nil end
+  return type(list) == "table" and list or nil
+end
+
+function BattlegroundStatus.TeamScores()
+  local list = topCenterWidgets()
+  if not list then return nil end
+  local widgets = C_UIWidgetManager
   local singles = {}
   for _, widget in ipairs(list) do
     local id, kind = number(widget.widgetID), number(widget.widgetType)
     if id and kind == WIDGET_DOUBLE_STATUS_BAR and widgets.GetDoubleStatusBarWidgetVisualizationInfo then
       local info = widgets.GetDoubleStatusBarWidgetVisualizationInfo(id)
       local alliance, horde = type(info) == "table" and number(info.leftBarValue), type(info) == "table" and number(info.rightBarValue)
-      if alliance and horde then return { Alliance = alliance, Horde = horde } end
+      if alliance and horde then
+        local goal = number(info.leftBarMax)
+        return { Alliance = alliance, Horde = horde, goal = goal and goal >= MIN_GOAL and goal or nil }
+      end
     elseif id and kind == WIDGET_ICON_AND_TEXT and widgets.GetIconAndTextWidgetVisualizationInfo then
       local info = widgets.GetIconAndTextWidgetVisualizationInfo(id)
       local text = type(info) == "table" and info.text
-      local score = type(text) == "string" and not ns.IsSecret(text) and text:match("(%d+)%s*/%s*%d+")
-      if score then table.insert(singles, { score = tonumber(score), order = number(widget.orderIndex) or #singles }) end
+      local score, goal = false, nil
+      if type(text) == "string" and not ns.IsSecret(text) then score, goal = text:match("(%d+)%s*/%s*(%d+)") end
+      if score then
+        table.insert(singles, { score = tonumber(score), goal = tonumber(goal), order = number(widget.orderIndex) or #singles,
+          carrying = number(info.state) == ICON_FLASHING })
+      end
+    end
+  end
+  if #singles < 2 then return nil end
+  table.sort(singles, function(a, b) return a.order < b.order end)
+  return { Alliance = singles[1].score, Horde = singles[2].score, goal = singles[1].goal,
+    carrying = { Alliance = singles[1].carrying, Horde = singles[2].carrying } }
+end
+
+-- Verstärkung der Teams im Alteractal (Textwidgets oben mittig in Reihenfolge, jeweils die erste Zahl): { Alliance = n,
+-- Horde = n }; nil ohne zwei lesbare Texte. Wortlaut und Reihenfolge in Forever sind ungeprüft (Prüfung LT595.bg.widgets),
+-- deshalb getrennt von TeamScores (das den Verlauf füllt).
+function BattlegroundStatus.Reinforcements()
+  local list = topCenterWidgets()
+  local widgets = C_UIWidgetManager
+  if not (list and widgets.GetIconAndTextWidgetVisualizationInfo) then return nil end
+  local singles = {}
+  for _, widget in ipairs(list) do
+    local id = number(widget.widgetID)
+    if id and number(widget.widgetType) == WIDGET_ICON_AND_TEXT then
+      local info = widgets.GetIconAndTextWidgetVisualizationInfo(id)
+      local text = type(info) == "table" and info.text
+      local value = type(text) == "string" and not ns.IsSecret(text) and text:match("(%d+)")
+      if value then table.insert(singles, { score = tonumber(value), order = number(widget.orderIndex) or #singles }) end
     end
   end
   if #singles < 2 then return nil end
   table.sort(singles, function(a, b) return a.order < b.order end)
   return { Alliance = singles[1].score, Horde = singles[2].score }
+end
+
+-- Beispielstände der Vorschau (Fenster-Zeilen und Prognose)
+local PREVIEW_SCORES = {
+  av = { Alliance = 380, Horde = 410 },
+  ab = { Alliance = 1130, Horde = 960, goal = 2000 },
+  wsg = { Alliance = 1, Horde = 2, goal = 3 },
+  ds = { Alliance = 1210, Horde = 1480, goal = 2000 },
+}
+local PREVIEW_HELD = { Alliance = 3, Horde = 2 }  -- gehaltene Basen der Vorschau
+
+-- Stand fürs Fenster: Beispiel in der Vorschau, im Alteractal die Verstärkung (zweiter Wert true), sonst TeamScores
+function BattlegroundStatus.ShownScores()
+  if previewKey then return PREVIEW_SCORES[previewKey], previewKey == "av" end
+  if BattlegroundStatus.SettingsKey() == "av" then return BattlegroundStatus.Reinforcements(), true end
+  return BattlegroundStatus.TeamScores(), false
 end
 
 -- Eigene Rangliste-Zeile. Zuerst über die eigene GUID (C_PvP.GetScoreInfoByPlayerGuid, Forever/Retail): deren Name
@@ -473,6 +536,14 @@ local function saveStart(id, record)
   if saved then saved[id] = record and { at = record.at, mapID = record.mapID } or nil end
 end
 
+-- Beobachter eines beginnenden Angriffs (Alarm, Assist/BattlegroundAlarm.lua, LT-602): fn(kleingeschriebener Name,
+-- angreifende Fraktion oder nil). Gemeldet wird je Quelle (Ansage und Kartensymbol), das Entprellen macht der Beobachter.
+local assaultListeners = {}
+function BattlegroundStatus.OnAssault(fn) table.insert(assaultListeners, fn) end
+local function notifyAssault(lname, attacker)
+  for _, fn in ipairs(assaultListeners) do ns.SafeCall(fn, lname, attacker) end
+end
+
 -- Neuer umkämpfter Punkt: Beginn aus der Ansage, sonst aus dem gemerkten Beginn, sonst jetzt (ungefähr, wenn der Angriff
 -- schon beim Betreten lief)
 local function newAssault(id, name, attacker, mapID, capture)
@@ -490,6 +561,7 @@ local function newAssault(id, name, attacker, mapID, capture)
   end
   if not record.at then record.at, record.approx = now, not baselineDone end
   if record.exact then saveStart(id, record) end
+  if not record.approx then notifyAssault(record.lname, attacker) end  -- beim Betreten laufende Angriffe sind keine neuen
   return record
 end
 
@@ -509,6 +581,7 @@ end
 -- den Zeitpunkt für das Symbol.
 function BattlegroundStatus.NoteAnnouncedAssault(name, attacker)
   local lname, now = name:lower(), GetTime()
+  notifyAssault(lname, attacker)
   for id, record in pairs(assaults) do
     if record.lname == lname and not record.exact and now - record.at <= ANNOUNCE_WINDOW_SECONDS
       and (not attacker or attacker == record.attacker) then
@@ -584,6 +657,7 @@ function BattlegroundStatus.Points()
     local info = poi.GetAreaPOIInfo(mapID, id)
     local name = type(info) == "table" and info.name
     if name and not ns.IsSecret(name) and number(id) then
+      name = name:gsub("%s+", " ")  -- Forever schreibt manche Namen mit doppeltem Leerzeichen ("Östlicher  Frostwolfturm")
       local seconds
       if poi.IsAreaPOITimed and poi.GetAreaPOISecondsLeft then
         local timed = poi.IsAreaPOITimed(id)
@@ -635,8 +709,32 @@ local POLL_SECONDS = 1
 -- Fragt jemand die Ziele ab (Fensterziele, Kartenbalken, Übersicht)? Dann liest auch die Ansage-Auswertung mit.
 function BattlegroundStatus.PointsWanted(db)
   local settings = ns.BattlegroundSettings
-  return settings.Get("bgMapTimers") == true or db.bgOverview == true
+  return settings.Get("bgMapTimers") == true or db.bgOverview == true or db.bgAlarm == true
+    or settings.Get("bgDisplayMap") == true
     or (db.bgDisplay == true and settings.Get("bgDisplayObjectives") == true)
+end
+
+-- Gehaltene Basen je Fraktion aus den Punkten: { Alliance = n, Horde = n } (umkämpfte zählen für niemanden)
+local function heldBases(points)
+  local held = {}
+  for faction, icons in pairs(BASE_HELD_ICONS) do
+    held[faction] = 0
+    for _, point in ipairs(points) do
+      if icons[point.textureIndex] then held[faction] = held[faction] + 1 end
+    end
+  end
+  return held
+end
+
+-- Für die Siegprognose (LT-619): gehaltene Basen und laufende Eroberungen { { seconds, attacker } } (Restzeit bis zur
+-- Übernahme durch den Angreifer). In der Vorschau gehaltene Basen aus PREVIEW_HELD.
+function BattlegroundStatus.BaseState()
+  local points = BattlegroundStatus.Points()
+  local running = {}
+  for _, point in ipairs(points) do
+    if point.attacker and point.seconds then table.insert(running, { seconds = point.seconds, attacker = point.attacker }) end
+  end
+  return { held = previewKey and PREVIEW_HELD or heldBases(points), assaults = running }
 end
 
 -- Punkte-Rate lernen (Basen-Schlachtfelder): steigt der Spielstand einer Fraktion, ist (Anstieg / Zeit seit dem letzten
@@ -645,13 +743,11 @@ local function observePace(key, points)
   local scores = BattlegroundStatus.TeamScores()
   if not scores then return end
   local now = GetTime()
-  for faction, icons in pairs(BASE_HELD_ICONS) do
+  local heldAll = heldBases(points)
+  for faction in pairs(BASE_HELD_ICONS) do
     local state = paceState[faction] or {}
     paceState[faction] = state
-    local held = 0
-    for _, point in ipairs(points) do
-      if icons[point.textureIndex] then held = held + 1 end
-    end
+    local held = heldAll[faction]
     if state.held ~= held then state.held, state.heldAt = held, now end
     local score = scores[faction]
     if state.score and score > state.score then
@@ -704,6 +800,16 @@ function BattlegroundStatus.Standing()
   return any and result or nil
 end
 
+-- Fraktion ("Alliance"/"Horde"), die den Punkt hält; nil bei neutralen, zerstörten und umkämpften Basen. Umkämpfte Türme
+-- und Friedhöfe (Alteractal) gehören bis zur Eroberung noch dem Verteidiger (Symbole wie bei Standing).
+function BattlegroundStatus.Holder(point)
+  for faction in pairs(TOWER_ICONS) do
+    local index = point.textureIndex
+    if HELD_ICONS[faction][index] or TOWER_ICONS[faction][index] or GRAVEYARD_ICONS[faction][index] then return faction end
+  end
+  return nil
+end
+
 -- Ziele mit Zeit auf der Karte des Spielers: { { name, seconds } }, kürzeste Restzeit zuerst
 function BattlegroundStatus.Objectives()
   local list = {}
@@ -725,6 +831,20 @@ events.Add("PLAYER_ENTERING_WORLD", nil, function() startEndsAt = nil end)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
   if previewKey then BattlegroundStatus.SetPreview(nil) end
 end)
+
+-- Zonenabhängige Ereignisgruppen und ns.Every-Prädikate (Generäle, Flaggen, Karte) hängen am Schlachtfeld; ein
+-- Zonenwechsel löst kein ApplySettings aus, deshalb beim Betreten und Verlassen ausdrücklich neu anwenden
+local appliedZone  -- nil = außerhalb (Login wendet ohnehin an), sonst Schlüssel ("other" = unbekanntes Schlachtfeld)
+local function applyOnZoneChange()
+  if not ns.db then return end
+  local zone = BattlegroundStatus.IsInBattleground() and (BattlegroundStatus.SettingsKey() or "other") or nil
+  if zone == appliedZone then return end
+  appliedZone = zone
+  ns.Debug("bg", "zone changed to %s, applying settings", tostring(zone))
+  ns.ApplySettings()
+end
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", applyOnZoneChange)
+ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", applyOnZoneChange)
 
 -- auch für die Übersicht (Start-Countdown)
 ns.RegisterApply(function() events.SetActive(BattlegroundStatus.IsEnabled() or ns.db.bgOverview == true) end)

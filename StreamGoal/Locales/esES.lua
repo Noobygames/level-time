@@ -622,4 +622,6 @@ ns.AddLocale("esES", {
   SG_ACTIVE_TIP_CLICK = "Clic: editar. Clic derecho: editar, compartir, abandonar",
   SG_ACTIVE_TIP_MENU = "Clic derecho: compartir, abandonar",
   SG_BINGO_CONFIRM_CLEAR = "¿Vaciar todas las casillas del cartón?",
+  SG_CONFIRM_OVERWRITE_PACK = "¿Sobrescribir el paquete «%s»?",
+  SG_ERR_PACK_EXISTS = "El paquete «%s» ya existe. Bórralo antes con /sg pack delete o sobrescríbelo en la ventana.",
 })

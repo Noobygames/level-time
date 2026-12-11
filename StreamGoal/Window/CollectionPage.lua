@@ -191,8 +191,7 @@ local nameBox = Manager.CreateTextBox(packsFrame, function() CollectionView.Save
 nameBox:SetWidth(NAME_BOX_WIDTH)
 CollectionView.nameBox = nameBox
 
-function CollectionView.SavePack()
-  local name = strtrim(nameBox:GetText() or "")
+local function savePack(name)
   local err = Packs.Save(name)
   if err then
     report(err)
@@ -204,6 +203,18 @@ function CollectionView.SavePack()
   ns.Print(string.format(L.SG_CHAT_PACK_SAVED, name))
   CollectionView.Render()
   return true
+end
+
+local confirmOverwritePack = Widgets.ConfirmPopup("STREAMGOAL_OVERWRITE_PACK", "SG_CONFIRM_OVERWRITE_PACK", savePack)
+
+-- Gleichnamiges Paket erst nach Rückfrage überschreiben (Rückgabe false: nicht gespeichert, ggf. Rückfrage offen)
+function CollectionView.SavePack()
+  local name = strtrim(nameBox:GetText() or "")
+  if Packs.Exists(name) then
+    confirmOverwritePack(name, name)
+    return false
+  end
+  return savePack(name)
 end
 
 local saveButton = Manager.CreateButton(packsFrame, "SG_PACK_SAVE", function() CollectionView.SavePack() end)

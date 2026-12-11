@@ -209,6 +209,7 @@ function GetActiveTitle(index)
   local quest = state.greeting.active[index]
   return quest.title, quest.isComplete
 end
+function GetActiveQuestID(index) return state.greeting.active[index].questID end
 function SelectActiveQuest(index) questAction("greetingActive", index) end
 function IsQuestCompletable() return state.questCompletable end
 function CompleteQuest() questAction("complete") end
@@ -265,3 +266,11 @@ C_Item = {
     return (state.itemLevels or {})[itemID]
   end,
 }
+-- Forever: temporäre Waffen-Verzauberung als Liste je Waffenplatz (state.mainHandEnchant)
+if state.interface == 16001 then
+  Enum.WeaponSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
+  C_Item.GetWeaponEnchantInfo = function(slot)
+    if slot == Enum.WeaponSlot.MainHand and state.mainHandEnchant then return { { hasEnchant = true } } end
+    return {}
+  end
+end

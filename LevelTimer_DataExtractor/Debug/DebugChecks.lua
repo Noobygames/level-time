@@ -8,10 +8,11 @@
 local _, X = ...
 local ns = X.LT  -- Namespace von Level Time (LevelTimerAPI); ohne Level Time gibt es keinen Debug-Teil
 local BT = BattleTimeAPI  -- Namespace von Battle Time (Schlachtfeld-Module); fehlt ohne Battle Time
+local CT = CooldownTimeAPI  -- Namespace von Cooldown Time (Aura-Alarme); fehlt ohne Cooldown Time
 if not ns then return end
 local DebugLog = X.DebugLog
 local Probe = DebugLog.Probe
-local call, safe, api = Probe.call, Probe.safe, Probe.api
+local call, callValues, safe, api = Probe.call, Probe.callValues, Probe.safe, Probe.api
 local write, packCount = DebugLog.Write, DebugLog.PackCount
 local Stats = ns.Stats
 
@@ -107,7 +108,7 @@ end
 
 local function battlegroundWinner()
   return { winner = call("GetBattlefieldWinner"), activeMatchWinner = call("C_PvP.GetActiveMatchWinner"),
-    faction = (call("UnitFactionGroup", "player")), instance = call("GetInstanceInfo") }
+    faction = (callValues("UnitFactionGroup", "player")), instance = call("GetInstanceInfo") }
 end
 
 -- Eigene Nachricht im Gruppen-/Gildenchat (kam die Ansage beim Server an?); sender ist "Name" oder "Name-Realm"
@@ -1067,6 +1068,109 @@ check("LT52.combatlog.guid", function()
   return result
 end)
 
+-- LT-708 (/lt debug check nach einem Bosskampf oder Schlachtfeld): läuft der Mitschnitt (Collect/Boss*.lua, SavedVariable
+-- LevelTimerBossLog)? Versuche und Zeilen, laufender Versuch mit Zeilen je Art (counts) und was im Kampf geheim war
+-- (secrets, z.B. castSpell, auraUpdate, health, timeline, chat); api = welche Quellen der Client hat
+check("LT708.raid.capture", function()
+  local status = X.BossLog and X.BossLog.Status() or {}
+  status.api = { combatLog = X.GET_COMBAT_EVENT ~= nil, timeline = C_EncounterTimeline ~= nil,
+    castingInfo = UnitCastingInfo ~= nil }
+  return status
+end)
+
+-- LT-708, Fragen aus docs/research/bossmod-datasources.md 4.3 (nach einem Bosskampf; Zählerstände aus dem Mitschnitt,
+-- Schalter live). snap() = Feldsatz der Zeile "snapshot" (Collect/BossSnapshot.lua), counts/secrets = laufender Versuch.
+local function bossLogStatus() return X.BossLog and X.BossLog.Status() or { counts = {}, secrets = {} } end
+
+local function bossLogSnap(...)
+  local fields, snap = X.BossLog and X.BossLog.SnapshotFields("check") or {}, {}
+  for _, key in ipairs({ ... }) do snap[key] = fields[key] end
+  return snap
+end
+
+-- Füllt Forever die Bossleiste und Boss-Warnungen? Erwartung: Schalter false, timeline/warning 0
+check("LT708.raid.timelineLive", function()
+  local status = bossLogStatus()
+  local result = bossLogSnap("timelineAvailable", "timelineEnabled", "warningsAvailable", "warningsEnabled", "showTimeline",
+    "timelineEvents", "timelineHasEvents", "timelineEventValid", "warningEventValid")
+  result.timelineLines, result.warningLines = status.counts.timeline or 0, status.counts.warning or 0
+  return result
+end)
+
+-- Welche Addon-Beschränkungen gelten gerade (vor dem Pull, im Trash, im Encounter) und wie oft wechselten sie
+check("LT708.raid.restrictions", function()
+  local result = bossLogSnap("restrictions", "chatLockdown", "combatLogRestricted")
+  result.changes = bossLogStatus().counts.restriction or 0
+  return result
+end)
+
+-- Einheit lesbar? Jeder Wert "secret", "none" oder der Wert (Kürzel: boss1, target, focus, mouseover)
+local function identityOf(unit)
+  local function value(fn, ...)
+    local ok, result = pcall(fn, ...)
+    if not ok then return "error" end
+    if ns.IsSecret(result) then return "secret" end
+    return result == nil and "none" or result
+  end
+  if not UnitExists(unit) then return "absent" end
+  local info = { guid = value(UnitGUID, unit), level = value(UnitLevel, unit), class = value(UnitClassification, unit),
+    canAttack = value(UnitCanAttack, "player", unit) }
+  if UnitCastingInfo then
+    local ok, name, _, _, startMs = pcall(UnitCastingInfo, unit)
+    info.casting = not ok and "error" or ns.IsSecret(name) and "secret" or name and "yes" or "no"
+    info.castStart = ok and (ns.IsSecret(startMs) and "secret" or startMs ~= nil) or nil
+  end
+  if info.guid ~= "secret" and type(info.guid) == "string" then info.guid = "readable" end
+  return info
+end
+
+-- Boss-Zauber im Kampf: Kürzel, Zauber-ID, castGUID, GUID, Zeiten lesbar? Außerhalb des Kampfs gegen den Boss im Ziel
+-- aufrufen und im Kampf wiederholen; Erwartung auf Forever im Kampf: guid secret, level/class/canAttack lesbar
+check("LT708.raid.castIdentity", function()
+  local status = bossLogStatus()
+  return { boss1 = identityOf("boss1"), target = identityOf("target"), focus = identityOf("focus"),
+    mouseover = identityOf("mouseover"), casts = status.counts.cast or 0, castSpellSecret = status.secrets.castSpell or 0,
+    castDurationSecret = status.secrets.castDuration or 0, castGuidSecret = status.secrets.castGuid or 0,
+    levelSecret = status.secrets.unitLevel or 0, classSecret = status.secrets.unitClass or 0,
+    hostileSecret = status.secrets.unitHostile or 0 }
+end)
+
+-- Gibt es boss1-5 bei ENCOUNTER_START, und feuern engage/targetable? Erwartung laut DBM: nein
+check("LT708.raid.bossUnits", function()
+  local status = bossLogStatus()
+  local result = bossLogSnap("bossUnits", "bossIdentitySecret", "bossCastSecret")
+  result.engage, result.targetable = status.counts.engage or 0, status.counts.targetable or 0
+  return result
+end)
+
+-- RAID_BOSS_EMOTE lesbar (kein Secret-Flag), während CHAT_MSG_RAID_BOSS_EMOTE geheim ist? chat = Zeilen, chatSecret = Texte
+check("LT708.raid.bossEmote", function()
+  local status = bossLogStatus()
+  return { chat = status.counts.chat or 0, chatSecret = status.secrets.chat or 0 }
+end)
+
+-- Feuert UNIT_TARGET für Boss-Kürzel während des Wirkens? Ist boss1target lesbar, der Vergleich mit dem Spieler geheim?
+check("LT708.raid.targetSwap", function()
+  local result = { targetLines = bossLogStatus().counts.target or 0,
+    victimSecret = bossLogStatus().secrets.targetVictim or 0, existsSecret = bossLogStatus().secrets.targetExists or 0 }
+  if UnitExists("boss1") then
+    local ok, same = pcall(UnitIsUnit, "boss1target", "player")
+    result.boss1targetExists = readable(UnitExists("boss1target"))
+    result.isPlayer = not ok and "error" or ns.IsSecret(same) and "secret" or same
+  end
+  return result
+end)
+
+-- Aura-Töne für Boss-Debuffs: gibt es C_UnitAuras.AddAuraSound, und lässt sich ohne Beschränkung registrieren (restrictions)?
+-- Ob der Ton im Encounter spielt, ist nur im Raid hörbar (Todo-Schritt LT-708)
+check("LT708.raid.auraSound", function()
+  local result = bossLogSnap("restrictions", "aurasSecret")
+  result.addAuraSound = C_UnitAuras ~= nil and type(C_UnitAuras.AddAuraSound) == "function"
+  result.auraLines = bossLogStatus().counts.aura or 0
+  result.auraUpdateSecret = bossLogStatus().secrets.auraUpdate or 0
+  return result
+end)
+
 -- LT-279 (/lt debug check nach ein paar Kills in Forever): feuert PARTY_KILL, ist die GUID lesbar (secretGuids),
 -- wie oft fehlt der Name (unnamed), kommt UNIT_DIED an? active = false: Client hat Kampflog, Zählung läuft dort anders.
 check("LT279.kills.events", function() return X.Units.KillStatus() end)
@@ -1428,6 +1532,22 @@ check("LT405.recap.run", function()
   return result
 end)
 
+-- LT-707: Setzt der Client die Schadensmesser-Sitzungen beim Betreten einer Instanz zurück? Der Lauf merkt sich beim Start
+-- die höchste Sitzungs-ID (meterFrom); sinkt sie danach unter diesen Wert oder liegen alle Sitzungs-IDs darunter, setzt der
+-- Client sie zurück und der Recap bliebe leer.
+check("LT707.runMeter.sessionsReset", function()
+  if not (ns.RunMeter and ns.RunMeter.IsAvailable()) then return { available = false } end
+  local run = ns.Instances.GetCurrentRun()
+  local latest = ns.RunMeter.LatestSessionID()
+  local result = { available = true, hasRun = run ~= nil, latestSessionID = latest }
+  if run then
+    result.meterFrom = run.meterFrom
+    result.sessionsAfterStart = latest ~= nil and run.meterFrom ~= nil and latest > run.meterFrom
+    result.idsDroppedBelowStart = latest ~= nil and run.meterFrom ~= nil and latest < run.meterFrom
+  end
+  return result
+end)
+
 -- LT-407: Gruppensuche-Dungeons nach Level aufsteigend (Mindestlevel, dann Höchstlevel; ohne Mindestlevel am Ende)?
 -- unsorted = Beispiele "Name min-max" an Stellen, wo die Reihenfolge bricht; levels = erste Einträge
 check("LT407.lfg.levelOrder", function()
@@ -1518,6 +1638,117 @@ check("LT349.waterShield.display", function()
   }
 end)
 
+-- LT-659 (/lt debug check im Kampf mit Wasserschild und eingeklappter Buffleiste, Forever): Aura-Container gebaut,
+-- Halter im Kampf gezeigt; ob Stapel und Restzeit erscheinen, sieht nur das Auge (Regionen sind geheim)
+check("LT659.auras.container", function()
+  local state = ns.CollapsedBuffs.ContainerState()
+  return { available = state.available, built = state.built, failed = state.failed, holderShown = state.holderShown,
+    list = plain(state.list), restricted = plain(ns.Auras.Restricted()), inCombat = InCombatLockdown(),
+    barCollapsed = plain(ns.CollapsedBuffs.IsBarCollapsed()) }
+end)
+
+-- LT-663 (/lte check, Forever, Schamane, einmal ohne und einmal im Kampf): ob Blizzard die Auren der Aura-Alarme
+-- (Schild, Waffe des Mahlstroms, Freizaubern) als geheim einstuft (ShouldSpellAuraBeSecret, GetSpellAuraSecrecy) und ob
+-- die eingebauten Spell-IDs im Client existieren (Name); die IDs 408505/53817 und 16246/12536/16870 sind ungeprüft
+check("LT663.auras.alertSecrecy", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local result = { inCombat = InCombatLockdown(), restricted = plain(CT.AuraRules.Restricted()), rules = {} }
+  for _, rule in ipairs(CT.AuraRules.ForPlayer()) do
+    local ids = {}
+    for _, spellId in ipairs(rule.spellIDs) do
+      local secret, secrecy, name = "n/a", "n/a", nil
+      if C_Secrets and C_Secrets.ShouldSpellAuraBeSecret then
+        local ok, value = pcall(C_Secrets.ShouldSpellAuraBeSecret, spellId)
+        secret = ok and plain(value) or ("error: " .. tostring(value))
+      end
+      if C_Secrets and C_Secrets.GetSpellAuraSecrecy then
+        local ok, value = pcall(C_Secrets.GetSpellAuraSecrecy, spellId)
+        secrecy = ok and plain(value) or ("error: " .. tostring(value))
+      end
+      if C_Spell and C_Spell.GetSpellName then name = C_Spell.GetSpellName(spellId) end
+      ids[#ids + 1] = { spellId = spellId, name = plain(name), shouldBeSecret = secret, secrecy = secrecy }
+    end
+    result.rules[#result.rules + 1] = { id = rule.id, condition = rule.condition, ids = ids }
+  end
+  return result
+end)
+
+-- LT-663 (/lte check, Forever, Schamane im Kampf mit Wasser-/Blitzschlagschild, Waffe des Mahlstroms mit 5 Ladungen und
+-- Freizaubern): Aura-Container je Regel gebaut, Knopf/Leiste/Symbol/Rand sichtbar (kitIconVisible, kitEdgeVisible: Rand
+-- als Kind des Knopfes mit Anker am UIParent), Kampftöne angenommen (sounds > 0). Sehen muss es das Auge.
+check("LT663.auras.alertContainer", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.AuraAlerts.State()
+  local rules = {}
+  for _, rule in ipairs(state.rules) do
+    rules[#rules + 1] = { id = rule.id, enabled = rule.enabled, active = plain(rule.active), container = rule.container,
+      failed = rule.failed, holderShown = rule.holderShown, kitRootShown = rule.kitRootShown, barShown = rule.barShown,
+      kitIconVisible = rule.kitIconVisible, kitEdgeVisible = rule.kitEdgeVisible, viewIconShown = rule.viewIconShown,
+      viewEdgeShown = rule.viewEdgeShown, sounds = rule.sounds, learned = rule.learned }
+  end
+  return { available = state.available, containerMode = state.containerMode, restricted = plain(state.restricted),
+    inCombat = InCombatLockdown(), rules = rules }
+end)
+
+-- LT-663 (/lte check im Kampf, Forever, Schamane; auch nach Login direkt im Kampf und nach einem neuen Rang): je Regel die
+-- Spell-IDs (eingebaut plus gelernt), gelernte IDs, Container, Kampftöne und die letzten Zustandswechsel mit GetTime;
+-- dieselben Wechsel stehen mit Bereich "ct.auraAlerts" im Debug-Log
+check("LT663.auras.combatTrace", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local trace = CT.AuraAlerts.Trace()
+  local rules = {}
+  for _, rule in ipairs(trace.rules) do
+    rules[#rules + 1] = { id = rule.id, ids = table.concat(rule.ids, ","), learned = table.concat(rule.learned, ","),
+      active = plain(rule.active), container = rule.container, sounds = rule.sounds }
+  end
+  local transitions = {}
+  for _, item in ipairs(trace.transitions) do
+    transitions[#transitions + 1] = ("%.1f %s %s"):format(item.gt, item.rule, item.text)
+  end
+  return { restricted = plain(trace.restricted), containerMode = trace.containerMode, inCombat = InCombatLockdown(),
+    now = GetTime(), rules = rules, transitions = transitions }
+end)
+
+-- LT-658 (/lt debug check mit Gift/Waffenöl auf der Haupthand): welcher Weg die Waffen-Verzauberung liefert und was
+-- er meldet (Forever: nur C_Item, das globale GetWeaponEnchantInfo fehlt ohne Deprecation-CVar)
+check("LT658.classbuffs.weaponEnchant", function()
+  local result = { cItem = (C_Item and C_Item.GetWeaponEnchantInfo) ~= nil, global = _G.GetWeaponEnchantInfo ~= nil,
+    deprecationCVar = plain(C_CVar and C_CVar.GetCVar and C_CVar.GetCVar("loadDeprecationFallbacks")) }
+  if result.cItem and Enum and Enum.WeaponSlot then
+    local ok, enchants = pcall(C_Item.GetWeaponEnchantInfo, Enum.WeaponSlot.MainHand)
+    local first = ok and type(enchants) == "table" and enchants[1] or nil
+    result.mainHand = not ok and ("error: " .. tostring(enchants)) or first and { hasEnchant = plain(first.hasEnchant),
+      timeLeft = plain(first.timeLeft), charges = plain(first.charges), enchantID = plain(first.enchantID) } or "none"
+  elseif result.global then
+    result.mainHand = plain((_G.GetWeaponEnchantInfo()))
+  end
+  return result
+end)
+
+-- LT-660 (/lt debug check mit Notfall an, einmal mit viel und einmal mit wenig Leben, Forever): Nur-Anzeige-Modus,
+-- Rand gezeigt, Alpha geheim oder lesbar, UnitHealthPercent ohne Kurve geheim?
+check("LT660.emergency.curve", function()
+  local edge = _G[ns.GlobalName("Emergency")]
+  local alpha = edge and edge:GetAlpha()
+  local ok, percent = pcall(UnitHealthPercent or error, "player", true)
+  return { setting = ns.db.emergencyHighlight == true, available = ns.Emergency.IsAvailable(),
+    displayOnly = ns.Emergency.IsDisplayOnly(), active = ns.Emergency.IsActive(),
+    edgeShown = edge ~= nil and edge:IsShown(), edgeAlpha = edge and plain(alpha) or "no frame",
+    healthPercent = ok and plain(percent) or ("error: " .. tostring(percent)) }
+end)
+
+-- LT-661 (/lt debug check direkt nach einem Kampf mit Ziel, Reichweiten-Anzeige an): gewählter Aktionsplatz und ob
+-- ACTION_RANGE_CHECK_UPDATE im Kampf lesbar war (inRangeSecret/checksRangeSecret, inCombat)
+check("LT661.range.event", function()
+  local state = ns.TargetRange.RangeState()
+  local event = state.lastEvent
+  return { setting = ns.db.showTargetRange == true, slot = plain(state.slot), yards = plain(state.yards),
+    inRange = plain(state.inRange), eventSeen = event.time ~= nil, inRangeSecret = plain(event.inRangeSecret),
+    checksRangeSecret = plain(event.checksRangeSecret), eventInCombat = plain(event.inCombat),
+    eventAge = event.time and plain(GetTime() - event.time) or "never", pollOk = plain(state.lastPoll.ok),
+    pollSecret = plain(state.lastPoll.secret), pollNil = plain(state.lastPoll.isNil) }
+end)
+
 -- LT-278 (/lt debug check nach ein paar Kämpfen in einem Dungeon, Forever): Gegner-Zauber aus UNIT_SPELLCAST_* ohne
 -- Kampflog: Ereignisse gesehen (castEvents), Zauber-IDs lesbar oder geheim, NPCs mit Zaubern, Beispiel
 check("LT278.spells.casts", function()
@@ -1564,7 +1795,7 @@ local function noteTrainer()
   if ns.IsSecret(count) or type(count) ~= "number" or count < 1 then return end
   local guid = plain((call("UnitGUID", "npc")))
   if trainersSeen[guid] or #trainersSeen.order >= TRAINERS_KEPT then return end
-  local entry = { guid = guid, npc = plain((call("UnitName", "npc"))), services = count,
+  local entry = { guid = guid, npc = plain((callValues("UnitName", "npc"))), services = count,
     trainerType = plain((call("C_Trainer.GetTrainerType"))), tradeskill = plain((call("IsTradeskillTrainer"))), rows = {} }
   for index = 1, math.min(count, TRAINER_ROWS) do entry.rows[index] = trainerRow(index) end
   trainersSeen[guid] = entry
@@ -1705,7 +1936,7 @@ bgCheck("LT600.bg.marks", function()
   local items = {}
   for _, mark in ipairs(BT.BattlegroundMarks.MARKS) do
     items[#items + 1] = { id = mark.id, count = plain((call("C_Item.GetItemCount", mark.id, true))),
-      name = plain((call("C_Item.GetItemInfo", mark.id))) }
+      name = plain((callValues("C_Item.GetItemInfo", mark.id))) }
   end
   local currencies = {}
   local size = tonumber(plain((call("C_CurrencyInfo.GetCurrencyListSize")))) or 0
@@ -1743,10 +1974,118 @@ check("LT595.bg.widgets", function()
   local mapID = call("C_Map.GetBestMapForUnit", "player")
   local flags = {}
   for index = 1, 2 do
-    local x, y, token = call("C_PvP.GetBattlefieldFlagPosition", index, mapID)
+    local x, y, token = callValues("C_PvP.GetBattlefieldFlagPosition", index, mapID)
     flags[#flags + 1] = { index = index, x = plain(x), y = plain(y), token = plain(token) }
   end
   return { setID = plain(setID), widgets = widgets, mapID = plain(mapID), flags = flags }
+end)
+
+-- LT-595/LT-619 (/lte check im laufenden Schlachtfeld, Arathibecken, Darkspear Islands oder Alteractal): was das Fenster aus
+-- den Widgets macht: Stand (im Alteractal die Verstärkung aus den Textwidgets), gehaltene Basen und laufende Eroberungen,
+-- die Prognose (Sieger, Zeit, Endstand, braucht N Basen, ob die Raten nur angenommen sind) und die gelernten Raten.
+-- Stimmt der Stand nicht, zeigt LT595.bg.widgets die Rohwerte der Widgets.
+bgCheck("LT619.bg.forecast", function()
+  local scores, reinforcements = BT.BattlegroundStatus.ShownScores()
+  local state = BT.BattlegroundStatus.BaseState()
+  return { key = BT.BattlegroundStatus.SettingsKey(), scores = scores, reinforcements = reinforcements,
+    held = state.held, assaults = state.assaults, forecast = BT.BattlegroundForecast.Current(),
+    learned = BT.BattlegroundLearned.Dump() }
+end)
+
+-- LT-626 (/lte check im Alteractal, mit einem General oder Hauptmann im Ziel, Fokus oder unter der Maus, auch im Kampf):
+-- je Einheit (target, focus, mouseover, Namensplaketten) ob GUID, Name und Gesundheit geheim oder lesbar sind, die NPC-ID,
+-- welcher General erkannt wurde, und die gemerkten Bosse der Anzeige (geheime Werte erscheinen als <secret>).
+bgCheck("LT626.bg.generalUnit", function()
+  local units = {}
+  local tokens = { "target", "focus", "mouseover" }
+  for index = 1, 40 do tokens[#tokens + 1] = "nameplate" .. index end
+  for _, unit in ipairs(tokens) do
+    if plain((call("UnitExists", unit))) == "true" then
+      local guid = call("UnitGUID", unit)
+      local boss, why = BT.BattlegroundBosses.Identify(unit)
+      units[#units + 1] = { unit = unit, guidSecret = ns.IsSecret(guid), npc = not ns.IsSecret(guid) and type(guid) == "string"
+        and guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)") or nil, name = plain((callValues("UnitName", unit))),
+        health = plain((call("UnitHealth", unit))), healthMax = plain((call("UnitHealthMax", unit))),
+        percent = plain((call("UnitHealthPercent", unit, false, CurveConstants and CurveConstants.ScaleTo100))),
+        boss = boss and boss.key or nil, notIdentified = why }
+    end
+  end
+  return { units = units, seen = BT.BattlegroundBosses.Dump() }
+end)
+
+-- LT-599 (/lte check in der Warsongschlucht, mit einem Flaggenträger, auch im Kampf): Anzahl der Flaggenpositionen und je
+-- Index Position und Textur von C_PvP.GetBattlefieldFlagPosition, jeweils ob geheim. Daraus: meldet Forever die Flaggen
+-- (auch im Kampf), und ist die Textur eine Datei-ID oder ein Name (Fraktion der Flagge)?
+bgCheck("LT599.bg.flag", function()
+  local mapID = call("C_Map.GetBestMapForUnit", "player")
+  local count = call("GetNumBattlefieldFlagPositions")
+  local flags = {}
+  for index = 1, 4 do
+    local x, y, texture = callValues("C_PvP.GetBattlefieldFlagPosition", index, mapID)
+    flags[index] = { x = plain(x), y = plain(y), texture = plain(texture),
+      textureType = ns.IsSecret(texture) and "secret" or type(texture) }
+  end
+  return { mapID = plain(mapID), count = plain(count), flags = flags, drawn = BT.BattlegroundMap.Shown(BT.BattlegroundMapHud.Map()).flags }
+end)
+
+-- LT-630 (/lte check im Schlachtfeld, Option "Eigene Schlachtfeld-Karte" an): Kartenebenen und Kachelzahl der aktuellen
+-- Karte, ob die Punkte eine Position und ein Kartensymbol (atlasName) haben und was die Karte gezeichnet hat
+bgCheck("LT630.bg.map", function()
+  local mapID = call("C_Map.GetBestMapForUnit", "player")
+  local layers = call("C_Map.GetMapArtLayers", mapID)
+  local files = call("C_Map.GetMapArtLayerTextures", mapID, 1)
+  local points = {}
+  for _, point in ipairs(BT.BattlegroundStatus.Points()) do
+    points[#points + 1] = { name = point.name, textureIndex = point.textureIndex, atlas = point.atlasName,
+      x = point.position and point.position.x, y = point.position and point.position.y }
+  end
+  return { mapID = plain(mapID), layers = type(layers) == "table" and #layers or plain(layers),
+    firstLayer = type(layers) == "table" and layers[1] or nil, tiles = type(files) == "table" and #files or plain(files),
+    points = points, hud = BT.BattlegroundMapHud.State() }
+end)
+
+-- LT-670 (/lte check in der Warsongschlucht oder auf den Darkspear Islands, während mindestens eine Flagge getragen wird,
+-- auch im Kampf): je Einheit arena1..arena5 ob sie existiert, ob der Aufruf klappt und ob Name, Klasse, Fraktion, Leben
+-- und Lebensanteil geheim sind (enthalten die Slots wirklich beide Träger?), dazu was Battle Time daraus zeigt
+bgCheck("LT670.bg.carriers", function()
+  local units = {}
+  for index = 1, 5 do
+    local unit = "arena" .. index
+    local exists = call("UnitExists", unit)
+    local entry = { unit = unit, exists = plain(exists) }
+    if plain(exists) == "true" then
+      local _, class = callValues("UnitClass", unit)
+      entry.name, entry.class = plain((callValues("UnitName", unit))), plain(class)
+      entry.faction, entry.enemy = plain((callValues("UnitFactionGroup", unit))), plain((call("UnitIsEnemy", "player", unit)))
+      entry.health, entry.healthMax = plain((call("UnitHealth", unit))), plain((call("UnitHealthMax", unit)))
+      entry.percent = plain((call("UnitHealthPercent", unit, true, CurveConstants and CurveConstants.ScaleTo100)))
+    end
+    units[#units + 1] = entry
+  end
+  return { units = units, shown = BT.BattlegroundFlags.Dump().carriers }
+end)
+
+-- LT-671 (/lte check in der Warsongschlucht kurz nachdem eine Flagge fallen gelassen wurde): je Textwidget oben mittig
+-- Text und roher state (2 = Symbol blinkt; blinkt es am Stand des tragenden Teams oder des Teams, dessen Flagge getragen
+-- wird? Ist 3 auch "getragen"?), die zuletzt erkannten Wechsel (pickup/drop/capture mit Zeit und Stand) und die laufenden
+-- Rückkehr-Balken. Stimmt die Rückkehrzeit (10 s laut Forever BG), passt das Verschwinden der Flagge zum Balkenende.
+bgCheck("LT671.bg.flagState", function()
+  local widgets = {}
+  local list = call("C_UIWidgetManager.GetAllWidgetsBySetID", call("C_UIWidgetManager.GetTopCenterWidgetSetID"))
+  for _, widget in ipairs(type(list) == "table" and list or {}) do
+    local info = call("C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo", widget.widgetID)
+    if type(info) == "table" then
+      widgets[#widgets + 1] = { id = plain(widget.widgetID), text = plain(info.text), state = plain(info.state) }
+    end
+  end
+  return { widgets = widgets, now = plain(GetTime()), flags = BT.BattlegroundFlags.Dump() }
+end)
+
+-- LT-602 (/lte check im Alteractal, Arathibecken oder Darkspear Islands nach einem Angriff auf ein eigenes Ziel): eigene
+-- Fraktion, welche Punkte zuletzt der eigenen Seite gehörten und wie lange der letzte Alarm her ist, dazu die zuletzt
+-- gelesenen Ansagen (LT618.bg.announce zeigt sie ausführlich)
+bgCheck("LT602.bg.alarm", function()
+  return { alarm = BT.BattlegroundAlarm.Dump(), announce = BT.BattlegroundAnnounce.Recent() }
 end)
 
 -- LT-620 (/lte check am Ende einer Partie, vor dem Verlassen): liest BattlegroundStatus.TeamScores() (Widgets oben mittig,
@@ -1763,7 +2102,7 @@ end)
 -- und die Eroberungszeit, mit der Battle Time rechnet (angenommen oder gelernt). Daraus: echte Instanz-ID, Knotennamen,
 -- Symbole der Basen und die Widget-Art des Punktestands.
 bgCheck("LT617.bg.ds", function()
-  local name, _, _, _, _, _, _, instanceID = call("GetInstanceInfo")
+  local name, _, _, _, _, _, _, instanceID = callValues("GetInstanceInfo")
   local mapID = call("C_Map.GetBestMapForUnit", "player")
   local pois = {}
   local ids = call("C_AreaPoiInfo.GetAreaPOIForMap", mapID)
@@ -1818,7 +2157,7 @@ bgCheck("LT603.bg.enemy", function()
     if not call("UnitExists", unit) then return nil end
     local casting = call("UnitCastingInfo", unit)
     return { isPlayer = plain((call("UnitIsPlayer", unit))), enemy = plain((call("UnitIsEnemy", "player", unit))),
-      class = plain(select(2, call("UnitClass", unit))), health = plain((call("UnitHealth", unit))),
+      class = plain(select(2, callValues("UnitClass", unit))), health = plain((call("UnitHealth", unit))),
       healthMax = plain((call("UnitHealthMax", unit))), casting = plain(casting) }
   end
   return { target = unitData("target"), mouseover = unitData("mouseover"),
@@ -1865,4 +2204,280 @@ bgCheck("LT593.bg.overview", function()
     firstDamageSecret = type(first) == "table" and ns.IsSecret(first.damageDone) or "no row",
     tabOverrideActive = BT.BattlegroundKey.IsActive(), shown = BT.BattlegroundOverview.IsShown(),
     rows = #BT.BattlegroundOverview.Rows() }
+end)
+
+---------------------------------------------------------------------------
+-- Cooldown Time: Abklingzeit-Leiste (LT-666)
+---------------------------------------------------------------------------
+-- Zauber der Leiste (höchstens 3) für die Prüfungen; ohne gelernte Zauber der Klasse leer
+local function barSpells()
+  local ids = {}
+  for index, spellId in ipairs(CT.CooldownBar.State().spellIds) do
+    if index > 3 then break end
+    ids[#ids + 1] = spellId
+  end
+  return ids
+end
+
+-- geschützt aufrufen; liefert Ergebnis als Text (geheime Werte als "<secret>") plus Flag, ob der Wert geheim war
+local function probe(fn, ...)
+  local ok, value = pcall(fn, ...)
+  if not ok then return "error: " .. tostring(value) end
+  return plain(value)
+end
+
+-- LT-666 (/lte check, Forever, einmal ohne und einmal im Kampf, am besten kurz nach einem Zauber mit Abklingzeit): ob
+-- Blizzard für Zauber der Leiste ein Duration-Objekt liefert (mit und ohne globalen Cooldown, IsZero) und ob Zahlen
+-- (GetSpellCooldown) im Kampf geheim sind
+check("LT666.cd.durationObject", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local result = { inCombat = InCombatLockdown(), spells = {} }
+  for _, spellId in ipairs(barSpells()) do
+    local withGcd = C_Spell.GetSpellCooldownDuration and C_Spell.GetSpellCooldownDuration(spellId)
+    local ignoreGcd = C_Spell.GetSpellCooldownDuration and C_Spell.GetSpellCooldownDuration(spellId, true)
+    local info = C_Spell.GetSpellCooldown and C_Spell.GetSpellCooldown(spellId)
+    result.spells[#result.spells + 1] = { spellId = spellId, name = plain(C_Spell.GetSpellName(spellId)),
+      withGcdType = type(withGcd), ignoreGcdType = type(ignoreGcd),
+      zeroWithGcd = type(withGcd) == "table" and probe(withGcd.IsZero, withGcd) or "n/a",
+      zeroIgnoreGcd = type(ignoreGcd) == "table" and probe(ignoreGcd.IsZero, ignoreGcd) or "n/a",
+      infoDurationSecret = info and ns.IsSecret(info.duration) or "no info",
+      infoStartSecret = info and ns.IsSecret(info.startTime) or "no info",
+      isEnabledSecret = info and ns.IsSecret(info.isEnabled) or "no info" }
+  end
+  return result
+end)
+
+-- LT-666 (/lte check mit einem Zauber mit Ladungen, z. B. Druide/Schamane je nach Klient): Ladungen lesbar oder geheim,
+-- Ladungs-Duration-Objekt vorhanden?
+check("LT666.cd.charges", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local result = { inCombat = InCombatLockdown(), spells = {} }
+  for _, spellId in ipairs(barSpells()) do
+    local info = C_Spell.GetSpellCharges and C_Spell.GetSpellCharges(spellId)
+    local duration = C_Spell.GetSpellChargeDuration and C_Spell.GetSpellChargeDuration(spellId)
+    result.spells[#result.spells + 1] = { spellId = spellId, hasCharges = info ~= nil,
+      infoSecret = info ~= nil and ns.IsSecret(info), currentSecret = type(info) == "table" and ns.IsSecret(info.currentCharges),
+      maxSecret = type(info) == "table" and ns.IsSecret(info.maxCharges), durationType = type(duration) }
+  end
+  return result
+end)
+
+-- LT-666 (/lte check, Leiste sichtbar, Zauber mit Abklingzeit gewirkt, einmal im Kampf): was die Symbole zeigen
+-- (Restzeit-Text, Alpha, Ladungstext, Swipe) und wie viele Symbole es gibt
+check("LT666.cd.barState", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.CooldownBar.State()
+  local buttons = {}
+  for index, spellId in ipairs(state.spellIds) do
+    local button = state.buttons[index]
+    buttons[index] = { spellId = spellId, text = plain(button.time:GetText()), charges = plain(button.charges:GetText()),
+      alpha = plain(button:GetAlpha()), shown = button:IsShown() }
+  end
+  return { inCombat = InCombatLockdown(), shown = state.shown, secretDisplay = CT.SecretDisplay.Supported(),
+    onlyActive = CT.db.cdOnlyActive, buttons = buttons }
+end)
+
+-- LT-725 (/lte check, außerhalb des Kampfs, direkt nach einem Schock): je Gruppe der Leiste Start/Dauer jedes Mitglieds;
+-- gleiche Werte = gemeinsame Abklingzeit (Gruppe zulässig). Nur lesbare Werte, geheime stehen als "<secret>".
+check("LT725.cooldowns.groups", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local groups = {}
+  for _, entry in ipairs(CT.CooldownBar.State().entries) do
+    if entry.members then
+      local members = {}
+      for _, spellId in ipairs(entry.members) do
+        local info = C_Spell.GetSpellCooldown and C_Spell.GetSpellCooldown(spellId)
+        members[#members + 1] = ("%s start=%s duration=%s"):format(plain(spellId), plain(info and info.startTime),
+          plain(info and info.duration))
+      end
+      groups[#groups + 1] = table.concat(members, " | ")
+    end
+  end
+  return { inCombat = InCombatLockdown(), groupCount = #groups, groups = chunked(groups) }
+end)
+
+-- LT-667 (/lte check, einmal ohne und einmal im Kampf, mit Ziel): ist die Aura-Sperre aktiv, und was sagt die Abfrage der
+-- eigenen Debuffs am Ziel (Fehler, geheime Felder)? Entscheidet, ob der lesbare Pfad der Aura-Leiste im Kampf möglich wäre.
+check("LT667.auras.restriction", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", 1, "HARMFUL|PLAYER")
+  return { inCombat = InCombatLockdown(), restricted = CT.AuraRules.Restricted(), targetExists = UnitExists("target"),
+    queryOk = ok, hasAura = ok and aura ~= nil, spellIdSecret = ok and type(aura) == "table" and ns.IsSecret(aura.spellId),
+    error = not ok and tostring(aura) or nil }
+end)
+
+-- LT-667 (/lte check, Ziel mit eigenem DoT, einmal im Kampf): Blizzards Aura-Container der Leiste. Offen: wird
+-- "HARMFUL|PLAYER" angenommen, folgt der Container auf "target" dem Zielwechsel, wie groß sind Halter und Container
+-- (Abstand elementSpacing), wie viele Knöpfe zeichnet Blizzard?
+check("LT667.auras.container", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local rows = {}
+  for kind, row in pairs(CT.AuraBar.State().rows) do
+    local container, holder = row.container, row.holder
+    rows[kind] = { built = container ~= nil, failed = row.containerFailed == true, holderShown = holder and holder:IsShown(),
+      holderWidth = holder and plain(holder:GetWidth()), containerWidth = container and plain(container:GetWidth()),
+      containerHeight = container and plain(container:GetHeight()), children = container and container:GetNumChildren() }
+  end
+  return { inCombat = InCombatLockdown(), api = CustomAuraContainerGroupDefaultOptions ~= nil, rows = rows }
+end)
+
+-- LT-667 (/lte check, Leiste sichtbar, einmal im Kampf): Zustand der Lua-Symbole je Zeile (im Kampf müssen sie verborgen sein)
+check("LT667.auras.barState", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.AuraBar.State()
+  local rows = {}
+  for kind, row in pairs(state.rows) do
+    local buttons = {}
+    for index, button in ipairs(row.buttons) do
+      buttons[index] = { shown = button:IsShown(), alpha = plain(button:GetAlpha()), stacks = plain(button.stacks:GetText()) }
+    end
+    rows[kind] = { presets = #row.presets, buttons = buttons }
+  end
+  return { inCombat = InCombatLockdown(), shown = state.shown, restricted = CT.AuraRules.Restricted(), rows = rows }
+end)
+
+-- LT-668 (/lte check, Aura-Töne für Gained/Faded eingestellt, einmal ohne und einmal im Kampf): wie viele AddAuraSound-
+-- Registrierungen der Client angenommen hat (registered), ob Gained/Faded vom Client gedeckt sind (covered) und der
+-- Lua-Stand. Offen: spielt der Client "Removed" für eigene Buffs im Kampf, "Added" beim Zielwechsel (Debuffs auf dem
+-- neuen Ziel), und gilt der Kanal (outputChannel SFX)? Hören muss es das Ohr.
+check("LT668.sounds.registrations", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.AuraSounds.State()
+  local covered, last = {}, {}
+  for tag in pairs(state.covered) do covered[#covered + 1] = tag end
+  table.sort(covered)
+  for key, entry in pairs(state.last) do last[key] = { present = entry.present, count = entry.count } end
+  return { api = C_UnitAuras ~= nil and C_UnitAuras.AddAuraSound ~= nil, inCombat = InCombatLockdown(),
+    restricted = plain(CT.AuraRules.Restricted()), registered = state.registered, covered = covered, last = last,
+    mute = CT.db.asMute, channel = CT.db.asChannel }
+end)
+
+-- LT-668 (/lte check): welche Auren (Voreinstellung der Klasse und eigene) die Seite Töne anbietet, mit Einstellung
+check("LT668.sounds.targets", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local list = {}
+  for _, target in ipairs(CT.AuraSounds.Targets()) do
+    list[#list + 1] = { key = target.key, unit = target.unit, ids = #target.ids, custom = target.custom == true,
+      config = CT.AuraSounds.Config(target.key) }
+  end
+  return { targets = list }
+end)
+
+-- LT-668 (/lte check, außer Kampf): Ersatz für LT666.sound.fileIds. Spielt jede Datei-ID der Alarmtöne kurz (willPlay) und stoppt
+-- sie. Offen: welche der 40 Dateien hat der Forever-Client? Welcher Ton es ist, zeigt nur das Hören (/lte todo).
+check("LT668.sounds.fileIds", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local sounds, missing = {}, {}
+  for _, sound in ipairs(CT.AlertEffects.SOUNDS) do
+    local ok, willPlay, handle = pcall(PlaySoundFile, sound.file, "Master")
+    if ok and handle and StopSound then StopSound(handle) end
+    sounds[#sounds + 1] = { file = sound.file, nameKey = sound.nameKey, group = sound.groupKey, ok = ok, willPlay = plain(willPlay) }
+    if not (ok and willPlay) then missing[#missing + 1] = sound.file end
+  end
+  return { count = #sounds, missing = missing, sounds = sounds }
+end)
+
+-- LT-668 (/lte check, einmal außer und einmal im Kampf): nimmt AddAuraSound eine Datei-ID der Liste an (soundFileID, Spieler-
+-- Buff 1459)? Der Test-Ton wird sofort wieder entfernt.
+check("LT668.sounds.auraSoundFileId", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  if not (C_UnitAuras and C_UnitAuras.AddAuraSound and Enum.UnitAuraSoundTrigger) then return { available = false } end
+  local results = {}
+  for _, index in ipairs({ 1, 14, #CT.SoundList.ENTRIES }) do
+    local file = CT.SoundList.ENTRIES[index].file
+    local ok, id = pcall(C_UnitAuras.AddAuraSound, Enum.UnitAuraSoundTrigger.Added,
+      { unitToken = "player", spellID = 1459, soundFileID = file, throttleSeconds = 1 })
+    if ok and id and C_UnitAuras.RemoveAuraSound then pcall(C_UnitAuras.RemoveAuraSound, id) end
+    results[#results + 1] = { file = file, ok = ok, soundId = ok and plain(id) or nil, error = not ok and tostring(id) or nil }
+  end
+  return { inCombat = InCombatLockdown(), results = results }
+end)
+
+-- LT-668 (/lte check, mit einem Soundpaket-Addon): ist LibSharedMedia-3.0 da, wie viele Töne liefert LSM:List("sound"), welchen
+-- Typ haben die Daten (Pfad/Zahl), wie viele hängt Cooldown Time an, und nimmt AddAuraSound den ersten Pfad über soundFileName an?
+check("LT668.sounds.lsm", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local lsm = LibStub and LibStub("LibSharedMedia-3.0", true)
+  if not lsm then return { present = false } end
+  local names = lsm:List("sound")
+  local types, first = {}, nil
+  for _, name in ipairs(names) do
+    local data = lsm:Fetch("sound", name, true)
+    types[type(data)] = (types[type(data)] or 0) + 1
+    if type(data) == "string" and name ~= "None" then first = first or data end
+  end
+  local ok, id
+  if first and C_UnitAuras and C_UnitAuras.AddAuraSound then
+    ok, id = pcall(C_UnitAuras.AddAuraSound, Enum.UnitAuraSoundTrigger.Added,
+      { unitToken = "player", spellID = 1459, soundFileName = first, throttleSeconds = 1 })
+    if ok and id and C_UnitAuras.RemoveAuraSound then pcall(C_UnitAuras.RemoveAuraSound, id) end
+  end
+  return { present = true, count = #names, types = types, appended = #CT.AlertEffects.SOUNDS - #CT.SoundList.ENTRIES,
+    firstPath = first, auraSoundOk = ok, auraSoundId = plain(id) }
+end)
+
+-- LT-663 (/lte check außerhalb des Kampfes mit Blitzschlagschild drauf, dann im Kampf): Blizzards Knopf, Abdeck-Symbol,
+-- Halter und Warn-Symbol je Regel mit Sichtbarkeit, Ebene, Schicht und Mitte. Erwartet ohne Kampf mit Schild: Knopf
+-- shown, Abdeck-Symbol visible über der Warnung (höhere Ebene, gleiche Mitte); im Kampf Fehler beim Knopf (gesperrt)
+check("LT663.auras.coverState", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local rules = {}
+  for _, rule in ipairs(CT.AuraAlerts.State().rules) do
+    if rule.container then rules[#rules + 1] = { id = rule.id, active = plain(rule.active), cover = rule.cover } end
+  end
+  return { inCombat = InCombatLockdown(), restricted = plain(CT.AuraAlerts.State().restricted), rules = rules }
+end)
+
+-- Abstandsanzeige /lt range (im Raid nahe Mitspielern, einmal ohne und einmal im Kampf): welche Quelle liefert
+-- Abstände zu raid1-5? UnitDistanceSquared (squared, checked), UnitPosition, UnitInRange, CheckInteractDistance 1-4
+-- (10/11/28 yd), C_Item.IsItemInRange mit Gegenständen fester Reichweite (Leinenverband 15 yd). Erwartet:
+-- mindestens eine Quelle mit lesbaren Werten; "<secret>" oder Fehler zeigen, was gesperrt ist
+local RANGE_ITEMS = { linenBandage = 1251 }
+check("LT713.range.sources", function()
+  local function rangeProbe(fn, ...)
+    if not fn then return "missing" end
+    local result = { pcall(fn, ...) }
+    if not result[1] then return "error: " .. tostring(result[2]) end
+    local out = {}
+    for index = 2, #result do out[#out + 1] = plain(result[index]) end
+    return table.concat(out, ",")
+  end
+  local units = {}
+  for index = 1, 5 do
+    local unit = (IsInRaid() and "raid" or "party") .. index
+    if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+      local entry = { unit = unit, distanceSquared = rangeProbe(UnitDistanceSquared, unit),
+        position = rangeProbe(_G.UnitPosition, unit), inRange = rangeProbe(_G.UnitInRange, unit), items = {} }
+      for slot = 1, 4 do entry["interact" .. slot] = rangeProbe(CheckInteractDistance, unit, slot) end
+      for name, itemID in pairs(RANGE_ITEMS) do
+        entry.items[name] = rangeProbe(C_Item and C_Item.IsItemInRange, itemID, unit)
+      end
+      units[#units + 1] = entry
+    end
+  end
+  return { inCombat = InCombatLockdown(), player = rangeProbe(_G.UnitPosition, "player"), units = units }
+end)
+
+-- Cooldown Time Zauberbuch-Auswahl: gibt es GetSpellBaseCooldown (nicht in Blizzards API-Doku) und liefert es Werte?
+-- Erwartet: available true, Erdschock (8042) etwa 6000 ms, Blitzschlag (403) 0. Ohne die Funktion listet die Auswahl
+-- auch Zauber ohne Abklingzeit
+check("LT717.ct.baseCooldown", function()
+  local fn = _G.GetSpellBaseCooldown
+  if not fn then return { available = false } end
+  local values = {}
+  for _, spellId in ipairs({ 8042, 403, 16190, 2825 }) do
+    local ok, ms, gcd = pcall(fn, spellId)
+    values[tostring(spellId)] = ok and (plain(ms) .. "/" .. plain(gcd)) or ("error: " .. tostring(ms))
+  end
+  return { available = true, values = values }
+end)
+
+-- LT-720 (/lte check, Forever, Enhancement-Schamane, einmal ohne und einmal im Kampf mit 0-5 Stapeln Waffe des Mahlstroms):
+-- Container der Stapel-Auren gebaut, Knöpfe je Stufe (1-5 und Max, je 1), Halter im Kampf sichtbar (holderAlpha 1),
+-- ohne Sperre Lua-Schichten = Stapel. Sehen muss es das Auge.
+check("LT720.sprites.slots", function()
+  if not CT or not CT.StackAuras then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.StackAuras.State()
+  return { available = state.available, built = state.built, failed = state.failed, enabled = state.enabled,
+    restricted = plain(state.restricted), inCombat = InCombatLockdown(), holderAlpha = state.holderAlpha, auras = state.auras }
 end)

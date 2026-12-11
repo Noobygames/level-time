@@ -57,6 +57,18 @@ LevelTimerCore.Define("QuickMenu", function(_, ns)
     return list
   end
 
+  -- Schalter je Schlachtfeld (Lib/BattlegroundSettings.lua) zeigen und ändern den Wert des aktuellen Schlachtfelds
+  local function settingValue(key)
+    local settings = ns.BattlegroundSettings
+    if settings and settings.IsOverridable(key) then return settings.Get(key) end
+    return ns.db[key]
+  end
+
+  local function setSetting(key, value)
+    local settings = ns.BattlegroundSettings
+    if settings and settings.IsOverridable(key) then settings.SetEffective(key, value) else ns.Set(key, value) end
+  end
+
   local function paint()
     local L = ns.L
     local width = MIN_WIDTH
@@ -64,7 +76,7 @@ LevelTimerCore.Define("QuickMenu", function(_, ns)
       local row = rows[index]
       row.item = item
       Widgets.SetTextIfChanged(row.label, L[item.label])
-      row.check:SetShown(item.setting ~= nil and ns.db[item.setting] == true)
+      row.check:SetShown(item.setting ~= nil and settingValue(item.setting) == true)
       row.box:SetShown(item.setting ~= nil)
       width = math.max(width, (row.label:GetStringWidth() or 0) + CHECK_SIZE + TEXT_GAP + 3 * PADDING)
     end
@@ -94,7 +106,7 @@ LevelTimerCore.Define("QuickMenu", function(_, ns)
   local function onRowClick(row)
     local item = row.item
     if item.setting then
-      ns.Set(item.setting, not ns.db[item.setting])
+      setSetting(item.setting, not settingValue(item.setting))
       paint()
     else
       QuickMenu.Close()

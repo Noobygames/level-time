@@ -24,7 +24,9 @@ local HEADER_HEIGHT = 40
 local FOOTER_HEIGHT = 56
 local ROW_HEIGHT = 32
 local CONTROL_HEIGHT = 32
-local CHECK_LABEL_INSET = 34   -- Kästchen (26) plus Abstand und Rand im Vergleich zur Zeilenbreite
+local CHECK_SIZE, CHECK_LABEL_AIR = 26, 6
+-- Kästchen plus Abstand zur Beschriftung plus Luft am rechten Rand im Vergleich zur Zeilenbreite
+local CHECK_LABEL_INSET = CHECK_SIZE + Widgets.CHECKBOX_LABEL_GAP + CHECK_LABEL_AIR
 local DOT_GAP = 8
 local MAX_STEPS = 11
 local BUTTON_MIN_WIDTH = 80

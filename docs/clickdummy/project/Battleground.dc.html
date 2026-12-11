@@ -16,7 +16,7 @@ button,input{font-family:inherit}
 .row:hover{background:#3a2e0c !important}
 </style>
 </helmet>
-<div style="width: 1400px; height: 900px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: flex; flex-direction: column; gap: 16px">
+<div style="width: 1400px; height: 1200px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: flex; flex-direction: column; gap: 16px">
 
   <!-- Schlachtfeld wählen (nur Clickdummy) -->
   <div style="display: flex; gap: 8px; align-items: center">
@@ -167,6 +167,23 @@ button,input{font-family:inherit}
           </span>
         </div>
       </sc-for>
+    </div>
+  </section>
+  <!-- Eigene Schlachtfeld-Karte (BattleTime/UI/BattlegroundMap.lua, BattlegroundMapHud.lua; LT-630, LT-599, LT-602): Karte mit Zielen (Besitzerrand, Restzeit), Flagge, Alarm blinkt; darunter Zähler und Generäle; in der Shift+Tab-Übersicht als dritte Spalte -->
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; color: #9fb3a8">Eigene Schlachtfeld-Karte (Fenster, 232 breit; gleiche Karte als dritte Spalte der Rangliste; Einstellung "Eigene Schlachtfeld-Karte" je Schlachtfeld)</span>
+    <div title="Zeigt Basen, Türme und Friedhöfe nach Besitzer, Flaggenträger und im Alteractal Zähler und Generäle. Rot blinkend: eines eurer Ziele wird angegriffen." style="width: 232px; box-sizing: border-box; background: rgba(8,8,10,0.8); border: 1px solid #555; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
+      <div style="position: relative; width: 220px; height: 146px; background: radial-gradient(circle at 40% 45%, #4a5a3a, #2c3626 70%); overflow: hidden">
+        <span title="Turm der Allianz" style="position: absolute; left: 60px; top: 30px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #5fa8ff; background: #111"></span>
+        <span title="Alarm: wird von der Horde angegriffen (rotes Blinken)" style="position: absolute; left: 110px; top: 62px; width: 32px; height: 32px; background: rgba(255,38,38,0.6)"></span>
+        <span title="Friedhof der Allianz, umkämpft" style="position: absolute; left: 118px; top: 70px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #5fa8ff; background: #111"></span>
+        <span style="position: absolute; left: 106px; top: 96px; width: 40px; text-align: center; font-size: 11px; font-weight: 700; color: #ffd100; text-shadow: 1px 1px 0 #000">2:14</span>
+        <span title="Turm der Horde" style="position: absolute; left: 170px; top: 40px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #ff5050; background: #111"></span>
+        <span title="Flaggenträger" style="position: absolute; left: 90px; top: 112px; width: 14px; height: 18px; background: #ff5050"></span>
+      </div>
+      <div style="color: #f2f2f2">Türme: <span style="color:#ff5050">Horde</span> 3/4, <span style="color:#5fa8ff">Allianz</span> 4/4</div>
+      <div style="color: #f2f2f2">Friedhöfe: <span style="color:#ff5050">Horde</span> 3, <span style="color:#5fa8ff">Allianz</span> 2</div>
+      <div style="position: relative; height: 16px; border: 1px solid #333; background: #111; box-sizing: border-box"><span style="position: absolute; top: 0; bottom: 0; left: 0; width: 70%; background: #5fa8ff; opacity: 0.55"></span><span style="position: relative; padding: 0 4px">Vanndar</span><span style="position: absolute; right: 4px">70%</span></div>
     </div>
   </section>
 </div>

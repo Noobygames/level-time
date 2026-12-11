@@ -1,18 +1,16 @@
 -- Loot-Journal: seltene und bessere Beute mit Anzahl und vermuteter Quelle.
 local Loot = addon.Loot
 
-local function link(color, name)
-  return "|cff" .. color .. "|Hitem:1234::::::::20:::::|h[" .. name .. "]|h|r"
-end
-local RARE = link("0070dd", "Klinge des Hains")
-local EPIC = link("a335ee", "Zornklinge")
-local COMMON = link("ffffff", "Leinenstoff")
-local QUEST_REWARD = "|cnIQ3:|Hitem:999::::::::20:::::|h[Stiefel des Wächters]|h|r"  -- neueres Linkformat
+local RARE = wow.hexItemLink(1234, "Klinge des Hains", 3)
+local EPIC = wow.hexItemLink(1234, "Zornklinge", 4)
+local COMMON = wow.hexItemLink(1234, "Leinenstoff", 1)
+local QUEST_REWARD = wow.itemLink(999, "Stiefel des Wächters", 3)  -- Forever-Linkformat
 
 wow.login({ level = 20, zone = "Dämmerwald" })
 
 expect("Qualität aus Farbe", Loot.QualityOf(RARE), 3)
 expect("Qualität aus neuem Format", Loot.QualityOf(QUEST_REWARD), 3)
+expect("Qualität Forever episch", Loot.QualityOf(wow.itemLink(1234, "Zornklinge", 4)), 4)
 
 -- Beute nach einem Kill: Quelle = Gegner
 wow.fire("CHAT_MSG_COMBAT_XP_GAIN", "Nachtschatten stirbt, Ihr bekommt 300 Erfahrung.")
@@ -48,7 +46,7 @@ SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Beute", wow.click("Beute"))
 
 -- Retail-Formate ohne Punkt am Ende und Punkte im Gegenstandsnamen
-local DOTTED = link("0070dd", "Gürtel d. Wächters")
+local DOTTED = wow.hexItemLink(1234, "Gürtel d. Wächters", 3)
 local formatsBefore = LOOT_ITEM_SELF
 LOOT_ITEM_SELF = "Ihr erhaltet Beute: %s"
 local retailFormat = addon.ChatPatterns.Compile(LOOT_ITEM_SELF, addon.ChatPatterns.LINK)
@@ -59,3 +57,15 @@ LOOT_ITEM_SELF = formatsBefore
 local count = #addon.character.lootLog
 wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet Beute: " .. DOTTED .. ".")
 expect("Punkt im Namen", addon.character.lootLog[count + 1].name, "Gürtel d. Wächters")
+
+-- Post, Handel, Kauf (erhaltener Gegenstand, Kill vor Kurzem): kein Journal-Eintrag und kein Zähler (LT-499)
+wow.advance(5)
+wow.fire("CHAT_MSG_COMBAT_XP_GAIN", "Nachtschatten stirbt, Ihr bekommt 300 Erfahrung.")
+local logBefore = #addon.character.lootLog
+local lootedBefore = addon.Stats.Get(addon.Stats.SESSION, addon.Stats.ITEMS_LOOTED)
+wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet einen Gegenstand: " .. wow.itemLink(555, "Postgurt", 4) .. ".")
+expect("Post/Handel: kein Beute-Eintrag", #addon.character.lootLog, logBefore)
+expect("Post/Handel: nicht gezählt", addon.Stats.Get(addon.Stats.SESSION, addon.Stats.ITEMS_LOOTED), lootedBefore)
+wow.fire("CHAT_MSG_LOOT", "Ihr erhaltet Beute: " .. wow.itemLink(555, "Postgurt", 4) .. ".")
+expect("echte Beute zählt weiter", #addon.character.lootLog, logBefore + 1)
+expect("echte Beute: Quelle Kill", addon.character.lootLog[logBefore + 1].source, "Nachtschatten")

@@ -18,6 +18,7 @@ ignore:
   - tests
   - StreamGoal
   - BattleTime
+  - CooldownTime
   - LevelTimer_Core
   - tools
   - curseforge

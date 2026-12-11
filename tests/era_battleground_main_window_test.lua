@@ -15,7 +15,7 @@ expect("Era: Reiter Instanz", addon.db.windowScope, Stats.INSTANCE)
 wow.update(1)
 local model = Window.Model()
 expect("Era: Reiter heißt Schlachtfeld", model.tabs[3].text, L.TAB_BATTLEGROUND)
-expect("Era: neun Zeilen", #model.rows, 9)
+expect("Era: zehn Zeilen", #model.rows, 10)
 local rows = Window.Elements().rows
 expect("Era: Schaden", rows[1].value:GetText(), "4500")
 expect("Era: Heilung", rows[2].value:GetText(), "800")

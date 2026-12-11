@@ -165,8 +165,9 @@ state.areaPois = { [MAP] = {
 } }
 wow.fire("PLAYER_ENTERING_WORLD")
 tick()
--- schon beim Betreten umkämpft: Beginn unbekannt, die volle Zeit ist nur die obere Grenze (ungefähr, mit "~")
-expect("beim Betreten umkämpft: ungefähre Zeit", bars()[1] and bars()[1]:GetText(), "Eisblut-Turm ~5:00")
+-- schon beim Betreten umkämpft: Beginn unbekannt, die volle Zeit ab dem Betreten ist nur die obere Grenze (ungefähr,
+-- mit "~"); gesehen schon beim Betreten (ApplySettings beim Zonenwechsel), danach eine Sekunde vergangen
+expect("beim Betreten umkämpft: ungefähre Zeit", bars()[1] and bars()[1]:GetText(), "Eisblut-Turm ~4:59")
 state.areaPois[MAP][1].textureIndex = 10  -- Turm erobert: kein umkämpftes Symbol mehr
 tick()
 expect("ungefähr: nach dem Ende kein Balken", #bars(), 0)

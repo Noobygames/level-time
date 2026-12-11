@@ -102,7 +102,8 @@ LevelTimerCore.Define("GroupChat", function(_, ns)
   function GroupChat.Send(text, chatType)
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     ns.Debug("groupchat", "%s: %s", chatType, text)
-    send(PREFIX .. ns.Format.PlainText(text), chatType)
+    -- freie "|" aus Nutzertext (Titel, Links) würden sonst "invalid escape code" auslösen
+    send(PREFIX .. GroupChat.Sanitize(ns.Format.PlainText(text)), chatType)
   end
 
   -- Text ohne Link: Farbcodes weg, freie "|" verdoppelt

@@ -5,7 +5,7 @@ local L = addon.L
 local Journal = addon.Journal
 
 local function link(id, quality, name)
-  return string.format("|cnIQ%d:|Hitem:%d::::::::70:::::|h[%s]|h|r", quality, id, name)
+  return wow.itemLink(id, name, quality)
 end
 local function enter(name)
   wow.state.instance = name and { name = name, type = "party" } or nil
@@ -108,4 +108,13 @@ expect("gesperrt: keine Folgenachricht", #sent(), 1)
 wow.state.chatLockdown = false
 wow.update(1)
 expect("frei: Folgenachricht", #sent(), 2)
+-- Zweite Ausgabe, solange Zeilen warten: hinten anstellen statt dazwischen senden
+wow.sentChat = {}
+addon.GuideShare.Enqueue({ "A1", "A2" }, "PARTY")
+addon.GuideShare.Enqueue({ "B1", "B2" }, "PARTY")
+expect("nur A1 sofort", #sent(), 1)
+for _ = 1, 3 do wow.update(1) end
+local order = {}
+for _, entry in ipairs(sent()) do order[#order + 1] = (entry.message:gsub("^Level Time: ", "")) end
+expect("Reihenfolge", table.concat(order, ","), "A1,A2,B1,B2")
 expect("keine Fehler", #wow.errors, 0)

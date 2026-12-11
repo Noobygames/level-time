@@ -99,3 +99,22 @@ expect("zweites Ziel desselben Absenders gedrosselt", #Goals.Active(), countBefo
 wow.advance(PartySync.SHARE_COOLDOWN + 1)
 wow.fire("CHAT_MSG_ADDON", "StreamGoal", "S:explore:3:", "PARTY", "Gefährte")
 expect("nach der Wartezeit angenommen", #Goals.Active(), countBefore + 1)
+
+-- Gold-Ziel teilen: gesendet wird die Eingabe (Gold), nicht das vorbereitete Ziel (Kupfer); Fortschritt in Kupfer zählt voll
+wow.advance(PartySync.SHARE_COOLDOWN + 1)
+SlashCmdList.STREAMGOAL("add gold 10")
+local goldGoal = Goals.Active()[#Goals.Active()]
+expect("Gold-Ziel in Kupfer", goldGoal.target, 100000)
+SlashCmdList.STREAMGOAL("share " .. goldGoal.id)
+PartySync.Flush()
+local goldMsg = wow.addonMessages[#wow.addonMessages].message
+expectTrue("Gold-Share sendet 10 Gold", goldMsg:find("^S:gold:10:") ~= nil)
+expect("sharedKey passt zur gesendeten Eingabe", goldGoal.sharedKey, PartySync.SharedKey("gold", 10, goldGoal.source.params))
+Goals.Cancel(goldGoal.id)
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", goldMsg, "PARTY", "Gefährte2")
+local recvGold
+for _, g in ipairs(Goals.Active()) do if g.kind == "gold" and g.id ~= goldGoal.id then recvGold = g end end
+expectTrue("Empfänger legt Gold-Ziel an", recvGold ~= nil)
+expect("Empfänger-Ziel 10 Gold in Kupfer", recvGold and recvGold.target, 100000)
+wow.fire("CHAT_MSG_ADDON", "StreamGoal", "P:" .. goldGoal.sharedKey .. ":50000", "PARTY", "Gefährte2")
+expect("5 Gold Fortschritt zählt voll", recvGold.progress - recvGold.start, 50000)

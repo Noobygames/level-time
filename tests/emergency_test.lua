@@ -45,6 +45,8 @@ expectTrue("roter Rand", LevelTimerEmergency:IsShown())
 -- Leiste geändert, während der Notfall läuft
 wow.state.actions[3] = { "item", 5509 }
 wow.fire("ACTIONBAR_SLOT_CHANGED", 3)
+wow.fire("ACTIONBAR_SLOT_CHANGED", 3)  -- gebündelt: ein Neumarkieren im nächsten Frame
+wow.runTimers()
 expectTrue("neuer Gesundheitsstein markiert", glowShown(otherButton))
 
 -- Dazwischen bleibt es, ab 15 % aus
@@ -73,4 +75,4 @@ expectTrue("geheim: aus", not Emergency.IsActive())
 
 -- Retail/Forever: gar nicht verfügbar
 wow.state.interface = 16001
-expectTrue("Forever: nicht verfügbar", not Emergency.IsAvailable())
+expectTrue("Forever: keine Leben-Logik (nur Anzeige, siehe forever_emergency)", not addon.NearDeath.IsAvailable())

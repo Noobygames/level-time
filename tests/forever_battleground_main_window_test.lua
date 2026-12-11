@@ -40,7 +40,7 @@ expect("beim Betreten: Reiter Instanz (Schlachtfeld)", scope(), Stats.INSTANCE)
 wow.update(1)
 local model = Window.Model()
 expect("Reiter heißt Schlachtfeld", model.tabs[3].text, L.TAB_BATTLEGROUND)
-expect("neun Zeilen", #model.rows, 9)
+expect("zehn Zeilen", #model.rows, 10)
 expect("erste Zeile Schaden", model.rows[1].label, L.BG_COL_DAMAGE)
 expectTrue("Schaden geheim markiert", model.rows[1].secret)
 expectTrue("Schaden unverändert durchgereicht", rawequal(valueText(1), wow.SECRET))
@@ -73,7 +73,7 @@ for _, id in ipairs(Layouts.ORDER) do
   elseif id == "compact" then
     expect("kompakt: erste drei Zeilen", #rows, 3)
   else
-    expect(id .. ": alle neun Zeilen", #rows, 9)
+    expect(id .. ": alle zehn Zeilen", #rows, 10)
   end
   expect(id .. ": keine Lua-Fehler", #wow.errors, 0)
 end
