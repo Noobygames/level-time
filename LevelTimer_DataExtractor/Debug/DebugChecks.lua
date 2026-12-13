@@ -2622,7 +2622,7 @@ check("LT754.glow.findButtons", function()
       end
     end
   end
-  return { baseNames = { lightningBolt = plain(getName(403)), fireNova = plain(getName(408341)) }, rules = rules,
+  return { baseNames = { lightningBolt = plain(getName(403)), fireNova = plain(getName(408345)) }, rules = rules,
     bar1 = bar1, otherSpells = spells, prefixes = #prefixes }
 end)
 

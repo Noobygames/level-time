@@ -3,8 +3,8 @@
 -- Blizzards Proc-Leuchten unterdrückt unseres; Leisten-Wechsel ordnet neu zu; der Editor wählt den Zauber.
 local glow, editor = shamanTime.ActionGlow, shamanTime.AlertEditor
 local state = wow.state
--- Feuernova in Forever = Rune 408341 (eine ID, kein Rang); NOVA1/NOVA3 bleiben gleichnamig für den Rangvergleich
-local BOLT1, BOLT4, NOVA1, NOVA3, FROST = 403, 529, 408341, 408341, 8042
+-- Feuernova in Forever = Rune 408345 (eine ID, kein Rang); NOVA1/NOVA3 bleiben gleichnamig für den Rangvergleich
+local BOLT1, BOLT4, NOVA1, NOVA3, FROST = 403, 529, 408345, 408345, 8042
 
 C_Texture = { GetAtlasInfo = function() return { width = 1, height = 1 } end }  -- Flipbook-Atlas vorhanden
 state.spellNames[408505], state.spellNames[16246] = "Waffe des Mahlstroms", "Freizaubern"
@@ -148,7 +148,7 @@ pick(BOLT4)
 expect("Blitzschlag aus der Liste (höchster Rang)", rule("maelstrom").slots[1].glowShown, true)
 local keys = {}
 for _, choice in ipairs(shown.entries) do keys[#keys + 1] = tostring(choice.key) end
-expect("Liste: keiner + Zauberbuch, Ränge als ein Eintrag", table.concat(keys, ","), "none,529,408341,8042")
+expect("Liste: keiner + Zauberbuch, Ränge als ein Eintrag", table.concat(keys, ","), "none,529,408345,8042")
 shamanTime.RuleConfig.Reset(shamanTime.AuraRules.FindForPlayer("maelstrom"))
 pick(FROST)
 expect("Voreinstellung Rang 1 zeigt auf die Zeile Blitzschlag", shown.current, BOLT4)
