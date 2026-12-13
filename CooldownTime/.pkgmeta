@@ -2,8 +2,9 @@
 package-as: CooldownTime
 
 # Abhängigkeiten auf CurseForge (Slugs): Unterbau und Engine sind Pflicht, Level Time optional (eigener Reiter)
+# shortcut: cooldown-time, cooldown-time-core und shaman-time-forever fehlen, bis CurseForge die Projekte freigibt
+# (Verweise auf nicht freigegebene Projekte lehnt das Hochladen mit 400 ab); danach wieder eintragen
 required-dependencies:
   - level-time-core
-  - cooldown-time-core
 optional-dependencies:
   - level-time
