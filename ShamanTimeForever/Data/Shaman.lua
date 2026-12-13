@@ -20,7 +20,9 @@ local RULES = {
     spellIDs = { 408505, 53817 }, defaults = { glowSpell = 403 },  -- Blitzschlag leuchtet (alle Ränge über den Namen)
     effects = { icon = true, glow = true, edge = true, sound = true }, color = { 1, 0.85, 0.2 } },
   { id = "clearcasting", nameKey = "STF_RULE_CLEARCASTING", class = "SHAMAN", condition = "present",
-    spellIDs = { 16246 }, defaults = { glowSpell = 1535 },  -- Feuernova leuchtet
+    -- Feuernova leuchtet: in Forever die Rune 408341 (wie Waffe des Mahlstroms 408505); die Classic-Totem-ID 1535 kennt
+    -- Forever nicht (Debug-Check LT754.glow.findButtons 2026-12-13: Name nil)
+    spellIDs = { 16246 }, defaults = { glowSpell = 408341 },
     effects = { icon = true, glow = true, edge = true, sound = true }, color = { 0.7, 0.35, 1 },
     soundOff = true },
   -- Waffen-Verzauberung der Haupthand fehlt (Felsbeißer, Windzorn, Flammenzunge, Frostbrand; Rang-IDs aus Classic Era,

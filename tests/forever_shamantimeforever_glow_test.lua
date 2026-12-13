@@ -3,7 +3,8 @@
 -- Blizzards Proc-Leuchten unterdrückt unseres; Leisten-Wechsel ordnet neu zu; der Editor wählt den Zauber.
 local glow, editor = shamanTime.ActionGlow, shamanTime.AlertEditor
 local state = wow.state
-local BOLT1, BOLT4, NOVA1, NOVA3, FROST = 403, 529, 1535, 8499, 8042
+-- Feuernova in Forever = Rune 408341 (eine ID, kein Rang); NOVA1/NOVA3 bleiben gleichnamig für den Rangvergleich
+local BOLT1, BOLT4, NOVA1, NOVA3, FROST = 403, 529, 408341, 408341, 8042
 
 C_Texture = { GetAtlasInfo = function() return { width = 1, height = 1 } end }  -- Flipbook-Atlas vorhanden
 state.spellNames[408505], state.spellNames[16246] = "Waffe des Mahlstroms", "Freizaubern"
@@ -16,7 +17,8 @@ for index = 1, 12 do
   button.action = index
   button:SetSize(45, 45)
 end
-state.actions = { [1] = { "spell", BOLT4 }, [2] = { "spell", NOVA3 }, [3] = { "spell", FROST } }
+-- Feuernova als Makro wie im Spiel (2026-12-13)
+state.actions = { [1] = { "spell", BOLT4 }, [2] = { "macro", NOVA3, "spell" }, [3] = { "spell", FROST } }
 
 wow.login({ class = "SHAMAN" })
 local function tick() wow.advance(1) wow.update(1) end
@@ -51,6 +53,14 @@ expect("Freizaubern fehlt: Feuernova dunkel", rule("clearcasting").slots[1].glow
 stacks(0, { name = "Freizaubern", spellId = 16246, icon = 1, applications = 0 })
 expect("Freizaubern: Feuernova leuchtet", rule("clearcasting").slots[1].glowShown, true)
 expect("Mahlstrom weg: Blitzschlag dunkel", rule("maelstrom").slots[1].glowShown, false)
+
+-- Hauptschalter aus: nichts leuchtet, an: wieder da
+shamanTime.Set("actionGlow", false)
+tick()
+expect("Schalter aus: Feuernova dunkel", rule("clearcasting").slots[1] and rule("clearcasting").slots[1].glowShown or false, false)
+shamanTime.Set("actionGlow", true)
+tick()
+expect("Schalter an: Feuernova leuchtet", rule("clearcasting").slots[1].glowShown, true)
 
 -- Kampf: Container-Halter über dem Knopf, Lua-Leuchten aus; Container-Knopf fängt keine Klicks
 local slot = rule("maelstrom").slots[1]
@@ -138,7 +148,7 @@ pick(BOLT4)
 expect("Blitzschlag aus der Liste (höchster Rang)", rule("maelstrom").slots[1].glowShown, true)
 local keys = {}
 for _, choice in ipairs(shown.entries) do keys[#keys + 1] = tostring(choice.key) end
-expect("Liste: keiner + Zauberbuch, Ränge als ein Eintrag", table.concat(keys, ","), "none,529,8499,8042")
+expect("Liste: keiner + Zauberbuch, Ränge als ein Eintrag", table.concat(keys, ","), "none,529,408341,8042")
 shamanTime.RuleConfig.Reset(shamanTime.AuraRules.FindForPlayer("maelstrom"))
 pick(FROST)
 expect("Voreinstellung Rang 1 zeigt auf die Zeile Blitzschlag", shown.current, BOLT4)

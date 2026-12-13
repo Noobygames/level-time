@@ -372,4 +372,6 @@ CooldownTimeCore.locales.enUS = {
   CT_ACTIONGLOW_NONE = "none",
   CT_EDITOR_ACTIONGLOW = "Glow on the action bar",
   CT_EDITOR_ACTIONGLOW_TIP = "While the alert is active, this spell glows gold on Blizzard's action bars, in every rank and also in combat. If Blizzard already makes the spell glow, only Blizzard's glow is shown.",
+  CT_ACTION_GLOW = "Make spells glow on the action bar",
+  CT_ACTION_GLOW_TIP = "On an alert, makes the chosen spell glow gold on your action bar (e.g. Lightning Bolt at 5 stacks, Fire Nova on Clearcasting). Pick the spell per alert in the alert editor.",
 }

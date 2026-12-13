@@ -225,7 +225,8 @@ end
 
 -- Ohne Sperre: Knöpfe suchen, Halter und Lua-Leuchten zuordnen, fehlende Container bauen
 local function assign(entry)
-  local name = Rules.IsEnabled(entry.rule) and targetName(entry.rule)
+  -- Hauptschalter actionGlow aus: keine Knöpfe, vorhandene Halter blenden sich wie bei einer abgeschalteten Regel aus
+  local name = ns.db.actionGlow and Rules.IsEnabled(entry.rule) and targetName(entry.rule)
   local buttons = name and findButtons(name) or {}
   for index, button in ipairs(buttons) do
     local slot = entry.slots[index]
