@@ -128,7 +128,7 @@ if ns.Client.IsForever() then
   addButton("LFG_LANGUAGES_RESTORE", function() ns.LFGLanguages.Restore() end)
   addSection("SECTION_LFG_WHISPER")
   O.builder.AddTextInput({
-    label = "LFG_WHISPER_TEMPLATE", width = 320,
+    label = "LFG_WHISPER_TEMPLATE", width = ns.OptionsBuilder.WIDTH_FILL,
     get = function(db) return db.lfgWhisperTemplate end,
     set = function(text) ns.Set("lfgWhisperTemplate", strtrim(text)) end,
   })

@@ -126,8 +126,13 @@ function BlizzardOverlays.Overlay(id)
   return overlays[id]
 end
 
+-- Nur der Edit-Modus von Level Time (Battle Time teilt EditMode, hat aber eigene Anzeigen)
+local function ownActive()
+  return EditMode.IsActive({ owner = ns.Frames.DefaultOwner() })
+end
+
 local function update()
-  if EditMode.IsActive() and ns.db.editBlizzardFrames then
+  if ownActive() and ns.db.editBlizzardFrames then
     BlizzardOverlays.Refresh()
   elseif shown then
     BlizzardOverlays.HideAll()
@@ -139,7 +144,7 @@ EditMode.OnLeave(BlizzardOverlays.HideAll)
 
 -- Einstellung geändert (Haken, Optionen, Sprache, Theme): offene Flächen neu setzen
 ns.RegisterApply(function()
-  if EditMode.IsActive() or shown then update() end
+  if ownActive() or shown then update() end
 end)
 
 EditMode.AddToolbarCheck({

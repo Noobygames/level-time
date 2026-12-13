@@ -28,15 +28,15 @@ local DungeonRecapWindow = {}
 ns.DungeonRecapWindow = DungeonRecapWindow
 
 local WIDTH, HEIGHT = 640, 520
-local PADDING_X, PADDING_Y = 16, 12
-local HEADER_HEIGHT = 40
-local GAP, SMALL_GAP = 8, 4
-local CARD_PADDING = 12
+local PADDING_X, PADDING_Y = Widgets.WINDOW_PAD_X, Widgets.WINDOW_PAD_Y
+local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
+local GAP, SMALL_GAP = Widgets.GROUP_GAP, Widgets.LINE_GAP
+local CARD_PADDING = Widgets.CARD_PADDING
 local PORTRAIT_SIZE = 32
 local TAB_HEIGHT = 24
 local SECTION_HEIGHT = 18
-local FOOTER_HEIGHT = 28
-local ROW_HEIGHT = 32
+local FOOTER_HEIGHT = Widgets.ROW_COMPACT
+local ROW_HEIGHT = Widgets.ROW_LIST
 local TILE_HEIGHT = 56
 local TILE_COLUMNS = 3
 local TILE_COUNT = 5
@@ -56,7 +56,7 @@ local ARROW_UP = "|TInterface\\Buttons\\Arrow-Up-Up:" .. ARROW_SIZE .. "|t"     
 local ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:" .. ARROW_SIZE .. "|t"  -- schlechter als zuvor
 -- Symbol, das Blizzards Forever-UI selbst nutzt (Gruppensuche, Gemeinschaften); die Gruppenleiter-Krone wäre irreführend
 local MVP_TEXTURE = "Interface\\Icons\\Achievement_General_StayClassy"
-local BUTTON_PADDING = 24
+local BUTTON_PADDING = Widgets.BUTTON_TEXT_PADDING
 local COLUMN_COUNT = 4  -- Gruppe: Schaden, Heilung, Unterbrechungen, Tode
 
 local TAB_OVERVIEW, TAB_LOOT, TAB_GROUP, TAB_ENEMIES = "overview", "loot", "group", "enemies"

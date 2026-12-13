@@ -1,0 +1,10 @@
+# Konfiguration für den BigWigs-Packager (Schritt in .github/workflows/release.yml, Klon mit ShamanTimeForever/ als Wurzel).
+package-as: ShamanTimeForever
+
+# Abhängigkeiten auf CurseForge (Slugs): Unterbau und Engine sind Pflicht; Cooldown Time und Level Time optional
+required-dependencies:
+  - level-time-core
+  - cooldown-time-core
+optional-dependencies:
+  - cooldown-time
+  - level-time

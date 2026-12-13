@@ -12,7 +12,7 @@ exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**
 globals = {
   "BINDING_HEADER_LEVELTIMER", "BINDING_HEADER_BATTLETIME", "BINDING_NAME_LEVELTIMER_CUSTOM_SPLIT", "BINDING_NAME_LEVELTIMER_INFO_CARD", "BINDING_NAME_LEVELTIMER_BG_OVERVIEW", "BINDING_NAME_LEVELTIMER_LFG_WINDOW",
   "GetMinimapShape", "LevelTimer_CustomSplit", "LevelTimer_InfoCard", "LevelTimer_BattlegroundOverview", "LevelTimer_LFGWindow", "LevelTimer_OnAddonCompartmentClick",
-  "BattleTimeAPI", "BattleTimeDB", "CooldownTimeAPI", "CooldownTimeDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog", "LevelTimerBossLog",
+  "BattleTimeAPI", "BattleTimeDB", "CooldownTimeAPI", "CooldownTimeDB", "ShamanTimeForeverAPI", "ShamanTimeForeverDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog", "LevelTimerBossLog",
   "LevelTimerExtractorDB", "LevelTimerStatsDB", "SLASH_LEVELTIMEREXTRACTOR1", "SLASH_STREAMGOAL1",
   "SLASH_STREAMGOAL2", "SlashCmdList", "StaticPopupDialogs", "StreamGoalDB",
   "UISpecialFrames", "UIPanelWindows",
@@ -22,6 +22,7 @@ globals = {
 read_globals = {
   "C_EncounterTimeline", "C_VignetteInfo", "UnitCastingInfo", "UnitHealthPercent", "GetRaidTargetIndex",  -- Bosskampf-Mitschnitt (LT-708)
   "LevelTimerCore",  -- Basis-Addon, wird nur in LevelTimer_Core/Core.lua angelegt
+  "CooldownTimeCore",  -- Engine der Aura-Alarm-Addons, wird nur in CooldownTime_Core/Core.lua angelegt
   "CLASS_ICON_TCOORDS", "SetPortraitTexture",
   "C_EncounterJournal", "EJ_GetCurrentInstance", "EJ_GetCurrentTier", "EJ_GetEncounterInfoByIndex", "EJ_GetInstanceByIndex",
   "EJ_GetNumLoot", "EJ_GetNumTiers", "EJ_SelectEncounter", "EJ_SelectTier",
@@ -30,8 +31,8 @@ read_globals = {
   "AbandonQuest", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AcknowledgeAutoAcceptQuest", "Ambiguate",
   "ActionButton_UpdateRangeIndicator", "AddonList", "AddonList_Update", "AlertFrame", "Auctionator",
   "AutoLootMailItem", "BNDeclineFriendInvite", "BNET_CLIENT_WOW", "BNGetFriendInviteInfo", "BNGetNumFriendInvites",
-  "AnchorUtil", "CustomAuraContainerGroupDefaultOptions", "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_ActionBar", "C_AddOns", "C_AreaPoiInfo", "C_Bank", "C_BattleNet",
-  "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_CVar", "C_DeathInfo", "C_DeathRecap", "C_EquipmentSet",
+  "AnchorUtil", "ActionButtonUtil", "NUM_ACTIONBAR_BUTTONS", "C_SpellActivationOverlay", "CustomAuraContainerGroupDefaultOptions", "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_ActionBar", "C_AddOns", "C_AreaPoiInfo", "C_Bank", "C_BattleNet",
+  "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DateAndTime", "C_CVar", "C_DeathInfo", "C_DeathRecap", "C_EquipmentSet",
   "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LFGListRoles", "C_LootHistory", "C_LossOfControl", "C_Mail", "C_Map", "C_Minimap",
   "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DamageMeter", "C_CVar", "C_DeathInfo", "C_DeathRecap",
   "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LootHistory", "C_LossOfControl", "C_Map", "C_Minimap",
@@ -122,7 +123,7 @@ read_globals = {
 }
 
 -- Datendateien: generiert oder lange Texte, Zeilenlänge egal
-local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "CooldownTime/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
+local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "CooldownTime/Locales/**", "ShamanTimeForever/Locales/**", "CooldownTime_Core/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
   "LevelTimer_DataExtractor/Debug/CheckListData.lua" }
 for _, pattern in ipairs(DATA) do
   files[pattern] = { max_line_length = false }
@@ -133,3 +134,5 @@ files["tests/**"] = { ignore = { "111", "112", "113", "121", "122" } }
 
 -- Basis-Addon: legt das Global LevelTimerCore an
 files["LevelTimer_Core/Core.lua"] = { globals = { "LevelTimerCore" } }
+files["CooldownTime_Core/Core.lua"] = { globals = { "CooldownTimeCore" } }
+files["CooldownTime_Core/Locales/**"] = { max_line_length = false, globals = { "CooldownTimeCore" } }

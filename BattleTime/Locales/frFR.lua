@@ -285,7 +285,6 @@ locales.frFR = {
   BG_SCORE_TOGGLE = "Afficher le score des équipes",
   BG_SCORE_TOGGLE_TIP = "Affiche le score des deux équipes dans la fenêtre du champ de bataille et dans l'en-tête de l'aperçu Maj+Tab (renforts dans la vallée d'Alterac), lu depuis les affichages en haut au centre.",
   ROW_BG_SCORE = "Score",
-  BG_ALARM_MESSAGE = "Alarme : %s est attaqué !",
   BG_ALARM_SOUND_TOGGLE = "Son d'alarme",
   BG_ALARM_SOUND_TOGGLE_TIP = "Joue un son d'avertissement avec l'alarme. Désactivé : seulement la ligne de discussion et l'icône clignotante.",
   BG_ALARM_TOGGLE = "Alarme quand tes objectifs sont attaqués",

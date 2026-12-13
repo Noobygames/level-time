@@ -2,7 +2,7 @@
 -- erscheinen nach Entfernung zum Spieler, unabhängig von der Zone (über Zonengrenzen hinweg). Kandidaten = alle Punkte
 -- auf demselben Kontinent (Weltkoordinaten über Lib/MapCoords.lua), neu gesammelt bei geändertem Datenstand oder
 -- anderem Kontinent. Außerhalb des Minimap-Radius bis EDGE_YARDS: kleineres, blasses Symbol am Rand in Richtung des
--- Punkts. Gedrosselt über ns.Every, kein eigenes OnUpdate; ein Takt ohne Änderung (Position, Blickrichtung, Zoom,
+-- Punkts. Jeden Frame über ns.Every, kein eigenes OnUpdate; ein Takt ohne Änderung (Position, Blickrichtung, Zoom,
 -- Form, Datenstand) fasst die Pins nicht an. Weltkoordinaten fester Kartenpunkte werden einmal berechnet.
 -- Quellen: Minimap:GetZoom() (alle Clients), IsIndoors() (alle Clients), CVar rotateMinimap, GetPlayerFacing()
 -- (Bogenmaß, 0 = Norden, gegen den Uhrzeigersinn; kann geheim sein), GetMinimapShape() (von Addons gesetzt, sonst rund;
@@ -17,7 +17,7 @@ ns.MinimapPins = MinimapPins
 
 local OUTDOOR_DIAMETER = { 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }  -- [Zoom + 1] = Yards
 local INDOOR_DIAMETER = { 300, 240, 180, 120, 80, 50 }
-local UPDATE_SECONDS = 0.2
+local UPDATE_SECONDS = 0  -- jeden Frame: die Minimap scrollt mit dem Spieler, ein Takt dahinter lässt die Pins wackeln
 local EDGE_SCALE = 10 / 14
 local EDGE_ALPHA = 0.6
 local EDGE_YARDS = 800
@@ -30,13 +30,25 @@ local function readable(value)
 end
 
 -- Spieler in Weltkoordinaten: Instanz, Nord, West oder nil (in Instanzen keine Kartenposition)
-function MinimapPins.PlayerWorld()
+local function readPlayerWorld()
   if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return nil end
   local mapID = C_Map.GetBestMapForUnit("player")
   if not readable(mapID) then return nil end
   local position = C_Map.GetPlayerMapPosition(mapID, "player")
   if type(position) ~= "table" or not position.GetXY then return nil end
   return ns.MapCoords.MapToWorld(mapID, position:GetXY())
+end
+
+-- Je Bild nur einmal gelesen: drei Ebenen fragen jeden Frame, jedes Lesen erzeugt Vektoren
+local frameTime, worldInstance, worldNorth, worldWest
+
+function MinimapPins.PlayerWorld()
+  local now = GetTime()
+  if now ~= frameTime then
+    frameTime = now
+    worldInstance, worldNorth, worldWest = readPlayerWorld()
+  end
+  return worldInstance, worldNorth, worldWest
 end
 
 -- Weltkoordinaten fester Kartenpunkte: [uiMapID][x][y] = { instanceID, north, west }; ändern sich nie, die Umrechnung
@@ -114,7 +126,7 @@ function MinimapPins.Create(definition)
   local layer = {}
   local pins = {}
   local candidates = {}
-  local candidateKey
+  local candidateInstance, candidateKey
   local last = {}  -- Eingaben des zuletzt gezeichneten Takts; leer = neu zeichnen
 
   local function isEnabled(db)
@@ -155,9 +167,9 @@ function MinimapPins.Create(definition)
     if not isEnabled(db) then return hideAll() end
     local instanceID, north, west = MinimapPins.PlayerWorld()
     if not instanceID then return hideAll() end
-    local key = instanceID .. ":" .. tostring(definition.key())
-    if key ~= candidateKey then
-      candidateKey = key
+    local key = definition.key()
+    if instanceID ~= candidateInstance or key ~= candidateKey then
+      candidateInstance, candidateKey = instanceID, key
       candidates = definition.candidates(instanceID)
       last.north = nil
     end
@@ -189,7 +201,7 @@ function MinimapPins.Create(definition)
   end
 
   function layer.Reset()
-    candidateKey = nil
+    candidateInstance, candidateKey = nil, nil
     layer.Update()
   end
 

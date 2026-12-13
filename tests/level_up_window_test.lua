@@ -33,8 +33,9 @@ wow.state.inCombat = false
 wow.fire("PLAYER_REGEN_ENABLED")
 expect("nach dem Kampf: Fenster", LevelTimerLevelUp:IsShown(), true)
 
--- Standard: bleibt stehen, bis man es anklickt
-expect("Auto-Schließen standardmäßig aus", addon.db.levelUpAutoClose, false)
+-- Standard: schließt nach der Anzeigedauer; ohne Auto-Schließen bleibt es stehen, bis man es anklickt
+expect("Auto-Schließen standardmäßig an", addon.db.levelUpAutoClose, true)
+addon.Set("levelUpAutoClose", false)
 wow.advance(30)
 wow.update(0.1)
 expect("bleibt ohne Auto-Schließen", LevelTimerLevelUp:IsShown(), true)

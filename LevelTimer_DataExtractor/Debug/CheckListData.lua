@@ -18,6 +18,13 @@
 local _, X = ...
 
 X.CheckListData = {
+  { id = "LT-740", client = "forever", triggers = { "instance", "loot" },
+    title = "Real Pickup Forever: Währungs-ID, Beute und Tageswechsel der Reals",
+    steps = {
+      "Im Spiel /lte check LT740.reals.currency und LT740.reals.reset. Erwartung: matches nennt Angelaufener Lorenhallreal mit currencyID (sonst Währungsseite öffnen, Kategorien aufklappen, erneut prüfen); resetClockLocal = Tageswechsel in Ortszeit des Rechners.",
+      "/lt debug log an, in BRD oder Strat (Dungeon ab Stufe 52/55) einen Boss töten und plündern, der Reals fallen lässt, dann /reload und das Log lesen (LOOT_READY: currencies mit Quelle, npcId, lastEncounter; CURRENCY_DISPLAY_UPDATE und CHAT_MSG_CURRENCY).",
+      "Erwartung: Währungsplatz hat slotType 3 und Link mit Währungs-ID; ist der Text von CHAT_MSG_CURRENCY geheim, bleibt nur CURRENCY_DISPLAY_UPDATE; zweiten Boss am selben Tag plündern: fällt wirklich nichts mehr?",
+    } },
   { id = "LT-708", client = "forever", triggers = { "instance" },
     title = "Raid-Abend: Bosskampf-Mitschnitt",
     steps = {
@@ -45,6 +52,20 @@ X.CheckListData = {
       "Verstärker-Schamane: außer Kampf und im Kampf Waffe des Mahlstroms von 0 auf 5 Stapel bringen.",
       "Erwartung: der Kranz um die Bildmitte wächst in 5 Stufen, bei 5 Stapeln pulsiert er; nach dem Kampf stimmt die Anzeige weiter; Klicks auf Gegner in der Bildmitte gehen durch (keine unsichtbaren Knöpfe); kein Lua-Fehler.",
       "/lte check LT720.sprites.slots außer Kampf (built=true, Stufen 1-5 und Max je 1) und im Kampf (holderAlpha=1).",
+    } },
+  { id = "LT-756", client = "forever", triggers = { "login" },
+    title = "Cooldown Time: keine Fragezeichen-Symbole",
+    steps = {
+      "Als Schamane mit Shaman Time Forever den Edit-Modus öffnen (/stf edit), dann /lte check LT756.ct.icons.",
+      "Erwartung: Alarm-Reihe und Abklingzeit-Leiste zeigen kein rotes Fragezeichen; ungelernte Fähigkeiten (z.B. Kampfrausch) fehlen in der Vorschau. Die Prüfung nennt unter missing/noIcon die IDs, die der Client nicht kennt: im Ticket notieren.",
+    } },
+  { id = "LT-754", client = "forever", triggers = { "combat" },
+    title = "Cooldown Time: Zauber auf der Aktionsleiste leuchten",
+    steps = {
+      "Verstärker-Schamane mit Shaman Time Forever, Blitzschlag und Feuernova auf Blizzards Leisten. /lte check LT754.glow.findButtons (je Regel die Knöpfe).",
+      "Außer Kampf und im Kampf Waffe des Mahlstroms auf 4, dann 5 Stapel: erst bei 5 leuchtet Blitzschlag golden (Animation läuft, nicht das ganze Bildraster); Freizaubern lässt Feuernova leuchten. Im Kampf /lte check LT754.glow.containerAnchor.",
+      "Klicks auf den leuchtenden Knopf gehen durch (Zauber wird gewirkt, Buff bleibt). Leuchtet Blizzard den Zauber selbst, kein doppeltes Leuchten: /lte check LT754.glow.nativeOverlay.",
+      "Im Kampf die Leistenseite wechseln, danach /lte check LT754.glow.combatReanchor (failures 0, blocked 0) und kein Lua-Fehler.",
     } },
   { id = "LT-712", client = "forever", triggers = { "combat" },
     title = "Eingeklappte Buffs: Buff vor dem Pull sofort sichtbar",

@@ -79,21 +79,36 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     insets = { left = 3, right = 3, top = 6, bottom = 6 },
   }
 
+  -- Abstände und Höhen nach docs/clickdummy/DESIGN.md (Raster 4 / 8 / 12 / 16 / 24): eine Quelle für alle Fenster,
+  -- statt eigener Kopien je Datei
+  Widgets.WINDOW_PAD_X = 16         -- Fenster-Padding links und rechts
+  Widgets.WINDOW_PAD_Y = 12         -- Fenster-Padding oben und unten
+  Widgets.HEADER_HEIGHT = 40        -- Fensterkopf (CreateWindowHeader)
+  Widgets.HEADER_GAP = 8            -- Abstand zwischen Titel, Aktionen und Schließen-Knopf im Fensterkopf
+  Widgets.CARD_PADDING = 12         -- Karten rundum
+  Widgets.ICON_TEXT_GAP = 12        -- Symbol zu Text
+  Widgets.LINE_GAP = 4              -- zwischen Textzeilen
+  Widgets.GROUP_GAP = 8             -- in einer Gruppe
+  Widgets.SECTION_GAP = 16          -- zwischen Gruppen
+  Widgets.ROW_COMPACT = 28          -- kompakte Controls und Zeilen
+  Widgets.ROW_LIST = 32             -- Listenzeile und Standard-Control
+  Widgets.CLOSE_BUTTON_SIZE = 24
+
   local INACTIVE_TAB_COLOR = Theme.COLORS.inactive
   local TAB_PADDING = 8
-  local SECTION_HEADER_HEIGHT = 18
-  local SECTION_HEADER_LARGE_HEIGHT = 28  -- Abschnittskopf mit Schrift "heading" (Einstellungsfenster)
-  local CLOSE_BUTTON_SIZE = 24
+  local SECTION_HEADER_HEIGHT = 16                  -- Schrift 12
+  Widgets.SECTION_HEADER_LARGE_HEIGHT = Widgets.ROW_LIST  -- Schrift "heading" (Einstellungsfenster: eine Zeile)
+  local CLOSE_BUTTON_SIZE = Widgets.CLOSE_BUTTON_SIZE
   local SCROLLBAR_WIDTH = 8
   local SCROLLBAR_THUMB_HEIGHT = 30
   local WHITE_TEXTURE = Theme.WHITE_TEXTURE
   Widgets.WHITE_TEXTURE = WHITE_TEXTURE  -- einfarbige Fläche für Hintergründe und Balken
 
-  local CHECKBOX_SIZE = 26
-  Widgets.CHECKBOX_LABEL_GAP = 8  -- Abstand Kästchen zu Beschriftung, DESIGN.md "Gap in einer Gruppe 8" (UI/Options rechnet damit)
+  Widgets.CHECKBOX_SIZE = Widgets.ROW_COMPACT
+  Widgets.CHECKBOX_LABEL_GAP = Widgets.GROUP_GAP  -- Abstand Kästchen zu Beschriftung (UI/Options rechnet damit)
   Widgets.SLIDER_MAX_WIDTH = 280  -- breiter wird ein Regler im Einstellungsfenster nicht (Blizzard: 250 plus Wert)
-  local SLIDER_HEIGHT = 17
-  local SLIDER_LABEL_HEIGHT = 18
+  local SLIDER_HEIGHT = 16
+  local SLIDER_LABEL_HEIGHT = 16
 
   -- Verschiebbares Fenster im Addon-Stil (Ziehen muss der Aufrufer per OnDragStart regeln)
   -- Text nur setzen, wenn er sich geändert hat (Anzeigen, die mehrmals pro Sekunde aktualisieren); true = geändert,
@@ -208,7 +223,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   -- Checkbox mit eigenem Label, da die Template-Textfelder je nach Client anders heißen
   function Widgets.CreateCheckbox(parent, onToggle)
     local checkbox = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    checkbox:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE)
+    checkbox:SetSize(Widgets.CHECKBOX_SIZE, Widgets.CHECKBOX_SIZE)
     checkbox.label = checkbox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     checkbox.label:SetPoint("LEFT", checkbox, "RIGHT", Widgets.CHECKBOX_LABEL_GAP, 0)
     checkbox:SetScript("OnClick", function(self)
@@ -439,7 +454,8 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   -- (linke obere Ecke bleibt stehen). clamp(scale) begrenzt, onDone(scale) speichert beim Loslassen.
   -- Sichtbar nur bei Mauskontakt mit dem Frame oder während des Ziehens (grip:UpdateAlpha im OnUpdate).
   ---------------------------------------------------------------------------
-  local GRIP_SIZE = 14
+  local GRIP_SIZE = 16
+  local GRIP_INSET = 4  -- Abstand zur Ecke
 
   local function cursorPosition()
     local x, y = GetCursorPosition()
@@ -450,7 +466,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   function Widgets.CreateResizeGrip(frame, clamp, onDone)
     local grip = CreateFrame("Button", nil, frame)
     grip:SetSize(GRIP_SIZE, GRIP_SIZE)
-    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetPoint("BOTTOMRIGHT", -GRIP_INSET, GRIP_INSET)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
@@ -491,7 +507,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   function Widgets.CreateSizeGrip(frame, bounds, onDone)
     local grip = CreateFrame("Button", nil, frame)
     grip:SetSize(GRIP_SIZE, GRIP_SIZE)
-    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetPoint("BOTTOMRIGHT", -GRIP_INSET, GRIP_INSET)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
@@ -526,7 +542,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     return grip
   end
 
-  local BUTTON_TEXT_PADDING = 24  -- Rand links und rechts zusammen
+  local BUTTON_TEXT_PADDING = 2 * Widgets.GROUP_GAP  -- Rand links und rechts zusammen
   Widgets.BUTTON_TEXT_PADDING = BUTTON_TEXT_PADDING  -- auch für Breitenrechnungen anderer Module (OptionsBuilder)
 
   -- Text setzen und den Button mindestens so breit machen, dass er hineinpasst (übersetzte Texte sind
@@ -574,10 +590,10 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   end
 
   -- Abschnitts-Überschrift: Text mit feiner Linie bis zum rechten Rand
-  -- large = true: Schrift "heading" (16, gold) und 28 hoch (Einstellungsfenster), sonst 12 und 18
+  -- large = true: Schrift "heading" (16, gold) und 32 hoch (Einstellungsfenster), sonst 12 und 16
   function Widgets.CreateSectionHeader(parent, large)
     local header = CreateFrame("Frame", nil, parent)
-    header:SetHeight(large and SECTION_HEADER_LARGE_HEIGHT or SECTION_HEADER_HEIGHT)
+    header:SetHeight(large and Widgets.SECTION_HEADER_LARGE_HEIGHT or SECTION_HEADER_HEIGHT)
 
     header.label = header:CreateFontString(nil, "OVERLAY", large and Theme.Font("heading") or "GameFontNormal")
     header.label:SetPoint("LEFT")
@@ -631,14 +647,15 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   ---------------------------------------------------------------------------
   -- Bausteine nach docs/clickdummy/DESIGN.md; alle Farben aus Theme.COLORS (per Name), keine eigenen Werte
   ---------------------------------------------------------------------------
-  local HEADER_HEIGHT = 40
-  local HEADER_PADDING = 16
-  local HEADER_GAP = 8         -- Abstand Titel / Aktionen / Schließen-Knopf
+  local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
+  local HEADER_PADDING = Widgets.WINDOW_PAD_X
+  local HEADER_GAP = Widgets.HEADER_GAP
   local HEADER_ICON_SIZE = 20
-  local HEADER_ICON_SPACE = 26  -- Symbol plus Abstand zum Titel
-  local CHIP_HEIGHT = 28
-  local ROW_HEIGHT = 32
+  local HEADER_ICON_SPACE = HEADER_ICON_SIZE + Widgets.GROUP_GAP  -- Symbol plus Abstand zum Titel
+  local CHIP_HEIGHT = Widgets.ROW_COMPACT
+  local ROW_HEIGHT = Widgets.ROW_LIST
   local STATUS_DOT_SIZE = 8
+  local BADGE_GAP = Widgets.LINE_GAP  -- Statuspunkt zu Text
   local BAR_HEIGHTS = { small = 6, medium = 12, large = 24 }
   Widgets.BAR_HEIGHTS = BAR_HEIGHTS
 
@@ -795,11 +812,11 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     badge.dot = Widgets.CreateStatusDot(badge, colorName)
     badge.dot:SetPoint("LEFT")
     badge.text = badge:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
-    badge.text:SetPoint("LEFT", badge.dot, "RIGHT", 4, 0)
+    badge.text:SetPoint("LEFT", badge.dot, "RIGHT", BADGE_GAP, 0)
     function badge:SetStatus(name, newText)
       self.dot:SetStatus(name)
       if newText then self.text:SetText(newText) end
-      self:SetWidth(STATUS_DOT_SIZE + 4 + math.ceil(self.text:GetStringWidth()))
+      self:SetWidth(STATUS_DOT_SIZE + BADGE_GAP + math.ceil(self.text:GetStringWidth()))
     end
     badge:SetStatus(colorName or "muted", text or "")
     return badge

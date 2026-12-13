@@ -25,21 +25,21 @@ local DEFAULT_POSITION = { "RIGHT", "RIGHT", -40, -40 }
 local WIDTH = 440
 local HEIGHT = 520
 local BANNER_HEIGHT = 48  -- Dungeonbild (Assist/DungeonArt.lua), nur auf der ersten Seite, ohne Bild 0
-local PADDING = 12
-local TITLE_HEIGHT = 40   -- Fensterkopf (Widgets.CreateWindowHeader)
-local NAV_HEIGHT = 26
+local PADDING = Widgets.CARD_PADDING
+local TITLE_HEIGHT = Widgets.HEADER_HEIGHT
+local NAV_HEIGHT = Widgets.ROW_COMPACT
 local PICK_HEIGHT = 24  -- Höhe der Titel-Klickfläche
 local NAV_BUTTON_WIDTH = 28
-local FOOTER_HEIGHT = 28
+local FOOTER_HEIGHT = Widgets.ROW_COMPACT
 local BOSS_PORTRAIT = 96
 local TRASH_PORTRAIT = 48
 local SHARE_HEIGHT = 24
 local PAGE_SHARE_HEIGHT = 22
-local SHARE_PADDING = 16  -- Breite des Teilen-Knopfs = Text + das
-local PORTRAIT_GAP = 16
+local SHARE_PADDING = Widgets.BUTTON_TEXT_PADDING  -- Breite des Teilen-Knopfs = Text + das
+local PORTRAIT_GAP = Widgets.SECTION_GAP
 local PORTRAIT_BORDER = 4  -- Rahmen ragt so weit über das Porträt hinaus
-local BLOCK_GAP = 14
-local LINE_GAP = 4
+local BLOCK_GAP = Widgets.SECTION_GAP  -- zwischen Boss- und Trash-Blöcken
+local LINE_GAP = Widgets.LINE_GAP
 local SCROLL_STEP = 40
 local BACKGROUND_ALPHA = 0.94
 local ICON = "Interface\\Icons\\INV_Misc_ScrollUnrolled01"
@@ -152,7 +152,8 @@ Widgets.AttachTooltip(nextButton, function() return L.DUNGEON_GUIDE_NEXT end)
 
 -- Fuß: automatisch anzeigen aus/an (der Befehl /lt guide steht im Tooltip)
 local hideCheck = Widgets.CreateCheckbox(body, function(checked) ns.Set("dungeonGuideAuto", not checked) end)
-hideCheck:SetPoint("BOTTOMLEFT", PADDING - 4, PADDING - 6)
+-- Die Checkbox-Vorlage hat einen durchsichtigen Rand: so weit nach außen, dass das Kästchen bündig steht
+hideCheck:SetPoint("BOTTOMLEFT", PADDING - LINE_GAP, PADDING - Widgets.GROUP_GAP)
 Widgets.AttachTooltip(hideCheck, function() return L.DUNGEON_GUIDE_DONT_SHOW end,
   function() return L.DUNGEON_GUIDE_DONT_SHOW_TIP end)
 

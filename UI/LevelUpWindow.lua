@@ -2,11 +2,12 @@
 --   Titel, Werten vorher -> nachher (Leben, Mana, Stärke, ... aus LevelGains), neuen Talentpunkten und den Fähigkeiten,
 --   die der Klassenlehrer ab diesem Level anbietet (TrainerCache; Symbole mit Tooltip).
 -- Aussehen: levelUpTheme (modern, alliance, horde), levelUpCompact (eine Zeile statt Tabelle), levelUpDuration,
--- levelUpSound; levelUpAutoClose (Standard aus: Fenster bleibt bis zum Klick; Checkbox im Fenster = dieselbe Einstellung),
+-- levelUpSound; levelUpAutoClose (Standard an: Fenster schließt nach levelUpDuration; aus: bleibt bis zum Klick; Checkbox
+-- im Fenster = dieselbe Einstellung),
 -- Hinweis auf eine Klassenquest des neuen Levels (Tracking/ClassQuests.lua) und auf Dungeons, deren Level-Bereich
 -- mit dem neuen Level beginnt (mit annehmbaren Dungeonquests); Position und Größe über Lib/Frames.lua (Edit-Modus, Vorschau).
 -- levelUpHideBlizzard schaltet das Standardbanner ab.
--- Im Kampf wartet das Fenster bis zum Ende des Kampfes.
+-- Im Kampf wartet das Fenster bis zum Ende des Kampfes (ohne Chatzeile: das Fenster kommt ja noch).
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -17,7 +18,7 @@ ns.RegisterDefaults({
     levelUpCompact = false,
     levelUpSound = true,
     levelUpDuration = 8,
-    levelUpAutoClose = false,
+    levelUpAutoClose = true,
   },
   ranges = {
     levelUpDuration = { 3, 20 },
@@ -32,15 +33,15 @@ local LevelUpWindow = {
 }
 ns.LevelUpWindow = LevelUpWindow
 
-local PADDING = 14
-local COLUMN_GAP = 14
+local PADDING = Widgets.WINDOW_PAD_X
+local COLUMN_GAP = Widgets.SECTION_GAP
 local MIN_WIDTH = 300
 local MAX_COMPACT_TEXT = 420
 local TITLE_ICON = 40
 local ROW_HEIGHT = 20
-local LINE_GAP = 6
-local ABILITY_SIZE = 30
-local ABILITY_GAP = 5
+local BLOCK_GAP = Widgets.GROUP_GAP  -- zwischen Titel, Tabelle und Textblöcken
+local ABILITY_SIZE = 32  -- DESIGN.md Icons: 32 für Symbolleisten
+local ABILITY_GAP = Widgets.LINE_GAP
 local ABILITIES_PER_ROW = 8
 local MAX_ABILITIES = 16
 local ACCENT_HEIGHT = 4
@@ -93,7 +94,7 @@ icon:SetPoint("TOPLEFT", PADDING, -(PADDING + ACCENT_HEIGHT))
 icon:SetTexture(ns.Alerts.ICONS.levelUp)
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+title:SetPoint("LEFT", icon, "RIGHT", Widgets.ICON_TEXT_GAP, 0)
 title:SetJustifyH("LEFT")
 
 local divider = frame:CreateTexture(nil, "ARTWORK")
@@ -126,8 +127,9 @@ local hide  -- unten definiert
 
 -- Checkbox unten: automatisches Schließen (gleich mit der Einstellung levelUpAutoClose)
 local autoCloseCheck = Widgets.CreateCheckbox(frame, function(checked) ns.Set("levelUpAutoClose", checked) end)
-autoCloseCheck:SetPoint("BOTTOMLEFT", PADDING - 4, PADDING - 4)
-local AUTO_CLOSE_HEIGHT = 24
+-- Die Checkbox-Vorlage hat einen durchsichtigen Rand: um LINE_GAP nach außen, damit das Kästchen bündig steht
+autoCloseCheck:SetPoint("BOTTOMLEFT", PADDING - Widgets.LINE_GAP, PADDING - Widgets.LINE_GAP)
+local AUTO_CLOSE_HEIGHT = Widgets.CHECKBOX_SIZE - Widgets.LINE_GAP
 Widgets.AttachTooltip(autoCloseCheck, function() return L.LEVEL_UP_AUTO_CLOSE end,
   function() return L.LEVEL_UP_AUTO_CLOSE_TIP end)
 
@@ -249,14 +251,14 @@ local function layoutCompact(gains, top, width)
   compactText:ClearAllPoints()
   compactText:SetPoint("TOPLEFT", PADDING, -top)
   compactText:Show()
-  return width, top + (compactText:GetStringHeight() or ROW_HEIGHT) + LINE_GAP
+  return width, top + (compactText:GetStringHeight() or ROW_HEIGHT) + BLOCK_GAP
 end
 
 -- Tabelle: Name links, "vorher -> nachher" und "+Zuwachs" rechts; Rückgabe: Breite, Höhe darunter
 local function layoutTable(gainRows, top, width)
   divider:SetPoint("TOPLEFT", PADDING, -top)
   divider:SetPoint("TOPRIGHT", -PADDING, -top)
-  top = top + LINE_GAP
+  top = top + BLOCK_GAP
   local labelWidth, valueWidth, deltaWidth = 0, 0, 0
   for index, gain in ipairs(gainRows) do
     local row = fillRow(index, gain)
@@ -278,7 +280,7 @@ local function layoutTable(gainRows, top, width)
     row.delta:Show()
     top = top + ROW_HEIGHT
   end
-  return width, top + LINE_GAP / 2
+  return width, top + Widgets.LINE_GAP
 end
 
 -- Hinweiszeile unter dem Inhalt; Rückgabe: Höhe darunter
@@ -288,7 +290,7 @@ local function layoutHint(fontString, text, top, width)
   fontString:ClearAllPoints()
   fontString:SetPoint("TOPLEFT", PADDING, -top)
   fontString:Show()
-  return top + (fontString:GetStringHeight() or ROW_HEIGHT) + LINE_GAP
+  return top + (fontString:GetStringHeight() or ROW_HEIGHT) + BLOCK_GAP
 end
 
 -- Zeile "Neue Dungeons: Wehklagen (3 Quests), ..." für Dungeons, deren Level-Bereich mit diesem Level beginnt; nil ohne
@@ -316,7 +318,7 @@ local function layout(level, gains, abilities)
   title:SetText(string.format(L.ALERT_LEVEL_UP, level))
   local gainRows = gains and gains.rows or {}
   local compact = ns.db.levelUpCompact
-  local top = PADDING + ACCENT_HEIGHT + TITLE_ICON + LINE_GAP
+  local top = PADDING + ACCENT_HEIGHT + TITLE_ICON + BLOCK_GAP
   local width = MIN_WIDTH
 
   divider:ClearAllPoints()
@@ -446,9 +448,8 @@ end
 
 ns.LevelGains.OnReady(function(level, gains)
   if not ns.db.levelUpWindow then return end
-  if ns.InCombat() then
+  if ns.InCombat() then  -- keine Chatzeile: das Fenster erscheint nach dem Kampf ohnehin
     pending = { level = level, gains = gains }
-    ns.Print(L.LEVEL_UP_AFTER_COMBAT)
     return
   end
   show(level, gains)

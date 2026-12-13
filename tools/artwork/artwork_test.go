@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -113,5 +115,46 @@ func TestWheelPointerPointsDown(t *testing.T) {
 	bottom := pointer.NRGBAAt(wheelPointerSize/4, wheelPointerSize*7/8).A
 	if top == 0 || bottom != 0 {
 		t.Errorf("oben breit, unten spitz erwartet: oben %d, unten %d", top, bottom)
+	}
+}
+
+// RLE-TGA entpackt wieder genau die Pixel von writeTGA (Läufe, Rohpakete, Zeilenenden, 128er-Grenze)
+func TestWriteTGARLE(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 300, 3))
+	for x := 0; x < 300; x++ {
+		img.SetNRGBA(x, 1, color.NRGBA{uint8(x), uint8(x / 2), 7, 255}) // lauter Einzelpixel
+		if x%3 == 0 {
+			img.SetNRGBA(x, 2, color.NRGBA{9, 9, 9, 128})
+		}
+	}
+	var raw, rle bytes.Buffer
+	if err := writeTGA(&raw, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeTGARLE(&rle, img); err != nil {
+		t.Fatal(err)
+	}
+	data := rle.Bytes()
+	if data[2] != 10 || data[16] != 32 || data[17] != 0x08 {
+		t.Fatalf("Header = %v", data[:18])
+	}
+	var pixels []byte
+	for i := 18; i < len(data); {
+		count := int(data[i]&0x7f) + 1
+		if data[i]&0x80 != 0 {
+			for n := 0; n < count; n++ {
+				pixels = append(pixels, data[i+1:i+5]...)
+			}
+			i += 5
+		} else {
+			pixels = append(pixels, data[i+1:i+1+count*4]...)
+			i += 1 + count*4
+		}
+	}
+	if !bytes.Equal(pixels, raw.Bytes()[18:]) {
+		t.Fatal("entpackte Pixel weichen ab")
+	}
+	if rle.Len() >= raw.Len() {
+		t.Errorf("RLE nicht kleiner: %d >= %d", rle.Len(), raw.Len())
 	}
 }

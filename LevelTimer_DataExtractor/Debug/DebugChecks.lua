@@ -8,7 +8,18 @@
 local _, X = ...
 local ns = X.LT  -- Namespace von Level Time (LevelTimerAPI); ohne Level Time gibt es keinen Debug-Teil
 local BT = BattleTimeAPI  -- Namespace von Battle Time (Schlachtfeld-Module); fehlt ohne Battle Time
-local CT = CooldownTimeAPI  -- Namespace von Cooldown Time (Aura-Alarme); fehlt ohne Cooldown Time
+-- Namespace der Aura-Alarme für die eigene Klasse: das Klassen-Addon, wenn es sie beansprucht (ClaimClass), sonst
+-- Cooldown Time; fehlt ohne beide
+local function auraNamespace()
+  local class = select(2, UnitClass("player"))
+  local stf = ShamanTimeForeverAPI
+  if stf and not rawget(stf, "INERT") and CooldownTimeCore and CooldownTimeCore.ClassOwner
+      and CooldownTimeCore.ClassOwner(class) == stf.DISPLAY_NAME then
+    return stf
+  end
+  return CooldownTimeAPI or stf
+end
+local CT = auraNamespace()
 if not ns then return end
 local DebugLog = X.DebugLog
 local Probe = DebugLog.Probe
@@ -2475,9 +2486,179 @@ end)
 -- LT-720 (/lte check, Forever, Enhancement-Schamane, einmal ohne und einmal im Kampf mit 0-5 Stapeln Waffe des Mahlstroms):
 -- Container der Stapel-Auren gebaut, Knöpfe je Stufe (1-5 und Max, je 1), Halter im Kampf sichtbar (holderAlpha 1),
 -- ohne Sperre Lua-Schichten = Stapel. Sehen muss es das Auge.
+local spriteProbe  -- eine Probe-Textur für alle Läufe
 check("LT720.sprites.slots", function()
   if not CT or not CT.StackAuras then return { available = false, reason = "CooldownTime not loaded" } end
   local state = CT.StackAuras.State()
+  -- GetTexture liefert im Spiel nur eine Datei-ID: Vergleich mit einer Probe-Textur auf dem erwarteten Pfad zeigt, ob
+  -- die Einstellung (Thema/Stil/Form) in der Lua- und Container-Schicht angekommen ist
+  spriteProbe = spriteProbe or UIParent:CreateTexture()
+  for _, aura in ipairs(state.auras) do
+    aura.expectedPath = CT.AuraSprites.Path(aura.theme, aura.style, aura.layout, 1)
+    spriteProbe:SetTexture(aura.expectedPath)
+    local expected = spriteProbe:GetTexture()
+    aura.luaMatches = not ns.IsSecret(aura.luaPath) and aura.luaPath == expected
+    aura.slotMatches = (ns.IsSecret(aura.slotPath) and "<secret>") or aura.slotPath == expected
+    aura.luaPath, aura.slotPath = plain(aura.luaPath), plain(aura.slotPath)
+  end
+  spriteProbe:Hide()
   return { available = state.available, built = state.built, failed = state.failed, enabled = state.enabled,
     restricted = plain(state.restricted), inCombat = InCombatLockdown(), holderAlpha = state.holderAlpha, auras = state.auras }
+end)
+
+-- LT-756 (/lte check, Forever, Schamane): welche Spell-IDs der Alarm-Regeln und der Abklingzeit-Leiste der Client nicht
+-- kennt (kein Symbol, sonst Fragezeichen). missing = "Regel/Eintrag: ID" ohne Symbol; noIcon = Regeln bzw. Einträge,
+-- bei denen keine ID ein Symbol hat (Regel: dann gilt rule.icon, sonst Fragezeichen).
+check("LT756.ct.icons", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local getTexture = C_Spell and C_Spell.GetSpellTexture
+  if not getTexture then return { available = false, reason = "C_Spell.GetSpellTexture missing" } end
+  local missing, noIcon = {}, {}
+  local function scan(label, ids)
+    local any = false
+    for _, spellId in ipairs(ids) do
+      if getTexture(spellId) then any = true else missing[#missing + 1] = label .. ": " .. spellId end
+    end
+    if not any then noIcon[#noIcon + 1] = label end
+  end
+  local ruleIcons = {}  -- Symbol, das die Anzeige nimmt (nil = Fragezeichen)
+  for _, rule in ipairs(CT.AuraRules.ForPlayer()) do
+    scan("rule " .. rule.id, rule.spellIDs)
+    ruleIcons[#ruleIcons + 1] = rule.id .. "=" .. plain(CT.AuraRules.Icon(rule))
+  end
+  for _, ranks in ipairs(CT.ClassSets.ForPlayer("cooldowns")) do
+    scan("cooldown " .. ranks[1], ranks)
+  end
+  local bar = {}  -- Einträge der Leiste (auch eigene, Schmuck) mit Symbol ja/nein
+  for _, entry in ipairs(CT.CooldownBar.State().entries) do
+    local texture
+    if entry.kind == "spell" then
+      texture = getTexture(entry.id)
+    elseif entry.kind == "slot" then
+      texture = GetInventoryItemTexture and GetInventoryItemTexture("player", entry.id)
+    else
+      texture = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.id)
+    end
+    bar[#bar + 1] = entry.kind .. " " .. plain(entry.id) .. (texture and "" or " NO ICON")
+  end
+  return { missing = chunked(missing), noIcon = chunked(noIcon), ruleIcons = chunked(ruleIcons), bar = chunked(bar) }
+end)
+
+-- LT-754 (/lte check, Forever, Schamane mit Shaman Time Forever, Blitzschlag/Feuernova auf Blizzards Leisten):
+-- Leuchten auf der Aktionsleiste. Alle vier lesen nur ActionGlow.State().
+local function actionGlowState()
+  if not CT or not CT.ActionGlow then return nil end
+  return CT.ActionGlow.State()
+end
+local actionBlocked = 0  -- ADDON_ACTION_BLOCKED seit dem Laden (Versetzen der Halter im Kampf)
+ns.RegisterEvent("ADDON_ACTION_BLOCKED", function() actionBlocked = actionBlocked + 1 end)
+
+-- Spell-IDs, die Blizzards Proc-Leuchten zuletzt gemeldet hat (SPELL_ACTIVATION_OVERLAY_GLOW_SHOW). Erwartet: bei
+-- Procs wie Waffe des Mahlstroms die ID des Zaubers, der dann nur Blizzards Leuchten zeigt
+check("LT754.glow.nativeOverlay", function()
+  local state = actionGlowState()
+  if not state then return { available = false, reason = "CooldownTime not loaded" } end
+  return { overlaySeen = state.overlaySeen, overlayApi = C_SpellActivationOverlay ~= nil }
+end)
+
+-- Je Regel mit Leuchten: gewählter Zauber, Name, Ränge im Zauberbuch, gefundene Knöpfe. Erwartet: maelstrom ->
+-- Blitzschlag mit allen gelernten Rängen und je Leistenplatz ein Knopf (z.B. ActionButton1)
+check("LT754.glow.findButtons", function()
+  local state = actionGlowState()
+  if not state then return { available = false, reason = "CooldownTime not loaded" } end
+  local rules = {}
+  for _, rule in ipairs(state.rules) do
+    local buttons = {}
+    for _, slot in ipairs(rule.slots) do buttons[#buttons + 1] = plain(slot.button) end
+    rules[#rules + 1] = { id = rule.id, spell = plain(rule.spell), name = plain(rule.name), ranks = rule.ranks,
+      buttons = buttons, failed = rule.failed }
+  end
+  local getName = C_Spell and C_Spell.GetSpellName or function() return nil end
+  -- Rohe Belegung der Blizzard-Leisten (wie Blizzards ActionButtonUtil): Leiste 1 komplett, sonst nur Zauber;
+  -- zeigt, warum ein Knopf nicht gefunden wird, und die Forever-IDs (z.B. Feuernova als Rune)
+  local bar1, spells = {}, {}
+  local prefixes = ActionButtonUtil and ActionButtonUtil.ActionBarButtonNames or { "ActionButton" }
+  for _, prefix in ipairs(prefixes) do
+    for index = 1, NUM_ACTIONBAR_BUTTONS or 12 do
+      local button = _G[prefix .. index]
+      if button then
+        local slot = button.action
+        local kind, id = nil, nil
+        if type(slot) == "number" and GetActionInfo then kind, id = GetActionInfo(slot) end
+        local line = prefix .. index .. " slot=" .. plain(slot) .. " " .. plain(kind) .. " " .. plain(id) .. " "
+          .. plain(type(id) == "number" and not ns.IsSecret(id) and getName(id) or nil)
+          .. " visible=" .. plain(button:IsVisible())
+        if prefix == "ActionButton" then bar1[#bar1 + 1] = line end
+        if not ns.IsSecret(kind) and kind == "spell" and prefix ~= "ActionButton" then spells[#spells + 1] = line end
+      end
+    end
+  end
+  return { baseNames = { lightningBolt = plain(getName(403)), fireNova = plain(getName(1535)) }, rules = rules,
+    bar1 = bar1, otherSpells = spells, prefixes = #prefixes }
+end)
+
+-- Im Kampf mit 5 Stapeln: Halter über dem Knopf (Mitte gleich der Knopfmitte, holderAlpha 1, holderVisible true)
+check("LT754.glow.containerAnchor", function()
+  local state = actionGlowState()
+  if not state then return { available = false, reason = "CooldownTime not loaded" } end
+  local slots = {}
+  for _, rule in ipairs(state.rules) do
+    for _, slot in ipairs(rule.slots) do
+      slots[#slots + 1] = { rule = rule.id, button = plain(slot.button), container = slot.container,
+        alpha = plain(slot.holderAlpha), shown = plain(slot.holderShown), visible = plain(slot.holderVisible),
+        holder = plain(slot.holderX) .. "," .. plain(slot.holderY), at = plain(slot.buttonX) .. "," .. plain(slot.buttonY) }
+    end
+  end
+  return { inCombat = state.inCombat, restricted = plain(state.restricted), slots = slots }
+end)
+
+-- Leiste im Kampf wechseln (z.B. Seite umschalten): Versetzen der Halter im Kampf. Erwartet: failures 0, blocked 0
+check("LT754.glow.combatReanchor", function()
+  local state = actionGlowState()
+  if not state then return { available = false, reason = "CooldownTime not loaded" } end
+  return { attempts = state.reanchorAttempts, failures = state.reanchorFailures, missing = state.reanchorMissing,
+    blocked = actionBlocked, inCombat = state.inCombat }
+end)
+
+-- LT-740 (Real Pickup Forever): Währung "Angelaufener Lorenhallreal" / "Tarnished Undermine Real" finden. Liest die
+-- Währungsliste ohne Kategorien aufzuklappen (zugeklappte Reals tauchen evtl. nicht auf: dann Kategorie öffnen, erneut prüfen).
+-- Erwartet: mindestens ein Treffer mit id (aus currencyID oder Link); name und id für den Addon-Code notieren.
+local REAL_PATTERNS = { "real", "lorenhall", "undermine" }
+local function nop() end
+
+local function isRealName(name)
+  if type(name) ~= "string" or ns.IsSecret(name) then return false end
+  name = name:lower()
+  for _, pattern in ipairs(REAL_PATTERNS) do
+    if name:find(pattern, 1, true) then return true end
+  end
+  return false
+end
+
+check("LT740.reals.currency", function()
+  local currencyApi = C_CurrencyInfo
+  if not (currencyApi and currencyApi.GetCurrencyListSize and currencyApi.GetCurrencyListInfo) then return { available = false } end
+  local matches, size = {}, currencyApi.GetCurrencyListSize()
+  for index = 1, size do
+    local ok, info = pcall(currencyApi.GetCurrencyListInfo, index)
+    if ok and type(info) == "table" and isRealName(info.name) then
+      -- pcall liefert bei Fehler den Fehlertext: der darf nicht als Link oder ID im Log landen
+      local okLink, link = pcall(currencyApi.GetCurrencyListLink or nop, index)
+      if not okLink then link = nil end
+      local okId, fromLink = pcall(link and currencyApi.GetCurrencyIDFromLink or nop, link)
+      if not okId then fromLink = nil end
+      matches[#matches + 1] = { index = index, name = plain(info.name), currencyID = plain(info.currencyID),
+        idFromLink = plain(fromLink), link = plain(link), quantity = plain(info.quantity), isHeader = plain(info.isHeader) }
+    end
+  end
+  return { available = true, listSize = size, matches = matches }
+end)
+
+-- LT-740: Tageswechsel des Servers; resetClock = Uhrzeit des nächsten Resets in der Ortszeit des Rechners (date)
+check("LT740.reals.reset", function()
+  local secs = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset()
+  local now = GetServerTime and GetServerTime()
+  local clock = type(secs) == "number" and type(now) == "number" and date("%Y-%m-%d %H:%M", now + secs) or nil
+  return { secondsUntilReset = plain(secs), serverTime = plain(now), resetClockLocal = clock,
+    resetClockLocalHm = clock and clock:sub(-5) }
 end)

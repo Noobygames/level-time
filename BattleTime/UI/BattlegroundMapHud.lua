@@ -17,11 +17,11 @@ ns.BattlegroundMapHud = BattlegroundMapHud
 
 local FRAME_ID = "battlegroundmap"
 local UPDATE_SECONDS = 1
-local MAP_WIDTH = 220
-local PADDING = 6
+local MAP_WIDTH = 240
+local PADDING = ns.Widgets.GROUP_GAP
 local GROUP_GAP = 4
 local BAR_HEIGHT = 16
-local BAR_GAP = 2
+local BAR_GAP = ns.Widgets.LINE_GAP
 local PANEL_ALPHA = 0.8
 
 local frame = CreateFrame("Frame", ns.GlobalName("BattlegroundMap"), UIParent, "BackdropTemplate")

@@ -11,16 +11,16 @@ wow.levelUp(4, nil, gains)
 wow.runTimers()
 expect("Fenster ersetzt die Karte", addon.Hints.IsShown(), false)
 
--- Nur Popups entfallen: die Chatzeilen (Gewinne, Lehrer-Hinweis) bleiben
+-- Das Fenster zeigt die Gewinne: keine Karte und keine Chatzeile dazu
 local function printed(text)
   for _, line in ipairs(wow.printed) do
     if line:find(text, 1, true) then return true end
   end
   return false
 end
-expect("Fenster an: Gewinnzeile im Chat bleibt", printed(addon.L.GAIN_STRENGTH), true)
+expect("Fenster an: keine Gewinnzeile im Chat", printed(addon.L.GAIN_STRENGTH), false)
 
--- Lehrer-Hinweis: Popup entfällt, wenn das Fenster die Fähigkeiten des Levels kennt; die Chatzeile bleibt
+-- Lehrer-Hinweis: Popup und Chatzeile entfallen, wenn das Fenster die Fähigkeiten des Levels kennt
 wow.state.interface = 11509
 addon.Set("remindTrainer", true)
 local class = select(2, UnitClass("player"))
@@ -34,13 +34,13 @@ wow.printed = {}
 addon.Alerts.Clear()
 addon.Hints.Clear()
 wow.levelUp(8, nil, gains)
-expect("Fähigkeiten bekannt: Chatzeile", printed("neue Zauber beim Lehrer"), true)
+expect("Fähigkeiten bekannt: keine Chatzeile", printed("neue Zauber beim Lehrer"), false)
 expect("Fähigkeiten bekannt: kein Popup", addon.Hints.IsShown(), false)
 
--- Im Kampf: Chatzeile, dass das Fenster nach dem Kampf kommt
+-- Im Kampf: keine Chatzeile, das Fenster kommt nach dem Kampf
 wow.printed = {}
 wow.state.inCombat = true
 wow.levelUp(14, nil, gains)
 wow.runTimers()
-expect("Kampf: Hinweis im Chat", printed(addon.L.LEVEL_UP_AFTER_COMBAT), true)
+expect("Kampf: keine Gewinnzeile im Chat", printed(addon.L.GAIN_STRENGTH), false)
 wow.state.inCombat = false

@@ -13,12 +13,16 @@ required-dependencies:
   - level-time-core
 optional-dependencies:
   - battle-time
+  - cooldown-time
+  - shaman-time-forever
 
 ignore:
   - tests
   - StreamGoal
   - BattleTime
   - CooldownTime
+  - CooldownTime_Core
+  - ShamanTimeForever
   - LevelTimer_Core
   - tools
   - curseforge

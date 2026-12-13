@@ -1,0 +1,16 @@
+-- Texte deDE von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit make locale ARGS="-dir ShamanTimeForever/Locales -file ...".
+local _, ns = ...
+if ns.INERT then return end
+ns.locales.deDE = {
+  OPTIONS_TAB_SHAMANTIMEFOREVER = "%s",
+  STF_RULE_BLOODLUST = "Kampfrausch / Heldentum",
+  STF_RULE_CLEARCASTING = "Freizaubern aktiv",
+  STF_RULE_ELEMENTAL_MASTERY = "Elementarbeherrschung",
+  STF_RULE_IMBUE = "Waffen-Verzauberung fehlt (Windzorn, Flammenzunge, ...)",
+  STF_RULE_MAELSTROM = "Waffe des Mahlstroms: 5 Ladungen",
+  STF_RULE_NATURES_SWIFTNESS = "Schnelligkeit der Natur",
+  STF_RULE_SHAMANISTIC_RAGE = "Schamanistische Wut",
+  STF_RULE_SHIELD = "Schild fehlt (Blitzschlag, Wasser)",
+  STF_ANKH_TIP = "Reinkarnation braucht ein Ankh – noch %d im Inventar.",
+  STF_RULE_ANKH = "Ankh knapp",
+}

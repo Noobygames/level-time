@@ -7,6 +7,8 @@ local EARTH_SHOCK, FROST_SHOCK = 10414, 10473
 state.knownSpells = { [EARTH_SHOCK] = true, [FROST_SHOCK] = true, [8042] = true }  -- Rang 1 zählt nicht, höchster gilt
 wow.login({ class = "SHAMAN" })
 cooldownTime.db.cdGroups.SHAMAN = {}  -- Schocks hier einzeln; Gruppen: forever_cooldowntime_groups
+expect("Standard: nur laufende Abklingzeiten", cooldownTime.db.cdOnlyActive, true)
+cooldownTime.db.cdOnlyActive = false  -- hier zuerst alle Symbole
 cooldownTime.ApplySettings()
 wow.advance(1)
 wow.update(1)
@@ -17,7 +19,7 @@ expect("zwei gelernte Zauber, höchster Rang", #snapshot.spellIds, 2)
 expect("Erdschock höchster Rang", snapshot.spellIds[1], EARTH_SHOCK)
 expectTrue("Registrierung für den Edit-Modus", cooldownTime.Frames.Get("cooldowns") ~= nil)
 
--- bereit: kein Swipe, Alpha 1 (Standard: immer zeigen)
+-- bereit: kein Swipe, Alpha 1 (immer zeigen)
 local first, second = snapshot.buttons[1], snapshot.buttons[2]
 expect("bereit: Alpha 1", first:GetAlpha(), 1)
 
@@ -180,3 +182,30 @@ expect("Erdschock ausgeblendet", bar.State().entries[1].id, FROST_SHOCK)
 cooldownTime.db.cdHidden[8042] = nil
 cooldownTime.ApplySettings()
 expect("Erdschock wieder da", bar.State().entries[1].id, EARTH_SHOCK)
+
+-- Feste Vorschau der Seite "Abklingzeiten" (LT-729): Plätze, Größe und Richtung aus den Einstellungen, ein Swipe läuft
+local barPreview = cooldownTime.BarPreview
+local cooldownsView = barPreview.Instance(barPreview.COOLDOWNS)
+cooldownTime.OptionsWindow.ShowPage("CT_PAGE_BARS")
+cooldownTime.Set("cdOnlyActive", false)
+cooldownTime.Set("cdReadyGlow", true)
+cooldownTime.db.cdIconSize, cooldownTime.db.cdSpacing, cooldownTime.db.cdGrow = 32, 4, "right"
+cooldownTime.ApplySettings()
+local view = barPreview.State(cooldownsView)
+expect("Vorschau: fünf Beispielsymbole", #view.buttons, 5)
+expect("Vorschau: zweites Symbol rechts daneben", view.buttons[2].x, 36)
+expect("Vorschau: Symbolgröße", view.buttons[1].size, 32)
+expectTrue("Vorschau: Swipe auf dem zweiten", view.buttons[2].cooling and not view.buttons[1].cooling)
+expectTrue("Vorschau: bereites Symbol leuchtet", view.buttons[1].glow and not view.buttons[2].glow)
+cooldownTime.Set("cdOnlyActive", true)
+expect("Vorschau: nur bei Abklingzeit zeigt zwei", #barPreview.State(cooldownsView).buttons, 2)
+cooldownTime.Set("cdOnlyActive", false)
+cooldownTime.db.cdGrow = "down"
+cooldownTime.db.cdIconSize, cooldownTime.db.cdSpacing = 48, 16
+cooldownTime.ApplySettings()
+view = barPreview.State(cooldownsView)
+expect("Vorschau abwärts: zweites Symbol unten", view.buttons[2].y, -64)
+expectTrue("Vorschau: große Leiste verkleinert", view.scale < 1)
+cooldownTime.Set("cdBarShow", false)
+expectTrue("Vorschau: Leiste aus = blass", barPreview.State(cooldownsView).alpha < 1)
+cooldownTime.Set("cdBarShow", true)

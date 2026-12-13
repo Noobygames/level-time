@@ -202,7 +202,7 @@ local function pick(label, key)
   shown = nil
   local found
   for _, candidate in ipairs(window.Search(cooldownTime.L[label])) do
-    if candidate.tipKey == label .. "_TIP" then found = candidate end
+    if candidate.tipKey == label .. "_TIP" and candidate.left:IsVisible() then found = candidate end
   end
   expectTrue("Eintrag " .. label, found ~= nil)
   found.right._scripts.OnClick(found.right, "LeftButton")
@@ -226,13 +226,14 @@ expectTrue("Editor-Seite im Fenster", #cooldownTime.OptionsWindow.Search(cooldow
 expect("keine Lua-Fehler", #wow.errors, 0)
 
 -- Vorschau im Editor und Ton-Knopf (Seite offen: Refresh läuft bei jeder Änderung)
+-- drückt den sichtbaren Treffer: mehrere Seiten haben einen gleichnamigen Ton-Knopf
 local function press(label)
+  local found
   for _, candidate in ipairs(window.Search(cooldownTime.L[label])) do
-    if candidate.tipKey == label .. "_TIP" then
-      candidate.left._scripts.OnClick(candidate.left, "LeftButton")
-      return true
-    end
+    if candidate.tipKey == label .. "_TIP" and candidate.left:IsVisible() then found = candidate end
   end
+  if found then found.left._scripts.OnClick(found.left, "LeftButton") end
+  return found ~= nil
 end
 editor.Select("maelstrom")
 window.ShowPage("CT_PAGE_EDITOR")
@@ -268,6 +269,13 @@ window.ShowPage("CT_PAGE_ALERTS")
 expectTrue("Vorschau-Feld verborgen auf anderer Seite", not side:IsVisible())
 window.ShowPage("CT_PAGE_EDITOR")
 expectTrue("Vorschau-Feld wieder sichtbar", side:IsVisible())
+-- Fenster bei geschlossenem Fenster auf die Editor-Seite stellen, dann öffnen: Vorschau-Feld ohne Seitenwechsel da
+window.ShowPage("CT_PAGE_ALERTS")
+window.panel:Hide()
+window.ShowPage("CT_PAGE_EDITOR")
+expectTrue("Vorschau-Feld bei geschlossenem Fenster verborgen", not side:IsShown())
+window.panel:Show()
+expectTrue("Vorschau-Feld nach dem ersten Öffnen sichtbar", side:IsVisible())
 
 local function control(label)
   for _, candidate in ipairs(window.Search(cooldownTime.L[label])) do
@@ -286,10 +294,18 @@ config.Set(rule("maelstrom"), "text", "time", true)
 local stacks = control("CT_EDITOR_STACKS")
 stacks.left.slider._scripts.OnValueChanged(stacks.left.slider, 4)
 expect("Stapel-Regler: Wert sofort", cooldownTime.db.ruleCfg.maelstrom.stacks, 4)
+expect("Stapel-Alarm: Stapel-Regler sichtbar", stacks.left:IsVisible(), true)
 expectTrue("Stapel-Regler: Vorschau neu gezeichnet", editor.PreviewKit().icon:IsShown())
 shown = nil
 cooldownTime.Dropdown.Open = function(_, options) shown = options end
+-- Aussehen ist eingeklappt (Ton bleibt sichtbar); zum Bedienen aufklappen
+local look = window.SectionOf("CT_SECTION_EDITOR_LOOK")
+expectTrue("Aussehen eingeklappt", look ~= nil and window.IsCollapsed(look))
+expect("Aussehen eingeklappt: Text verborgen", control("CT_EDITOR_TEXT").left:IsVisible(), false)
+expect("Ton sichtbar", control("CT_EDITOR_SOUND").left:IsVisible(), true)
+window.SetCollapsed(look, false)
 pick("CT_EDITOR_TEXT", "stacks")
+expect("Stapel-Alarm: alle Texte zur Wahl", #shown.entries, #config.TEXTS)
 expect("Text-Wahl: Vorschau sofort", kit.text:GetText(), "4")
 pick("CT_EDITOR_TEXT", "time")
 expect("Text-Wahl Restzeit: Vorschau sofort", kit.text:GetText(), "12")
@@ -297,11 +313,32 @@ pick("CT_EDITOR_GLOW", "pulse")
 expectTrue("Leuchtart Pulsieren: Rand aus, Leuchten an", kit.glow:IsShown() and not kit.edge:IsShown())
 pick("CT_EDITOR_GLOW", "both")
 expectTrue("Leuchtart beides: Rand an", kit.edge:IsShown())
+-- Pulsieren endet nach drei Durchgängen (REPEAT: ein OnLoop je Durchgang), jedes Play beginnt neu
+local pulse = kit.glow._animationGroups[1]
+local function playPulse() pulse:GetScript("OnPlay")(pulse) pulse:Play() end
+local function loops(count) for _ = 1, count do pulse:GetScript("OnLoop")(pulse) end end
+playPulse()
+loops(2)
+expectTrue("Pulsieren läuft noch", pulse:IsPlaying())
+loops(1)
+expectTrue("Pulsieren endet nach drei Durchgängen", not pulse:IsPlaying())
+playPulse()
+loops(2)
+expectTrue("neues Play zählt von vorn", pulse:IsPlaying())
 pick("CT_EDITOR_COLOR", "blue")
 expect("Farbwahl blau gespeichert", cooldownTime.db.ruleCfg.maelstrom.color, "blue")
 pick("CT_EDITOR_ALERT", "bloodlust")
 local other = editor.PreviewKit()
 expectTrue("Alarmwechsel: eigener Bausatz sichtbar", other ~= kit and other.icon:IsShown())
 expectTrue("Alarmwechsel: alter Bausatz verborgen", not kit.icon:IsShown())
+expect("ohne Stapel: Stapel-Regler ausgeblendet", stacks.left:IsVisible(), false)
+pick("CT_EDITOR_TEXT", "time")
+for _, choice in ipairs(shown.entries) do
+  expectTrue("ohne Stapel: keine Stapel-Texte", choice.key ~= "stacks" and choice.key ~= "both")
+end
+-- Ausgeblendeter Regler (Alarm ohne Stapel) ist kein Suchtreffer; zurück beim Stapel-Alarm wieder da
+expect("ausgeblendeter Regler: kein Suchtreffer", control("CT_EDITOR_STACKS"), nil)
+pick("CT_EDITOR_ALERT", "maelstrom")
+expect("Mahlstrom: Stapel-Regler wieder sichtbar", stacks.left:IsVisible(), true)
 cooldownTime.Dropdown.Open = realOpen
 expect("keine Lua-Fehler (Vorschau-Feld)", #wow.errors, 0)

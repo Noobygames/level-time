@@ -232,23 +232,37 @@ end)
 -- Einblendung zeigen; läuft schon eine, wartet die neue (höchstens MAX_QUEUE). options = { immediate = ersetzt die
 -- laufende und leert die Warteschlange, sound = Ton, falls eingeschaltet, notice = { icon, title, body } zeigt eine
 -- Karte statt des Banners, combat = "hold" (im Kampf zurückhalten, nach dem Kampf zeigen) oder "skip" (im Kampf
--- verwerfen) }. Im Edit-Modus erscheint nichts Neues.
+-- verwerfen), chat = true: erscheint die Einblendung nie (im Kampf verworfen, aus der vollen Warteschlange gefallen),
+-- kommt ihr Text in den Chat }. Im Edit-Modus erscheint nichts Neues.
 function Alerts.Show(message, color, options)
   ns.Debug("alert", "%s", message)
   options = options or {}
   if options.combat and ns.InCombat() then
     if options.combat == "hold" then
-      if #held >= MAX_QUEUE then table.remove(held, 1) end
+      if #held >= MAX_QUEUE then
+        local dropped = table.remove(held, 1)
+        if dropped[3].chat then ns.Print(dropped[1]) end
+      end
       table.insert(held, { message, color, options })
+    elseif options.chat then
+      ns.Print(message)
     end
     ns.Debug("alert", "in combat: %s", options.combat)
     return
   end
-  if options.immediate then queue = {} end
+  if options.immediate then
+    for _, entry in ipairs(queue) do
+      if entry.chat then ns.Print(entry[1]) end  -- verdrängt ohne Einblendung: wenigstens in den Chat
+    end
+    queue = {}
+  end
   -- Im Edit-Modus wartet alles Neue (auch die erste Einblendung) und erscheint danach
   if moving or (isShowing() and not options.immediate) then
-    if #queue >= MAX_QUEUE then table.remove(queue, 1) end
-    table.insert(queue, { message, color, options.sound, options.notice })
+    if #queue >= MAX_QUEUE then
+      local dropped = table.remove(queue, 1)
+      if dropped.chat then ns.Print(dropped[1]) end
+    end
+    table.insert(queue, { message, color, options.sound, options.notice, chat = options.chat })
     ns.Debug("alert", "queued (%s waiting, moving %s)", #queue, moving or false)
     return
   end
@@ -323,9 +337,9 @@ end
 Alerts.COLLECT = { collect = true }
 
 -- Hinweis an den Spieler: jede Nachricht als Karte (mehrere warten nacheinander; im Kampf zurückgehalten, options.combat
--- ändert das) oder, mit options.collect, als Zeile im gemeinsamen Hinweisfenster. Karten verschwinden nach kurzer Zeit
--- (und können aus der vollen Warteschlange fallen), daher steht ihr Text zusätzlich im Chat; Einträge im Hinweisfenster
--- bleiben stehen und brauchen keine Chatzeile. notices = Text, { text, title, icon, rows, header } oder
+-- ändert das) oder, mit options.collect, als Zeile im gemeinsamen Hinweisfenster. Jeder Hinweis erscheint nur einmal:
+-- in den Chat kommt sein Text nur, wenn seine Karte nie erscheint (im Kampf verworfen, aus der vollen Warteschlange).
+-- notices = Text, { text, title, icon, rows, header } oder
 -- eine Liste davon; icon siehe Alerts.ICONS
 function Alerts.Notify(notices, color, options)
   if type(notices) == "string" or notices.text then notices = { notices } end
@@ -346,13 +360,12 @@ function Alerts.Notify(notices, color, options)
         -- Erinnerungen als Karte: per Rechtsklick ausblendbar wie im Hinweisfenster
         local card = Alerts.NoticeCard(entry)
         if options and options.collect then card.hideKey = entry.hideKey or entry.key or text end
-        -- Dringende Warnungen (urgent: Aggro, Fallen, ...) gelten nur im Moment: keine Chatzeile (Aggro kam sonst alle
-        -- paar Sekunden in den Chat)
-        if not (options and options.urgent) then ns.Print(text) end
-        -- Im Kampf warten Erinnerungen bis danach; dringende Warnungen kommen sofort
+        -- Im Kampf warten Erinnerungen bis danach; dringende Warnungen (urgent: Aggro, Fallen, ...) kommen sofort
         local combat = "hold"
         if options and options.urgent then combat = nil elseif options and options.combat then combat = options.combat end
-        Alerts.Show(text, color, { notice = card, combat = combat })
+        -- Chatzeile nur, wenn die Karte nie erscheint (sonst stünde derselbe Text doppelt da); dringende Warnungen
+        -- gelten nur im Moment und kommen nie in den Chat
+        Alerts.Show(text, color, { notice = card, combat = combat, chat = combat ~= nil })
       end
     end
   end
@@ -374,6 +387,6 @@ ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   if #waiting > 0 then ns.Debug("alert", "combat over, showing %s held", #waiting) end
   for _, entry in ipairs(waiting) do
     local options = entry[3]
-    Alerts.Show(entry[1], entry[2], { sound = options.sound, notice = options.notice })
+    Alerts.Show(entry[1], entry[2], { sound = options.sound, notice = options.notice, chat = options.chat })
   end
 end)

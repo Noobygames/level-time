@@ -94,7 +94,7 @@ expectNear("Regler im Menü", Frames.GetScale("flight"), 1.5)
 expectTrue("Zurücksetzen", wow.click(L.EDIT_MODE_RESET, true))
 expect("Menü: zurückgesetzt", db.frames.flight, nil)
 addon.Set("flightTimer", true)
-expectTrue("Ausblenden", wow.click(L.EDIT_MODE_HIDE, true))
+popup.hideButton._scripts.OnClick(popup.hideButton, "LeftButton")  -- Beutefenster hat auch "Ausblenden"
 expect("Ausblenden schaltet die Anzeige ab", db.flightTimer, false)
 expect("Fläche weg", flightOverlay:IsShown(), false)
 
@@ -126,7 +126,7 @@ local resetButton = wow.findFrame(function(frame)
   local label = rawget(frame, "label")
   return type(label) == "table" and rawget(label, "_text") == L.EDIT_MODE_RESET
 end)
-expectTrue("Menü-Knopf passt zum Text", resetButton:GetWidth() >= resetButton.label:GetStringWidth() + 24)
+expectTrue("Menü-Knopf passt zum Text", resetButton:GetWidth() >= resetButton.label:GetStringWidth() + addon.Widgets.BUTTON_TEXT_PADDING)
 addon.Set("language", "deDE")
 EditMode.ShowPopup("splitList")
 expectTrue("Einstellungen", wow.click(L.EDIT_MODE_SETTINGS, true))

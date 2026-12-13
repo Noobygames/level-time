@@ -146,6 +146,7 @@ end
 ns.OptionsCore = {
   extendPage = extendPage, runExtensions = runExtensions,
   builder = builder,
+  tabEditModes = {},  -- Reiter-Key -> Edit-Modus des eingebetteten Addons (Fußknopf "Layout bearbeiten", Window.lua)
   addPage = addPage, finishPage = finishPage, addSection = addSection, addSlider = addSlider,
   addToggles = addToggles, addButton = addButton, addFooterButton = addFooterButton,
   addChooser = addChooser, addDropdown = builder.AddDropdown, addFramePreview = addFramePreview, addPreviewCycle = addPreviewCycle,

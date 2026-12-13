@@ -285,7 +285,6 @@ locales.deDE = {
   BG_SCORE_TOGGLE = "Spielstand der Teams zeigen",
   BG_SCORE_TOGGLE_TIP = "Zeigt im Schlachtfeld-Fenster und im Kopf der Shift+Tab-Übersicht den Stand beider Teams (im Alteractal die Verstärkung), gelesen aus den Anzeigen oben in der Mitte.",
   ROW_BG_SCORE = "Spielstand",
-  BG_ALARM_MESSAGE = "Alarm: %s wird angegriffen!",
   BG_ALARM_SOUND_TOGGLE = "Alarmton",
   BG_ALARM_SOUND_TOGGLE_TIP = "Spielt beim Alarm einen Warnton. Aus: nur Chatzeile und blinkendes Symbol.",
   BG_ALARM_TOGGLE = "Alarm bei Angriff auf eigene Ziele",

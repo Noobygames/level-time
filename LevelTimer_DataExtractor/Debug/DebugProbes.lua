@@ -140,13 +140,40 @@ local function trainerServices()
 end
 
 -- 254: Inhalt des Beutefensters
+-- LT-740: letzter Bosskampf (ENCOUNTER_END), um Währungsbeute einem Boss zuzuordnen
+local lastEncounter
+X.On("ENCOUNTER_END", function(_, id, name, _, _, success)
+  lastEncounter = { id = X.Readable(id), name = X.Readable(name), success = X.Readable(success) }
+end)
+
+local LOOT_SLOT_CURRENCY = 3
+
+-- LT-740: Währungsplatz im Beutefenster: alle Rückgaben von GetLootSlotInfo, Link, Quellen (GUID, Menge, NPC-ID)
+local function currencySlot(slot)
+  local info = { call("GetLootSlotInfo", slot) }
+  local sources = { call("GetLootSourceInfo", slot) }
+  local list = {}
+  for index = 1, #sources, 2 do
+    local guid = sources[index]
+    local _, npcId = X.ParseGuid(guid)
+    list[#list + 1] = { guid = guid, quantity = sources[index + 1], npcId = npcId }
+  end
+  local map = { callValues("GetInstanceInfo") }
+  return { slot = slot, info = info, link = call("GetLootSlotLink", slot), sources = list,
+    instance = map[1], mapID = map[8], lastEncounter = lastEncounter }
+end
+
 local function lootSlots()
+  local currencies = {}
   return {
     autoLoot = call("GetCVar", "autoLootDefault"),
     slots = listOf(call("GetNumLootItems"), function(slot)
-      return { hasItem = call("LootSlotHasItem", slot), slotType = call("GetLootSlotType", slot),
+      local slotType = call("GetLootSlotType", slot)
+      if slotType == LOOT_SLOT_CURRENCY then currencies[#currencies + 1] = currencySlot(slot) end
+      return { hasItem = call("LootSlotHasItem", slot), slotType = slotType,
         info = (call("GetLootSlotInfo", slot)) }
     end),
+    currencies = #currencies > 0 and currencies or nil,
   }
 end
 
@@ -256,6 +283,8 @@ local EVENT_PROBES = {
   { event = "CONFIRM_LOOT_ROLL" },
   { event = "DELETE_ITEM_CONFIRM" },
   { event = "CHAT_MSG_LOOT" },
+  { event = "CURRENCY_DISPLAY_UPDATE", extra = instanceInfo },  -- LT-740: currencyType, quantity, quantityChange, gainSource
+  { event = "CHAT_MSG_CURRENCY" },                              -- LT-740: Text (geheim?) und letztes Argument = Währungs-ID
   { event = "CHAT_MSG_MONEY" },
   { event = "PLAYER_MONEY", state = true },
   { event = "MERCHANT_SHOW" },

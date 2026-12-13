@@ -1,5 +1,7 @@
 -- Taschen-Hinweise, Regeln (nur mit ns.BagData, also Classic Era und Forever; Daten: Assist/InstanceData/bags.lua):
--- welche Quests mit Taschen-Belohnung kann der Charakter jetzt annehmen, welcher Gegner lässt eine Tasche fallen.
+-- welche Quests mit Taschen-Belohnung (oder Schritte einer Questreihe dorthin, leadsTo) kann der Charakter jetzt
+-- annehmen, welcher Gegner lässt eine Tasche fallen. Ruf-Händler mit Tasche (vendor) gelten bis zum Kauf als Angebot
+-- (Level und Fraktion passen, Tasche nicht im Besitz); die Rufstufe nennt nur die Tooltipzeile.
 -- Annehmbar = Mindestlevel erreicht, Fraktion passt, nicht abgegeben und nicht im Log, alle "pre" und eine aus "preAny"
 -- abgegeben (Abgegeben = QuestItemTooltip.IsQuestDone). Ergebnisse gelten bis zur nächsten Änderung an Questlog,
 -- Abgaben oder Level (Revision). Nur Daten und Text, keine Anzeige (BagQuestMarks.lua).
@@ -49,12 +51,21 @@ local function anyDone(questIDs)
   return false
 end
 
+-- Tasche vom Ruf-Händler schon im Besitz (Taschen, Bank, angelegt; die Taschen sind einzigartig)
+local function owns(itemID)
+  local count = C_Item and C_Item.GetItemCount and readable(C_Item.GetItemCount(itemID, true))
+  return (count or 0) > 0
+end
+
 local function computeCanTake(questID)
   local quest = ns.BagData.quests[questID]
   if not quest then return false end
   local faction = FACTION_CODES[readable(UnitFactionGroup("player"))]
   if quest.faction and quest.faction ~= faction then return false end
   if (UnitLevel("player") or 0) < quest.minLevel then return false end
+  if quest.vendor then return not owns(quest.item) end
+  local target = quest.leadsTo and ns.BagData.quests[quest.leadsTo]
+  if target and target.vendor and owns(target.item) then return false end  -- Tasche schon gekauft: Reihe egal
   if ns.QuestItemTooltip.IsQuestDone(questID) or ns.QuestLog.Find(questID) then return false end
   return allDone(quest.pre) and anyDone(quest.preAny)
 end
@@ -69,10 +80,18 @@ function BagQuests.CanTake(questID)
   return cached
 end
 
--- Tooltipzeile "Tasche: Name (N Plätze)" für Daten { item, slots, name }
+-- Tooltipzeile für Daten { item, slots, name }: "Tasche: Name (N Plätze)"; Schritt einer Questreihe (leadsTo = Quest
+-- mit der Tasche): "Questreihe zur Tasche: ..."; Tasche vom Ruf-Händler (vendor, auch als Ziel von leadsTo):
+-- "Tasche über Ruf: Name (N Plätze, Rufstufe)" mit dem Stufennamen des Clients
 function BagQuests.Line(bag)
-  local name = C_Item and C_Item.GetItemNameByID and readable(C_Item.GetItemNameByID(bag.item))
-  return string.format(L.BAG_HINT_LINE, name or bag.name, bag.slots)
+  local target = bag.leadsTo and ns.BagData.quests[bag.leadsTo] or bag
+  local name = C_Item and C_Item.GetItemNameByID and readable(C_Item.GetItemNameByID(target.item))
+  name = name or target.name
+  if target.vendor then
+    local standing = _G["FACTION_STANDING_LABEL" .. target.standing] or tostring(target.standing)
+    return string.format(L.BAG_HINT_REP_LINE, name, target.slots, standing)
+  end
+  return string.format(bag.leadsTo and L.BAG_HINT_CHAIN_LINE or L.BAG_HINT_LINE, name, target.slots)
 end
 
 -- Annehmbare Quests eines NPC-Gebers: Liste von Quest-Daten, nach Mindestlevel
@@ -108,11 +127,11 @@ local function buildQuestsByMap()
   questsByMap, mapIDs = {}, {}
   for questID, quest in pairs(ns.BagData.quests) do
     for _, giver in ipairs(quest.givers) do
-      if not questsByMap[giver.uiMapID] then
+      if giver.uiMapID and not questsByMap[giver.uiMapID] then
         questsByMap[giver.uiMapID] = {}
         table.insert(mapIDs, giver.uiMapID)
       end
-      table.insert(questsByMap[giver.uiMapID], questID)
+      if giver.uiMapID then table.insert(questsByMap[giver.uiMapID], questID) end
     end
   end
   table.sort(mapIDs)
@@ -141,7 +160,8 @@ function BagQuests.OffersOnMap(uiMapID)
             byPlace[place] = { x = giver.x, y = giver.y, offers = {} }
             table.insert(points, byPlace[place])
           end
-          table.insert(byPlace[place].offers, quest)
+          local offers = byPlace[place].offers
+          if offers[#offers] ~= quest then table.insert(offers, quest) end  -- zwei Geber am selben Ort: einmal
         end
       end
     end
@@ -149,6 +169,21 @@ function BagQuests.OffersOnMap(uiMapID)
   return points
 end
 
+-- Kauf beim Ruf-Händler: nur neu bewerten, wenn sich der Besitz einer Händler-Tasche ändert (nicht bei jeder Taschenänderung)
+local ownedKey
+ns.RegisterEvent("BAG_UPDATE_DELAYED", function()
+  if not ns.BagData then return end
+  local parts = {}
+  for _, quest in pairs(ns.BagData.quests) do
+    if quest.vendor and owns(quest.item) then parts[#parts + 1] = quest.item end
+  end
+  table.sort(parts)
+  local key = table.concat(parts, ",")
+  if key ~= ownedKey then
+    ownedKey = key
+    invalidate()
+  end
+end)
 ns.RegisterEvent("QUEST_LOG_UPDATE", invalidate)
 ns.RegisterEvent("QUEST_TURNED_IN", invalidate)
 ns.OnLevelStarted(invalidate)

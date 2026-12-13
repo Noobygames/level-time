@@ -6,10 +6,13 @@ local builder, addFooterButton = O.builder, O.addFooterButton
 -- Fußleiste auf allen Reitern: nur noch Layout und Zusammenfassung. Historie öffnet der Minimap-Knopf, eine neue Session
 -- startet Shift+Rechtsklick auf das Hauptfenster (mit Rückfrage) oder /lt newsession.
 -- Edit-Modus: verschieben, skalieren und zurücksetzen aller Anzeigen (Lib/EditMode.lua); der Primärknopf des Fensters
-addFooterButton("EDIT_MODE", function()
+-- Auf dem Reiter eines eingebetteten Addons (O.tabEditModes, UI/Options/CooldownTime.lua) dessen eigener Edit-Modus
+O.editModeButton = addFooterButton("EDIT_MODE", function()
   builder.panel:Hide()  -- Platz für die Anzeigen
-  ns.EditMode.Enter()
-end):SetPrimary(true)
+  local enterTabEditMode = O.tabEditModes[(builder.CurrentPage())]
+  if enterTabEditMode then enterTabEditMode() else ns.EditMode.Enter() end
+end)
+O.editModeButton:SetPrimary(true)
 -- Die Zusammenfassung hat sonst nur /lt recap als Weg (und die Auto-Anzeige bei Tod und Maximalstufe)
 addFooterButton("RECAP_TITLE", function() ns.ToggleRecap() end)
 

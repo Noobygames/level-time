@@ -29,6 +29,23 @@ end
 -- Gebaut wird nur ohne Kampfsperre: im Login mit Sperre entsteht kein Container
 state.combatLockdown = true
 wow.login({ class = "SHAMAN" })
+-- ruhige Voreinstellung: nur Mahlstrom und Freizaubern leuchten, nur Mahlstrom spielt einen Ton
+local function ruleDef(id)
+  for _, definition in ipairs(cooldownTime.AuraRules.ForPlayer()) do
+    if definition.id == id then return definition end
+  end
+end
+local Rules = cooldownTime.AuraRules
+expect("Standard: Schild ohne Ton", Rules.SoundOn(ruleDef("shamanShield")), false)
+expect("Standard: Schild ohne Rand", Rules.EdgeOn(ruleDef("shamanShield")), false)
+expect("Standard: Freizaubern ohne Ton", Rules.SoundOn(ruleDef("clearcasting")), false)
+expect("Standard: Freizaubern leuchtet", Rules.GlowOn(ruleDef("clearcasting")), true)
+expect("Standard: Mahlstrom mit Ton und Leuchten", Rules.SoundOn(ruleDef("maelstrom")) and Rules.GlowOn(ruleDef("maelstrom")), true)
+expect("Standard: Elementarbeherrschung ohne Leuchten", Rules.GlowOn(ruleDef("elementalMastery")), false)
+-- die Abläufe unten prüfen Ton und Rand: hier eingeschaltet
+cooldownTime.db.noSound.shamanShield, cooldownTime.db.noSound.clearcasting = nil, nil
+cooldownTime.db.ruleCfg.shamanShield = { glow = "edge" }
+cooldownTime.ApplySettings()
 tick()
 expect("acht Regeln für Schamanen", #alerts.State().rules, 8)
 expectTrue("mit Sperre kein Container der Regeln", group("shamanShield") == nil)
@@ -95,6 +112,20 @@ expect("Ton beim Hinzukommen: Freizaubern (3 IDs)", added, 3)
 expect("Ton beim Entfernen: Schild (4 IDs plus gelernte, nicht Erdschild)", removed >= 4, true)
 for _, sound in pairs(state.auraSounds) do expectTrue("kein Ton für Erdschild", sound.info.spellID ~= 974) end
 expect("kein Kampfton für Stapel", other, 0)
+
+-- Kampfton nur ohne Bremse: Restzeit-Schwelle und Anzeigebedingung lassen den Lua-Weg spielen (sonst Ton ohne Alarm)
+local clearcasting = cooldownTime.AuraRules.FindForPlayer("clearcasting")
+expectTrue("Kampfton Freizaubern vorhanden", rule("clearcasting").sounds > 0)
+cooldownTime.RuleConfig.Set(clearcasting, "remaining", 5)
+tick()
+expect("Restzeit-Schwelle: kein Kampfton", rule("clearcasting").sounds, 0)
+cooldownTime.RuleConfig.Set(clearcasting, "remaining", 0)
+cooldownTime.Conditions.Set("alert:clearcasting", "combat", true)
+tick()
+expect("Anzeigebedingung: kein Kampfton", rule("clearcasting").sounds, 0)
+cooldownTime.Conditions.Set("alert:clearcasting", "combat", false)
+tick()
+expectTrue("ohne Bremse wieder Kampfton", rule("clearcasting").sounds > 0)
 
 -- Sperre: Blizzard zeigt, Lua friert ein, nichts wird neu gebaut
 local soundsBefore = #state.soundFiles

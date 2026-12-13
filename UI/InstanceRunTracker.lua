@@ -40,15 +40,15 @@ local NEXT_MARK = "›"
 local MARK_WIDTH = 16  -- eigene Spalte für Haken und nächsten Boss (unabhängig von der Schriftbreite)
 local BORDER_SIZE = 1
 local LOOT_ICON_SIZE = 16
-local BUTTON_SIZE, BUTTON_GAP = 18, 4
+local BUTTON_SIZE, BUTTON_GAP = 16, Widgets.LINE_GAP  -- Symbolknöpfe in Zeilengröße (DESIGN.md Icons 16)
 -- Beispiel für den Edit-Modus: Todesminen (Classic-Bossliste; ohne Liste nur Zeit und Werte)
 local SAMPLE_MAP, SAMPLE_DIFFICULTY = 36, 1
 local SAMPLE_SECONDS = 1458
 
-local ROW_SPACING = 4  -- Abstand zwischen den Bossreihen (DESIGN.md: 4er-Raster)
+local ROW_SPACING = Widgets.LINE_GAP  -- Abstand zwischen den Bossreihen
 local ROW_HEIGHT = 16
-local LOOT_HEIGHT = 18  -- Zeile mit den 16-px-Beute-Symbolen
-local COLUMN_GAP = 8
+local LOOT_HEIGHT = LOOT_ICON_SIZE  -- Zeile mit den Beute-Symbolen (Luft kommt aus ROW_SPACING)
+local COLUMN_GAP = Widgets.GROUP_GAP
 local CARD_WIDTH = 340  -- kleines Fenster nach DESIGN.md
 local COLLAPSE_ABOVE_BOSSES = 4  -- mehr Bosse: zuletzt besiegter, nächster und besiegte Rare, der Rest als "+N weitere"
 local PORTRAIT_SIZE = 48  -- Porträt des nächsten Bosses größer als das Standard-Symbol einer Karte

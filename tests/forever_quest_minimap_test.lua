@@ -1,3 +1,4 @@
+-- (wow.advance vor jedem Bild: der Pin-Cache liest die Position je GetTime nur einmal)
 -- Gelernte Questorte auf der Minimap (LT-258): Zielorte offener und Abgabe-NPC fertiger Quests, über die Zonengrenze
 -- (Spieler in Elwynn, Abgabe in Sturmwind), am Rand blass, Einstellungen questMap/questMinimap.
 -- Nur eigene Symbole (mit point) zählen; Dungeonquest-Geber teilen die Minimap.
@@ -43,11 +44,11 @@ LevelTimerStatsDB.questNpcs = { [60] = {
   spots = { { mapID = 1429, x = 0.5, y = 0.5 } },
 } }
 wow.fire("QUEST_LOG_UPDATE")
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 expect("Weltkarte aus: keine Symbole", #shown(), 0)
 
 addon.Set("questMap", true)
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 local list = shown()
 expect("offene Quest: ein Zielort", #list, 1)
 expect("Zielort-Tooltipdaten", list[1].point.questID, 60)
@@ -57,7 +58,7 @@ expectTrue("Zielort in der Mitte", math.abs(x) < 0.01 and math.abs(y) < 0.01)
 -- Fertig: Fragezeichen am Abgabe-NPC jenseits der Zonengrenze
 wow.state.questLog[1].isComplete = 1
 wow.fire("QUEST_LOG_UPDATE")
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 list = shown()
 expect("fertig: nur die Abgabe", #list, 1)
 expect("Abgabe-NPC", list[1].point.npc, "Gryan")
@@ -70,7 +71,7 @@ local _, northCenter = addon.MapCoords.MapToWorld(1429, 0.5, 0.5)
 local _, northFurther = addon.MapCoords.MapToWorld(1429, 0.5, 0.6)
 local yardsPerUnit = math.abs(northFurther - northCenter) / 0.1
 player = { 0.5, 0.5 + radius * 1.5 / yardsPerUnit }
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 list = shown()
 expect("am Rand gezeigt", #list, 1)
 expectNear("am Rand blass", list[1]:GetAlpha(), 0.6)
@@ -83,7 +84,7 @@ local edgePin = list[1]
 local moves = { count = 0 }
 local setPoint = edgePin.SetPoint
 edgePin.SetPoint = function(...) moves.count = moves.count + 1 return setPoint(...) end
-for _ = 1, 10 do wow.update(0.3) end
+for _ = 1, 10 do wow.advance(0.3) wow.update(0.3) end
 expect("stehend: keine Neuplatzierung", moves.count, 0)
 local conversions = { count = 0 }
 local mapToWorld = addon.MapCoords.MapToWorld
@@ -92,7 +93,7 @@ addon.MapCoords.MapToWorld = function(mapID, ...)
   return mapToWorld(mapID, ...)
 end
 wow.fire("QUEST_LOG_UPDATE")
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 expect("Kartenpunkte aus dem Speicher", conversions.count, 0)
 expect("neuer Stand: neu gezeichnet", moves.count, 1)
 addon.MapCoords.MapToWorld = mapToWorld

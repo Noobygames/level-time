@@ -1,0 +1,46 @@
+## Interface: 120105, 11509, 20506, 16001
+## Title: Cooldown Time Core
+## Version: @project-version@
+## Author: Nerzal
+## Notes: Shared engine for Cooldown Time addons
+## Notes-deDE: Gemeinsame Engine für Cooldown-Time-Addons
+## Notes-frFR: Moteur commun des addons Cooldown Time
+## Notes-esES: Motor compartido para los addons de Cooldown Time
+## Notes-esMX: Motor compartido para los addons de Cooldown Time
+## Dependencies: LevelTimer_Core
+## X-Curse-Project-ID: 1870088
+## X-Wago-ID: BNBwpe6x
+
+Core.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Core\Texts.lua
+Core\ClassSets.lua
+Core\Database.lua
+Core\Conditions.lua
+Assist\WeaponImbue.lua
+Assist\RuleConfig.lua
+Assist\AlertConditions.lua
+Assist\AuraRules.lua
+UI\SoundList.lua
+UI\AuraStyleData.lua
+UI\AuraSprites.lua
+UI\AlertEffects.lua
+Assist\AuraAlerts.lua
+Assist\StackAuras.lua
+Assist\ActionGlow.lua
+Assist\CooldownSpells.lua
+Assist\CooldownBar.lua
+Assist\AuraBar.lua
+Assist\AuraSounds.lua
+UI\BarPreview.lua
+UI\StackAuraPreview.lua
+UI\AlertPreview.lua
+UI\ConditionOptions.lua
+UI\AlertEditorPage.lua
+UI\OptionsPages.lua
+UI\Options.lua
+UI\MinimapButton.lua
+Core\Commands.lua

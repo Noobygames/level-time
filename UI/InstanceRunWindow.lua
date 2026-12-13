@@ -24,12 +24,12 @@ ns.InstanceRunWindow = InstanceRunWindow
 
 -- Maße nach docs/clickdummy/DESIGN.md (Abstände 4/8/12/16/24, Kopf 40, Listenzeile 32, Fenster groß 1000x680)
 local WIDTH, HEIGHT = 1000, 680
-local PAD_X, PAD_Y = 16, 12
-local GAP = 8
-local TITLE_HEIGHT = 40
+local PAD_X, PAD_Y = Widgets.WINDOW_PAD_X, Widgets.WINDOW_PAD_Y
+local GAP = Widgets.GROUP_GAP
+local TITLE_HEIGHT = Widgets.HEADER_HEIGHT
 local LIST_WIDTH = 280
-local FILTER_HEIGHT = 28  -- Controls nach DESIGN.md
-local ROW_HEIGHT = 32
+local FILTER_HEIGHT = Widgets.ROW_COMPACT
+local ROW_HEIGHT = Widgets.ROW_LIST
 local MAX_LIST_ROWS = 100
 local TABS_TOP = TITLE_HEIGHT + GAP
 local CONTENT_TOP = TABS_TOP + FILTER_HEIGHT + GAP
@@ -40,14 +40,16 @@ local TILE_HEIGHT = 56
 local TILE_ALPHA = 0.6
 local NOTE_HEIGHT = 16  -- Notizzeile unter den Kacheln
 local COMPARE_ROW_HEIGHT = FILTER_HEIGHT
-local TILE_GAP = 8
-local TABLE_ROW_HEIGHT = 24
-local BOSS_ROW_HEIGHT = 32
+local TILE_GAP = Widgets.GROUP_GAP
+local TILE_PADDING = Widgets.GROUP_GAP  -- Text in der Kachel links und rechts
+local TABLE_ROW_HEIGHT = Widgets.ROW_COMPACT  -- Kopfzeile und Zeilen ohne Porträt
+local BOSS_ROW_HEIGHT = Widgets.ROW_LIST
 local ROW_PORTRAIT_SIZE = 24
 local LOOT_ICON_SIZE = 16
 local HEADER_PORTRAIT_SIZE = 36
-local COLUMN_GAP = 8  -- zwischen den Zahlenspalten
-local SECTION_GAP = 12
+local COLUMN_GAP = Widgets.GROUP_GAP  -- zwischen den Zahlenspalten
+local SECTION_GAP = Widgets.SECTION_GAP
+local LINE_GAP = Widgets.LINE_GAP
 local SCROLL_STEP = 40
 local UPDATE_INTERVAL = 1
 local SECONDS_PER_HOUR = 3600
@@ -91,7 +93,7 @@ guideButton:SetPoint("RIGHT")
 Widgets.AttachTooltip(guideButton, function() return L.DUNGEON_GUIDE_SHOW end, function() return L.DUNGEON_GUIDE_SHOW_TIP end)
 ns.RegisterApply(function()
   guideButton:SetText(L.DUNGEON_GUIDE_BUTTON)
-  guideButton:SetWidth(math.ceil(guideButton.label:GetStringWidth()) + 16)
+  guideButton:SetWidth(math.ceil(guideButton.label:GetStringWidth()) + Widgets.BUTTON_TEXT_PADDING)
   guideButton:SetShown(ns.DungeonGuide.IsAvailable())
 end)
 
@@ -218,14 +220,13 @@ local runName = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 runName:SetPoint("TOPLEFT")
 runName:SetJustifyH("LEFT")
 local runInfo = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
-runInfo:SetPoint("TOPLEFT", runName, "BOTTOMLEFT", 0, -2)
+runInfo:SetPoint("TOPLEFT", runName, "BOTTOMLEFT", 0, -LINE_GAP)
 runInfo:SetJustifyH("LEFT")
 -- Endboss groß rechts im Kopf (Kopf und Kacheln lassen rechts oben Platz)
 local endBossPortrait = CreatureModel.Create(detail, HEADER_PORTRAIT_SIZE)
 endBossPortrait:SetPoint("TOPRIGHT")
 -- Knopf "Recap" (Primärknopf des Fensters): Dungeon-Recap des gewählten Laufs (abgeschlossen oder der laufende;
 -- UI/DungeonRecapWindow.lua), links neben dem Endboss-Porträt
-local RECAP_BUTTON_PADDING = 24
 local recapButton = Widgets.CreateButton(detail, 60, FILTER_HEIGHT, function()
   ns.DungeonRecapWindow.Show(state.characterKey, state.selected)
 end)
@@ -247,13 +248,13 @@ for index = 1, TILE_COLUMNS do
   background:SetAlpha(TILE_ALPHA)
   tile.label = tile:CreateFontString(nil, "OVERLAY", Theme.Font("note"))
   tile.label:SetTextColor(Theme.RGB("note"))
-  tile.label:SetPoint("TOPLEFT", 6, -4)
+  tile.label:SetPoint("TOPLEFT", TILE_PADDING, -LINE_GAP)
   tile.value = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-  tile.value:SetPoint("LEFT", 6, 0)
+  tile.value:SetPoint("LEFT", TILE_PADDING, 0)
   tile.note = tile:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
-  tile.note:SetPoint("BOTTOMLEFT", 6, 4)
+  tile.note:SetPoint("BOTTOMLEFT", TILE_PADDING, LINE_GAP)
   for _, text in ipairs({ tile.label, tile.value, tile.note }) do
-    text:SetPoint("RIGHT", -6, 0)
+    text:SetPoint("RIGHT", -TILE_PADDING, 0)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
   end
@@ -262,10 +263,10 @@ end
 -- Notizzeile unter den Kacheln (Kills, Geld, Quests, Gruppe: oft leer, deshalb keine eigenen Kacheln)
 local runNote = detail:CreateFontString(nil, "OVERLAY", Theme.Font("note"))
 runNote:SetTextColor(Theme.RGB("note"))
-runNote:SetPoint("TOPLEFT", tiles[1], "BOTTOMLEFT", 0, -4)
+runNote:SetPoint("TOPLEFT", tiles[1], "BOTTOMLEFT", 0, -LINE_GAP)
 runNote:SetJustifyH("LEFT")
 runNote:SetWordWrap(false)
-local TILES_BOTTOM = SECTION_GAP + TILE_HEIGHT + 4 + NOTE_HEIGHT + SECTION_GAP
+local TILES_BOTTOM = SECTION_GAP + TILE_HEIGHT + LINE_GAP + NOTE_HEIGHT + SECTION_GAP
 
 -- Vergleich (Bestzeit/Letzter) direkt über der Bosstabelle
 local compareLabel = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
@@ -332,7 +333,7 @@ local bossRows = {}
 
 local lootTitle = detail:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 local lootText = detail:CreateFontString(nil, "OVERLAY", Theme.Font("body"))
-lootText:SetPoint("TOPLEFT", lootTitle, "BOTTOMLEFT", 0, -4)
+lootText:SetPoint("TOPLEFT", lootTitle, "BOTTOMLEFT", 0, -LINE_GAP)
 lootText:SetWidth(DETAIL_WIDTH)
 lootText:SetJustifyH("LEFT")
 lootText:SetSpacing(2)
@@ -558,7 +559,7 @@ local function renderDetail(records, index)
   local reference = InstanceRuns.Reference(records, index, compare.id)
   runName:SetText(record.name or "?")
   recapButton:SetText(L.DUNGEON_RECAP_BUTTON)
-  recapButton:SetWidth(recapButton:GetTextWidth() + RECAP_BUTTON_PADDING)
+  recapButton:SetWidth(recapButton:GetTextWidth() + Widgets.BUTTON_TEXT_PADDING)
   recapButton:SetEnabled(record.isCurrent or InstanceRuns.IsCompleted(record))
   -- Platz rechts für Recap-Knopf und Endboss-Porträt
   local headWidth = DETAIL_WIDTH - HEADER_PORTRAIT_SIZE - recapButton:GetWidth() - 2 * SECTION_GAP
@@ -578,8 +579,8 @@ local function renderDetail(records, index)
   lootTitle:SetText(L.DUNGEON_RUNS_LOOT)
   local ownName = Format.NameWithoutRealm(state.characterKey)
   lootText:SetText(lootLines(InstanceRuns.Loot(state.characterKey, record, windowEnd), ownName))
-  local height = (runName:GetStringHeight() or 0) + 2 + (runInfo:GetStringHeight() or 0) + TABLE_TOP + tableHeight + SECTION_GAP
-    + (lootTitle:GetStringHeight() or 0) + 4 + (lootText:GetStringHeight() or 0)
+  local height = (runName:GetStringHeight() or 0) + LINE_GAP + (runInfo:GetStringHeight() or 0) + TABLE_TOP + tableHeight + SECTION_GAP
+    + (lootTitle:GetStringHeight() or 0) + LINE_GAP + (lootText:GetStringHeight() or 0)
   detail:SetHeight(math.max(1, height))
 end
 

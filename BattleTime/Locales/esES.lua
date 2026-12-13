@@ -285,7 +285,6 @@ locales.esES = {
   BG_SCORE_TOGGLE = "Mostrar el marcador de los equipos",
   BG_SCORE_TOGGLE_TIP = "Muestra el marcador de ambos equipos en la ventana del campo de batalla y en la cabecera de la vista Mayús+Tab (refuerzos en el Valle de Alterac), leído de los indicadores de la parte superior central.",
   ROW_BG_SCORE = "Marcador",
-  BG_ALARM_MESSAGE = "¡Alarma: %s está siendo atacado!",
   BG_ALARM_SOUND_TOGGLE = "Sonido de alarma",
   BG_ALARM_SOUND_TOGGLE_TIP = "Reproduce un sonido de aviso con la alarma. Desactivado: solo la línea de chat y el icono parpadeante.",
   BG_ALARM_TOGGLE = "Alarma cuando atacan tus objetivos",

@@ -174,10 +174,17 @@ end
 -- zählt ohne Namen; lesbare Spieler-Ziele zählen nicht (PvP kommt aus der Ehre-Summe). Solange XP fließen, zählt
 -- nur die XP-Meldung, sonst würde jeder Kill doppelt gezählt.
 ---------------------------------------------------------------------------
+local function pvpInstance()
+  local _, instanceType = IsInInstance()
+  return instanceType == "pvp" or instanceType == "arena"
+end
+
 ns.RegisterEvent("PARTY_KILL", function(_, targetGUID)
   if ns.Experience.IsLeveling() then return end
   if not ns.IsSecret(targetGUID) then
     if type(targetGUID) ~= "string" or not targetGUID:find("^Creature") then return end
+  elseif pvpInstance() then
+    return  -- geheimes Ziel im Schlachtfeld/der Arena ist fast sicher ein Spieler
   end
   countKill(nil, 0)
   ns.Debug("xp", "PARTY_KILL counted as kill without XP")

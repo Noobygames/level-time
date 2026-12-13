@@ -23,8 +23,10 @@ local state = LFGWindow.State()
 local parts = LFGWindow.Parts()
 local listingTab = LFGWindow.listingContainer
 
-local SIDE = 20                    -- Rand links und rechts
-local LABEL_GAP = 8                -- Abstand zwischen Beschriftung und Auswahlliste
+local SIDE = LFGWindow.PAD         -- Rand links und rechts (wie die übrigen Reiter)
+local LABEL_GAP = LFGWindow.GAP    -- Abstand zwischen Beschriftung und Auswahlliste
+local ROLES_TOP = 25               -- Oberkante des Rollenbereichs (Blizzard: -25)
+local FRAME_INSET = 2              -- Innenrand von Blizzards Fensterrahmen
 local ROLES_BOTTOM = 127           -- Unterkante des Rollenbereichs (Blizzard: -127)
 local ROLE_SIZE, ROLE_STEP = 64, 104
 local LEADER_SIZE = 84
@@ -44,9 +46,9 @@ local VOICE_LEGACY = enum.LFGEntryVoiceMode and enum.LFGEntryVoiceMode.Legacy
 ---------------------------------------------------------------------------
 local rolesBackground = listingTab:CreateTexture(nil, "BACKGROUND")
 rolesBackground:SetAtlas("groupfinder-roles-background")
-rolesBackground:SetPoint("TOPLEFT", 2, -25)
-rolesBackground:SetPoint("TOPRIGHT", -2, -25)
-rolesBackground:SetHeight(ROLES_BOTTOM - 25)
+rolesBackground:SetPoint("TOPLEFT", FRAME_INSET, -ROLES_TOP)
+rolesBackground:SetPoint("TOPRIGHT", -FRAME_INSET, -ROLES_TOP)
+rolesBackground:SetHeight(ROLES_BOTTOM - ROLES_TOP)
 local listBackground = listingTab:CreateTexture(nil, "BACKGROUND")
 listBackground:SetAtlas("groupfinder-background")
 listBackground:SetPoint("TOPLEFT", 6, -ROLES_BOTTOM)
@@ -164,7 +166,7 @@ local function createRow(index)
   row.level:SetJustifyH("RIGHT")
   row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   row.name:SetPoint("LEFT", row.check, "RIGHT", 2, 0)
-  row.name:SetPoint("RIGHT", row.level, "LEFT", -8, 0)
+  row.name:SetPoint("RIGHT", row.level, "LEFT", -LABEL_GAP, 0)
   row.name:SetJustifyH("LEFT")
   row.name:SetWordWrap(false)
   row.check:SetScript("OnClick", function(self) setSelected(row.activityID, self:GetChecked() and true) end)
@@ -199,7 +201,7 @@ local function scrollTo(offset)
   LFGWindow.Refresh()
 end
 scrollBar = Widgets.CreateScrollBar(listingTab, scrollTo)
-scrollBar:SetPoint("TOPRIGHT", -SIDE + 2, -LIST_TOP)
+scrollBar:SetPoint("TOPRIGHT", -SIDE + FRAME_INSET, -LIST_TOP)
 scrollBar:SetHeight(VISIBLE_ROWS * ROW_HEIGHT)
 parts.listingScrollBar = scrollBar
 
@@ -236,7 +238,7 @@ local voiceDropdown = LFGWindow.NewDropdown(listingTab, 1, function()
   return entries
 end, function() return state.voiceMode end, function(mode) state.voiceMode = mode end)
 voiceDropdown:SetPoint("BOTTOMRIGHT", -SIDE, 56)
-voiceLabel:SetPoint("RIGHT", voiceDropdown, "LEFT", -8, 0)
+voiceLabel:SetPoint("RIGHT", voiceDropdown, "LEFT", -LABEL_GAP, 0)
 Widgets.AttachTooltip(voiceDropdown, function() return L.LFG_VOICE_CHAT end, function() return L.LFG_VOICE_CHAT_TIP end)
 
 local listingNotice = listingTab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

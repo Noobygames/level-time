@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Shaman Time Forever
+## IconTexture: Interface\Icons\Ability_Shaman_Stormstrike
+## Version: @project-version@
+## Author: Nerzal
+## Notes: Ready-made shaman set for WoW Forever: missing shield and weapon imbue, procs, Maelstrom stacks, cooldown and aura bars
+## Notes-deDE: Fertiges Schamanen-Set für WoW Forever: fehlender Schild und Waffenverzauberung, Procs, Mahlstrom-Ladungen, Abklingzeit- und Aura-Leiste
+## Notes-frFR: Ensemble prêt à l'emploi pour chaman dans WoW Forever : bouclier et enchantement d'arme manquants, procs, charges de Maelstrom, barres de recharge et d'aura
+## Notes-esES: Conjunto listo para chamanes en WoW Forever: escudo e imbuimiento de arma ausentes, procs, cargas de Vorágine, barras de reutilización y de aura
+## Notes-esMX: Conjunto listo para chamanes en WoW Forever: escudo e imbuimiento de arma ausentes, procs, cargas de Vorágine, barras de reutilización y de aura
+## Dependencies: LevelTimer_Core, CooldownTime_Core
+## X-Curse-Project-ID: 1870092
+## X-Wago-ID: L6JbR96v
+## SavedVariables: ShamanTimeForeverDB
+
+Core\Bootstrap.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Data\Shaman.lua

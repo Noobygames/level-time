@@ -563,9 +563,15 @@ local withoutBattleTime = (SCENARIO or ""):find("without_battletime", 1, true) ~
 -- Szenarien mit "cooldowntime" im Namen laden Cooldown Time (global `cooldownTime`); mit "cooldowntime_only" allein:
 -- weder Level Time noch Battle Time
 local cooldownTimeLoaded = (SCENARIO or ""):find("cooldowntime", 1, true) ~= nil
+-- Szenarien mit "shamantimeforever" laden Shaman Time Forever (global `shamanTime`) samt Engine; "shamantimeforever_claim" und
+-- "shamantimeforever_hosted" laden zusätzlich Cooldown Time; "shamantimeforever_hosted" zeigt beide Reiter in Level Time
+local shamanScenario = SCENARIO or ""
+local shamanTimeLoaded = shamanScenario:find("shamantimeforever", 1, true) ~= nil
+local shamanTimeHosted = shamanScenario:find("shamantimeforever_hosted", 1, true) ~= nil
+if shamanTimeLoaded and (shamanTimeHosted or shamanScenario:find("shamantimeforever_claim", 1, true)) then cooldownTimeLoaded = true end
 local cooldownTimeOnly = (SCENARIO or ""):find("cooldowntime_only", 1, true) ~= nil
 if withoutBattleTime then state.addOnsUnavailable = { BattleTime = true } end
-local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil
+local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil or shamanTimeHosted
 if cooldownTimeLoaded and not cooldownTimeHosted then
   state.addOnsUnavailable = state.addOnsUnavailable or {}
   state.addOnsUnavailable.CooldownTime = true
@@ -573,15 +579,39 @@ end
 -- Schwester-Addon Cooldown Time (Szenarien *cooldowntime*): eigener Namespace, global `cooldownTime` (CooldownTimeAPI);
 -- lädt im Client vor Level Time (dessen OptionalDeps), dessen Reiter baut daher mit. Nur Szenarien mit "cooldowntime_hosted"
 -- zeigen den Reiter; in den übrigen ist Cooldown Time für Level Time nicht ladbar und läuft mit eigenem Fenster
-if cooldownTimeLoaded then
-  cooldownTime = {}
-  for line in io.lines(ADDON_DIR .. "/CooldownTime/CooldownTime.toc") do
+if shamanTimeLoaded and not shamanTimeHosted then
+  state.addOnsUnavailable = state.addOnsUnavailable or {}
+  state.addOnsUnavailable.ShamanTimeForever = true
+end
+if cooldownTimeLoaded or shamanTimeLoaded then
+  -- Engine zuerst (nur Define; gebaut von CooldownTime/Core/Bootstrap.lua)
+  for line in io.lines(ADDON_DIR .. "/CooldownTime_Core/CooldownTime_Core.toc") do
     line = line:gsub("\r", ""):gsub("\\", "/")
     if line ~= "" and not line:match("^#") then
-      local chunk, err = loadfile(ADDON_DIR .. "/CooldownTime/" .. line)
+      local chunk, err = loadfile(ADDON_DIR .. "/CooldownTime_Core/" .. line)
       if not chunk then error(err, 0) end
-      chunk("CooldownTime", cooldownTime)
+      chunk("CooldownTime_Core", {})
     end
+  end
+  if (SCENARIO or ""):find("outdated_core", 1, true) then CooldownTimeCore.API = 0 end
+  -- Shaman Time Forever lädt vor Cooldown Time (dessen OptionalDeps): die Klassenanmeldung gilt dann schon
+  local function loadAddon(folder, target)
+    for line in io.lines(ADDON_DIR .. "/" .. folder .. "/" .. folder .. ".toc") do
+      line = line:gsub("\r", ""):gsub("\\", "/")
+      if line ~= "" and not line:match("^#") then
+        local chunk, err = loadfile(ADDON_DIR .. "/" .. folder .. "/" .. line)
+        if not chunk then error(err, 0) end
+        chunk(folder, target)
+      end
+    end
+  end
+  if shamanTimeLoaded then
+    shamanTime = {}
+    loadAddon("ShamanTimeForever", shamanTime)
+  end
+  if cooldownTimeLoaded then
+    cooldownTime = {}
+    loadAddon("CooldownTime", cooldownTime)
   end
 end
 
@@ -627,9 +657,10 @@ end
 if oldLevelTime then addon.WindowModel.SetExternalView = externalView end
 
 
--- Alerts.Notify schreibt für Einträge im Hinweisfenster und dringende Warnungen keine Chatzeile (Karten weiterhin).
--- Die vielen Szenarien, die an den Hinweisen "Hinweis kam / kam nicht" prüfen, zählen weiter über wow.printed:
--- Hinweisfenster-Einträge und dringende Warnungen landen hier zusätzlich, wie früher die Chatzeile.
+-- Alerts.Notify schreibt nur noch eine Chatzeile, wenn die Karte nie erscheint (Karte oder Hinweisfenster genügen).
+-- Die vielen Szenarien, die an den Hinweisen "Hinweis kam / kam nicht" prüfen, zählen weiter über wow.printed: jeder
+-- nicht ausgeblendete Hinweis landet hier zusätzlich. wow.mirrorNotices = false prüft die echte Chatausgabe.
+wow.mirrorNotices = true
 if addon.Alerts then
   local notify = addon.Alerts.Notify
   addon.Alerts.Notify = function(notices, color, options)
@@ -637,9 +668,8 @@ if addon.Alerts then
     for _, entry in ipairs(list) do
       if type(entry) == "string" then entry = { text = entry } end
       local text = addon.Alerts.Resolve(entry.text)
-      local collected = options and options.collect and (entry.rows or addon.db.hintsCollect)
-      local urgent = options and options.urgent  -- dringende Warnungen: Karte ohne Chatzeile
-      if urgent or (collected and not addon.Hints.IsHidden(entry.hideKey or entry.key or text)) then
+      local hidden = options and options.collect and addon.Hints.IsHidden(entry.hideKey or entry.key or text)
+      if wow.mirrorNotices and not hidden then
         table.insert(wow.printed, text)
       end
     end

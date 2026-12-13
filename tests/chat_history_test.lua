@@ -2,6 +2,10 @@
 -- nach langer Pause (echter Login) nicht. Spam-Filter für Betrunken-Meldungen und Zauber-Links im Kampf.
 local chat1 = ChatFrame1
 
+-- Logout vor dem Login (Abbruch im Ladebildschirm): ns.db fehlt noch, die Logout-Callbacks laufen nicht
+wow.fire("PLAYER_LOGOUT")
+expect("Logout vor Login: kein Fehler", #wow.errors, 0)
+
 wow.login()
 addon.Set("restoreChat", true)
 

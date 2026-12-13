@@ -32,7 +32,7 @@ local HistoryWindow = {
 }
 ns.HistoryWindow = HistoryWindow
 
-local MARGIN = 16
+local MARGIN = Widgets.WINDOW_PAD_X  -- Rand links und rechts
 local CHARACTER_ROW_TOP = -44
 local TABS_TOP = -66
 local TAB_ROW_HEIGHT = 20     -- Hauptreiter, die nicht in eine Zeile passen, brechen in weitere Zeilen um
@@ -384,7 +384,7 @@ local function placeContent(subtabRows)
   local contentTop = subtabsTop - (subtabRows - 1) * SUBTAB_ROW_HEIGHT - SUBTABS_TO_CONTENT
   content:ClearAllPoints()
   content:SetPoint("TOPLEFT", MARGIN, contentTop)
-  panel:SetHeight(-contentTop + HistoryWindow.CONTENT_HEIGHT + MARGIN)
+  panel:SetHeight(-contentTop + HistoryWindow.CONTENT_HEIGHT + Widgets.WINDOW_PAD_Y)
 end
 
 function refresh()

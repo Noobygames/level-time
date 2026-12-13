@@ -13,7 +13,6 @@ local ROW_PROFILE = 20
 local PROFILE_NAME_WIDTH = 160
 local PROFILE_SAVE_WIDTH = 120
 local PROFILE_LABEL_OFFSET = 4  -- Beschriftung "Neues Profil:" mittig zur Höhe des Felds
-local PROFILE_BOX_BORDER = 6    -- InputBoxTemplate zeichnet seinen Rand links außerhalb
 local DELETE_PROFILE_POPUP = ns.PopupKey("DELETE_PROFILE")
 
 -- Profile: Liste (Klick wechselt, Rechtsklick löscht), Name + Speichern, Export und Import
@@ -161,7 +160,7 @@ local function addProfileSaver()
   local nameBox = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
   nameBox:SetSize(PROFILE_NAME_WIDTH, Builder.BUTTON_HEIGHT)
   nameBox:SetAutoFocus(false)
-  nameBox:SetPoint("LEFT", label, "RIGHT", Builder.CHOOSER_TAB_GAP + PROFILE_BOX_BORDER, 0)  -- Rand links außerhalb
+  nameBox:SetPoint("LEFT", label, "RIGHT", Builder.CHOOSER_TAB_GAP + Builder.TEXT_INPUT_BORDER, 0)  -- Rand links außerhalb
   local saveButton = Widgets.CreateButton(page, PROFILE_SAVE_WIDTH, Builder.BUTTON_HEIGHT, function()
     ns.ConfirmProfileSave(nameBox:GetText(), function() nameBox:SetText("") end)
   end)

@@ -38,17 +38,17 @@ local Hints = { MIN_AUTO_CLOSE = 5, MAX_AUTO_CLOSE = 120, MAX_ENTRIES = 12 }
 ns.Hints = Hints
 
 local DEFAULT_POSITION = { "TOP", "TOP", -330, -440 }  -- linke Spalte unter Lager/Essen/Schlafsack, nicht über der Spielfigur
-local PADDING = 12
+local PADDING = Widgets.CARD_PADDING
 local MIN_WIDTH = 280
-local HEADER_HEIGHT = 40   -- Widgets.CreateWindowHeader
-local ROW_HEIGHT = 28
+local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
+local ROW_HEIGHT = Widgets.ROW_LIST
 local ICON_SIZE = 20
-local ICON_INSET = 8
-local TEXT_GAP = 6
-local COLUMN_GAP = 16
-local DISMISS_SIZE = 24  -- wie der Schließen-Knopf im Fensterkopf (DESIGN.md)
+local ICON_INSET = Widgets.GROUP_GAP
+local TEXT_GAP = Widgets.GROUP_GAP
+local COLUMN_GAP = Widgets.SECTION_GAP
+local DISMISS_SIZE = Widgets.CLOSE_BUTTON_SIZE  -- wie der Schließen-Knopf im Fensterkopf
 local ACTION_ICON = "Interface\\Buttons\\Arrow-Up-Up"  -- Pfeil hoch, grün eingefärbt (Theme good)
-local ROW_PADDING = 8    -- Luft über und unter dem Text einer Zeile
+local ROW_PADDING = Widgets.GROUP_GAP  -- Luft über und unter dem Text einer Zeile
 local TEXT_MAX_WIDTH = 360
 local FADE_OUT = 0.7
 local BACKGROUND_ALPHA = 0.92

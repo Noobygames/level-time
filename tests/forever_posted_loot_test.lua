@@ -70,3 +70,17 @@ addon.db.postedLoot = true
 addon.ApplySettings()
 wow.fire("CHAT_MSG_RAID", "Gargul: " .. CLOAK, "Lootmeister")
 expect("Forever-Link erkannt", PostedLoot.All()[#PostedLoot.All()].link, CLOAK)
+
+-- Aufforderung hat Vorrang vor dem zuletzt gepostetem Gegenstand; Würfe nach Ablauf und außerhalb zählen nicht
+PostedLoot.Clear()
+wow.state.instance = { name = "Nerub-ar Palast", type = "raid" }
+wow.fire("CHAT_MSG_RAID", "Gedroppt: " .. AXE .. RING .. CLOAK, "Lootmeister")
+wow.fire("CHAT_MSG_RAID_WARNING", "Roll jetzt: " .. AXE .. " 10 sec", "Lootmeister")
+expect("Fenster zeigt die Aufforderung", Window.buttons.frame:GetParent().title:GetText(), AXE)
+expect("Würfelknopf aktiv", Window.buttons.roll[1]:IsEnabled(), true)
+wow.advance(11)
+wow.fire("CHAT_MSG_SYSTEM", "Anna würfelt. Ergebnis: 55 (1-100)")
+expect("Wurf nach Ablauf ignoriert", #PostedLoot.Active().rolls, 0)
+wow.state.instance = nil
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Instanz verlassen beendet die Aufforderung", PostedLoot.Active(), nil)

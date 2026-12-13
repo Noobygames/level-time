@@ -14,6 +14,7 @@ Gilt für jeden neuen oder geänderten Screen im Clickdummy (`docs/clickdummy/pr
 ## Abstände & Größen
 
 - Abstände nur 4 / 8 / 12 / 16 / 24.
+- Im Code nur über die Konstanten in `LevelTimer_Core/Lib/Widgets.lua` (`WINDOW_PAD_X/Y`, `HEADER_HEIGHT`, `CARD_PADDING`, `ICON_TEXT_GAP`, `LINE_GAP`, `GROUP_GAP`, `SECTION_GAP`, `ROW_COMPACT`, `ROW_LIST`).
 - Fenster-Padding 12 x 16, Kopfhöhe 40.
 - Karten-Padding 12 (rundum), Abstand Symbol zu Text 12, Zeilenabstand 4, Balken 8 unter dem Text. Gap in einer Gruppe 8, zwischen Gruppen 16.
 - Radius 6 für Fenster und Panels, 4 für Controls.
@@ -31,6 +32,7 @@ Gilt für jeden neuen oder geänderten Screen im Clickdummy (`docs/clickdummy/pr
 
 - Klein 340 breit (Anzeigen, Karten). Tooltips maximal 420 breit.
 - Mittel 640 x 520. Groß 1000 x 680.
+- Ausnahmen: Dungeon Guide 440 x 520 (Seitenfenster neben dem Spielgeschehen, Porträt plus Text; 640 verdeckt zu viel), Gruppensuche 480 x 680 (folgt Blizzards Gruppensuche).
 - Maximal ca. 60 % der Bildschirmbreite bei 1080p. Lesbar bei UI-Scale 0.64.
 - Maximal 2 Spalten. Eine dritte Spalte wird zum Einblend-Detail.
 - Fensterkopf: Titel links in Gold, Aktionen rechts, Close ganz rechts, Trenner `#333`.
@@ -42,6 +44,7 @@ Gilt für jeden neuen oder geänderten Screen im Clickdummy (`docs/clickdummy/pr
 - Filter oben als Chips oder Dropdowns. Seltene Filter in "Weitere Filter (n aktiv)" einklappen.
 - Maximal 2 Reiter-Ebenen, bevorzugt eine.
 - Ein Primärbutton pro Fenster (goldener Rand), rechts unten.
+- Cooldown Time: Jede Einstellungsseite mit sichtbarer Wirkung hat eine feste Vorschau rechts (Seitenfeld, 200 px breit, `builder.SetSidePanel`; eins je Seite). Sie zeigt die Auswahl sofort und läuft unabhängig von Kampf, gelernten Zaubern und dem Schalter "Aktiv" (aus = blass). Zustände wie Stapel spielt sie als Animation ab. Keine Knöpfe "Vorschau", die nur ein paar Sekunden am Bildschirm zeigen.
 
 ## Ausnahme: dichte Overlays im Kampf
 

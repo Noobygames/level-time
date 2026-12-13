@@ -4,6 +4,7 @@ local state = wow.state
 
 state.knownSpells = { [10432] = true, [10448] = true }
 wow.login({ class = "SHAMAN" })
+cooldownTime.Set("abShowMissing", true)  -- Standard aus: fehlende Buffs nur auf Wunsch abgedunkelt
 wow.advance(1)
 wow.update(1)
 

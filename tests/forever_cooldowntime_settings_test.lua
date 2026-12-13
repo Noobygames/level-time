@@ -13,7 +13,12 @@ end
 
 state.spellNames[324] = "Blitzschlagschild"
 state.knownSpells = { [324] = true }
+-- altes "Leuchten aus" (Schalter der Seite Alarme, entfernt) wird beim Login in die Leuchtart übernommen
+CooldownTimeDB = { settings = { noGlow = { maelstrom = true } } }
 wow.login({ class = "SHAMAN" })
+expect("altes Leuchten aus: nur noch Rand", cooldownTime.db.ruleCfg.maelstrom and cooldownTime.db.ruleCfg.maelstrom.glow, "edge")
+expect("altes Leuchten aus: Eintrag entfernt", cooldownTime.db.noGlow.maelstrom, nil)
+expect("altes Leuchten aus: kein Leuchten", cooldownTime.AuraRules.GlowOn(cooldownTime.AuraRules.ForPlayer()[2]), false)
 wow.advance(1)
 wow.update(1)
 
@@ -32,6 +37,7 @@ expect("Minimap-Winkel Standard", CooldownTimeDB.settings.minimap.angle, 225)
 SlashCmdList.COOLDOWNTIME("")
 local panel = cooldownTime.OptionsWindow.panel
 expectTrue("/ct öffnet die Einstellungen", panel:IsShown())
+expectTrue("Rückfrage Alle zurücksetzen mit Schlüssel des Addons", StaticPopupDialogs[cooldownTime.PopupKey("RESET_ALERTS")] ~= nil)
 SlashCmdList.COOLDOWNTIME("")
 expectTrue("/ct schließt sie wieder", not panel:IsShown())
 button._scripts.OnClick(button, "LeftButton")
@@ -55,26 +61,13 @@ local function rule(id)
 end
 expectTrue("Regel Schild aktiv", rule("shamanShield").active)
 
-expectTrue("Schalter Aktiv gefunden", toggle("CT_OPT_ENABLE", "CT_RULE_SHIELD", false))
+expectTrue("Schalter des Alarms gefunden", toggle("CT_RULE_SHIELD", "CT_SECTION_ALERTS", false))
 expectTrue("Regel in disabled", cooldownTime.db.disabled.shamanShield)
 wow.advance(1)
 wow.update(1)
 expect("abgeschaltete Regel meldet nicht", rule("shamanShield").active, false)
-toggle("CT_OPT_ENABLE", "CT_RULE_SHIELD", true)
+toggle("CT_RULE_SHIELD", "CT_SECTION_ALERTS", true)
 expect("wieder eingeschaltet", cooldownTime.db.disabled.shamanShield, nil)
-
--- Ton je Regel: aus = kein Ton beim Wechsel auf aktiv
-cooldownTime.db.disabled.maelstrom = nil
-toggle("CT_OPT_SOUND", "CT_RULE_MAELSTROM", false)
-expectTrue("Ton aus gespeichert", cooldownTime.db.noSound.maelstrom)
-expect("Ton aus: Regel meldet keinen Ton", cooldownTime.AuraRules.SoundOn(cooldownTime.AuraRules.ForPlayer()[2]), false)
-toggle("CT_OPT_SOUND", "CT_RULE_MAELSTROM", true)
-expect("Ton wieder an", cooldownTime.AuraRules.SoundOn(cooldownTime.AuraRules.ForPlayer()[2]), true)
-
--- Leuchten je Regel
-toggle("CT_OPT_GLOW", "CT_RULE_MAELSTROM", false)
-expectTrue("Leuchten aus gespeichert", cooldownTime.db.noGlow.maelstrom)
-expect("Leuchten aus", cooldownTime.AuraRules.GlowOn(cooldownTime.AuraRules.ForPlayer()[2]), false)
 
 -- Symbolgröße und Ton-Wahl (Wahl spielt zur Probe)
 cooldownTime.Set("iconSize", 80)
@@ -87,7 +80,7 @@ expect("Ton-Wahl gespeichert", cooldownTime.AlertEffects.SoundFile(), cooldownTi
 -- Test-Knopf zeigt die Alarme
 local function clickPreview()
   for _, entry in ipairs(cooldownTime.OptionsWindow.Search(cooldownTime.L.CT_PREVIEW)) do
-    if entry.tipKey == "CT_PREVIEW_TIP" then entry.left._scripts.OnClick(entry.left, "LeftButton") return true end
+    if entry.tipKey == "CT_PREVIEW_COOLDOWNTIME_TIP" then entry.left._scripts.OnClick(entry.left, "LeftButton") return true end
   end
 end
 expectTrue("Test-Knopf geklickt", clickPreview())

@@ -32,9 +32,10 @@ wow.fire("PLAYER_REGEN_ENABLED")
 wow.update(1)
 expect("erledigter Hinweis nach dem Kampf nicht gezeigt", cardTitle(), nil)
 
--- Karten verschwinden nach kurzer Zeit oder fallen aus der vollen Warteschlange: ihr Text steht zusätzlich im Chat
+-- Karten, die aus der vollen Warteschlange fallen, erscheinen nie: nur dann steht ihr Text im Chat
 Alerts.Clear()
 wow.printed = {}
+wow.mirrorNotices = false
 for index = 1, 6 do
   Alerts.Notify({ title = "Karte " .. index, text = "Text " .. index }, Alerts.WARNING_COLOR)
 end
@@ -43,3 +44,23 @@ for _, line in ipairs(wow.printed) do
   if line:find("Text 2", 1, true) then inChat = inChat + 1 end
 end
 expect("verdrängte Erinnerung steht im Chat", inChat, 1)
+local shownInChat = false
+for _, line in ipairs(wow.printed) do
+  if line:find("Text 1", 1, true) or line:find("Text 6", 1, true) then shownInChat = true end
+end
+expect("gezeigte und wartende Karten: keine Chatzeile", shownInChat, false)
+wow.mirrorNotices = true
+
+-- Sofortige Meldung leert die Warteschlange: wartende Karten mit chat stehen danach im Chat
+Alerts.Clear()
+wow.printed = {}
+wow.mirrorNotices = false
+Alerts.Show("Erste", Alerts.WARNING_COLOR, { chat = true })
+Alerts.Show("Wartende", Alerts.WARNING_COLOR, { chat = true })
+Alerts.Show("Sofort", Alerts.WARNING_COLOR, { immediate = true })
+local queuedInChat = false
+for _, line in ipairs(wow.printed) do
+  if line:find("Wartende", 1, true) then queuedInChat = true end
+end
+expect("verdrängte wartende Karte steht im Chat", queuedInChat, true)
+wow.mirrorNotices = true

@@ -12,7 +12,7 @@
 ## IconTexture: Interface\AddOns\LevelTimer\Media\Icon
 ## AddonCompartmentFunc: LevelTimer_OnAddonCompartmentClick
 ## Dependencies: LevelTimer_Core
-## OptionalDeps: LFGForever, CooldownTime
+## OptionalDeps: LFGForever, CooldownTime, ShamanTimeForever
 ## SavedVariables: LevelTimerDB, LevelTimerStatsDB
 # LevelTimerCharDB: veraltet, nur noch geladen, um alte Daten in LevelTimerStatsDB zu übernehmen
 ## SavedVariablesPerCharacter: LevelTimerCharDB

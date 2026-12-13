@@ -285,7 +285,6 @@ locales.enUS = {
   BG_SCORE_TOGGLE = "Show team score",
   BG_SCORE_TOGGLE_TIP = "Shows both teams' score in the battleground window and in the header of the Shift+Tab overview (reinforcements in Alterac Valley), read from the displays at the top center.",
   ROW_BG_SCORE = "Score",
-  BG_ALARM_MESSAGE = "Alarm: %s is under attack!",
   BG_ALARM_SOUND_TOGGLE = "Alarm sound",
   BG_ALARM_SOUND_TOGGLE_TIP = "Plays a warning sound with the alarm. Off: chat line and flashing icon only.",
   BG_ALARM_TOGGLE = "Alarm when your objectives are attacked",

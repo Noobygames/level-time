@@ -42,7 +42,7 @@ end
 expectTrue("Geber bekannt", giver ~= nil)
 local x, y = addon.MapCoords.Translate(1453, giver.x, giver.y, 1429)
 player = { x, y }
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 local list = shown()
 expectTrue("Geber über die Zonengrenze auf der Minimap", #list > 0)
 local centered = false
@@ -66,12 +66,12 @@ expectNear("gedreht: nicht oben", north, 0)
 
 -- In einer Instanz (keine Position): nichts
 player = nil
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 expect("ohne Position keine Symbole", #shown(), 0)
 
 -- Aus: Symbole weg
 player = { x, y }
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 expectTrue("wieder da", #shown() > 0)
 addon.Set("dungeonQuestMinimap", false)
 expect("aus: keine Symbole", #shown(), 0)
@@ -82,7 +82,7 @@ expect("Geber aus: keine Symbole", #shown(), 0)
 -- LT-341: stehender Spieler, Level-Up schaltet neue Angebote frei: Symbole folgen ohne Bewegung
 addon.Set("dungeonQuestGivers", true)
 player = { x, y }
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 local function shownOffers()
   local count = 0
   for _, pin in ipairs(shown()) do count = count + #(pin.offers or {}) end
@@ -95,6 +95,6 @@ local function mapOffers()
 end
 local before = shownOffers()
 wow.levelUp(60, 100000)
-wow.update(0.3)
+wow.advance(0.3) wow.update(0.3)
 expectTrue("Level-Up bringt neue Angebote", mapOffers() > before)
 expect("Symbole folgen im Stehen", shownOffers(), mapOffers())

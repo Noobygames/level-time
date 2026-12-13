@@ -18,7 +18,8 @@ ns.PostedLoot = PostedLoot
 
 PostedLoot.MAX_ENTRIES = 30
 PostedLoot.DEDUP_SECONDS = 60  -- derselbe Link in dieser Zeit ist derselbe Eintrag
-PostedLoot.SHOW_SECONDS = 600  -- so lange nach dem letzten Posten bleibt das Fenster
+PostedLoot.SHOW_SECONDS = 600  -- so lange nach dem letzten Posten bleibt das Fenster bei offener Würfel-Aufforderung
+PostedLoot.IDLE_SECONDS = 60   -- ohne Aufforderung (nur gepostet)
 -- Farbe als Hex (|cff...) oder neueres Format (|cnIQ4:, Forever)
 local ITEM_LINK = "|c[^|]+|Hitem:[^|]+|h%[[^|]-%]|h|r"
 -- Würfelwörter (de, en, fr, es); kleingeschrieben verglichen
@@ -141,6 +142,7 @@ function PostedLoot.OnSystem(text)
   if not args then return end
   local name, roll, min, max = args[1], tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
   if not (name and roll and min and max) or active.byName[name] then return end  -- erster Wurf zählt
+  if active.endsAt and GetTime() > active.endsAt then return end  -- nach Ablauf zählt nichts mehr
   local entry = { name = name, roll = roll, min = min, max = max, order = #active.rolls + 1 }
   active.byName[name] = entry
   table.insert(active.rolls, entry)
@@ -166,6 +168,10 @@ for _, event in ipairs(CHAT_EVENTS) do
   events.Add(event, nil, function(text, sender) PostedLoot.OnChat(text, sender, isWarning) end)
 end
 events.Add("CHAT_MSG_SYSTEM", nil, PostedLoot.OnSystem)
+-- Instanz verlassen: offene Aufforderung beenden (Würfe außerhalb gehören nicht dazu)
+events.Add("PLAYER_ENTERING_WORLD", nil, function()
+  if not inInstance() then PostedLoot.CloseRequest() end
+end)
 
 ns.RegisterApply(function(db)
   compiledRoll = nil  -- Sprache neu lesen

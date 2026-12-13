@@ -88,6 +88,42 @@ wow.update(1.1)
 expectTrue("Plakette ohne Angebot", not mark:IsShown())
 expect("im Log: kein Angebot", #Bags.NpcOffers(264), 0)
 
+-- Questreihe zur Tasche (Mending Communications, ab 56): jeder Geber eines Schritts zeigt die Tasche der Reihe
+wow.state.questLog = {}
+wow.state.level = 56
+wow.fire("QUEST_LOG_UPDATE")
+local first = Bags.NpcOffers(243815)
+expect("erster Schritt bei Sebelia", #first, 1)
+expect("Zeile nennt die Tasche der Reihe", Bags.Line(first[1]), L.BAG_HINT_CHAIN_LINE:format("Hyjal Postal Satchel", 18))
+expect("Vizzie noch ohne Angebot", #Bags.NpcOffers(11118), 0)
+completed[93197] = true
+wow.fire("QUEST_LOG_UPDATE")
+expect("Sebelia fertig", #Bags.NpcOffers(243815), 0)
+expect("zweiter Schritt bei Vizzie", Bags.NpcOffers(11118)[1].leadsTo, 93269)
+completed[93406] = true
+wow.fire("QUEST_LOG_UPDATE")
+expect("Taschen-Quest bei Vizzie", Bags.Line(Bags.NpcOffers(11118)[1]), L.BAG_HINT_LINE:format("Hyjal Postal Satchel", 18))
+
+-- Red Bag (ab 55): Geber ohne bekannten Ort hat nur Plakette und Tooltip, keine Karte
+completed[84135], completed[84137] = true, true
+wow.fire("QUEST_LOG_UPDATE")
+expect("Sebastian ohne Ort: Reihe zur Red Bag", Bags.Line(Bags.NpcOffers(228956)[1]), L.BAG_HINT_CHAIN_LINE:format("Red Bag", 16))
+expect("Nami noch nicht", #Bags.NpcOffers(228216), 0)
+expectTrue("Karten mit Gebern ohne Lücke", #Bags.GiverMapIDs() > 0)
+
+-- Ruf-Händler (Rindenfell-Bau): Einstieg bei Brerufa und Händlerin Dala Fairmaw bis zum Kauf
+FACTION_STANDING_LABEL6 = "Wohlwollend"
+local repLine = L.BAG_HINT_REP_LINE:format("Barkskin Satchel", 18, "Wohlwollend")
+expect("Brerufa: Tasche über Ruf", Bags.Line(Bags.NpcOffers(256978)[1]), repLine)
+expect("Händlerin: Tasche über Ruf", Bags.Line(Bags.NpcOffers(256629)[1]), repLine)
+expect("Hyjal auf der Karte: Sebelia fertig, Brerufa und Händlerin", #Bags.OffersOnMap(2482), 2)
+local ownedBags = {}
+C_Item.GetItemCount = function(itemID) return ownedBags[itemID] or 0 end
+ownedBags[262801] = 1
+wow.fire("BAG_UPDATE_DELAYED")
+expect("gekauft: Händlerin ohne Angebot", #Bags.NpcOffers(256629), 0)
+expect("gekauft: Brerufa ohne Angebot", #Bags.NpcOffers(256978), 0)
+
 -- Aus: keine Zeile, keine Markierung
 wow.state.questLog = {}
 wow.fire("QUEST_LOG_UPDATE")

@@ -28,18 +28,18 @@ local DungeonQuestHint = {
 }
 ns.DungeonQuestHint = DungeonQuestHint
 
-local PADDING = 12
+local PADDING = Widgets.CARD_PADDING
 local MIN_WIDTH = 240
 local MAX_WIDTH = 420  -- DESIGN.md: Tooltip/kleines Fenster; längere Texte enden mit "…" (voller Text im Tooltip)
-local TITLE_HEIGHT = 40  -- Fensterkopf (Widgets.CreateWindowHeader)
-local ROW_TEXT_INSET = 8 -- Texteinzug in der Listenzeile
-local ROW_HEIGHT = 32    -- Zeile mit Text und Detailzeile
-local LINE_GAP = 2
+local TITLE_HEIGHT = Widgets.HEADER_HEIGHT
+local ROW_TEXT_INSET = Widgets.GROUP_GAP  -- Texteinzug in der Listenzeile
+local ROW_HEIGHT = Widgets.ROW_LIST       -- Zeile mit Text und Detailzeile
+local LINE_GAP = 2  -- kleiner als das Raster: Text- und Detailzeile passen sonst nicht in die Listenzeile
 local FADE_OUT = 0.7
 local BACKGROUND_ALPHA = 0.92
 local REFRESH_SECONDS = 1  -- Takt, in dem Detailzeilen (Gebernamen) neu abgefragt werden
 local ACTION_HEIGHT = 22   -- Umschalter "Alle markieren" / "Alle entfernen" unter der Liste
-local ACTION_PADDING = 16
+local ACTION_PADDING = Widgets.BUTTON_TEXT_PADDING
 local panel = Widgets.CreatePanel(ns.GlobalName("DungeonQuestHint"), BACKGROUND_ALPHA)
 table.insert(UISpecialFrames, ns.GlobalName("DungeonQuestHint"))  -- mit ESC schließen
 panel:Hide()
@@ -234,13 +234,14 @@ function DungeonQuestHint.UpdateActions()
   toggleButton:SetWidth(math.max(toggleButton:GetTextWidth(), toggleButton.maxTextWidth or 0) + ACTION_PADDING)
 end
 local FOOTER_HEIGHT = ACTION_HEIGHT + PADDING  -- Knopfzeile mit Abstand zur Liste
-local HIDE_ROW_HEIGHT = 28  -- Zeile mit dem Haken "nicht mehr anzeigen" über den Knöpfen
+local HIDE_ROW_HEIGHT = Widgets.ROW_COMPACT  -- Zeile mit dem Haken "nicht mehr anzeigen" über den Knöpfen
 
 local hideMapID  -- Instanz des gezeigten Hinweises, nil ohne Haken
 local hideCheck = Widgets.CreateCheckbox(panel, function(checked)
   if hideMapID then ns.DungeonQuestHints.SetHidden(hideMapID, checked) end
 end)
-hideCheck:SetPoint("BOTTOMLEFT", PADDING - 4, PADDING + ACTION_HEIGHT + 2)
+-- Die Checkbox-Vorlage hat einen durchsichtigen Rand: um LINE_GAP nach links, damit das Kästchen bündig steht
+hideCheck:SetPoint("BOTTOMLEFT", PADDING - Widgets.LINE_GAP, PADDING + ACTION_HEIGHT + Widgets.LINE_GAP)
 Widgets.AttachTooltip(hideCheck, function() return L.DUNGEON_QUEST_HINT_HIDE_DUNGEON end,
   function() return L.DUNGEON_QUEST_HINT_HIDE_DUNGEON_TIP end)
 

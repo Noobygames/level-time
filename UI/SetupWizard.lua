@@ -18,16 +18,19 @@ local SetupWizard = {}
 ns.SetupWizard = SetupWizard
 
 local WIDTH, HEIGHT = 640, 520
-local PADDING = 16
-local GAP = 8
-local HEADER_HEIGHT = 40
-local FOOTER_HEIGHT = 56
-local ROW_HEIGHT = 32
-local CONTROL_HEIGHT = 32
-local CHECK_SIZE, CHECK_LABEL_AIR = 26, 6
+local PADDING = Widgets.WINDOW_PAD_X
+local GAP = Widgets.GROUP_GAP
+local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
+local FOOTER_HEIGHT = 56  -- Knopf 32 plus je 12 darüber und darunter
+local ROW_HEIGHT = Widgets.ROW_LIST
+local CONTROL_HEIGHT = Widgets.ROW_LIST
+local CHECK_SIZE, CHECK_LABEL_AIR = Widgets.CHECKBOX_SIZE, Widgets.GROUP_GAP
+local CHECK_INSET = Widgets.LINE_GAP  -- die Checkbox-Vorlage hat einen durchsichtigen Rand: so weit nach links
+local SCREEN_OFFSET_Y = 40  -- etwas über der Bildschirmmitte, damit unten die Aktionsleisten frei bleiben
 -- Kästchen plus Abstand zur Beschriftung plus Luft am rechten Rand im Vergleich zur Zeilenbreite
 local CHECK_LABEL_INSET = CHECK_SIZE + Widgets.CHECKBOX_LABEL_GAP + CHECK_LABEL_AIR
-local DOT_GAP = 8
+local DOT_SIZE = 8  -- Schrittpunkte (Widgets.CreateStatusDot)
+local DOT_GAP = Widgets.GROUP_GAP
 local MAX_STEPS = 11
 local BUTTON_MIN_WIDTH = 80
 local LOGIN_DELAY = 8          -- Sekunden nach dem Login, bis der Assistent erscheinen darf
@@ -166,7 +169,7 @@ local STEPS = {
 ---------------------------------------------------------------------------
 local panel = Widgets.CreatePanel(ns.GlobalName("Setup"), 0.95)
 panel:SetSize(WIDTH, HEIGHT)
-panel:SetPoint("CENTER", 0, 40)
+panel:SetPoint("CENTER", 0, SCREEN_OFFSET_Y)
 panel:SetFrameStrata("DIALOG")
 panel:SetScript("OnDragStart", panel.StartMoving)
 panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
@@ -316,7 +319,7 @@ local function placePreview(button, labelKey, y, rightAligned)
 end
 
 local function placeCheck(check, text, y)
-  check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING - 4, -y)
+  check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING - CHECK_INSET, -y)
   check.label:SetText(text)
   check:SetHitRectInsets(0, -(Widgets.CHECKBOX_LABEL_GAP + (check.label:GetStringWidth() or 0)), 0, 0)
   check:Show()
@@ -383,11 +386,11 @@ end
 
 local function showDots()
   local total = #activeSteps
-  local left = -((total * 8) + (total - 1) * DOT_GAP) / 2
+  local left = -((total * DOT_SIZE) + (total - 1) * DOT_GAP) / 2
   for i, dot in ipairs(dots) do
     dot:SetShown(i <= total)
     dot:ClearAllPoints()
-    dot:SetPoint("BOTTOMLEFT", panel, "BOTTOM", left + (i - 1) * (8 + DOT_GAP), (FOOTER_HEIGHT - 8) / 2)
+    dot:SetPoint("BOTTOMLEFT", panel, "BOTTOM", left + (i - 1) * (DOT_SIZE + DOT_GAP), (FOOTER_HEIGHT - DOT_SIZE) / 2)
     dot:SetStatus(i == current and "gold" or (i < current and "good" or "muted"))
   end
 end
@@ -413,7 +416,7 @@ refresh = function()
   stepText:SetText(L[step.text])
   stepText:ClearAllPoints()
   stepText:SetPoint("TOPLEFT", stepTitle, "BOTTOMLEFT", 0, -GAP)
-  local top = HEADER_HEIGHT + PADDING + 24 + GAP + math.ceil(stepText:GetStringHeight() or 16) + PADDING
+  local top = HEADER_HEIGHT + PADDING + STEP_ICON_SIZE + GAP + math.ceil(stepText:GetStringHeight() or 16) + PADDING
   if step.chipWidgets then top = top + placeChips(step.chipWidgets, db, top) + GAP end
   for _, check in ipairs(step.toggleWidgets or {}) do
     check:ClearAllPoints()

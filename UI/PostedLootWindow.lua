@@ -15,7 +15,7 @@ ns.PostedLootWindow = PostedLootWindow
 local MAX_ROLL_LINES = 8
 local MAX_HISTORY_LINES = 4
 local ROLL_MAIN, ROLL_OFF = 100, 99
-local BUTTON_HEIGHT = 22
+local BUTTON_HEIGHT = ns.Widgets.ROW_COMPACT
 local BUTTON_GAP = 8
 local DEFAULT_POS = { "RIGHT", "RIGHT", -40, 0 }
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -65,12 +65,14 @@ local function historyLines(skip)
   return table.concat(lines, "\n")
 end
 
--- Letzter sichtbarer Eintrag (nil = nichts zu zeigen)
+-- Sichtbarer Eintrag (nil = nichts zu zeigen): die offene Aufforderung, sonst der zuletzt gepostete
 local function current()
   local list = PostedLoot.All()
-  local last = list[#list]
-  if not last or last == dismissed or GetTime() - last.at > PostedLoot.SHOW_SECONDS then return nil end
-  return last
+  local entry = PostedLoot.Active() or list[#list]
+  if not entry or entry == dismissed then return nil end
+  local limit = PostedLoot.Active() == entry and PostedLoot.SHOW_SECONDS or PostedLoot.IDLE_SECONDS
+  if GetTime() - entry.at > limit then return nil end
+  return entry
 end
 
 local function sample()
@@ -83,9 +85,11 @@ end
 
 function PostedLootWindow.Refresh()
   if not ns.db then return end
+  local wasShown = card.frame:IsShown()
   local entry = previewing and sample() or current()
   if not entry or not ns.db.postedLoot then
     card.frame:Hide()
+    if wasShown then ns.RefreshTasks() end
     return
   end
   local isRequest = previewing or PostedLoot.Active() == entry
@@ -102,6 +106,7 @@ function PostedLootWindow.Refresh()
     content = { frame = buttons.frame, height = BUTTON_HEIGHT } })
   for _, button in ipairs(buttons.roll) do button:SetEnabled(isRequest) end
   card.frame:Show()
+  if not wasShown then ns.RefreshTasks() end  -- Sekundentakt (ns.Every) nur bei sichtbarem Fenster
 end
 
 local function doRoll(max)
@@ -115,6 +120,8 @@ local function createButtons()
   for _, max in ipairs({ ROLL_MAIN, ROLL_OFF }) do
     local button = ns.Widgets.CreateButton(frame, 70, BUTTON_HEIGHT, function() doRoll(max) end)
     button.max = max
+    ns.Widgets.AttachTooltip(button, function() return string.format(L.POSTED_LOOT_ROLL, max) end,
+      function() return max == ROLL_MAIN and L.POSTED_LOOT_ROLL_MAIN_TIP or L.POSTED_LOOT_ROLL_OFF_TIP end)
     button:SetPoint("LEFT", previous or frame, previous and "RIGHT" or "LEFT", previous and BUTTON_GAP or 0, 0)
     list[#list + 1] = button
     previous = button
@@ -128,7 +135,7 @@ local function createButtons()
   return { frame = frame, roll = list, close = close }
 end
 
-card = ns.Card.Create(ns.GlobalName("PostedLoot"), { bodySpacing = 2, width = 300 })
+card = ns.Card.Create(ns.GlobalName("PostedLoot"), { bodySpacing = ns.Widgets.LINE_GAP, width = 340 })
 card.frame:SetFrameStrata("DIALOG")
 ns.Widgets.EnableItemLinks(card.frame)  -- Links im Text: Tooltip, Shift-Klick
 buttons = createButtons()

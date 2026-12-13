@@ -26,6 +26,23 @@ expectTrue("Level Time ohne Fläche", addon.EditMode.Overlay("main") == nil or n
 SlashCmdList.COOLDOWNTIME("edit")
 expectTrue("/ct edit beendet ihn", not cooldownTime.EditMode.IsActive())
 
+-- Fußknopf "Layout bearbeiten" von Level Time: auf dem Reiter Cooldown Time dessen Edit-Modus, sonst der von Level Time
+local window = addon.OptionsWindow
+local footerEdit = addon.OptionsCore.editModeButton
+window.panel:Show()
+window.ShowPage(TAB)
+footerEdit._scripts.OnClick(footerEdit, "LeftButton")
+expectTrue("Fußknopf auf dem Reiter: Cooldown Time", cooldownTime.EditMode.IsActive() and not addon.EditMode.IsActive())
+expectTrue("Fußknopf schließt das Fenster", not window.panel:IsShown())
+cooldownTime.EditMode.Leave()
+window.panel:Show()
+window.ShowPage(window.PageKeys()[1].tab)
+footerEdit._scripts.OnClick(footerEdit, "LeftButton")
+expectTrue("Fußknopf auf anderem Reiter: Level Time", addon.EditMode.IsActive() and not cooldownTime.EditMode.IsActive())
+expectTrue("Level Time zeigt keine Fläche von Cooldown Time", cooldownTime.EditMode.Overlay("cooldowns") == nil
+  or not cooldownTime.EditMode.Overlay("cooldowns"):IsShown())
+addon.EditMode.Leave()
+
 -- Reiter nach Battle Time mit den vier Seiten als Unterseiten
 local tabs, subs = {}, {}
 for _, entry in ipairs(addon.OptionsWindow.PageKeys()) do
@@ -104,6 +121,16 @@ addon.OptionsWindow.ResetPage("CT_PAGE_BARS")
 expect("Seite zurückgesetzt: Leiste an", cooldownTime.db.cdBarShow, true)
 expect("Seite zurückgesetzt: Richtung", cooldownTime.db.cdGrow, "right")
 expect("Seite zurückgesetzt: Abstand", cooldownTime.db.cdSpacing, cooldownTime.SettingDefault("cdSpacing"))
+
+-- Zurücksetzen wendet die Einstellung im Addon an, dem sie gehört (nicht nur im Fenster-Gastgeber Level Time)
+local appliedByCooldownTime = 0
+local realApply = cooldownTime.ApplySettings
+cooldownTime.ApplySettings = function(...) appliedByCooldownTime = appliedByCooldownTime + 1 return realApply(...) end
+cooldownTime.Set("cdSpacing", cooldownTime.SettingDefault("cdSpacing") + 5)
+appliedByCooldownTime = 0
+addon.OptionsWindow.ResetPage("CT_PAGE_BARS")
+expectTrue("Zurücksetzen wendet Cooldown Time an", appliedByCooldownTime >= 1)
+cooldownTime.ApplySettings = realApply
 
 -- Sprache folgt Level Time
 addon.Set("language", "deDE")

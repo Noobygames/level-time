@@ -5,52 +5,39 @@ import (
 	"testing"
 )
 
-// Gesamtgröße der Aura-Dateien aller Themen (TGA unkomprimiert, 32 Bit)
-const auraBudgetBytes = 3 << 20
+// Gesamtgröße der Aura-Dateien aller Arten (TGA unkomprimiert, 32 Bit): 50 Stile x (4 Formen x 6 Stufen + 4 Schicht-Formen
+// x 5 Stufen; volle Schichten sind große Bilder)
+const auraBudgetBytes = 150 << 20
 
-func TestAuraSprites(t *testing.T) {
-	if n := len(auraThemes()); n != 10 {
-		t.Fatalf("Themen = %d, erwartet 10", n)
-	}
+func TestAuraPieces(t *testing.T) {
 	total := 0
-	for _, th := range auraThemes() {
-		files := auraFiles(th)
-		if len(files) != auraVariants+2 {
-			t.Fatalf("%s: %d Dateien, erwartet %d", th.key, len(files), auraVariants+2)
+	for _, theme := range auraStyleOrder {
+		if n := len(auraStyleSets[theme]()); n != 5 {
+			t.Fatalf("%s: %d Stile, erwartet 5", theme, n)
 		}
-		for name, img := range files {
-			if b := img.Bounds(); b.Dx() != auraMotifSize || b.Dy() != auraMotifSize {
-				t.Fatalf("%s: Größe %v", name, b)
+		pieces, err := auraPieces(theme)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 0
+		for _, sh := range auraShapes() {
+			want += auraSteps + 1
+			if sh.maxOf != "" {
+				want--
 			}
-			visible, edge, hot := 0, 0, 0
-			for y := 0; y < auraMotifSize; y++ {
-				for x := 0; x < auraMotifSize; x++ {
-					p := img.NRGBAAt(x, y)
-					if p.A > 8 {
-						visible++
-						if x < 2 || y < 2 || x > auraMotifSize-3 || y > auraMotifSize-3 {
-							edge++
-						}
-					}
-					if p.A > 200 && int(p.R)+int(p.G)+int(p.B) > 450 {
-						hot++
-					}
-				}
+		}
+		if len(pieces) != 5*want {
+			t.Fatalf("%s: %d Bilder", theme, len(pieces))
+		}
+		for name, p := range pieces {
+			if p.w != pow2(p.w) || p.h != pow2(p.h) || p.w > auraSize || p.h > auraSize {
+				t.Errorf("%s %s: Größe %dx%d keine Zweierpotenz bis %d", theme, name, p.w, p.h, auraSize)
 			}
-			if visible < 150 {
-				t.Errorf("%s: fast leer (%d sichtbare Pixel)", name, visible)
+			var buf bytes.Buffer
+			if err := writeTGA(&buf, p.img); err != nil {
+				t.Fatal(err)
 			}
-			if edge != 0 {
-				t.Errorf("%s: Bild am Rand abgeschnitten (%d Pixel)", name, edge)
-			}
-			if hot == 0 {
-				t.Errorf("%s: kein heller Kern", name)
-			}
-			var a, b bytes.Buffer
-			if writeTGA(&a, img) != nil || writeTGA(&b, auraFiles(th)[name]) != nil || !bytes.Equal(a.Bytes(), b.Bytes()) {
-				t.Errorf("%s: nicht deterministisch", name)
-			}
-			total += a.Len()
+			total += buf.Len()
 		}
 	}
 	if total > auraBudgetBytes {
@@ -58,15 +45,56 @@ func TestAuraSprites(t *testing.T) {
 	}
 }
 
-func TestAuraLayouts(t *testing.T) {
-	want := map[string][]int{"Ring": {2, 2, 2, 2, 2}, "Top": {1, 1, 1, 1, 1}, "Sides": {2, 2, 2, 2, 2}}
-	for _, l := range auraLayouts {
-		if len(l.steps) != 5 {
-			t.Errorf("%s: %d Stufen", l.name, len(l.steps))
+// Kein Stil darf am Rand des 256er Ankers abgeschnitten werden (dort endet die Textur im Spiel)
+func TestAuraNotClipped(t *testing.T) {
+	for _, theme := range auraStyleOrder {
+		for si, st := range auraStyleSets[theme]() {
+			for hi, sh := range auraShapes() {
+				for k := 1; k <= auraSteps+1; k++ {
+					img := renderStep(st, sh, k, auraSeedOf(si, hi, k), 1)
+					edge := 0
+					for i := 0; i < auraSize; i++ {
+						for _, p := range [][2]int{{i, 0}, {i, auraSize - 1}, {0, i}, {auraSize - 1, i}} {
+							if img.NRGBAAt(p[0], p[1]).A > 40 {
+								edge++
+							}
+						}
+					}
+					if edge > 0 {
+						t.Errorf("%s %s %s Stufe %d: %d Pixel am Rand", theme, st.name, sh.key, k, edge)
+					}
+				}
+			}
 		}
-		for k, s := range l.steps {
-			if len(s) != want[l.name][k] {
-				t.Errorf("%s Stufe %d: %d Motive", l.name, k+1, len(s))
+	}
+}
+
+func TestAuraDeterministic(t *testing.T) {
+	st, sh := auraStyleSets["Lightning"]()[0], auraShapes()[0]
+	a, b := renderStep(st, sh, 3, auraSeedOf(0, 0, 3), 1), renderStep(st, sh, 3, auraSeedOf(0, 0, 3), 1)
+	if !bytes.Equal(a.Pix, b.Pix) {
+		t.Error("Bild nicht deterministisch")
+	}
+}
+
+// Schicht-Formen: zwischen zwei Ringen bleibt eine dunkle Fuge (sonst verschmelzen fünf Schichten unter ADD zu einer
+// weißen Fläche). Ringe 2 und 3 liegen bei Radius 38 und 52; auf Radius 45 rechts der Mitte deckt keiner mehr als
+// gapAlpha (Pixelmitte liegt 6,5 statt 7 vom Ring 3).
+func TestAuraLayersKeepGap(t *testing.T) {
+	var ring auraShape
+	for _, sh := range auraShapes() {
+		if sh.key == "RingLayers" {
+			ring = sh
+		}
+	}
+	const gapAlpha = 32
+	x, y := int(auraCenter+45), int(auraCenter)
+	for _, theme := range auraStyleOrder {
+		for si, st := range auraStyleSets[theme]() {
+			for _, k := range []int{2, 3} {
+				if a := renderStep(st, ring, k, auraSeedOf(si, 4, k), 1).NRGBAAt(x, y).A; a > gapAlpha {
+					t.Errorf("%s %s Ring %d: Deckkraft %d in der Fuge", theme, st.name, k, a)
+				}
 			}
 		}
 	}

@@ -7,7 +7,9 @@ end
 
 local CHECKS = {
   "LT725.cooldowns.groups",
-  "LT720.sprites.slots",
+  "LT740.reals.currency", "LT740.reals.reset",
+  "LT720.sprites.slots", "LT756.ct.icons", "LT754.glow.nativeOverlay", "LT754.glow.findButtons",
+  "LT754.glow.containerAnchor", "LT754.glow.combatReanchor",
   "LT592.bg.status",
   "LT593.bg.overview",
   "LT600.bg.marks",

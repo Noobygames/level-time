@@ -27,12 +27,16 @@ dry-run:
 	$(RUN) -dry-run -yes $(ARGS)
 
 # ZIPs für CurseForge oder manuelle Installation: dist/LevelTimer-<version>.zip, dist/StreamGoal-<version>.zip und
-# dist/LevelTimer_Core-<version>.zip und dist/BattleTime-<version>.zip (eigene CurseForge-Projekte)
+# dist/LevelTimer_Core-<version>.zip, dist/BattleTime-<version>.zip, dist/CooldownTime-<version>.zip,
+# dist/CooldownTime_Core-<version>.zip und dist/ShamanTimeForever-<version>.zip (eigene CurseForge-Projekte)
 package:
 	$(RUN) -addons LevelTimer,LevelTimer_Archive -package "$(CURDIR)/dist/LevelTimer-$(VERSION).zip"
 	$(RUN) -addons LevelTimer_Core -package "$(CURDIR)/dist/LevelTimer_Core-$(VERSION).zip"
 	$(RUN) -addons StreamGoal -package "$(CURDIR)/dist/StreamGoal-$(VERSION).zip"
 	$(RUN) -addons BattleTime -package "$(CURDIR)/dist/BattleTime-$(VERSION).zip"
+	$(RUN) -addons CooldownTime -package "$(CURDIR)/dist/CooldownTime-$(VERSION).zip"
+	$(RUN) -addons CooldownTime_Core -package "$(CURDIR)/dist/CooldownTime_Core-$(VERSION).zip"
+	$(RUN) -addons ShamanTimeForever -package "$(CURDIR)/dist/ShamanTimeForever-$(VERSION).zip"
 
 # Debug-Log von Level Time (/lt debug log, /lt debug check) aus den SavedVariables als JSON Lines ausgeben (nur lesen)
 debuglog:
@@ -52,7 +56,7 @@ extract-check:
 
 # CurseForge-Logo und Addon-Icon aus tools/artwork neu erzeugen
 artwork:
-	go -C $(ARTWORK) run . -logo "$(CURDIR)/curseforge/logo.png" -icon "$(CURDIR)/Media/Icon.tga" -goal-logo "$(CURDIR)/curseforge/streamgoal/logo.png" -goal-icon "$(CURDIR)/StreamGoal/Media/Icon.tga" -battle-logo "$(CURDIR)/curseforge/battletime/logo.png" -battle-icon "$(CURDIR)/BattleTime/Media/Icon.tga" -core-logo "$(CURDIR)/curseforge/core/logo.png" -cooldown-logo "$(CURDIR)/curseforge/cooldowntime/logo.png" -glint "$(CURDIR)/Media/Glint.tga" -bars "$(CURDIR)/Media" -wheel "$(CURDIR)/StreamGoal/Media" -sparkles "$(CURDIR)/Media" -auras "$(CURDIR)/CooldownTime/Media/Auras"
+	go -C $(ARTWORK) run . -logo "$(CURDIR)/curseforge/logo.png" -icon "$(CURDIR)/Media/Icon.tga" -goal-logo "$(CURDIR)/curseforge/streamgoal/logo.png" -goal-icon "$(CURDIR)/StreamGoal/Media/Icon.tga" -battle-logo "$(CURDIR)/curseforge/battletime/logo.png" -battle-icon "$(CURDIR)/BattleTime/Media/Icon.tga" -cooldown-icon "$(CURDIR)/CooldownTime/Media/Icon.tga" -core-logo "$(CURDIR)/curseforge/core/logo.png" -cooldown-logo "$(CURDIR)/curseforge/cooldowntime/logo.png" -cooldown-core-logo "$(CURDIR)/curseforge/cooldowntimecore/logo.png" -shaman-logo "$(CURDIR)/curseforge/shamantimeforever/logo.png" -glint "$(CURDIR)/Media/Glint.tga" -bars "$(CURDIR)/Media" -wheel "$(CURDIR)/StreamGoal/Media" -sparkles "$(CURDIR)/Media" -auras "$(CURDIR)/CooldownTime_Core/Media/Auras" -aura-data "$(CURDIR)/CooldownTime_Core/UI/AuraStyleData.lua"
 
 # Speedrun-Rekorde von speedrun.com holen und Speedrun/SpeedrunRecords.lua neu schreiben (braucht Internet)
 records:

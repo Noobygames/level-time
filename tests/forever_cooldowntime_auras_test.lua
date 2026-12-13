@@ -6,6 +6,9 @@ local state = wow.state
 local LIGHTNING_SHIELD, FLAME_SHOCK = 10432, 10448
 state.knownSpells = { [LIGHTNING_SHIELD] = true, [FLAME_SHOCK] = true, [8050] = true }
 wow.login({ class = "SHAMAN" })
+expect("Standard: kein fehlt-Symbol", cooldownTime.db.abShowMissing, false)
+cooldownTime.db.abShowMissing = true
+cooldownTime.ApplySettings()
 wow.advance(1)
 wow.update(1)
 
@@ -84,6 +87,10 @@ wow.fire("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 7 } })
 wow.fire("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 7 } })
 wow.runTimers()
 expect("Kampf: ein Neuaufbau je Frame", (rawget(container("buffs"), "_rebuilds") or 0) - rebuildsBefore, 1)
+-- Zielwechsel im Kampf: nur der Container der Debuff-Zeile (Ziel) baut neu auf
+local targetBefore = rawget(container("debuffs"), "_rebuilds") or 0
+wow.fire("PLAYER_TARGET_CHANGED")
+expect("Zielwechsel im Kampf: Debuff-Container baut neu auf", (rawget(container("debuffs"), "_rebuilds") or 0) - targetBefore, 1)
 state.combatLockdown, state.aurasSecret = false, false
 wow.fire("PLAYER_REGEN_ENABLED")
 expect("nach der Sperre wieder Lua-Symbole", row("debuffs").buttons[1]:IsShown(), true)

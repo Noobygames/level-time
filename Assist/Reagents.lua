@@ -98,13 +98,20 @@ function Reagents.LowLimit(scale)
   return math.max(Reagents.MIN_LOW, math.floor(ns.db.reagentLow * scale + 0.5))
 end
 
+-- Warnt ein Addon mit der Cooldown-Engine (z.B. Shaman Time Forever: Ankh) schon selbst vor diesem Gegenstand?
+local function coveredElsewhere(item)
+  return CooldownTimeCore ~= nil and CooldownTimeCore.CoversItem ~= nil and CooldownTimeCore.CoversItem(item)
+end
+
 -- Reagenzien der bekannten Zauber: { { item, low, count } }; count nil = unbekannt
 function Reagents.Tracked()
   local tracked = {}
   if not Reagents.IsAvailable() then return tracked end
   for _, need in ipairs(Reagents.CLASSES[className()]) do
     for _, option in ipairs(need) do
-      if knowsAny(option.spells) then
+      if coveredElsewhere(option.item) then
+        break
+      elseif knowsAny(option.spells) then
         table.insert(tracked, { item = option.item, low = Reagents.LowLimit(option.scale),
           count = itemCount(option.item) })
         break

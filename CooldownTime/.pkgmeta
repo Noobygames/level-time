@@ -1,0 +1,9 @@
+# Konfiguration für den BigWigs-Packager (Schritt in .github/workflows/release.yml, Klon mit CooldownTime/ als Wurzel).
+package-as: CooldownTime
+
+# Abhängigkeiten auf CurseForge (Slugs): Unterbau und Engine sind Pflicht, Level Time optional (eigener Reiter)
+required-dependencies:
+  - level-time-core
+  - cooldown-time-core
+optional-dependencies:
+  - level-time

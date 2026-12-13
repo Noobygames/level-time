@@ -33,9 +33,9 @@ tick()
 local shown = Hud.State()
 expect("Karte an: sichtbar", shown.shown, true)
 expect("zwei Ziele gezeichnet", #shown.map.pins, 2)
-expectNear("x aus normierter Position", shown.map.pins[1].x, 0.5 * 220, 0.6)
+expectNear("x aus normierter Position", shown.map.pins[1].x, 0.5 * 240, 0.6)
 expect("Flagge mit Position gezeichnet, ohne Position nicht (LT-599)", #shown.map.flags, 1)
-expectNear("Flagge x", shown.map.flags[1].x, 0.3 * 220, 0.6)
+expectNear("Flagge x", shown.map.flags[1].x, 0.3 * 240, 0.6)
 expect("kein Alarm: kein Blinken", shown.map.pins[1].flashing, false)
 
 -- Prüfungen LT599.bg.flag / LT630.bg.map mit echten Frames: die geben gesetzte Anker nicht als Feld zurück (_points

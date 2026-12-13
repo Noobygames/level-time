@@ -1,12 +1,16 @@
 -- Taschen-Daten ns.BagData (nur WoW Forever und Classic Era): Quests mit Taschen-Belohnung und Gegner, die eine Tasche
--- fallen lassen. Von Hand gepflegt (Herkunft: sources.md, Abschnitt 4); Stand 2026-11-16.
+-- fallen lassen. Von Hand gepflegt (Herkunft: sources.md, Abschnitt 4); Stand 2026-12-12.
 -- ns.BagData = {
 --   quests = { [questID] = { item = itemID, slots = Plätze, name = Taschenname (enUS, Rückfall ohne Client-Name),
 --              minLevel, faction = "A"/"H" (nil = beide), forever = true (nur WoW Forever: Era kennt Quest/Item nicht),
 --              pre = { alle diese Vorquests }, preAny = { eine davon },
---              givers = { { kind = "npc"/"object", id, uiMapID, x, y (0-1) }, ... } } },
+--              givers = { { kind = "npc"/"object", id, uiMapID, x, y (0-1) }, ... } } }, (Ort unbekannt: ohne
+--              uiMapID/x/y, dann nur Plakette und Tooltip)
+--   Schritt einer Questreihe zur Tasche: statt item/slots/name nur leadsTo = questID der Taschen-Quest (gleiche Felder
+--   minLevel, faction, forever, pre, givers); sein Geber zeigt "Questreihe zur Tasche: ..."
+--   Ruf-Händler mit Tasche: Schlüssel = Name (kein questID), vendor = true, item, slots, name, standing = nötige Rufstufe
+--   (1-8 wie FACTION_STANDING_LABEL), minLevel, forever, givers = der Händler; Schritte dorthin: leadsTo = dieser Schlüssel
 --   mobs   = { [npcID] = { item, slots, name } } }
--- Offen: Red Bag (Quest 84146, 16 Plätze) fehlt, die Questdaten kennen sie nicht.
 local _, ns = ...
 local flavor = ns.Client.Flavor()
 if flavor ~= "forever" and flavor ~= "classic_era" then return end
@@ -43,6 +47,27 @@ local quests = {
     givers = { { kind = "npc", id = 3978, uiMapID = 1456, x = 0.344, y = 0.469 } } },
   [3628] = { item = 10959, slots = 16, name = "Demon Hide Sack", minLevel = 45, pre = { 3627 },
     givers = { { kind = "npc", id = 7572, uiMapID = 1435, x = 0.343, y = 0.661 } } },
+  -- Questreihe zur "Red Bag" (ehemals SoD-Rune): Tanaris (Wrack am Strand) -> Insel (Sebastian Jurgens, Ort unbekannt)
+  -- -> Everlook (Nami) -> Taschen-Quest 84146
+  [84135] = { leadsTo = 84146, minLevel = 55, forever = true,
+    givers = { { kind = "object", id = 456682, uiMapID = 1446, x = 0.592, y = 0.915 } } },
+  [84137] = { leadsTo = 84146, minLevel = 55, pre = { 84135 }, forever = true,
+    givers = { { kind = "object", id = 456682, uiMapID = 1446, x = 0.592, y = 0.915 },
+      { kind = "object", id = 456685, uiMapID = 1446, x = 0.592, y = 0.915 } } },
+  [84138] = { leadsTo = 84146, minLevel = 55, pre = { 84137 }, forever = true,
+    givers = { { kind = "npc", id = 228956 } } },
+  [84146] = { item = 226697, slots = 16, name = "Red Bag", minLevel = 55, pre = { 84138 }, forever = true,
+    givers = { { kind = "npc", id = 228216, uiMapID = 1452, x = 0.612, y = 0.370 } } },
+  -- Questreihe "Mending Communications": Hyjal (Sebelia) -> Everlook (Vizzie) -> Taschen-Quest 93269
+  [93197] = { leadsTo = 93269, minLevel = 56, forever = true,
+    givers = { { kind = "npc", id = 243815, uiMapID = 2482, x = 0.708, y = 0.514 } } },
+  [93406] = { leadsTo = 93269, minLevel = 56, pre = { 93197 }, forever = true,
+    givers = { { kind = "npc", id = 11118, uiMapID = 1452, x = 0.612, y = 0.388 } } },
+  -- Rindenfell-Bau (Hyjal): Tasche beim Rüstmeister ab Wohlwollend (15 Deadwood Tribal Beads), Einstieg bei Brerufa
+  [93952] = { leadsTo = "barkskinSatchel", minLevel = 54, forever = true,
+    givers = { { kind = "npc", id = 256978, uiMapID = 2482, x = 0.206, y = 0.714 } } },
+  barkskinSatchel = { vendor = true, item = 262801, slots = 18, name = "Barkskin Satchel", standing = 6, minLevel = 54,
+    forever = true, givers = { { kind = "npc", id = 256629, uiMapID = 2482, x = 0.210, y = 0.784 } } },
   [93269] = { item = 260307, slots = 18, name = "Hyjal Postal Satchel", minLevel = 56, pre = { 93406 }, forever = true,
     givers = { { kind = "npc", id = 11118, uiMapID = 1452, x = 0.614, y = 0.388 } } },
 }

@@ -25,18 +25,39 @@ func main() {
 	battleLogoPath := flag.String("battle-logo", "curseforge/battletime/logo.png", "Ziel für das Battle-Time-Logo (PNG)")
 	battleIconPath := flag.String("battle-icon", "BattleTime/Media/Icon.tga", "Ziel für das Battle-Time-Icon (TGA)")
 	coreLogoPath := flag.String("core-logo", "curseforge/core/logo.png", "Ziel für das Logo von Level Time Core (PNG)")
+	cooldownIconPath := flag.String("cooldown-icon", "CooldownTime/Media/Icon.tga", "Ziel für das Cooldown-Time-Icon (TGA)")
 	cooldownLogoPath := flag.String("cooldown-logo", "curseforge/cooldowntime/logo.png", "Ziel für das Cooldown-Time-Logo (PNG)")
+	cooldownCoreLogoPath := flag.String("cooldown-core-logo", "curseforge/cooldowntimecore/logo.png", "Ziel für das Logo von Cooldown Time Core (PNG)")
+	shamanLogoPath := flag.String("shaman-logo", "curseforge/shamantimeforever/logo.png", "Ziel für das Shaman-Time-Forever-Logo (PNG)")
 	glintPath := flag.String("glint", "Media/Glint.tga", "Ziel für das Funkeln der Beute-Glitzer (TGA)")
 	barsDir := flag.String("bars", "Media", "Ordner für die Balkentexturen (TGA)")
 	wheelDir := flag.String("wheel", "StreamGoal/Media", "Ordner für die Teile des Glücksrads von Level Time Goals (TGA)")
 	sparklesDir := flag.String("sparkles", "Media", "Ordner für die Beute-Glitzer-Effekttexturen (TGA)")
 	sparklePreview := flag.String("sparkle-preview", "", "Nur: Kontaktbogen der Glitzer-Stile als PNG schreiben (Prüfhilfe, nicht im Repo ablegen)")
-	aurasDir := flag.String("auras", "CooldownTime/Media/Auras", "Ordner für die Aura-Sprites von Cooldown Time (TGA)")
-	aurasPreview := flag.String("aura-preview", "", "Nur: Vorschau-PNGs der Aura-Sprites in diesen Ordner schreiben (Prüfhilfe, nicht im Repo ablegen)")
+	aurasDir := flag.String("auras", "CooldownTime_Core/Media/Auras", "Ordner für die Aura-Sprites von Cooldown Time (TGA)")
+	auraData := flag.String("aura-data", "CooldownTime_Core/UI/AuraStyleData.lua", "Lua-Datei mit der Lage der Aura-Sprites (wird erzeugt)")
+	aurasOnly := flag.Bool("auras-only", false, "Nur die Aura-Sprites und ihre Lua-Daten schreiben (Logos usw. bleiben unberührt)")
+	auraStyles := flag.String("aura-styles", "", "Nur: Stil-Vorschläge der Stapel-Auren als PNG je Schadensart in diesen Ordner schreiben (Prüfhilfe)")
+	auraAtlas := flag.String("aura-atlas", "", "Nur: Atlas-PNGs der Stil-Vorschläge (Schichten ohne Hintergrund) für die animierte Vorschau")
 	flag.Parse()
 
-	if *aurasPreview != "" {
-		if err := runAuraPreview(*aurasPreview); err != nil {
+	if *auraAtlas != "" {
+		if err := runAuraAtlas(*auraAtlas); err != nil {
+			fmt.Fprintln(os.Stderr, "Fehler:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *aurasOnly {
+		if err := runAuras(*aurasDir, *auraData); err != nil {
+			fmt.Fprintln(os.Stderr, "Fehler:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *auraStyles != "" {
+		if err := runAuraStyles(*auraStyles); err != nil {
 			fmt.Fprintln(os.Stderr, "Fehler:", err)
 			os.Exit(1)
 		}
@@ -67,13 +88,27 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}
+	ctIcon := renderCooldown(iconSize, iconStyle, cooldownTimeIcon)
+	if err := writeFile(*cooldownIconPath, func(f *os.File) error { return writeTGA(f, ctIcon) }); err != nil {
+		fmt.Fprintln(os.Stderr, "Fehler:", err)
+		os.Exit(1)
+	}
 	if err := writeLogo("Core-Logo", *coreLogoPath, renderCore(logoSize, logoStyle)); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}
-	if err := writeLogo("Cooldown-Time-Logo", *cooldownLogoPath, renderCooldown(logoSize, logoStyle)); err != nil {
-		fmt.Fprintln(os.Stderr, "Fehler:", err)
-		os.Exit(1)
+	for _, logo := range []struct {
+		name, path string
+		icon       cooldownIcon
+	}{
+		{"Cooldown-Time-Logo", *cooldownLogoPath, cooldownTimeIcon},
+		{"Cooldown-Time-Core-Logo", *cooldownCoreLogoPath, cooldownCoreIcon},
+		{"Shaman-Time-Forever-Logo", *shamanLogoPath, shamanTimeIcon},
+	} {
+		if err := writeLogo(logo.name, logo.path, renderCooldown(logoSize, logoStyle, logo.icon)); err != nil {
+			fmt.Fprintln(os.Stderr, "Fehler:", err)
+			os.Exit(1)
+		}
 	}
 	if err := runGlint(*glintPath); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
@@ -91,7 +126,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}
-	if err := runAuras(*aurasDir); err != nil {
+	if err := runAuras(*aurasDir, *auraData); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
 		os.Exit(1)
 	}

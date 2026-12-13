@@ -18,6 +18,8 @@ local LFGWindow = ns.LFGWindow
 local LFGFilters = ns.LFGFilters
 
 local PAD, GAP = LFGWindow.PAD, LFGWindow.GAP
+local LINE_GAP = Widgets.LINE_GAP
+local EMPTY_TEXT_TOP = 48  -- Hinweis "keine Gruppen" etwa eine halbe Karte unter der Kopfzeile
 local ROLE_ORDER, SOLO_ROLE_KEYS = LFGWindow.ROLE_ORDER, LFGWindow.SOLO_ROLE_KEYS
 local newButton, newCheck, retext = LFGWindow.NewButton, LFGWindow.NewCheck, LFGWindow.Retext
 local entriesOf = LFGWindow.EntriesOf
@@ -158,10 +160,10 @@ local listWidth = LFGWindow.WIDTH - 2 * PAD - SCROLLBAR_SPACE
 local header = CreateFrame("Frame", nil, searchTab)  -- Anker der Liste unter den Filtern, trägt die Hinweiszeile
 header:SetSize(listWidth, 1)
 local countText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- "n ausgeblendet"
-countText:SetPoint("BOTTOMRIGHT", header, "TOPRIGHT", -4, 2)
+countText:SetPoint("BOTTOMRIGHT", header, "TOPRIGHT", -LINE_GAP, LINE_GAP)
 countText:SetTextColor(Theme.RGB("muted"))
 local hintText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- ohne Auswahl: Hinweis
-hintText:SetPoint("BOTTOMLEFT", header, "TOPLEFT", 4, 2)
+hintText:SetPoint("BOTTOMLEFT", header, "TOPLEFT", LINE_GAP, LINE_GAP)
 hintText:SetTextColor(Theme.RGB("muted"))
 
 -- Abschnittsnamen wie Blizzards Liste (LFG_LIST_CATEGORY_*), sonst unsere
@@ -249,7 +251,7 @@ local function createRow(index)
   row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- Passung (Symbol) unter dem Alter
   row.level:SetWidth(COLUMN_WIDTHS.age)
   row.level:SetJustifyH("RIGHT")
-  row.level:SetPoint("TOPRIGHT", row.age, "BOTTOMRIGHT", 0, -4)
+  row.level:SetPoint("TOPRIGHT", row.age, "BOTTOMRIGHT", 0, -LINE_GAP)
   row.roles = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")  -- je Platz ein Rollen-Symbol
   row.roles:SetJustifyH("RIGHT")
   row.roles:SetPoint("RIGHT", row, "RIGHT", -(COLUMN_WIDTHS.age + 14), CARD_GAP / 2)
@@ -257,10 +259,10 @@ local function createRow(index)
   row.title:SetPoint("TOPLEFT", 10, -10)
   row.title:SetPoint("RIGHT", row.roles, "LEFT", -8, 0)
   row.activity = newText(row, "GameFontDisable")
-  row.activity:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -4)
+  row.activity:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -LINE_GAP)
   row.activity:SetPoint("RIGHT", row.roles, "LEFT", -8, 0)
   row.comment = newText(row, "GameFontHighlightSmall")
-  row.comment:SetPoint("TOPLEFT", row.activity, "BOTTOMLEFT", 0, -4)
+  row.comment:SetPoint("TOPLEFT", row.activity, "BOTTOMLEFT", 0, -LINE_GAP)
   row.comment:SetPoint("RIGHT", row.roles, "LEFT", -8, 0)
   -- Abschnittskopf: Name mit Zahl links, Blizzards Plus/Minus rechts
   row.sectionLabel = newText(row, "GameFontNormal")
@@ -429,7 +431,7 @@ scrollBar:SetHeight(LIST_HEIGHT)
 header:SetPoint("TOPRIGHT", moreButton, "BOTTOMRIGHT", -SCROLLBAR_SPACE, -LIST_GAP)
 
 local emptyText = searchTab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-emptyText:SetPoint("TOP", header, "BOTTOM", 0, -48)
+emptyText:SetPoint("TOP", header, "BOTTOM", 0, -EMPTY_TEXT_TOP)
 emptyText:SetWidth(listWidth - 2 * PAD)
 emptyText:SetTextColor(Theme.RGB("muted"))
 parts.emptyText = emptyText

@@ -76,7 +76,8 @@ ns.OnLevelCompleted(function(completedLevel)
   announce(text)
 end)
 
--- Zuwachs (Leben, Mana, Werte) als eigene Chatzeile kurz nach der Zusammenfassung
+-- Zuwachs (Leben, Mana, Werte) als eigene Chatzeile kurz nach der Zusammenfassung; nicht, wenn das Level-Up-Fenster
+-- (UI/LevelUpWindow.lua) dieselben Werte zeigt
 ns.LevelGains.OnReady(function(_, gains)
-  if gains and ns.db.levelUpGains then ns.Print(table.concat(ns.LevelGains.Lines(gains), "  |  ")) end
+  if gains and ns.db.levelUpGains and not ns.db.levelUpWindow then ns.Print(table.concat(ns.LevelGains.Lines(gains), "  |  ")) end
 end)

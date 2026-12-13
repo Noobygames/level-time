@@ -45,12 +45,13 @@ jobs:
         with:
           args: -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       # Weitere Addons mit eigenem CurseForge-Projekt (ID in ihrer .toc, Abhängigkeiten in ihrer .pkgmeta): Level Time Goals
-      # (StreamGoal/), Level Time Core (LevelTimer_Core/) und Battle Time (BattleTime/). Der Packager erwartet ein Addon im
+      # (StreamGoal/), Level Time Core (LevelTimer_Core/), Battle Time (BattleTime/), Cooldown Time (CooldownTime/), dessen
+      # Engine Cooldown Time Core (CooldownTime_Core/) und Shaman Time Forever (ShamanTimeForever/). Der Packager erwartet ein Addon im
       # Wurzelverzeichnis eines Git-Repos (-t verlangt ein .git darin): je Ordner ein Klon, dessen Wurzel der Ordner ist und
       # dessen Verlauf nur dessen Commits enthält (das gibt auch das Changelog). Tags werden mit umgeschrieben.
       - name: Split sister addon histories
         run: |
-          for dir in StreamGoal LevelTimer_Core BattleTime; do
+          for dir in StreamGoal LevelTimer_Core BattleTime CooldownTime CooldownTime_Core ShamanTimeForever; do
             git clone -q . "split-$dir"
             (cd "split-$dir" && git filter-branch -f --subdirectory-filter "$dir" --tag-name-filter cat -- --all && git checkout -q "$GITHUB_REF_NAME")
           done
@@ -76,6 +77,27 @@ jobs:
           GITHUB_OAUTH: ""
         with:
           args: -t split-BattleTime -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-CooldownTime -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-CooldownTime_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-ShamanTimeForever -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       # Die ZIPs der weiteren Addons an dasselbe GitHub-Release hängen (der Packager legt sie in split-*/.release ab),
       # damit dort alle Addons zum Download liegen
       - name: Attach sister addon zips to GitHub release

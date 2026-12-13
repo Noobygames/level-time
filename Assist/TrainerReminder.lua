@@ -34,11 +34,7 @@ end
 ns.OnLevelStarted(function(newLevel)
   if not ns.db.remindTrainer or not TrainerReminder.IsAvailable() then return end
   if not TrainerReminder.HasNewSpells(newLevel) then return end
-  local text = string.format(L.REMIND_TRAINER, newLevel)
-  -- Das Level-Up-Fenster zeigt die neuen Fähigkeiten des Lehrers selbst (sofern bekannt): nur die Chatzeile, kein Popup
-  if ns.db.levelUpWindow and #ns.TrainerCache.ForLevel(newLevel) > 0 then
-    ns.Print(text)
-    return
-  end
+  -- Das Level-Up-Fenster zeigt die neuen Fähigkeiten des Lehrers selbst (sofern bekannt): weder Popup noch Chatzeile
+  if ns.db.levelUpWindow and #ns.TrainerCache.ForLevel(newLevel) > 0 then return end
   notifyTrainer(newLevel)
 end)

@@ -1,0 +1,16 @@
+-- Texte frFR von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit make locale ARGS="-dir ShamanTimeForever/Locales -file ...".
+local _, ns = ...
+if ns.INERT then return end
+ns.locales.frFR = {
+  OPTIONS_TAB_SHAMANTIMEFOREVER = "%s",
+  STF_RULE_BLOODLUST = "Furie sanguinaire / Héroïsme",
+  STF_RULE_CLEARCASTING = "Clairvoyance active",
+  STF_RULE_ELEMENTAL_MASTERY = "Maîtrise élémentaire",
+  STF_RULE_IMBUE = "Enchantement d'arme absent (Furie des vents, Langue de feu, ...)",
+  STF_RULE_MAELSTROM = "Arme Maelstrom : 5 charges",
+  STF_RULE_NATURES_SWIFTNESS = "Rapidité de la nature",
+  STF_RULE_SHAMANISTIC_RAGE = "Rage chamanique",
+  STF_RULE_SHIELD = "Bouclier manquant (Foudre, Eau)",
+  STF_ANKH_TIP = "Réincarnation nécessite un ankh – encore %d dans vos sacs.",
+  STF_RULE_ANKH = "Ankh presque épuisé",
+}

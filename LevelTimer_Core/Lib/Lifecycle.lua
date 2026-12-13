@@ -602,6 +602,8 @@ LevelTimerCore.Define("Lifecycle", function(_, ns)
 
   ns.RegisterEvent("PLAYER_LOGOUT", function()
     ns.Debug("core", "logout")
+    -- Logout vor fertigem Login (Abbruch im Ladebildschirm, Fehler beim Laden der Daten): ns.db fehlt noch
+    if not loggedIn then return end
     runAll(logoutCallbacks)
   end)
 end)

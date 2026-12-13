@@ -7,7 +7,7 @@
 -- höchstens ein Alarm in DEDUPE_SECONDS, insgesamt höchstens einer je THROTTLE_SECONDS (Ton).
 -- Die Karte (UI/BattlegroundMap.lua) lässt das Symbol des Ziels blinken (Alarm.Flashing).
 -- Fojji hat keinen Alarm; es markiert nur umkämpfte Ziele mit pulsierendem Ring (FojjiCore_Battlegrounds/Chart.lua:329-343),
--- Ansagewörter in Init.lua:595. Ton und Chatzeile sind hier neu.
+-- Ansagewörter in Init.lua:595. Der Ton ist hier neu; keine Chatzeile (die Ansage des Schlachtfelds steht schon im Chat).
 local _, ns = ...
 if ns.INERT then return end
 ns.RegisterDefaults({ settings = { bgAlarm = true, bgAlarmSound = true } })
@@ -18,7 +18,7 @@ ns.BattlegroundAlarm = BattlegroundAlarm
 
 local OBSERVE_SECONDS = 1
 local DEDUPE_SECONDS = 15  -- derselbe Angriff aus Ansage und Kartensymbol
-local THROTTLE_SECONDS = 3  -- Abstand zweier Töne
+local THROTTLE_SECONDS = 12  -- Abstand zweier Töne
 local FLASH_SECONDS = 10  -- so lange blinkt das Symbol
 local ALARM_SOUND = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959  -- wie die Bereit-Meldung (UI/BattlegroundDisplay.lua)
 local OTHER = { Alliance = "Horde", Horde = "Alliance" }
@@ -26,7 +26,6 @@ local OTHER = { Alliance = "Horde", Horde = "Alliance" }
 local owned = {}  -- [Name klein] = true: zuletzt von der eigenen Fraktion gehalten
 local alarmed = {}  -- [Name klein] = GetTime() des letzten Alarms
 local lastSoundAt = -THROTTLE_SECONDS
-local displayNames = {}  -- [Name klein] = Anzeigename beim letzten Abfragen
 
 local function ownFaction()
   local faction = UnitFactionGroup and UnitFactionGroup("player")
@@ -39,7 +38,6 @@ local function observe()
   if not (own and Status.IsInBattleground()) then return end
   for _, point in ipairs(Status.Points()) do
     local lname = point.name:lower()
-    displayNames[lname] = point.name
     local holder = Status.Holder(point)
     if holder then owned[lname] = holder == own end
   end
@@ -53,7 +51,6 @@ function BattlegroundAlarm.Assault(lname, attacker)
   local now = GetTime()
   if alarmed[lname] and now - alarmed[lname] < DEDUPE_SECONDS then return false end
   alarmed[lname] = now
-  ns.Print(string.format(ns.L.BG_ALARM_MESSAGE, displayNames[lname] or lname))
   if ns.db.bgAlarmSound and PlaySound and now - lastSoundAt >= THROTTLE_SECONDS then
     lastSoundAt = now
     PlaySound(ALARM_SOUND)
@@ -82,5 +79,5 @@ end
 Status.OnAssault(BattlegroundAlarm.Assault)
 ns.Every(OBSERVE_SECONDS, observe, function() return ns.db ~= nil and ns.db.bgAlarm == true end)
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-  owned, alarmed, displayNames = {}, {}, {}
+  owned, alarmed = {}, {}
 end)
