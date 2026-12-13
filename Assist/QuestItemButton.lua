@@ -15,7 +15,8 @@
 --   Ziel        Namensplaketten, die C_QuestLog.UnitIsRelatedToActiveQuest als Questgegner meldet (wie QuestMarks.lua,
 --               nur wo es das gibt) oder deren Tooltip ein offenes Questziel nennt (Lib/QuestTooltip.lua; Forever
 --               meldet Gegner, von denen man nur etwas looten muss, nicht als quest-related, Debug-Log 2026-11-08:
---               Elementarsklave mit "Armschienen der Erdbindung: 0/4" im Tooltip, questRelated false), dazu gelernte Gegner offener Ziele
+--               Elementarsklave mit "Armschienen der Erdbindung: 0/4" im Tooltip, questRelated false), die Gegner
+--               offener Töte-Ziele der Zone aus dem Zieltext (QUEST_MONSTERS_KILLED), dazu gelernte Gegner offener Ziele
 --               (QuestMobs.lua, Roadmap 342; erfüllte Ziele
 --               fallen heraus). Knopf type "macro": "/cleartarget", je Name "/targetexact <Name>" (sichtbare Plaketten
 --               zuletzt, sie gewinnen), höchstens MAX_MACRO Zeichen. Optional (questTargetMarker) danach
@@ -264,15 +265,30 @@ local function clearSet(set)
   for key in pairs(set) do set[key] = nil end
 end
 
--- Zieltexte des Questlogs (NormalizeObjective) nach Stand: { open = {}, finished = {} }; neu nach Questlog-Änderung
+-- Gegnername eines offenen Töte-Ziels aus dem Zieltext ("Pesthundwelpe getötet: 3/10", globales Format
+-- QUEST_MONSTERS_KILLED, Forever-Log 2026-12-13); nil, wenn der Text anders aussieht (Retail: Zähler vorne)
+local slainFormat
+local function slainName(objective)
+  if objective.kind ~= "monster" or objective.finished == true or type(objective.text) ~= "string" then return nil end
+  if slainFormat == nil then
+    slainFormat = type(QUEST_MONSTERS_KILLED) == "string" and ns.ChatPatterns.Compile(QUEST_MONSTERS_KILLED) or false
+  end
+  local args = slainFormat and ns.ChatPatterns.Match(objective.text, slainFormat)
+  return args and args[1] ~= "" and args[1] or nil
+end
+
+-- Zieltexte des Questlogs (NormalizeObjective) nach Stand: { open = {}, finished = {}, slain = { { questID, name } } };
+-- neu nach Questlog-Änderung
 local function questLogObjectives()
   if logObjectives then return logObjectives end
-  logObjectives = { open = {}, finished = {} }
+  logObjectives = { open = {}, finished = {}, slain = {} }
   for _, entry in ipairs(ns.QuestLog.Entries()) do
     for _, objective in ipairs(ns.QuestLog.Objectives(entry.questID)) do
       if objective.name ~= "" then
         logObjectives[objective.finished == true and "finished" or "open"][objective.name] = true
       end
+      local name = slainName(objective)
+      if name then table.insert(logObjectives.slain, { questID = entry.questID, name = name }) end
     end
   end
   return logObjectives
@@ -338,6 +354,10 @@ local function collectTargetNames()
   local visible = plateNames()
   for _, name in ipairs(visible) do visibleSet[name] = true end
   shownMobNames = nil
+  -- Gegner offener Töte-Ziele der Zone (ohne Lernen; Vorquests von Dungeonquests draußen genauso)
+  for _, slain in ipairs(questLogObjectives().slain) do
+    if not visibleSet[slain.name] and QuestItem.IsInZone(slain.questID) then addName(slain.name) end
+  end
   if ns.db.questLearning then
     shownMobNames = ns.QuestMobs.OpenMobNames()
     for _, name in ipairs(shownMobNames) do

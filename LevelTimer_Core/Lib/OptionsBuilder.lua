@@ -1255,9 +1255,30 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- set(key), nameOf(key) -> Text für Anzeige und Liste (wenn name fehlt), setting/reset/advanced/enabled optional };
     -- group = Überschrift (Text) über dem ersten Eintrag der Gruppe, die Einträge einer Gruppe stehen nebeneinander;
     -- font = Schriftpfad, in dem der Eintrag in der Liste steht; Tooltip aus <label>_TIP
+    -- Direkt untereinander stehende Dropdowns bilden eine Gruppe: ihre Knöpfe beginnen in einer Spalte hinter der
+    -- längsten Beschriftung und sind gleich breit (sonst steht jede Auswahl an anderer Stelle)
+    local dropdownRun  -- { page, nextY = Zeile nach dem letzten Dropdown, members = { { label, button, width } } }
+
+    local function alignDropdownRun(run)
+      local labelWidth, buttonWidth = 0, 0
+      for _, member in ipairs(run.members) do
+        labelWidth = math.max(labelWidth, member.label:GetStringWidth())
+        buttonWidth = math.max(buttonWidth, member.width or 0)
+      end
+      for _, member in ipairs(run.members) do
+        member.button:ClearAllPoints()
+        member.button:SetPoint("LEFT", member.label, "LEFT", labelWidth + CHOOSER_TAB_GAP, 0)
+        if buttonWidth > 0 then member.button:SetWidth(buttonWidth) end
+      end
+    end
+
     function builder.AddDropdown(dropdown)
       beginItem(dropdown)
       local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      if not (dropdownRun and dropdownRun.page == page and dropdownRun.nextY == nextRowY) then
+        dropdownRun = { page = page, members = {} }
+      end
+      local run = dropdownRun
       addRow(label, 0)
       local button
       button = track(Widgets.CreateButton(page, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, function()
@@ -1284,6 +1305,9 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       table.insert(chooserRows, { label = label, tabs = { button } })
       index(localized(dropdown.label), dropdown.label .. "_TIP", label, button)
       nextRowY = nextRowY - ROW_CHOOSER
+      local member = { label = label, button = button }
+      table.insert(run.members, member)
+      run.nextY = nextRowY
       local updateChanged = attachChanged(button, button, currentItem.resets, { button },
         dropdown.setting and function() return dropdown.nameOf(dropdown.get(defaultsFor(dropdown))) end)
       local updateLock = attachLock(dropdown, button, label, button, localized(dropdown.label), dropdown.label .. "_TIP")
@@ -1293,8 +1317,9 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         setMeasuredText(label, "SetText", L[dropdown.label])
         if setMeasuredText(button, "SetText", dropdown.nameOf(dropdown.get(db))) then
           Widgets.SetButtonText(button, button:GetText(), BUTTON_ROW_MIN_WIDTH)
-          button:SetWidth(button:GetWidth() + DROPDOWN.ARROW_SIZE)
+          member.width = button:GetWidth() + DROPDOWN.ARROW_SIZE
         end
+        alignDropdownRun(run)
         applyEnabled(dropdown.enabled, db, label, button)
       end)
       endItem()

@@ -50,7 +50,7 @@ read_globals = {
   "CreateVector2D", "date", "debugprofilestop", "debugstack", "DeclineGroup", "DeclineGuild", "DeclineQuest",
   "DEFAULT_CHAT_FRAME", "DELETE_ITEM_CONFIRM_STRING", "DeleteCursorItem", "CursorHasItem", "ClearCursor", "DoEmote", "DressUpFrame",
   "DressUpFrameResetButton", "DressUpModelFrame", "EditModeManagerFrame", "Enum", "ERR_INV_FULL", "ERR_OUT_OF_MANA",
-  "ERR_ZONE_EXPLORED", "ERR_ZONE_EXPLORED_XP", "EventToastManagerFrame", "FauxScrollFrame_GetOffset",
+  "ERR_ZONE_EXPLORED", "QUEST_MONSTERS_KILLED", "ERR_ZONE_EXPLORED_XP", "EventToastManagerFrame", "FauxScrollFrame_GetOffset",
   "FCF_OpenTemporaryWindow", "FCF_SelectDockFrame", "FCF_SetChatWindowFontSize", "FCFDock_GetSelectedWindow",
   "FCFDock_UpdateTabs", "FlashClientIcon", "FlightMap_FlightPointPinMixin",
   "FloatingChatFrame_UpdateBackgroundAnchors", "HideUIPanel", "GameFontNormalLarge", "GameRulesUtil", "GameTimeFrame",

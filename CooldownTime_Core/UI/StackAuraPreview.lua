@@ -136,13 +136,18 @@ end
 function Preview.State()
   local list = {}
   for _, box in ipairs(boxes) do
-    local shown = 0
+    local shown, visiblePaths = 0, {}
     for _, layer in ipairs(box.layers) do
       if layer[1] and layer[1]:IsShown() then shown = shown + 1 end
     end
+    for _, layer in ipairs({ box.maxLayer, unpack(box.layers) }) do
+      for _, texture in ipairs(layer) do
+        if texture:IsShown() then visiblePaths[#visiblePaths + 1] = texture:GetTexture() end
+      end
+    end
     list[#list + 1] = { id = box.rule.id, stacks = box.stacks, shownSteps = shown,
       max = box.maxLayer ~= nil and box.maxLayer[1]:IsShown(), path = box.layers[1] and box.layers[1][1]:GetTexture(),
-      alpha = box.frame:GetAlpha(), visible = panel:IsVisible() }
+      alpha = box.frame:GetAlpha(), visible = panel:IsVisible(), visiblePaths = visiblePaths }
   end
   return list
 end

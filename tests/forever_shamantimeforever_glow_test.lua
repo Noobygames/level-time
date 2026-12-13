@@ -95,6 +95,17 @@ wow.fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", BOLT1)
 tick()
 expect("Blizzard aus: unseres wieder an", rule("maelstrom").slots[1].glowShown, true)
 
+-- Blitzschlag als Makro (Forever: Makro mit Zauber liefert "macro", Spell-ID, "spell"); leeres Makro zählt nicht
+state.actions[5], state.actions[6] = { "macro", BOLT4, "spell" }, { "macro", 7, nil }
+wow.fire("ACTIONBAR_SLOT_CHANGED", 5)
+tick()
+expect("Makro mit Blitzschlag gefunden", rule("maelstrom").slots[1].button, "ActionButton5")
+expect("Makro leuchtet bei 5 Stapeln", rule("maelstrom").slots[1].glowShown, true)
+expect("Makro ohne Zauber: kein Knopf", #rule("maelstrom").slots, 1)
+state.actions[5], state.actions[6] = { "spell", BOLT1 }, nil
+wow.fire("ACTIONBAR_SLOT_CHANGED", 5)
+tick()
+
 -- Editor: "keiner" bleibt aus (überschreibt die Voreinstellung Blitzschlag), dann Erdschock wählen
 SlashCmdList.SHAMANTIMEFOREVER("")
 local window = shamanTime.OptionsWindow

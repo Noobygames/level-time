@@ -27,6 +27,8 @@ local SPRITE_SIZE = 256
 local CHECK_INTERVAL = 0.25
 local HOLDER_LEVEL = 5
 
+-- Standardgröße: der Kranz soll grob um den Charakter liegen (256er Anker allein ist dafür zu klein)
+local DEFAULT_SCALE = 1.6
 local anchor = CreateFrame("Frame", ns.GlobalName("StackAuras"), UIParent)
 anchor:SetSize(SPRITE_SIZE, SPRITE_SIZE)
 
@@ -110,12 +112,23 @@ local function initializeSlot(entry, slot, button)
   -- 256er Knöpfe liegen über der Bildmitte (auch mit Halter-Alpha 0): keine Maus fangen, sonst blockieren sie Klicks
   -- auf Gegner und ein Rechtsklick bräche den Buff ab (AuraButton hat OnClick)
   button:EnableMouse(false)
-  local bar = CreateFrame("StatusBar", nil, button)
-  bar:SetAllPoints(button)
-  if bar.SetFillStyle and Enum and Enum.StatusBarFillStyle then bar:SetFillStyle(Enum.StatusBarFillStyle.StandardNoRangeFill) end
+  -- Blizzard richtet denselben Knopf oft erneut ein (Forever: 10 Einrichtungen je Stufe): Leiste und Bilder des Knopfs
+  -- wiederverwenden. Neue Leisten ließen die alten samt Bildern am Knopf stehen, die beim Umstellen nicht mitzogen
+  -- (Kampf zeigte alte und neue Formen übereinander, Screenshot 2026-12-13).
+  local known = entry.slotLayers[button]
+  local bar = known and known.bar
+  if not bar then
+    bar = CreateFrame("StatusBar", nil, button)
+    bar:SetAllPoints(button)
+    if bar.SetFillStyle and Enum and Enum.StatusBarFillStyle then bar:SetFillStyle(Enum.StatusBarFillStyle.StandardNoRangeFill) end
+  end
   button:SetApplicationBar(bar, { minApplications = stacks, maxApplications = stacks })
-  -- je Knopf ein Eintrag: richtet Blizzard denselben Knopf erneut ein, ersetzt er den alten statt die Liste zu verlängern
-  entry.slotLayers[button] = { layer = newLayer(bar, def, slot), step = slot }
+  if known and known.step == slot then
+    composeLayer(bar, def, slot, known.layer)
+  else
+    if known then setLayerShown(known.layer, false) end
+    entry.slotLayers[button] = { layer = newLayer(bar, def, slot), step = slot, bar = bar }
+  end
   entry.slots[slot] = (entry.slots[slot] or 0) + 1
 end
 
@@ -267,11 +280,12 @@ function StackAuras.State()
       if count > 0 then shown = shown + 1 end
       textures = textures + count
     end
-    local slotTextures, slotSecret, slotPath, pathRead, all = 0, 0, nil, false, #entry.maxLayer
+    local slotTextures, slotSecret, slotPath, slotStep, pathRead, all = 0, 0, nil, nil, false, #entry.maxLayer
     for _, layer in ipairs(entry.layers) do all = all + #layer end
     for _, slot in pairs(entry.slotLayers) do
       all = all + #slot.layer
-      if not pathRead then slotPath, pathRead = slot.layer[1]:GetTexture(), true end  -- Pfad kann geheim sein: nicht testen
+      -- Pfad kann geheim sein: nicht testen
+      if not pathRead then slotPath, slotStep, pathRead = slot.layer[1]:GetTexture(), slot.step, true end
       for _, texture in ipairs(slot.layer) do
         -- Schichten in Blizzards Container: IsShown kann geheim sein (Forever, Prüfung LT720 vom 2026-12-13)
         local isShown = texture:IsShown()
@@ -281,7 +295,8 @@ function StackAuras.State()
     local theme, style, layout = chosenStyle(entry.def)
     list[#list + 1] = { id = entry.def.ruleId, theme = theme, style = style, layout = layout, slots = slots,
       luaLayers = shown, luaTextures = textures, luaMax = entry.maxLayer[1]:IsShown(),
-      luaPath = entry.layers[1][1]:GetTexture(), slotPath = slotPath, slotTextures = slotTextures, slotSecret = slotSecret,
+      luaPath = entry.layers[1][1]:GetTexture(), slotPath = slotPath, slotStep = slotStep, slotTextures = slotTextures,
+      slotSecret = slotSecret,
       allTextures = all }
   end
   return { available = CustomAuraContainerGroupDefaultOptions ~= nil, built = holder ~= nil, failed = containerFailed == true,
@@ -290,6 +305,7 @@ end
 
 ns.Frames.Register({
   id = "stackAuras", frame = anchor, label = "CT_STACKAUR_FRAME", default = { "CENTER", "CENTER", 0, 0 },
+  defaultScale = DEFAULT_SCALE,
   preview = StackAuras.Preview,
   hide = function() ns.Set("saEnabled", false) end,
 })
