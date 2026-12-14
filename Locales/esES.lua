@@ -2883,4 +2883,6 @@ ns.locales.esES = {
   BAG_HINT_REP_LINE = "Bolsa por reputación: %s (%d casillas, desde %s)",
   POSTED_LOOT_ROLL_MAIN_TIP = "Tirada principal (necesidad): tira 1-100.",
   POSTED_LOOT_ROLL_OFF_TIP = "Tirada secundaria (necesidad secundaria): tira 1-99, pierde ante cualquier tirada principal.",
+  RAID_COMBAT_LOG = "Registro de combate en bandas",
+  RAID_COMBAT_LOG_TIP = "Activa el registro de combate al entrar en una banda (como /combatlog) y lo desactiva al salir. Un registro de combate iniciado por ti sigue activo.",
 }

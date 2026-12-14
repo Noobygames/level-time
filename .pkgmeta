@@ -9,12 +9,12 @@ move-folders:
 
 # Eigene CurseForge-Projekte (eigene Pakete über release.yml): der Unterbau ist Pflicht (die CurseForge-App installiert
 # ihn mit), das Schlachtfeld-Addon Battle Time nur optional (Spieler installieren es bei Bedarf selbst).
-# shortcut: cooldown-time, cooldown-time-core und shaman-time-forever fehlen, bis CurseForge die Projekte freigibt
-# (Verweise auf nicht freigegebene Projekte lehnt das Hochladen mit 400 ab); danach wieder eintragen
 required-dependencies:
   - level-time-core
 optional-dependencies:
   - battle-time
+  - cooldown-time
+  - shaman-time-forever
 
 ignore:
   - tests

@@ -220,3 +220,27 @@ expect("Instanzleiter zurück", ChatTypeInfo.INSTANCE_CHAT_LEADER.b, 0.04)
 expect("Originale vergessen", addon.character.chatColorOriginals, nil)
 
 expect("keine Fehler", #wow.errors, 0)
+
+---------------------------------------------------------------------------
+-- Kampflog im Schlachtzug: an beim Betreten, aus beim Verlassen; eigenes Log des Spielers bleibt
+---------------------------------------------------------------------------
+expect("Kampflog Standard an", addon.db.raidCombatLog, true)
+wow.state.instance = { name = "Geschmolzener Kern", type = "raid" }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Schlachtzug: Kampflog an", LoggingCombat(), true)
+wow.state.instance = nil
+wow.fire("ZONE_CHANGED_NEW_AREA")
+expect("verlassen: Kampflog aus", LoggingCombat(), false)
+wow.state.instance = { name = "Todesminen", type = "party" }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Dungeon: kein Kampflog", LoggingCombat(), false)
+LoggingCombat(true)
+wow.state.instance = nil
+wow.fire("ZONE_CHANGED_NEW_AREA")
+expect("eigenes Kampflog bleibt", LoggingCombat(), true)
+LoggingCombat(false)
+addon.Set("raidCombatLog", false)
+wow.state.instance = { name = "Geschmolzener Kern", type = "raid" }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("aus: kein Kampflog", LoggingCombat(), false)
+wow.state.instance = nil

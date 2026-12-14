@@ -6,7 +6,7 @@ Values for the CurseForge and Wago project forms.
 
 - **Project name:** Shaman Time Forever
 - **Logo:** `logo.png` (512x512, own artwork; regenerate with `make artwork`, `tools/artwork/draw_cooldown_family.go`)
-- **Summary:** Ready-made shaman alerts for WoW Forever: missing shield and weapon imbue, procs, Maelstrom stacks, cooldowns and trinkets.
+- **Summary:** Shaman alerts for WoW Forever: missing Lightning Shield and weapon imbue, Maelstrom Weapon stacks, Clearcasting, Ankhs and cooldowns. No WeakAuras needed.
 - **Class:** Addons
 - **Main category:** Class: Shaman (additional: Buffs & Debuffs, Combat; Wago: Buffs & Debuffs, Combat); comments allowed; distribution to 3rd party allowed; source GitHub, no automatic packaging (the release workflow packs the subfolder)
 - **License:** Apache License 2.0 (same as `LICENSE` in the repository)
@@ -14,7 +14,7 @@ Values for the CurseForge and Wago project forms.
 
 ## Description
 
-Content of `description.md`.
+Content of `description.md`. Its images are `images/*` on `main` (raw.githubusercontent.com), so they only show after the push to `main`. Upload the same files to the CurseForge gallery with the alt texts as titles.
 
 ## Relations
 

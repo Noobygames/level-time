@@ -7,6 +7,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-14",
+    entries = {
+      { kind = "new",
+        deDE = "Beim Betreten eines Schlachtzugs wird das Kampflog automatisch eingeschaltet und beim Verlassen wieder aus (abschaltbar unter Komfort).",
+        enUS = "Entering a raid now turns on the combat log automatically and turns it off again when you leave (can be disabled under Comfort).",
+        frFR = "En entrant dans un raid, le journal de combat s'active automatiquement et se désactive en sortant (désactivable dans Confort).",
+        esES = "Al entrar en una banda, el registro de combate se activa automáticamente y se desactiva al salir (se puede desactivar en Comodidad)." },
+    },
+  },
+  {
     date = "2026-12-13",
     entries = {
       { kind = "fix", addon = "CooldownTime_Core",

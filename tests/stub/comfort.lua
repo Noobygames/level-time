@@ -99,3 +99,10 @@ for index = 1, 4 do
 end
 function ConfirmLootSlot(slot) comfortAction("confirmBind", slot) end
 function RequestTimePlayed() end
+-- Kampflog (/combatlog): state.combatLogging
+COMBATLOGENABLED = "Kampflog wird aufgezeichnet."
+COMBATLOGDISABLED = "Kampflog wird nicht mehr aufgezeichnet."
+function LoggingCombat(enabled)
+  if enabled ~= nil then state.combatLogging = enabled == true end
+  return state.combatLogging == true
+end
