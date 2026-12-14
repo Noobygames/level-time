@@ -9,6 +9,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-14",
     entries = {
+      { kind = "fix", addon = "CooldownTime_Core",
+        deDE = "Gestapelte Stapel-Auren (Ringe, Kapseln, Bögen, Säulen) wachsen jetzt vom Charakter nach außen, statt zu einer Zielscheibe zu schrumpfen; Säulen bleiben neben dem Charakter.",
+        enUS = "Stacked stack auras (rings, capsules, arcs, columns) now grow outward from your character instead of shrinking into a target; columns stay beside your character.",
+        frFR = "Les auras à cumuls superposées (anneaux, capsules, arcs, colonnes) s'étendent désormais vers l'extérieur au lieu de rétrécir en cible ; les colonnes restent à côté du personnage.",
+        esES = "Las auras de acumulaciones apiladas (anillos, cápsulas, arcos, columnas) ahora crecen hacia fuera en lugar de encogerse en una diana; las columnas quedan junto al personaje." },
       { kind = "new",
         deDE = "Beim Betreten eines Schlachtzugs wird das Kampflog automatisch eingeschaltet und beim Verlassen wieder aus (abschaltbar unter Komfort).",
         enUS = "Entering a raid now turns on the combat log automatically and turns it off again when you leave (can be disabled under Comfort).",
