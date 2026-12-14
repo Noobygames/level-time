@@ -92,9 +92,16 @@ func mirrored(paths [][]auraSpot) func(k, arms int) [][]auraSpot {
 func layered(layers [][][]auraSpot) func(k, arms int) [][]auraSpot {
 	return func(k, arms int) [][]auraSpot {
 		var segs [][]auraSpot
+		// jede zweite Schicht um eine halbe Teilstrecke versetzt: sonst liegen die Motive aller Schichten auf denselben
+		// Strahlen und bilden zusammen einen Stern
+		shift := float64(k%2) * 0.5
 		for _, p := range layers[k-1][:arms] {
-			for part := 0; part < auraLayerParts; part++ {
-				segs = append(segs, slice(p, float64(part)/auraLayerParts, float64(part+1)/auraLayerParts))
+			for part := 0; part <= auraLayerParts; part++ {
+				t0 := math.Max(0, (float64(part)-shift)/auraLayerParts)
+				t1 := math.Min(1, (float64(part)+1-shift)/auraLayerParts)
+				if t1-t0 > 0.05 {
+					segs = append(segs, slice(p, t0, t1))
+				}
 			}
 		}
 		return segs
@@ -167,32 +174,33 @@ func auraShapes() []auraShape {
 	capPaths := arms(func(side float64) func(t float64) pt { return capsule(capRadius, side) })
 	topPaths := [][]auraSpot{samplePath(top(0), topMid)}
 	sidePaths := arms(func(side float64) func(t float64) pt { return sideCol(70, side) })
-	// Schichten: Stufe k ist eine ganze Form; die äußerste (Stufe 5) liegt knapp innerhalb der Grundform (deren Max sie
-	// mitbenutzt), innere um inset(k) näher an der Mitte (nach außen ist im 256er Anker kein Platz)
-	const layerMargin = 6.0
-	const ringGap, capGap, topGap, sideGap = 14.0, 12.0, 13.0, 13.0
-	inset := func(k int, step float64) float64 { return layerMargin + float64(auraSteps-k)*step }
+	// Schichten: Stufe k ist eine ganze Form, Stufe 1 liegt eng um den Charakter, jede weitere layerGap weiter außen
+	// (innen bliebe nur eine Zielscheibe, die Säulen lägen im Charakter). Die äußerste Schicht muss samt Glühen in den
+	// 256er Anker passen.
+	const layerGap = 16.0
+	out := func(k int) float64 { return float64(k-1) * layerGap }
 	ringLayers := layerPaths(func(k int) [][]auraSpot {
-		return arms(func(side float64) func(t float64) pt { return ring(86-inset(k, ringGap), side) })
+		return arms(func(side float64) func(t float64) pt { return ring(46+out(k), side) })
 	})
 	capLayers := layerPaths(func(k int) [][]auraSpot {
-		return arms(func(side float64) func(t float64) pt { return capsule(capRadius-inset(k, capGap), side) })
+		return arms(func(side float64) func(t float64) pt { return capsule(38+out(k), side) })
 	})
+	// Bögen: Stufe 1 knapp über dem Kopf, weitere darüber
 	topLayers := layerPaths(func(k int) [][]auraSpot {
-		return [][]auraSpot{samplePath(top(inset(k, topGap)), topMid)}
+		return [][]auraSpot{samplePath(top(24-out(k)*0.75), topMid)}
 	})
 	sideLayers := layerPaths(func(k int) [][]auraSpot {
-		return arms(func(side float64) func(t float64) pt { return sideCol(70-inset(k, sideGap), side) })
+		return arms(func(side float64) func(t float64) pt { return sideCol(42+out(k), side) })
 	})
 	return []auraShape{
 		{"Ring", "Kreis", ringPaths, mirrored(ringPaths), "", 0},
 		{"Capsule", "Kapsel", capPaths, mirrored(capPaths), "", 0},
 		{"Top", "Oben", topPaths, mirrored(topPaths), "", 0},
 		{"Sides", "Seiten", sidePaths, mirrored(sidePaths), "", 0},
-		{"RingLayers", "Ringe", ringPaths, layered(ringLayers), "Ring", ringGap},
-		{"CapsuleLayers", "Kapseln", capPaths, layered(capLayers), "Capsule", capGap},
-		{"TopLayers", "Bögen", topPaths, layered(topLayers), "Top", topGap},
-		{"SideLayers", "Säulen", sidePaths, layered(sideLayers), "Sides", sideGap},
+		{"RingLayers", "Ringe", ringPaths, layered(ringLayers), "Ring", layerGap},
+		{"CapsuleLayers", "Kapseln", capPaths, layered(capLayers), "Capsule", layerGap},
+		{"TopLayers", "Bögen", topPaths, layered(topLayers), "Top", layerGap},
+		{"SideLayers", "Säulen", sidePaths, layered(sideLayers), "Sides", layerGap},
 	}
 }
 
