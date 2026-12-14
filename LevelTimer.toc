@@ -312,6 +312,7 @@ Assist\ForeverGraphics.lua
 Assist\CombatPlates.lua
 Assist\Sounds.lua
 Assist\RaidRestrictions.lua
+Assist\RaidCombatLog.lua
 Assist\ReadyTimer.lua
 Assist\AddonList.lua
 Assist\ChatColors.lua

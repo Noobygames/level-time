@@ -15,6 +15,7 @@ ns.RegisterDefaults({
     ruleCfg = {},  -- Editor (Assist/RuleConfig.lua): [Regel-Id] = { stacks, remaining, cond, glow, color, sound, text }, nur Abweichungen
     seeded = {},  -- Regeln, deren Voreinstellung (z.B. Ton aus) schon einmal gesetzt wurde
     iconSize = 56,
+    actionGlow = true,  -- Hauptschalter: gewählte Zauber auf der Aktionsleiste leuchten (Assist/ActionGlow.lua)
     soundFile = 567397,  -- Datei-ID Schlachtzugswarnung (UI/SoundList.lua)
     cdBarShow = true,  -- Abklingzeit-Leiste (Assist/CooldownBar.lua)
     cdIconSize = 32,

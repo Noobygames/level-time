@@ -20,7 +20,9 @@ local RULES = {
     spellIDs = { 408505, 53817 }, defaults = { glowSpell = 403 },  -- Blitzschlag leuchtet (alle Ränge über den Namen)
     effects = { icon = true, glow = true, edge = true, sound = true }, color = { 1, 0.85, 0.2 } },
   { id = "clearcasting", nameKey = "STF_RULE_CLEARCASTING", class = "SHAMAN", condition = "present",
-    spellIDs = { 16246 }, defaults = { glowSpell = 1535 },  -- Feuernova leuchtet
+    -- Feuernova leuchtet: in Forever die Rune 408345 (Spieler im Spiel bestätigt 2026-12-13, Symbol 135824); die Classic-
+    -- Totem-ID 1535 kennt Forever nicht (Debug-Check LT754.glow.findButtons: Name nil)
+    spellIDs = { 16246 }, defaults = { glowSpell = 408345 },
     effects = { icon = true, glow = true, edge = true, sound = true }, color = { 0.7, 0.35, 1 },
     soundOff = true },
   -- Waffen-Verzauberung der Haupthand fehlt (Felsbeißer, Windzorn, Flammenzunge, Frostbrand; Rang-IDs aus Classic Era,
@@ -59,7 +61,8 @@ local RULES = {
 -- Abklingzeit-Zauber (Rang-Listen; Schocks als ein Symbol über db.cdGroups der Engine, Schmuck über db.cdTrinkets, Standard an)
 local COOLDOWNS = {
   { 8042, 8044, 8045, 8046, 10412, 10413, 10414 }, { 8056, 8058, 10472, 10473 },
-  { 1535, 8498, 8499, 11314, 11315 }, { 8050, 8052, 8053, 10447, 10448, 29228 },
+  -- Feuernova: Classic-Ränge (Schlüssel 1535 bleibt), Forever-Rune 408345
+  { 1535, 8498, 8499, 11314, 11315, 408345 }, { 8050, 8052, 8053, 10447, 10448, 29228 },
   -- Sturmschlag, Elementarbeherrschung, Schnelligkeit der Natur, Schamanistische Wut, Kampfrausch, Heldentum (ungeprüft);
   -- Schamanistische Wut mit Zorn des Scharfsehers (Forever, 425336); Totem der Manaflut Rang 1-3 (Wiederherstellung)
   { 17364, optional = true }, { 16166, optional = true }, { 16188, optional = true },

@@ -189,6 +189,8 @@ function OptionsPages.Build(target, inHost)
   builder.AddToggles(toggles)
 
   builder.AddSection("CT_SECTION_DISPLAY")
+  builder.AddToggles({ { label = "CT_ACTION_GLOW", setting = "actionGlow",
+    get = function(db) return db.actionGlow end, set = function(checked) ns.Set("actionGlow", checked) end } })
   builder.AddSlider({
     label = "CT_ICON_SIZE", setting = "iconSize",
     min = ICON_SIZE_MIN, max = ICON_SIZE_MAX, step = ICON_SIZE_STEP,

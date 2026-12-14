@@ -372,4 +372,6 @@ CooldownTimeCore.locales.esES = {
   CT_ACTIONGLOW_NONE = "ninguno",
   CT_EDITOR_ACTIONGLOW = "Hacer brillar en la barra de acción",
   CT_EDITOR_ACTIONGLOW_TIP = "Mientras la alerta esté activa, este hechizo brilla en dorado en las barras de acción de Blizzard, en todos sus rangos y también en combate. Si Blizzard ya hace brillar el hechizo, solo se muestra el brillo de Blizzard.",
+  CT_ACTION_GLOW = "Hacer brillar los hechizos en la barra de acción",
+  CT_ACTION_GLOW_TIP = "Con una alerta, hace brillar en dorado el hechizo elegido en tu barra de acción (p. ej. Descarga de relámpagos con 5 acumulaciones, Nova de fuego con Claridad mental). Elige el hechizo por alerta en el editor de alertas.",
 }

@@ -372,4 +372,6 @@ CooldownTimeCore.locales.deDE = {
   CT_ACTIONGLOW_NONE = "keiner",
   CT_EDITOR_ACTIONGLOW = "Auf der Aktionsleiste leuchten lassen",
   CT_EDITOR_ACTIONGLOW_TIP = "Solange der Alarm gilt, leuchtet dieser Zauber auf Blizzards Aktionsleisten golden, in allen Rängen und auch im Kampf. Leuchtet Blizzard den Zauber schon selbst, bleibt es bei Blizzards Leuchten.",
+  CT_ACTION_GLOW = "Zauber auf der Aktionsleiste leuchten lassen",
+  CT_ACTION_GLOW_TIP = "Lässt bei einem Alarm den gewählten Zauber auf deiner Aktionsleiste golden leuchten (z.B. Blitzschlag bei 5 Stapeln, Feuernova bei Freizaubern). Welcher Zauber leuchtet, wählst du je Alarm im Alarm-Editor.",
 }

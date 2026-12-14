@@ -372,4 +372,6 @@ CooldownTimeCore.locales.frFR = {
   CT_ACTIONGLOW_NONE = "aucun",
   CT_EDITOR_ACTIONGLOW = "Faire briller sur la barre d'action",
   CT_EDITOR_ACTIONGLOW_TIP = "Tant que l'alerte est active, ce sort brille en doré sur les barres d'action de Blizzard, à tous les rangs et aussi en combat. Si Blizzard fait déjà briller le sort, seul l'éclat de Blizzard est affiché.",
+  CT_ACTION_GLOW = "Faire briller les sorts sur la barre d'action",
+  CT_ACTION_GLOW_TIP = "Lors d'une alerte, fait briller en doré le sort choisi sur votre barre d'action (p. ex. Éclair à 5 cumuls, Nova de feu avec Idées claires). Choisissez le sort par alerte dans l'éditeur d'alertes.",
 }

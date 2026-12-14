@@ -11,7 +11,6 @@
 -- (gleiche Gründe wie in AuraAlerts.lua). Gebaut wird nur ohne Sperre.
 -- Leuchtet Blizzards eigenes Proc-Leuchten (SPELL_ACTIVATION_OVERLAY_GLOW_SHOW) schon auf dem Zauber, bleibt unseres aus.
 -- shortcut: nur Blizzards Aktionsleisten (keine Bartender/Dominos/ElvUI-Knöpfe); Aufwertung, wenn Spieler danach fragen
--- shortcut: nur Zauber direkt auf dem Platz, keine Makros (GetActionInfo "macro"); Aufwertung bei Bedarf
 -- shortcut: Leisten-Wechsel im Kampf versetzt nur vorhandene Halter (pcall, gezählt); neue Knöpfe erst nach dem Kampf
 -- shortcut: nur die Schleife des Flipbooks, ohne die Start-Animation
 -- Ungeprüft im Spiel: Leuchten im Kampf, Versetzen im Kampf (Prüfungen LT754.glow.*).
@@ -73,12 +72,14 @@ local function forEachBarButton(visit)
   end
 end
 
--- Spell-ID auf dem Knopf (nil = kein Zauber)
+-- Spell-ID auf dem Knopf (nil = kein Zauber); Makros zählen mit ihrem Zauber (wie Blizzards Proc-Leuchten:
+-- "macro" mit subType "spell" liefert die Spell-ID, ActionButton.lua)
 local function buttonSpell(button)
   local slot = button.action
   if type(slot) ~= "number" or not GetActionInfo then return nil end
-  local kind, id = GetActionInfo(slot)
-  if kind ~= "spell" or ns.IsSecret(id) or type(id) ~= "number" then return nil end
+  local kind, id, subType = GetActionInfo(slot)
+  local isSpell = kind == "spell" or (kind == "macro" and subType == "spell")
+  if not isSpell or ns.IsSecret(id) or type(id) ~= "number" then return nil end
   return id
 end
 
@@ -224,7 +225,8 @@ end
 
 -- Ohne Sperre: Knöpfe suchen, Halter und Lua-Leuchten zuordnen, fehlende Container bauen
 local function assign(entry)
-  local name = Rules.IsEnabled(entry.rule) and targetName(entry.rule)
+  -- Hauptschalter actionGlow aus: keine Knöpfe, vorhandene Halter blenden sich wie bei einer abgeschalteten Regel aus
+  local name = ns.db.actionGlow and Rules.IsEnabled(entry.rule) and targetName(entry.rule)
   local buttons = name and findButtons(name) or {}
   for index, button in ipairs(buttons) do
     local slot = entry.slots[index]

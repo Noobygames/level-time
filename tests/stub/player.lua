@@ -61,10 +61,11 @@ function IsShiftKeyDown() return state.shiftDown end
 function IsControlKeyDown() return state.controlDown == true end
 function IsMetaKeyDown() return state.metaDown == true end
 function IsAltKeyDown() return state.altDown == true end
--- Aktionsplätze: state.actions[platz] = { "item"/"spell"/"macro", id } (GetActionInfo)
+-- Aktionsplätze: state.actions[platz] = { "item"/"spell"/"macro", id, subType } (GetActionInfo; Makro mit Zauber:
+-- { "macro", Spell-ID, "spell" })
 function GetActionInfo(slot)
   local action = (state.actions or {})[slot]
-  if action then return action[1], action[2] end
+  if action then return action[1], action[2], action[3] end
 end
 -- Zauber auf den Mauszeiger und auf einen Platz legen; wie im Client wandert der alte Inhalt auf den Mauszeiger.
 -- Nur C_Spell.PickupSpell: das globale PickupSpell fehlt in WoW Forever (Lua-Fehler beim Upgrade, LT-409)

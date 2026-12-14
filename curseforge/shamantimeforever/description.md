@@ -1,35 +1,59 @@
-# Shaman Time Forever: ready-made shaman alerts for WoW Forever
+# Shaman Time Forever: shaman alerts and cooldown tracker for WoW Forever
 
-Shaman Time Forever is a ready-made set of alerts and bars for shamans in WoW Forever. Install it, log in on your shaman, and it works: no auras to build, no spell IDs to look up. It speaks English, German, French and Spanish, and `/stf` opens the settings.
+Never pull without Lightning Shield again. Shaman Time Forever watches your shield, weapon imbue, Maelstrom Weapon, Clearcasting, Ankhs and big cooldowns, and warns you as soon as one of them needs you. Install it and log in on your shaman. There are no WeakAuras strings to import and no spell IDs to look up.
 
-## Missing buffs
+![Maelstrom Weapon at 5 stacks: a lightning ring around the shaman in Blackrock Depths](https://raw.githubusercontent.com/Noobygames/level-time/main/curseforge/shamantimeforever/images/maelstrom-5-stacks.jpg)
 
-A big icon, a glow at the screen edge and a sound when your shield (Lightning Shield or Water Shield) or your weapon imbue is missing.
+## Why shamans install it
 
-## Procs
+- Your shield fell off after a wipe: a big icon, a glow at the screen edge and a sound tell you Lightning Shield or Water Shield is missing.
+- Your Rockbiter, Windfury, Flametongue or Frostbrand imbue ran out: you get the same warning before the next pull.
+- At 5 Maelstrom Weapon stacks a lightning ring closes around your character and Lightning Bolt lights up on your action bar.
+- Clearcasting makes Fire Nova light up on your action bar.
+- When you run low on Ankhs, a reminder shows up while you can still restock, so Reincarnation doesn't fail.
 
-An alert when Clearcasting procs, and a stack aura that builds up with Maelstrom Weapon and fires at 5 stacks.
+## What you see
 
-## Cooldown bar
+### Maelstrom stack aura
 
-Elemental Mastery, Nature's Swiftness, Shamanistic Rage and Bloodlust, your shocks as one icon, and both trinkets, each with a countdown.
+The ring grows with every stack and fires at 5. You pick its theme, style and layout.
 
-## Buff bar
+![Maelstrom Weapon ring half full during a fight](https://raw.githubusercontent.com/Noobygames/level-time/main/curseforge/shamantimeforever/images/maelstrom-building.jpg)
 
-Your shield, weapon imbue and procs with stacks and time left.
+### Cooldown bar
 
-## Your choice
+Elemental Mastery, Nature's Swiftness, Shamanistic Rage, Bloodlust and both trinkets, each with a countdown. Your shocks share one icon.
 
-Every alert and bar can be changed, switched off, or shown only in combat, in a group, in a raid or dungeon, in a battleground or arena. Pick icon styles, sounds and the look of the stack aura.
+### Buff bar
 
-## With Cooldown Time and Level Time
+Your shield, weapon imbue and procs, with stacks and time left.
 
-Shaman Time Forever runs on its own. If you also use Cooldown Time, Shaman Time Forever takes over your shaman and Cooldown Time stays quiet on that character, so nothing shows twice; your other classes keep using Cooldown Time. If you use Level Time, its settings get a "Shaman Time Forever" tab.
+### Layout
 
-## Combat in WoW Forever
+Type `/stf`, click "Edit layout" and drag each bar where you want it. The mouse wheel changes the size, and a grid helps you line things up.
 
-In combat, WoW Forever hides cooldown and buff values from addons. Shaman Time Forever still shows countdowns and stacks by handing Blizzard's own values to the icons; some checks pause until the fight ends.
+![Edit layout mode: move and resize alerts, buff bar, stack aura and cooldown bar](https://raw.githubusercontent.com/Noobygames/level-time/main/curseforge/shamantimeforever/images/edit-layout.jpg)
 
-Shaman Time Forever needs the small libraries Level Time Core and Cooldown Time Core. The CurseForge app installs them for you.
+### Settings
 
-Missing a spell or found a bug? Leave a comment.
+You can change or switch off every alert and bar, or show it only in combat, in a group, raid, dungeon, battleground or arena. Icon styles and sounds are yours to pick too.
+
+![Settings for the aura bar and the Maelstrom Weapon stack aura](https://raw.githubusercontent.com/Noobygames/level-time/main/curseforge/shamantimeforever/images/settings-auras.png)
+
+## FAQ
+
+**Which game version?** WoW Forever only. It does not run on Classic Era, Anniversary or Retail.
+
+**Which specs?** Elemental, Enhancement and Restoration. Alerts for spells you haven't learned stay hidden.
+
+**Does it work in combat?** Yes. In combat WoW Forever hides cooldown and buff values from addons, so Shaman Time Forever hands Blizzard's own values straight to its icons and the countdowns and stacks keep running. A few checks wait until the fight is over.
+
+**Do I need WeakAuras?** No, the alerts are built in.
+
+**What else do I need?** Two small libraries, Level Time Core and Cooldown Time Core. The CurseForge app installs them for you.
+
+**I also use Cooldown Time.** On your shaman, Shaman Time Forever takes over and Cooldown Time stays quiet, so nothing shows up twice. Your other characters keep using Cooldown Time. With Level Time installed, its settings get a "Shaman Time Forever" tab.
+
+**Languages?** English, German, French and Spanish.
+
+Missing a spell or found a bug? Leave a comment with your spec and level.

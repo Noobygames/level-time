@@ -119,6 +119,21 @@ expectTrue("Marker bleibt", macro:find("/tm", 1, true) ~= nil)
 addon.Set("questTargetMarker", false)
 addon.Set("questLearning", false)
 
+-- Offene Töte-Ziele: Name aus dem Zieltext (QUEST_MONSTERS_KILLED), ohne Lernen und ohne Plakette; erfüllt fällt weg
+QUEST_MONSTERS_KILLED = "%s slain: %d/%d"
+wow.state.questLog[3].objectives = {
+  { text = "Plaguehound Runt slain: 3/10", type = "monster", finished = false },
+  { text = "Frenzied Plaguehound slain: 5/5", type = "monster", finished = true },
+  { text = "Fang of Agony: 0/1", type = "item", finished = false },
+}
+wow.fire("QUEST_LOG_UPDATE")
+wow.update(1)
+expect("Töte-Ziel im Makro", target:GetAttribute("macrotext"),
+  "/cleartarget\n/targetexact Plaguehound Runt\n/targetexact Kobold")
+wow.state.questLog[3].objectives = nil
+wow.fire("QUEST_LOG_UPDATE")
+wow.update(1)
+
 -- Verschieben: Griff sichtbar, nicht im Kampf
 addon.Set("questTargetButton", false)
 addon.EditMode.Enter()

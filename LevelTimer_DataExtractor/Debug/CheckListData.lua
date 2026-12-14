@@ -1,6 +1,6 @@
 -- Daten der Spiel-Checkliste (Debug/CheckList.lua): offene Vikunja-Tickets mit Label "Im Spiel prüfen" (Projekt 5, LT).
 -- Eintrag: { id, title, client = "all"|"forever"|"classic_era", triggers = { ... }, steps = { ... }, retry = "JJJJ-MM-TT" }
--- (retry optional: nach einer Korrektur gelten ältere Ergebnisse, auch "fail", wieder als offen).
+-- (retry optional, "JJJJ-MM-TT" oder mit Uhrzeit: nach einer Korrektur gelten ältere Ergebnisse, auch "fail", wieder als offen).
 -- Trigger (feste Menge, siehe CheckList.lua): login, instance, raid, levelup, questAccept, questTurnIn, lfg, worldmap,
 -- combat (nach dem Kampf), death, loot, flight, merchant, trainer, options, history, stream, anywhere.
 -- Client: Label "Client: Forever" allein -> forever, nur "Client: Classic Era" -> classic_era, beides oder keins -> all.
@@ -46,7 +46,7 @@ X.CheckListData = {
       "Als Schamane außer Kampf einen Schock wirken (z.B. Erdschock), dann /lte check LT725.cooldowns.groups.",
       "Erwartung: alle Mitglieder der Gruppe haben gleichen Start und gleiche Dauer; die Leiste zeigt die Schocks als ein Symbol. Weichen sie ab: Gruppe in den Einstellungen auflösen und hier notieren.",
     } },
-  { id = "LT-720", client = "forever", triggers = { "combat" },
+  { id = "LT-720", client = "forever", triggers = { "combat" }, retry = "2026-12-13 18:00",
     title = "Stapel-Aura: Blitz-Kranz bei Waffe des Mahlstroms",
     steps = {
       "Verstärker-Schamane: außer Kampf und im Kampf Waffe des Mahlstroms von 0 auf 5 Stapel bringen.",
@@ -59,7 +59,7 @@ X.CheckListData = {
       "Als Schamane mit Shaman Time Forever den Edit-Modus öffnen (/stf edit), dann /lte check LT756.ct.icons.",
       "Erwartung: Alarm-Reihe und Abklingzeit-Leiste zeigen kein rotes Fragezeichen; ungelernte Fähigkeiten (z.B. Kampfrausch) fehlen in der Vorschau. Die Prüfung nennt unter missing/noIcon die IDs, die der Client nicht kennt: im Ticket notieren.",
     } },
-  { id = "LT-754", client = "forever", triggers = { "combat" },
+  { id = "LT-754", client = "forever", triggers = { "combat" }, retry = "2026-12-13 18:00",
     title = "Cooldown Time: Zauber auf der Aktionsleiste leuchten",
     steps = {
       "Verstärker-Schamane mit Shaman Time Forever, Blitzschlag und Feuernova auf Blizzards Leisten. /lte check LT754.glow.findButtons (je Regel die Knöpfe).",

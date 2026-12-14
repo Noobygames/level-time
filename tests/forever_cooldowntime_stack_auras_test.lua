@@ -25,6 +25,7 @@ expect("je Stufe ein Knopf", built.auras[1].slots[3], 1)
 expect("Max-Stufe", built.auras[1].slots.Max, 1)
 expect("ohne Sperre Halter durchsichtig", built.holderAlpha, 0)
 expectTrue("Edit-Modus-Registrierung", cooldownTime.Frames.Get("stackAuras") ~= nil)
+expect("Standardgröße um den Charakter", cooldownTime.Frames.GetScale("stackAuras"), 1.6)
 
 for count = 0, 5 do
   setStacks(count)
@@ -139,6 +140,22 @@ for i = 1, 20 do
 end
 expect("Texturen wachsen nicht", current().allTextures, baseline)
 expect("kein neuer Container", stackAuras.State().auras[1].slots[3], 1)
+
+-- Blizzard richtet denselben Knopf erneut ein (Forever: viele Male): keine zweite Leiste, alte Bilder ziehen beim
+-- Umstellen mit (vorher blieben alte Formen am Knopf stehen und zeigten sich im Kampf übereinander)
+local reinit
+for _, candidate in ipairs(wow.state.auraContainers) do
+  for key, group in pairs(candidate._groups) do
+    if key == "stackAuramaelstrom3" then reinit = group end
+  end
+end
+local before = current().allTextures
+local barBefore = reinit.button._applicationBar
+for _ = 1, 5 do reinit.options.initializeFrame(reinit.button) end
+expect("erneut eingerichtet: gleiche Leiste", reinit.button._applicationBar, barBefore)
+expect("erneut eingerichtet: keine neuen Texturen", current().allTextures, before)
+pick("saLayout", "Capsule")
+expectTrue("Knopf-Schicht zieht mit", current().slotPath:find("_Capsule_", 1, true) ~= nil)
 pick("saTheme", "Unsinn")
 expectTrue("ungültiges Thema: Vorgabe", current().luaPath:find("Lightning\\", 1, true) ~= nil)
 

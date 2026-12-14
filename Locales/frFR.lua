@@ -2883,4 +2883,6 @@ ns.locales.frFR = {
   BAG_HINT_REP_LINE = "Sac via réputation : %s (%d emplacements, dès %s)",
   POSTED_LOOT_ROLL_MAIN_TIP = "Jet principal (besoin) : tire 1-100.",
   POSTED_LOOT_ROLL_OFF_TIP = "Jet secondaire (besoin secondaire) : tire 1-99, perd contre tout jet principal.",
+  RAID_COMBAT_LOG = "Journal de combat en raid",
+  RAID_COMBAT_LOG_TIP = "Active le journal de combat en entrant dans un raid (comme /combatlog) et le désactive en sortant. Un journal de combat lancé par vous reste actif.",
 }

@@ -2498,12 +2498,40 @@ check("LT720.sprites.slots", function()
     spriteProbe:SetTexture(aura.expectedPath)
     local expected = spriteProbe:GetTexture()
     aura.luaMatches = not ns.IsSecret(aura.luaPath) and aura.luaPath == expected
-    aura.slotMatches = (ns.IsSecret(aura.slotPath) and "<secret>") or aura.slotPath == expected
+    -- Container-Schicht: Pfad der Stufe, deren Knopf gelesen wurde (nicht immer Stufe 1)
+    spriteProbe:SetTexture(CT.AuraSprites.Path(aura.theme, aura.style, aura.layout, aura.slotStep or 1))
+    aura.slotMatches = (ns.IsSecret(aura.slotPath) and "<secret>") or aura.slotPath == spriteProbe:GetTexture()
     aura.luaPath, aura.slotPath = plain(aura.luaPath), plain(aura.slotPath)
   end
   spriteProbe:Hide()
   return { available = state.available, built = state.built, failed = state.failed, enabled = state.enabled,
     restricted = plain(state.restricted), inCombat = InCombatLockdown(), holderAlpha = state.holderAlpha, auras = state.auras }
+end)
+
+-- LT-720 (/lte check, Einstellungsseite Auren offen): welche Bilder die Vorschau der Stapel-Auren wirklich zeigt.
+-- visible = Datei-IDs der sichtbaren Texturen; expected = Datei-IDs der Bilder, die zur gespeicherten Auswahl gehören
+-- (Stufen 1..5 und Max). Weicht visible ab, zeigt die Vorschau eine andere Form als die gewählte.
+check("LT720.sprites.preview", function()
+  if not CT or not CT.StackAuraPreview then return { available = false, reason = "CooldownTime not loaded" } end
+  spriteProbe = spriteProbe or UIParent:CreateTexture()
+  local result = {}
+  for _, box in ipairs(CT.StackAuraPreview.State()) do
+    local rule
+    for _, candidate in ipairs(CT.StackAuras.Rules()) do if candidate.id == box.id then rule = candidate end end
+    local theme, style, layout = CT.StackAuras.Theme(rule), CT.StackAuras.Style(rule), CT.StackAuras.Layout(rule)
+    local expected = {}
+    for _, step in ipairs({ 1, 2, 3, 4, 5, "Max" }) do
+      spriteProbe:SetTexture(CT.AuraSprites.Path(theme, style, layout, step))
+      expected[#expected + 1] = step .. "=" .. plain(spriteProbe:GetTexture())
+    end
+    local visible = {}
+    for _, path in ipairs(box.visiblePaths) do visible[#visible + 1] = plain(path) end
+    result[#result + 1] = { id = box.id, theme = theme, style = style, layout = layout, stacks = box.stacks,
+      shown = box.visible, expected = table.concat(expected, " "), visible = table.concat(visible, " "),
+      db = plain(CT.db and CT.db.saLayout[box.id]) }
+  end
+  spriteProbe:Hide()
+  return { boxes = result }
 end)
 
 -- LT-756 (/lte check, Forever, Schamane): welche Spell-IDs der Alarm-Regeln und der Abklingzeit-Leiste der Client nicht
@@ -2583,9 +2611,10 @@ check("LT754.glow.findButtons", function()
       local button = _G[prefix .. index]
       if button then
         local slot = button.action
-        local kind, id = nil, nil
-        if type(slot) == "number" and GetActionInfo then kind, id = GetActionInfo(slot) end
-        local line = prefix .. index .. " slot=" .. plain(slot) .. " " .. plain(kind) .. " " .. plain(id) .. " "
+        local kind, id, subType = nil, nil, nil
+        if type(slot) == "number" and GetActionInfo then kind, id, subType = GetActionInfo(slot) end
+        local line = prefix .. index .. " slot=" .. plain(slot) .. " " .. plain(kind) .. "/" .. plain(subType) .. " "
+          .. plain(id) .. " "
           .. plain(type(id) == "number" and not ns.IsSecret(id) and getName(id) or nil)
           .. " visible=" .. plain(button:IsVisible())
         if prefix == "ActionButton" then bar1[#bar1 + 1] = line end
@@ -2593,7 +2622,7 @@ check("LT754.glow.findButtons", function()
       end
     end
   end
-  return { baseNames = { lightningBolt = plain(getName(403)), fireNova = plain(getName(1535)) }, rules = rules,
+  return { baseNames = { lightningBolt = plain(getName(403)), fireNova = plain(getName(408345)) }, rules = rules,
     bar1 = bar1, otherSpells = spells, prefixes = #prefixes }
 end)
 

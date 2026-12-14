@@ -2883,4 +2883,6 @@ ns.locales.enUS = {
   BAG_HINT_REP_LINE = "Bag via reputation: %s (%d slots, from %s)",
   POSTED_LOOT_ROLL_MAIN_TIP = "Main roll (need): rolls 1-100.",
   POSTED_LOOT_ROLL_OFF_TIP = "Off roll (off-spec need): rolls 1-99, loses to any main roll.",
+  RAID_COMBAT_LOG = "Combat log in raids",
+  RAID_COMBAT_LOG_TIP = "Turns on the combat log when you enter a raid (like /combatlog) and off again when you leave. A combat log you started yourself stays on.",
 }
