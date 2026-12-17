@@ -36,6 +36,8 @@ X.On("ENCOUNTER_WARNING", function(info)
   end
   BossLog.Add("warning", { text = BossLog.Read("chat", info.text), caster = BossLog.Read("chat", info.casterName),
     npc = npcOf(BossLog.Read("chat", info.casterGUID)), target = BossLog.Read("chat", info.targetName),
-    spell = BossLog.Read("chat", info.tooltipSpellID), time = X.Readable(info.displayTime),
-    sound = X.Readable(info.enableBossEmoteWarningSound) })
+    spell = BossLog.Read("chat", info.tooltipSpellID), icon = BossLog.Read("chat", info.iconFileID),
+    deadly = BossLog.Read("chat", info.isDeadly), time = X.Readable(info.duration or info.displayTime),
+    severity = X.Readable(info.severity), show = X.Readable(info.shouldShowWarning),
+    sound = X.Readable(info.shouldPlaySound == nil and info.enableBossEmoteWarningSound or info.shouldPlaySound) })
 end)

@@ -26,7 +26,8 @@
      "spell": "Breath",
      "type": "avoid",
      "en": "Phase 2 Deep **Breath** across the room; leave its path",
-     "de": "Phase 2: **Tiefer Atem** quer durch den Raum; Bahn verlassen"
+     "de": "Phase 2: **Tiefer Atem** quer durch den Raum; Bahn verlassen",
+     "version": "classic"
     },
     {
      "spellID": 18431,
@@ -35,6 +36,46 @@
      "en": "Phase 3 raid fear; Fear Ward or Tremor Totem help",
      "de": "Phase 3: Raidfurcht; Furchtzauberschutz oder Erdstoßtotem",
      "version": "classic"
+    },
+    {
+     "spellID": 18500,
+     "spell": "Wing Buffet",
+     "type": "positioning",
+     "en": "**Wing Buffet** knocks back everyone in front of her: do not stand at her head, tank only",
+     "de": "**Flügelstoß** wirft alle vor ihr zurück: nicht am Kopf stehen, nur der Tank",
+     "version": "forever"
+    },
+    {
+     "spellID": 1297517,
+     "spell": "Breath",
+     "type": "avoid",
+     "en": "**Breath** is a deep breath over the room: run to the shown safe spot in time",
+     "de": "**Atem** ist ein tiefer Atem über den Raum: rechtzeitig zur sicheren Stelle laufen",
+     "version": "forever"
+    },
+    {
+     "spellID": 18392,
+     "spell": "Fireball",
+     "type": "avoid",
+     "en": "**Fireball** lands fire on a chosen area: move out of the marked ground",
+     "de": "**Feuerball** lässt Feuer auf einen gewählten Bereich fallen: aus dem markierten Bereich gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1298428,
+     "spell": "Blast Nova",
+     "type": "avoid",
+     "en": "**Blast Nova** blasts fire around her: step out of her melee range",
+     "de": "**Drucknova** entfesselt Feuer um sie: aus ihrer Nahkampfreichweite gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1298437,
+     "spell": "Ignite Weapon",
+     "type": "survive",
+     "en": "**Ignite Weapon** makes melee attacks splash Fire damage: spread out the melee, healers prepare",
+     "de": "**Waffe entzünden** lässt Nahkampfangriffe Feuerschaden verteilen: Nahkämpfer verteilen, Heiler vorbereiten",
+     "version": "forever"
     }
    ]
   }

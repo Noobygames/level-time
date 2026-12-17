@@ -7,6 +7,26 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-17",
+    entries = {
+      { kind = "new",
+        deDE = "Mechanik-Tipps für die Bosse von Hyjal Summit im Boss-Tooltip und im Dungeon Guide (WoW Forever).",
+        enUS = "Mechanic tips for the Hyjal Summit bosses in the boss tooltip and the Dungeon Guide (WoW Forever).",
+        frFR = "Conseils de mécaniques pour les boss du Sommet d'Hyjal dans l'infobulle des boss et le guide des donjons (WoW Forever).",
+        esES = "Consejos de mecánicas para los jefes de la Cima Hyjal en la descripción del jefe y en la guía de mazmorras (WoW Forever)." },
+      { kind = "new",
+        deDE = "Mehr Mechanik-Tipps für Hyjal Summit und Onyxia, neu für alle Bosse der Barrow Deeps, wichtigste Tipps zuerst (WoW Forever).",
+        enUS = "More mechanic tips for Hyjal Summit and Onyxia, new for every Barrow Deeps boss, most important tips first (WoW Forever).",
+        frFR = "Plus de conseils de mécaniques pour le Sommet d'Hyjal et Onyxia, nouveaux pour tous les boss des Barrow Deeps, les plus importants en premier (WoW Forever).",
+        esES = "Más consejos de mecánicas para la Cima Hyjal y Onyxia, nuevos para todos los jefes de Barrow Deeps, los más importantes primero (WoW Forever)." },
+      { kind = "new",
+        deDE = "Neuer Schalter unter Komfort: Kampflog automatisch auch in Dungeons einschalten (Standard aus).",
+        enUS = "New option under Comfort: also turn on the combat log automatically in dungeons (off by default).",
+        frFR = "Nouvelle option dans Confort : activer aussi automatiquement le journal de combat en donjon (désactivée par défaut).",
+        esES = "Nueva opción en Comodidad: activar también automáticamente el registro de combate en mazmorras (desactivada por defecto)." },
+    },
+  },
+  {
     date = "2026-12-14",
     entries = {
       { kind = "fix", addon = "CooldownTime_Core",

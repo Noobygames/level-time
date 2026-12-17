@@ -1,0 +1,367 @@
+{
+ "instance": "Barrow Deeps",
+ "instanceMapID": 3052,
+ "kind": "raid",
+ "bosses": [
+  {
+   "name": "Amethrax",
+   "npcID": 259907,
+   "mechanics": [
+    {
+     "spellID": 1305127,
+     "spell": "Amethyst Expulsion",
+     "type": "survive",
+     "en": "**Amethyst Expulsion** releases the stored crystal energy: healers and cooldowns ready",
+     "de": "**Amethystausstoß** setzt die gespeicherte Kristallenergie frei: Heiler und Abklingzeiten bereithalten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1305867,
+     "spell": "Geode Pulse",
+     "type": "avoid",
+     "en": "**Geode Pulse** pulses arcane damage around him: step away, healers cover the ticks",
+     "de": "**Geodenpuls** pulsiert Arkanschaden um ihn: Abstand halten, Heiler fangen die Ticks ab",
+     "version": "forever"
+    },
+    {
+     "spellID": 1304518,
+     "spell": "Amethyst Attunement",
+     "type": "adds",
+     "en": "**Amethyst Attunement** charges him from nearby crystals: break the crystals or burst him while it lasts",
+     "de": "**Amethysteinstimmung** lädt ihn an Kristallen in der Nähe auf: Kristalle zerstören oder ihn währenddessen schnell bekämpfen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1322304,
+     "spell": "Crystal Breaker",
+     "type": "positioning",
+     "en": "**Crystal Breaker** punches in a cone and knocks back: stay out of the front, tank faces him away",
+     "de": "**Kristallbrecher** schlägt kegelförmig und wirft zurück: nicht vor ihm stehen, Tank dreht ihn weg",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Chillhowl",
+   "npcID": 259867,
+   "mechanics": [
+    {
+     "spellID": 1302623,
+     "spell": "Rime Slam",
+     "type": "tank",
+     "en": "**Rime Slam** hits one target with frost damage: heal the target",
+     "de": "**Raureifschlag** trifft ein Ziel mit Frostschaden: das Ziel heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1302987,
+     "spell": "Stalagmite Upheaval",
+     "type": "avoid",
+     "en": "**Stalagmite Upheaval** drops a stalagmite on a player, hitting everyone close: stay away from the target",
+     "de": "**Stalagmitenumbruch** lässt einen Stalagmiten auf einen Spieler fallen und trifft alle daneben: Abstand zum Ziel halten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1302770,
+     "spell": "Snowlder Toss",
+     "type": "avoid",
+     "en": "**Snowlder Toss** hurls a boulder at a player: dodge it and stay out of the impact",
+     "de": "**Eisbrockenwurf** schleudert einen Brocken auf einen Spieler: ausweichen und den Einschlag meiden",
+     "version": "forever"
+    },
+    {
+     "spellID": 1304936,
+     "spell": "Furious Smash",
+     "type": "avoid",
+     "en": "**Furious Smash** smashes the ground around him: leave the melee range in time",
+     "de": "**Wütendes Schmettern** schmettert auf den Boden um ihn: rechtzeitig aus Nahkampfreichweite gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1302882,
+     "spell": "Frigid Squall",
+     "type": "positioning",
+     "en": "**Frigid Squall** pulls everyone in: stand at range or have a way out of the pull",
+     "de": "**Frostige Böe** zieht alle heran: auf Abstand stehen oder einen Ausweg bereithalten",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Del'lynar Songwood",
+   "npcID": 259911,
+   "mechanics": [
+    {
+     "spellID": 1296873,
+     "spell": "Runic Tempest",
+     "type": "survive",
+     "en": "**Runic Tempest** storms across the room with runes: healers cover the raid damage",
+     "de": "**Runensturm** fegt mit Runen durch den Raum: Heiler fangen den Raidschaden ab",
+     "version": "forever"
+    },
+    {
+     "spellID": 1295752,
+     "spell": "Arcane Orb",
+     "type": "avoid",
+     "en": "**Arcane Orb** is a slow orb at a player: keep it away from the group and dodge it",
+     "de": "**Arkane Kugel** ist eine langsame Kugel auf einen Spieler: von der Gruppe wegführen und ausweichen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1297898,
+     "spell": "Inexorable Advance",
+     "type": "positioning",
+     "en": "**Inexorable Advance** lets his images flank him and teleports with blasts: stay out of the arcane blast circles",
+     "de": "**Unaufhaltsamer Vorstoß** lässt Abbilder an seine Seite treten und teleportiert mit Druckwellen: aus den Arkankreisen bleiben",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Khalith the Dreadspinner",
+   "npcID": 259902,
+   "mechanics": [
+    {
+     "spellID": 1292327,
+     "spell": "Dreadful Pierce",
+     "type": "tank",
+     "en": "**Dreadful Pierce** pierces the tank hard: use defensive cooldowns and swap",
+     "de": "**Furchtbares Durchbohren** durchbohrt den Tank hart: Verteidigungs-Abklingzeiten nutzen und wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292328,
+     "spell": "Ruinous Blight",
+     "type": "dispel",
+     "en": "**Ruinous Blight** hits everyone nearby and leaves a Nature poison: heal it and dispel when possible",
+     "de": "**Zermürbende Seuche** trifft alle in der Nähe und hinterlässt Naturgift: heilen und möglichst reinigen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1308194,
+     "spell": "Coiled Gallows",
+     "type": "adds",
+     "en": "**Coiled Gallows** traps a player in a web: free them quickly",
+     "de": "**Gewundene Galgen** fängt einen Spieler im Netz: schnell befreien",
+     "version": "forever"
+    },
+    {
+     "spellID": 1308207,
+     "spell": "Fixate",
+     "type": "positioning",
+     "en": "**Fixate** makes a spider chase you: run it away from the group and kite it",
+     "de": "**Fixieren** lässt dich von einer Spinne verfolgen: von der Gruppe wegführen und kiten",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Ravus",
+   "npcID": 259905,
+   "mechanics": [
+    {
+     "spellID": 1293180,
+     "spell": "Passion Nova",
+     "type": "survive",
+     "en": "**Passion Nova** hits everyone in range: spread or close in as needed and heal",
+     "de": "**Nova der Leidenschaft** trifft alle in Reichweite: je nach Bedarf verteilen oder nähern und heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292397,
+     "spell": "Out With a Bang",
+     "type": "avoid",
+     "en": "**Out With a Bang** makes a defeated lover explode: stay away from the body",
+     "de": "**Explosiver Abgang** lässt einen besiegten Liebenden explodieren: Abstand zum Körper halten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292375,
+     "spell": "Primal Attraction",
+     "type": "positioning",
+     "en": "**Primal Attraction** forces you toward your soulmate: pair up on purpose or break the line of sight",
+     "de": "**Urtümliche Anziehung** zwingt dich zu deinem Seelenverwandten: gezielt zusammenfinden oder Sichtlinie brechen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Darlissa",
+   "npcID": 259906,
+   "mechanics": [
+    {
+     "spellID": 1293180,
+     "spell": "Passion Nova",
+     "type": "survive",
+     "en": "**Passion Nova** hits everyone in range: spread or close in as needed and heal",
+     "de": "**Nova der Leidenschaft** trifft alle in Reichweite: je nach Bedarf verteilen oder nähern und heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292397,
+     "spell": "Out With a Bang",
+     "type": "avoid",
+     "en": "**Out With a Bang** makes a defeated lover explode: stay away from the body",
+     "de": "**Explosiver Abgang** lässt einen besiegten Liebenden explodieren: Abstand zum Körper halten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292375,
+     "spell": "Primal Attraction",
+     "type": "positioning",
+     "en": "**Primal Attraction** forces you toward your soulmate: pair up on purpose or break the line of sight",
+     "de": "**Urtümliche Anziehung** zwingt dich zu deinem Seelenverwandten: gezielt zusammenfinden oder Sichtlinie brechen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Sonya Darkhallow",
+   "npcID": 259912,
+   "mechanics": [
+    {
+     "spellID": 1292836,
+     "spell": "Avatar of Vengeance",
+     "type": "survive",
+     "en": "**Avatar of Vengeance** cuts the damage she takes: burst her only when it is gone",
+     "de": "**Avatar der Rache** senkt den Schaden, den sie erleidet: erst nach dem Ende voll angreifen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292396,
+     "spell": "Fan of Knives",
+     "type": "avoid",
+     "en": "**Fan of Knives** throws knives over a few seconds that bleed: move out and heal",
+     "de": "**Dolchfächer** wirft einige Sekunden lang Messer, die bluten: herausbewegen und heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292989,
+     "spell": "Enveloping Shadows",
+     "type": "avoid",
+     "en": "**Enveloping Shadows** cloaks her in shadow and she ambushes players: spread out and move out of knife barrages",
+     "de": "**Verhüllende Schatten** hüllt sie in Schatten und sie überfällt Spieler: verteilen und aus den Messersalven gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1305053,
+     "spell": "Shadow Barrage",
+     "type": "avoid",
+     "en": "**Shadow Barrage** throws shadow knives and leaves pools: stay out of the pools",
+     "de": "**Schattensperrfeuer** wirft Schattenmesser und hinterlässt Lachen: nicht in den Lachen stehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1292753,
+     "spell": "Forceful Kick",
+     "type": "positioning",
+     "en": "**Forceful Kick** knocks one player back: stay clear of ledges and hazards",
+     "de": "**Kraftvoller Tritt** wirft einen Spieler zurück: von Kanten und Gefahrenzonen fernbleiben",
+     "version": "forever"
+    },
+    {
+     "spellID": 1308908,
+     "spell": "Mark of the Raven",
+     "type": "positioning",
+     "en": "**Mark of the Raven** makes an effigy fixate you: lead it away and kite it",
+     "de": "**Mal des Raben** lässt ein Götzenbild dich fixieren: wegführen und kiten",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Elder Tangleclaw",
+   "npcID": 259904,
+   "mechanics": [
+    {
+     "spellID": 1302131,
+     "spell": "Chain Lightning",
+     "type": "interrupt",
+     "en": "**Chain Lightning** jumps between players: interrupt it and spread out",
+     "de": "**Kettenblitzschlag** springt zwischen Spielern über: unterbrechen und verteilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1298801,
+     "spell": "Summon Totem",
+     "type": "adds",
+     "en": "**Summon Totem** summons totems: kill them quickly",
+     "de": "**Totem beschwören** beschwört Totems: schnell zerstören",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Umbrinoth",
+   "npcID": 259913,
+   "mechanics": [
+    {
+     "spellID": 1295903,
+     "spell": "Infernal Slash",
+     "type": "tank",
+     "en": "**Infernal Slash** slashes the tank: use cooldowns and swap",
+     "de": "**Höllischer Schlitzer** schlitzt den Tank auf: Abklingzeiten nutzen und wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1296016,
+     "spell": "Marks of the Legion",
+     "type": "dispel",
+     "en": "**Marks of the Legion** marks two players with Doom and Chaos: dispel them and keep them away from the group",
+     "de": "**Male der Legion** markiert zwei Spieler mit Verdammnis und Chaos: reinigen und von der Gruppe fernhalten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1295719,
+     "spell": "Rain of Chaos",
+     "type": "avoid",
+     "en": "**Rain of Chaos** rains fire on the ground: leave the area",
+     "de": "**Chaosregen** lässt Feuer auf den Boden regnen: den Bereich verlassen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1295984,
+     "spell": "Nether Tear",
+     "type": "adds",
+     "en": "**Nether Tear** opens a portal that spawns Fel Imps: kill the imps and the portal",
+     "de": "**Netherriss** öffnet ein Portal, das Teufelswichtel ruft: Wichtel und Portal töten",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Well of Sorrow",
+   "npcID": 259866,
+   "mechanics": [
+    {
+     "spellID": 1311134,
+     "spell": "Power Overwhelming",
+     "type": "survive",
+     "en": "**Power Overwhelming** makes abilities free and hastes you but ticks Nature damage: use it fast and heal",
+     "de": "**Überwältigende Macht** macht Fähigkeiten kostenlos und hastet dich, kostet aber Gesundheit: schnell nutzen, heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1293569,
+     "spell": "Merciless Flood",
+     "type": "survive",
+     "en": "**Merciless Flood** hits everyone with Frost damage: healers top the raid up",
+     "de": "**Gnadenlose Flut** trifft alle mit Frostschaden: Heiler füllen den Schlachtzug auf",
+     "version": "forever"
+    },
+    {
+     "spellID": 1293400,
+     "spell": "Summon Tears",
+     "type": "adds",
+     "en": "**Summon Tears** summons tears: kill them before they reach the well",
+     "de": "**Tränen beschwören** beschwört Tränen: töten, bevor sie den Brunnen erreichen",
+     "version": "forever"
+    }
+   ]
+  }
+ ],
+ "sources": [
+  "Spell IDs, names and tooltips (enUS/deDE): WoW Forever DB2 SpellName/Spell via wago.tools, build 1.60.1.71427 (2026-12-17)",
+  "NPC IDs: Wowhead WoW Forever search (2026-12-17)"
+ ]
+}

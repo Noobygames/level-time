@@ -1,0 +1,613 @@
+{
+ "instance": "Barrow Deeps",
+ "instanceMapID": 3052,
+ "kind": "raid",
+ "format": "Times in seconds from ENCOUNTER_START. script: KEY = list of times, or { times = [...], every = interval (repeats after the last listed time), from = index }. watch.casts: re-sync on a boss cast (len = cast length, script = times relative to that cast). channel: re-sync after a channeled cast (land = ability that ends it). holds: delay a timer while the boss is busy (wait seconds).",
+ "bosses": [
+  {
+   "name": "Well of Sorrow",
+   "encounter": "Well of Sorrow",
+   "encounterID": 3483,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "WELL_POWEROVERWHELMING",
+     "name": "Power Overwhelming",
+     "spellID": 1311134
+    },
+    {
+     "key": "WELL_SUMMONTEARS",
+     "name": "Summon Tears",
+     "spellID": 1293400
+    },
+    {
+     "key": "WELL_MERCILESSFLOOD",
+     "name": "Merciless Flood",
+     "spellID": 1293569
+    }
+   ],
+   "berserk": 240,
+   "script": {
+    "WELL_MERCILESSFLOOD": [
+     21.8
+    ],
+    "WELL_POWEROVERWHELMING": {
+     "times": [
+      10.9
+     ],
+     "every": 30.4
+    },
+    "WELL_SUMMONTEARS": {
+     "times": [
+      30.4,
+      70.7,
+      111.4
+     ],
+     "every": 40.5
+    }
+   }
+  },
+  {
+   "name": "Amethrax",
+   "encounter": "Amethrax",
+   "encounterID": 3484,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "AMETHRAX_GEODEPULSE",
+     "name": "Geode Pulse",
+     "spellID": 1305867
+    },
+    {
+     "key": "AMETHRAX_AMETHYSTATTUNEMENT",
+     "name": "Amethyst Attunement",
+     "spellID": 1304518
+    },
+    {
+     "key": "AMETHRAX_AMETHYSTEXPULSION",
+     "name": "Amethyst Expulsion",
+     "spellID": 1305127
+    },
+    {
+     "key": "AMETHRAX_CRYSTALBREAKER",
+     "name": "Crystal Breaker",
+     "spellID": 1322304
+    }
+   ],
+   "script": {
+    "AMETHRAX_AMETHYSTATTUNEMENT": {
+     "times": [
+      31.2,
+      92.0
+     ],
+     "every": 60.7
+    },
+    "AMETHRAX_AMETHYSTEXPULSION": {
+     "times": [
+      60.5
+     ],
+     "every": 60.7
+    },
+    "AMETHRAX_CRYSTALBREAKER": {
+     "times": [
+      40.0,
+      49.7,
+      59.4
+     ],
+     "every": 60.7,
+     "from": 1
+    },
+    "AMETHRAX_GEODEPULSE": {
+     "times": [
+      5.8,
+      17.9,
+      70.2,
+      82.3
+     ],
+     "every": 60.7,
+     "from": 3
+    }
+   }
+  },
+  {
+   "name": "Ravus and Darlissa",
+   "encounter": "Torment of the Sayaad",
+   "encounterID": 3485,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "RAVUS_PASSIONNOVA",
+     "name": "Passion Nova",
+     "spellID": 1293180,
+     "cast": 2
+    },
+    {
+     "key": "RAVUS_OUTWITHABANG",
+     "name": "Out With a Bang",
+     "spellID": 1292397
+    },
+    {
+     "key": "RAVUS_PRIMALATTRACTION",
+     "name": "Primal Attraction",
+     "spellID": 1292375
+    }
+   ],
+   "script": {
+    "RAVUS_PASSIONNOVA": [
+     15.2
+    ],
+    "RAVUS_OUTWITHABANG": {
+     "times": [
+      15.45
+     ],
+     "every": 30.35
+    },
+    "RAVUS_PRIMALATTRACTION": {
+     "times": [
+      25.2
+     ],
+     "every": 40.1
+    }
+   },
+   "holds": {
+    "RAVUS_PASSIONNOVA": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   }
+  },
+  {
+   "name": "Elder Tangleclaw",
+   "encounter": "Elder Tangleclaw",
+   "encounterID": 3486,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "TANGLECLAW_CHAINLIGHTNING",
+     "name": "Chain Lightning",
+     "spellID": 1302131,
+     "who": true
+    },
+    {
+     "key": "TANGLECLAW_SUMMONTOTEM",
+     "name": "Summon Totem",
+     "spellID": 1298801
+    }
+   ],
+   "script": {
+    "TANGLECLAW_CHAINLIGHTNING": [
+     5.8
+    ],
+    "TANGLECLAW_SUMMONTOTEM": [
+     14.3
+    ]
+   },
+   "holds": {
+    "TANGLECLAW_CHAINLIGHTNING": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    }
+   },
+   "totems": {
+    "again": 35,
+    "announce": [
+     "TANGLECLAW_SUMMONTOTEM"
+    ],
+    "id": "totems",
+    "script": {
+     "TANGLECLAW_SUMMONTOTEM": [
+      42.2
+     ]
+    }
+   },
+   "watch": {
+    "casts": [
+     {
+      "id": "chain",
+      "key": "TANGLECLAW_CHAINLIGHTNING",
+      "any": true,
+      "len": 3,
+      "lock": 8,
+      "next": 12.2,
+      "holds": {
+       "TANGLECLAW_CHAINLIGHTNING": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 6
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Del'lynar Songwood",
+   "encounter": "Del'lynar Songwood",
+   "encounterID": 3487,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "DELLYNAR_ARCANEORB",
+     "name": "Arcane Orb",
+     "spellID": 1295752,
+     "cast": 3.5,
+     "who": true
+    },
+    {
+     "key": "DELLYNAR_RUNICTEMPEST",
+     "name": "Runic Tempest",
+     "spellID": 1296873
+    },
+    {
+     "key": "DELLYNAR_INEXORABLEADVANCE",
+     "name": "Inexorable Advance",
+     "spellID": 1297898
+    }
+   ],
+   "script": {
+    "DELLYNAR_ARCANEORB": [
+     17.8
+    ],
+    "DELLYNAR_RUNICTEMPEST": [
+     24.9
+    ],
+    "DELLYNAR_INEXORABLEADVANCE": [
+     45.9
+    ]
+   },
+   "holds": {
+    "DELLYNAR_ARCANEORB": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   }
+  },
+  {
+   "name": "Khalith the Dreadspinner",
+   "encounter": "Khalith the Dreadspinner",
+   "encounterID": 3489,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "KHALITH_DREADFULPIERCE",
+     "name": "Dreadful Pierce",
+     "spellID": 1292327,
+     "who": true
+    },
+    {
+     "key": "KHALITH_RUINOUSBLIGHT",
+     "name": "Ruinous Blight",
+     "spellID": 1292328
+    },
+    {
+     "key": "KHALITH_FIXATE",
+     "active": 20,
+     "name": "Fixate",
+     "spellID": 1308207,
+     "who": true
+    },
+    {
+     "key": "KHALITH_COILEDGALLOWS",
+     "name": "Coiled Gallows",
+     "spellID": 1308194,
+     "who": true
+    }
+   ],
+   "script": {
+    "KHALITH_DREADFULPIERCE": [
+     10.7
+    ],
+    "KHALITH_RUINOUSBLIGHT": {
+     "times": [
+      20.5,
+      46.0,
+      71.7,
+      97.2
+     ],
+     "every": 25.5
+    }
+   },
+   "channel": {
+    "again": 19.5,
+    "id": "fixate",
+    "land": "KHALITH_FIXATE",
+    "late": true,
+    "orCast": 2,
+    "orMin": 1,
+    "script": {
+     "KHALITH_FIXATE": [
+      21.0
+     ]
+    }
+   },
+   "holds": {
+    "KHALITH_DREADFULPIERCE": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   },
+   "watch": {
+    "casts": [
+     {
+      "id": "gallows",
+      "key": "KHALITH_COILEDGALLOWS",
+      "len": 4,
+      "min": 3.1,
+      "lock": 5,
+      "check": 3.1
+     },
+     {
+      "id": "pierce",
+      "key": "KHALITH_DREADFULPIERCE",
+      "len": 2,
+      "min": 1.8,
+      "max": 2.3,
+      "lock": 10,
+      "next": 13.3,
+      "holds": {
+       "KHALITH_DREADFULPIERCE": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Sonya Darkhallow",
+   "encounter": "Sonya Darkhallow",
+   "encounterID": 3490,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "SONYA_FORCEFULKICK",
+     "name": "Forceful Kick",
+     "spellID": 1292753,
+     "who": true
+    },
+    {
+     "key": "SONYA_FANOFKNIVES",
+     "name": "Fan of Knives",
+     "spellID": 1292396
+    },
+    {
+     "key": "SONYA_ENVELOPINGSHADOWS",
+     "name": "Enveloping Shadows",
+     "spellID": 1292989,
+     "cast": 3
+    },
+    {
+     "key": "SONYA_SHADOWBARRAGE",
+     "name": "Shadow Barrage",
+     "spellID": 1305053,
+     "cast": 3
+    },
+    {
+     "key": "SONYA_MARKOFTHERAVEN",
+     "name": "Mark of the Raven",
+     "spellID": 1308908
+    },
+    {
+     "key": "SONYA_AVATAROFVENGEANCE",
+     "name": "Avatar of Vengeance",
+     "spellID": 1292836
+    }
+   ],
+   "script": {
+    "SONYA_FORCEFULKICK": [
+     15.2
+    ],
+    "SONYA_FANOFKNIVES": [
+     20.4
+    ]
+   },
+   "holds": {
+    "SONYA_FORCEFULKICK": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "SONYA_FANOFKNIVES": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "SONYA_SHADOWBARRAGE": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    }
+   }
+  },
+  {
+   "name": "Umbrinoth",
+   "encounter": "Umbrinoth",
+   "encounterID": 3488,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "UMBRINOTH_INFERNALSLASH",
+     "name": "Infernal Slash",
+     "spellID": 1295903,
+     "cast": 1.5,
+     "who": true
+    },
+    {
+     "key": "UMBRINOTH_MARKSOFTHELEGION",
+     "name": "Marks of the Legion",
+     "spellID": 1296016
+    },
+    {
+     "key": "UMBRINOTH_RAINOFCHAOS",
+     "name": "Rain of Chaos",
+     "spellID": 1295719,
+     "cast": 6.5
+    },
+    {
+     "key": "UMBRINOTH_NETHERTEAR",
+     "name": "Nether Tear",
+     "spellID": 1295984,
+     "cast": 3
+    }
+   ],
+   "script": {
+    "UMBRINOTH_INFERNALSLASH": [
+     9.8
+    ],
+    "UMBRINOTH_MARKSOFTHELEGION": {
+     "times": [
+      15.4
+     ],
+     "every": 40.05
+    },
+    "UMBRINOTH_RAINOFCHAOS": [
+     30.0
+    ]
+   },
+   "holds": {
+    "UMBRINOTH_INFERNALSLASH": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "UMBRINOTH_RAINOFCHAOS": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   }
+  },
+  {
+   "name": "Chillhowl",
+   "encounter": "Chillhowl",
+   "encounterID": 3491,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "CHILLHOWL_RIMESLAM",
+     "name": "Rime Slam",
+     "spellID": 1302623,
+     "who": true
+    },
+    {
+     "key": "CHILLHOWL_STALAGMITEUPHEAVAL",
+     "name": "Stalagmite Upheaval",
+     "spellID": 1302987
+    },
+    {
+     "key": "CHILLHOWL_SNOWLDERTOSS",
+     "name": "Snowlder Toss",
+     "spellID": 1302770,
+     "who": true,
+     "dodge": true
+    },
+    {
+     "cast": 10,
+     "channel": true,
+     "key": "CHILLHOWL_FRIGIDSQUALL",
+     "name": "Frigid Squall",
+     "spellID": 1302882
+    },
+    {
+     "key": "CHILLHOWL_FURIOUSSMASH",
+     "name": "Furious Smash",
+     "spellID": 1304936
+    }
+   ],
+   "script": {
+    "CHILLHOWL_RIMESLAM": [
+     8.4,
+     18.2,
+     27.9
+    ],
+    "CHILLHOWL_STALAGMITEUPHEAVAL": [
+     12.0
+    ],
+    "CHILLHOWL_SNOWLDERTOSS": [
+     15.8
+    ],
+    "CHILLHOWL_FRIGIDSQUALL": [
+     30.1
+    ]
+   },
+   "holds": {
+    "CHILLHOWL_FRIGIDSQUALL": {
+     "always": true,
+     "quiet": true,
+     "early": 1,
+     "wait": 16.5
+    }
+   },
+   "channel": {
+    "id": "channel",
+    "again": 20,
+    "land": "CHILLHOWL_FRIGIDSQUALL",
+    "late": true,
+    "holds": {
+     "CHILLHOWL_FRIGIDSQUALL": {
+      "always": true,
+      "quiet": true,
+      "early": 1,
+      "wait": 2
+     }
+    },
+    "script": {
+     "CHILLHOWL_FRIGIDSQUALL": {
+      "times": [
+       51.0
+      ],
+      "every": 51.0
+     },
+     "CHILLHOWL_FURIOUSSMASH": [
+      11.0
+     ],
+     "CHILLHOWL_RIMESLAM": [
+      12.2
+     ],
+     "CHILLHOWL_SNOWLDERTOSS": [
+      18.2
+     ]
+    }
+   },
+   "watch": {
+    "casts": [
+     {
+      "id": "smash",
+      "key": "CHILLHOWL_FURIOUSSMASH",
+      "afterRule": {
+       "id": "channel",
+       "within": 11.2
+      },
+      "lock": 30,
+      "mute": true
+     },
+     {
+      "id": "rime",
+      "key": "CHILLHOWL_RIMESLAM",
+      "min": 0.7,
+      "max": 1.25,
+      "lock": 6,
+      "mute": true
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -12,6 +12,8 @@
 --     (UnitClassification elite/rareelite/worldboss/rare oder Stufe -1), nur lesbare Werte, da Forever keine Bosseinheiten hat;
 --   - Zeile "threat": Bedrohung des Spielers (UnitThreatSituation 0-3 gesamt und gegen das Ziel) bei jeder Änderung im
 --     Versuch; im Forever-Raid lesbar, während Ziel/Zauber geheim sind (Rückstoß, Tankwechsel, Flugphase zeigen sich hier).
+--   - Zeile "model": UNIT_MODEL_CHANGED von Boss, Ziel, Fokus oder Plakette mit Stufe -1 oder Elite (Gestaltwandel,
+--     Phasenmodell; so erkennen die Fojji-Packs die Formen des Dornenrats), je Kürzel höchstens alle MODEL_DEBOUNCE.
 local _, X = ...
 local BossLog = X.BossLog
 if not BossLog then return end
@@ -154,4 +156,20 @@ X.On("UNIT_THREAT_SITUATION_UPDATE", function(unit)
   if key == lastThreat then return end
   lastThreat = key
   BossLog.Add("threat", { situation = situation, onTarget = onTarget })
+end)
+
+local MODEL_DEBOUNCE = 0.5
+local modelSeen, modelFight = {}, nil
+X.On("UNIT_MODEL_CHANGED", function(unit)
+  local fight = BossLog.Fight()
+  if not fight or X.IsSecret(unit) or type(unit) ~= "string" then return end
+  if not (unit == "target" or unit == "focus" or unit:find("^boss%d$") or unit:find("^nameplate%d+$")) then return end
+  if fight ~= modelFight then modelFight, modelSeen = fight, {} end
+  local now = GetTime()
+  if modelSeen[unit] and now - modelSeen[unit] < MODEL_DEBOUNCE then return end
+  if BossLog.IsPlayerUnit(unit) then return end
+  local info = BossLog.UnitInfo(unit)
+  if info.level ~= -1 and not BIG_CLASS[info.class] then return end
+  modelSeen[unit] = now
+  BossLog.Add("model", { unit = unit, level = info.level, class = info.class })
 end)

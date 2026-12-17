@@ -1,0 +1,1727 @@
+{
+ "instance": "Hyjal Summit",
+ "instanceMapID": 2981,
+ "kind": "raid",
+ "format": "Times in seconds from ENCOUNTER_START. script: KEY = list of times, or { times = [...], every = interval (repeats after the last listed time), from = index }. watch.casts: re-sync on a boss cast (len = cast length, script = times relative to that cast). channel: re-sync after a channeled cast (land = ability that ends it). holds: delay a timer while the boss is busy (wait seconds).",
+ "bosses": [
+  {
+   "name": "Bandalar",
+   "encounter": "Bandalar, Summit Guardian",
+   "encounterID": 3337,
+   "npcID": 249790,
+   "abilities": [
+    {
+     "key": "BANDALAR_FORCEOFNATURE",
+     "name": "Force of Nature",
+     "spellID": 1250316,
+     "cast": 10,
+     "channel": true
+    },
+    {
+     "key": "BANDALAR_ENTANGLINGROOTS",
+     "name": "Entangling Roots",
+     "spellID": 1250381
+    },
+    {
+     "key": "BANDALAR_HEAVENSWRATH",
+     "name": "Heaven's Wrath",
+     "spellID": 1250387
+    },
+    {
+     "key": "BANDALAR_WILDSLASH",
+     "name": "Wild Slash",
+     "spellID": 1250494
+    }
+   ],
+   "channel": {
+    "again": 20,
+    "first": 20.6,
+    "holds": {
+     "BANDALAR_FORCEOFNATURE": {
+      "always": true,
+      "early": 1,
+      "quiet": true,
+      "wait": 4
+     }
+    },
+    "id": "channel",
+    "land": "BANDALAR_FORCEOFNATURE",
+    "late": true,
+    "period": 60.7,
+    "script": {
+     "BANDALAR_ENTANGLINGROOTS": {
+      "times": [
+       25.4,
+       86.1,
+       146.8,
+       207.5
+      ],
+      "every": 60.7
+     },
+     "BANDALAR_FORCEOFNATURE": {
+      "times": [
+       60.7,
+       121.4,
+       182.1,
+       242.8
+      ],
+      "every": 60.7
+     },
+     "BANDALAR_HEAVENSWRATH": {
+      "times": [
+       29.1,
+       89.8,
+       150.5,
+       211.2
+      ],
+      "every": 60.7
+     }
+    },
+    "window": 4
+   },
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12
+    },
+    "casts": [
+     {
+      "id": "slash",
+      "key": "BANDALAR_WILDSLASH",
+      "len": 1,
+      "min": 0.9,
+      "max": 1.3,
+      "lock": 10,
+      "next": 16.0,
+      "alert": true,
+      "beforeRule": "channel",
+      "afterRule": {
+       "id": "channel",
+       "within": 18
+      },
+      "holds": {
+       "BANDALAR_WILDSLASH": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 6
+       }
+      }
+     }
+    ]
+   },
+   "holds": {
+    "BANDALAR_FORCEOFNATURE": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 4
+    },
+    "BANDALAR_WILDSLASH": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    }
+   },
+   "script": {
+    "BANDALAR_ENTANGLINGROOTS": {
+     "times": [
+      46.0,
+      106.7,
+      167.4,
+      228.2
+     ],
+     "every": 60.7
+    },
+    "BANDALAR_FORCEOFNATURE": {
+     "times": [
+      20.6,
+      81.3,
+      142.0,
+      202.7,
+      263.4
+     ],
+     "every": 60.7
+    },
+    "BANDALAR_HEAVENSWRATH": {
+     "times": [
+      49.7,
+      110.4,
+      171.1,
+      231.9
+     ],
+     "every": 60.7
+    },
+    "BANDALAR_WILDSLASH": [
+     10.5
+    ]
+   }
+  },
+  {
+   "name": "Ancient of Decay",
+   "encounter": "Ancient of Decay",
+   "encounterID": 3344,
+   "npcID": 250076,
+   "abilities": [
+    {
+     "key": "DECAY_ROTTINGBREATH",
+     "name": "Rotting Breath",
+     "spellID": 1258572
+    },
+    {
+     "key": "DECAY_PUTREFACTION",
+     "name": "Putrefaction",
+     "spellID": 1258974,
+     "cast": 8,
+     "channel": true
+    },
+    {
+     "key": "DECAY_SPOREEXPLOSION",
+     "name": "Spore Explosion",
+     "spellID": 1315458
+    },
+    {
+     "key": "DECAY_MYCOSIS",
+     "name": "Mycosis",
+     "spellID": 1258747
+    }
+   ],
+   "channel": {
+    "again": 20,
+    "holds": {
+     "DECAY_PUTREFACTION": {
+      "always": true,
+      "early": 1,
+      "quiet": true,
+      "wait": 5.5
+     }
+    },
+    "id": "channel",
+    "land": "DECAY_PUTREFACTION",
+    "late": true,
+    "script": {
+     "DECAY_MYCOSIS": {
+      "times": [
+       8.3
+      ],
+      "every": 48.6
+     },
+     "DECAY_PUTREFACTION": {
+      "times": [
+       48.6
+      ],
+      "every": 48.6
+     },
+     "DECAY_SPOREEXPLOSION": {
+      "times": [
+       5.8
+      ],
+      "every": 48.6
+     }
+    }
+   },
+   "holds": {
+    "DECAY_PUTREFACTION": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 5
+    }
+   },
+   "script": {
+    "DECAY_MYCOSIS": {
+     "times": [
+      32.0
+     ],
+     "every": 48.6
+    },
+    "DECAY_PUTREFACTION": {
+     "times": [
+      23.7
+     ],
+     "every": 48.6
+    },
+    "DECAY_ROTTINGBREATH": [
+     15.7,
+     34.3
+    ]
+   }
+  },
+  {
+   "name": "Time-Lost Battalion",
+   "encounter": "Time-Lost Battalion",
+   "encounterID": 3339,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "BATTALION_ADDS",
+     "name": "Adds",
+     "spellID": 1289449
+    },
+    {
+     "key": "BATTALION_FELKINDLING",
+     "name": "Fel Kindling",
+     "spellID": 1290729
+    },
+    {
+     "key": "BATTALION_METAMORPHOSIS",
+     "name": "Metamorphosis",
+     "spellID": 1291019
+    }
+   ],
+   "script": {
+    "BATTALION_ADDS": {
+     "times": [
+      20.0,
+      80.0,
+      140.0,
+      200.0,
+      260.0
+     ],
+     "every": 60.0
+    },
+    "BATTALION_FELKINDLING": [
+     10.6
+    ],
+    "BATTALION_METAMORPHOSIS": [
+     30.1
+    ]
+   }
+  },
+  {
+   "name": "Sylvestris Dusksong",
+   "encounter": "Sylvestris and Stormwraith",
+   "encounterID": 3340,
+   "npcID": 257638,
+   "abilities": [
+    {
+     "key": "SYLVESTRIS_RICOCHET",
+     "name": "Ricochet",
+     "spellID": 1272758,
+     "who": true
+    },
+    {
+     "key": "SYLVESTRIS_CHARGEDSHOT",
+     "name": "Charged Shot",
+     "spellID": 1272771,
+     "who": true
+    }
+   ],
+   "script": {
+    "SYLVESTRIS_CHARGEDSHOT": [
+     10.8
+    ],
+    "SYLVESTRIS_RICOCHET": [
+     8.2
+    ]
+   },
+   "holds": {
+    "SYLVESTRIS_RICOCHET": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    },
+    "SYLVESTRIS_CHARGEDSHOT": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    }
+   },
+   "watch": {
+    "casts": [
+     {
+      "id": "ricochet",
+      "key": "SYLVESTRIS_RICOCHET",
+      "len": 2,
+      "min": 1.5,
+      "max": 2.8,
+      "lock": 6,
+      "next": 8.1,
+      "after": {
+       "id": "charged",
+       "within": 13.5
+      },
+      "holds": {
+       "SYLVESTRIS_RICOCHET": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 6
+       }
+      }
+     },
+     {
+      "id": "charged",
+      "key": "SYLVESTRIS_CHARGEDSHOT",
+      "len": 4,
+      "min": 3.2,
+      "lock": 12,
+      "next": 14.1,
+      "check": 2.2,
+      "holds": {
+       "SYLVESTRIS_CHARGEDSHOT": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 6
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Old Gloomlurker",
+   "encounter": "Old Gloomlurker",
+   "encounterID": 3338,
+   "npcID": 250070,
+   "abilities": [
+    {
+     "key": "GLOOMLURKER_BESEECHTHEMISTS",
+     "cast": 3,
+     "name": "Beseech the Mists",
+     "spellID": 1315307
+    },
+    {
+     "key": "GLOOMLURKER_MOURNFULBLOW",
+     "name": "Mournful Blow",
+     "spellID": 1306438
+    },
+    {
+     "key": "GLOOMLURKER_GRUESOMEWAIL",
+     "name": "Gruesome Wail",
+     "spellID": 1271848
+    }
+   ],
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12
+    },
+    "casts": [
+     {
+      "id": "beseech",
+      "key": "GLOOMLURKER_BESEECHTHEMISTS",
+      "len": 3,
+      "any": true,
+      "lock": 20,
+      "resync": 6,
+      "script": {
+       "GLOOMLURKER_BESEECHTHEMISTS": {
+        "times": [
+         43.7
+        ],
+        "every": 43.7
+       }
+      }
+     }
+    ]
+   },
+   "script": {
+    "GLOOMLURKER_BESEECHTHEMISTS": {
+     "times": [
+      30.4,
+      74.1,
+      117.8,
+      161.5
+     ],
+     "every": 43.7
+    },
+    "GLOOMLURKER_GRUESOMEWAIL": [
+     15.8
+    ],
+    "GLOOMLURKER_MOURNFULBLOW": {
+     "times": [
+      35.2,
+      70.4,
+      105.6,
+      141.0
+     ],
+     "every": 35.2
+    }
+   }
+  },
+  {
+   "name": "Gharalis the Abyssal",
+   "encounter": "Gharalis the Abyssal",
+   "encounterID": 3345,
+   "npcID": 250075,
+   "abilities": [
+    {
+     "key": "GHARALIS_ROTTINGSPIT",
+     "name": "Rotting Spit",
+     "spellID": 1263726,
+     "cast": 3
+    },
+    {
+     "key": "GHARALIS_BOILINGSCREAM",
+     "name": "Boiling Scream",
+     "spellID": 1263086,
+     "cast": 2
+    },
+    {
+     "key": "GHARALIS_REEKINGMIASMA",
+     "name": "Reeking Miasma",
+     "spellID": 1298627
+    },
+    {
+     "key": "GHARALIS_VICIOUSBITE",
+     "name": "Vicious Bite",
+     "spellID": 1263129
+    }
+   ],
+   "holds": {
+    "GHARALIS_ROTTINGSPIT": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "GHARALIS_BOILINGSCREAM": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   },
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12
+    },
+    "casts": [
+     {
+      "id": "spit",
+      "key": "GHARALIS_ROTTINGSPIT",
+      "len": 3,
+      "min": 2.5,
+      "max": 3.5,
+      "lock": 10,
+      "next": 15.4,
+      "check": 2.25,
+      "holds": {
+       "GHARALIS_ROTTINGSPIT": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     },
+     {
+      "id": "scream",
+      "key": "GHARALIS_BOILINGSCREAM",
+      "len": 2,
+      "min": 1.5,
+      "max": 2.49,
+      "lock": 10,
+      "after": {
+       "id": "spit",
+       "within": 15.0
+      }
+     }
+    ]
+   },
+   "script": {
+    "GHARALIS_ROTTINGSPIT": [
+     8.3
+    ],
+    "GHARALIS_BOILINGSCREAM": [
+     12.0
+    ],
+    "GHARALIS_REEKINGMIASMA": [
+     14.4,
+     32.8
+    ],
+    "GHARALIS_VICIOUSBITE": [
+     20.5,
+     42.2
+    ]
+   }
+  },
+  {
+   "name": "Kathris the Haunted",
+   "encounter": "Kathris the Haunted",
+   "encounterID": 3346,
+   "npcID": 250077,
+   "abilities": [
+    {
+     "key": "KATHRIS_SHROUDINGBOLT",
+     "name": "Shrouding Bolt",
+     "spellID": 1269404,
+     "who": true
+    },
+    {
+     "key": "KATHRIS_SHRIEK",
+     "name": "Shriek",
+     "spellID": 1269546
+    },
+    {
+     "key": "KATHRIS_SOULTETHER",
+     "name": "Soul Tether",
+     "spellID": 1270498
+    },
+    {
+     "key": "KATHRIS_SOULRIP",
+     "name": "Soul Rip",
+     "spellID": 1269555,
+     "cast": 2.8,
+     "channel": true
+    },
+    {
+     "key": "KATHRIS_SOULVIGOR",
+     "name": "Soul Vigor",
+     "spellID": 1270187
+    },
+    {
+     "key": "KATHRIS_KATHRISRETURNS",
+     "name": "Kathris Returns",
+     "spellID": 1270498
+    },
+    {
+     "key": "KATHRIS_HAUNT",
+     "name": "Haunt",
+     "spellID": 1269872,
+     "cast": 5,
+     "channel": true
+    },
+    {
+     "key": "KATHRIS_SOULSSPAWN",
+     "name": "Souls Spawn",
+     "spellID": 1269555,
+     "cast": 7.8,
+     "channel": true
+    }
+   ],
+   "bossCastToChannel": true,
+   "castRules": [
+    {
+     "again": 42,
+     "announce": [
+      "KATHRIS_SOULTETHER",
+      "KATHRIS_SOULSSPAWN",
+      "KATHRIS_SOULRIP"
+     ],
+     "boss": true,
+     "cancel": [
+      "KATHRIS_HAUNT",
+      "KATHRIS_SHROUDINGBOLT"
+     ],
+     "id": "tether",
+     "minCast": 2.2,
+     "notBefore": 30,
+     "sure": true,
+     "holds": {
+      "KATHRIS_HAUNT": {
+       "always": true,
+       "early": 1,
+       "quiet": true,
+       "wait": 11
+      },
+      "KATHRIS_KATHRISRETURNS": {
+       "cast": true,
+       "early": 1.5,
+       "wait": 6
+      }
+     },
+     "script": {
+      "KATHRIS_HAUNT": [
+       34.0
+      ],
+      "KATHRIS_KATHRISRETURNS": [
+       33.0
+      ],
+      "KATHRIS_SOULVIGOR": [
+       9.7
+      ]
+     }
+    }
+   ],
+   "channel": {
+    "again": 10,
+    "holds": {
+     "KATHRIS_HAUNT": {
+      "always": true,
+      "early": 1,
+      "quiet": true,
+      "wait": 4
+     }
+    },
+    "id": "haunt",
+    "land": "KATHRIS_HAUNT",
+    "late": true,
+    "script": {
+     "KATHRIS_HAUNT": [
+      25.1
+     ]
+    },
+    "skipAfter": {
+     "id": "tether",
+     "within": 33
+    }
+   },
+   "holds": {
+    "KATHRIS_HAUNT": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 3
+    },
+    "KATHRIS_KATHRISRETURNS": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 6
+    }
+   },
+   "script": {
+    "KATHRIS_HAUNT": [
+     22.0
+    ],
+    "KATHRIS_SHRIEK": [
+     7.3
+    ],
+    "KATHRIS_SHROUDINGBOLT": [
+     4.9
+    ]
+   },
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12,
+     "rules": true
+    },
+    "casts": [
+     {
+      "id": "bolt",
+      "key": "KATHRIS_SHROUDINGBOLT",
+      "len": 1.5,
+      "min": 1.2,
+      "max": 1.8,
+      "lock": 12,
+      "next": 16.7,
+      "holds": {
+       "KATHRIS_SHROUDINGBOLT": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 4
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Anara Chillwind",
+   "encounter": "Priestess of the Eclipse",
+   "encounterID": 3341,
+   "npcID": 249787,
+   "abilities": [
+    {
+     "key": "ANARA_LUNARMARK",
+     "name": "Lunar Mark",
+     "spellID": 1271351
+    },
+    {
+     "key": "ANARA_LUNARFIRE",
+     "name": "Lunar Fire",
+     "spellID": 1270650,
+     "who": true
+    },
+    {
+     "key": "ANARA_STARFALL",
+     "name": "Starfall",
+     "spellID": 1286114,
+     "cast": 2.5
+    },
+    {
+     "key": "ANARA_ASTRALBULWARK",
+     "name": "Astral Bulwark",
+     "spellID": 1271632
+    },
+    {
+     "cast": 9,
+     "channel": true,
+     "barOnChannel": 40,
+     "ticks": true,
+     "key": "ANARA_LUNARCASCADE",
+     "name": "Lunar Cascade",
+     "spellID": 1288388
+    },
+    {
+     "key": "ANARA_UMBRALMARK",
+     "name": "Umbral Mark",
+     "spellID": 1271352
+    },
+    {
+     "key": "ANARA_UMBRALFIRE",
+     "name": "Umbral Fire",
+     "spellID": 1270651,
+     "who": true
+    },
+    {
+     "key": "ANARA_SINGULARITY",
+     "name": "Singularity",
+     "spellID": 1293989
+    }
+   ],
+   "script": {
+    "ANARA_LUNARFIRE": {
+     "times": [
+      8.4,
+      40.6
+     ],
+     "every": 142.5,
+     "from": 1
+    },
+    "ANARA_LUNARMARK": {
+     "times": [
+      12.6,
+      34.5,
+      58.8
+     ],
+     "every": 142.5,
+     "from": 1
+    },
+    "ANARA_STARFALL": {
+     "times": [
+      18.6,
+      36.9,
+      55.2
+     ],
+     "every": 142.5,
+     "from": 1
+    },
+    "ANARA_ASTRALBULWARK": {
+     "times": [
+      61.2
+     ],
+     "every": 142.5
+    },
+    "ANARA_LUNARCASCADE": {
+     "times": [
+      64.8
+     ],
+     "every": 142.5
+    },
+    "ANARA_UMBRALMARK": {
+     "times": [
+      81.8,
+      113.4
+     ],
+     "every": 142.5,
+     "from": 1
+    },
+    "ANARA_UMBRALFIRE": {
+     "times": [
+      91.6,
+      123.1
+     ],
+     "every": 142.5,
+     "from": 1
+    },
+    "ANARA_SINGULARITY": {
+     "times": [
+      140.1
+     ],
+     "every": 142.5
+    }
+   },
+   "holds": {
+    "ANARA_STARFALL": {
+     "always": true,
+     "quiet": true,
+     "early": 1.5,
+     "wait": 6
+    },
+    "ANARA_ASTRALBULWARK": {
+     "yell": true,
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "ANARA_LUNARMARK": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "ANARA_LUNARFIRE": {
+     "always": true,
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "ANARA_LUNARCASCADE": {
+     "cast": true,
+     "channel": true,
+     "early": 1.5,
+     "wait": 12
+    },
+    "ANARA_UMBRALMARK": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "ANARA_UMBRALFIRE": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "ANARA_SINGULARITY": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    }
+   },
+   "watch": {
+    "casts": [
+     {
+      "id": "starfall",
+      "key": "ANARA_STARFALL",
+      "keep": true,
+      "len": 3.5,
+      "lock": 10,
+      "check": 2.25
+     }
+    ]
+   }
+  },
+  {
+   "name": "Elder Minderel",
+   "encounter": "The Restoration of Ala'ro",
+   "encounterID": 3342,
+   "npcID": 253861,
+   "abilities": [
+    {
+     "key": "MINDEREL_LUCENTBEAM",
+     "name": "Lucent Beam",
+     "spellID": 1288490
+    },
+    {
+     "key": "MINDEREL_DEBILITATE",
+     "name": "Debilitate",
+     "spellID": 1307882,
+     "sure": true
+    },
+    {
+     "key": "MINDEREL_SMALLADDS",
+     "name": "Small Adds",
+     "spellID": 1315286,
+     "sure": true
+    },
+    {
+     "key": "MINDEREL_BIGADD",
+     "name": "Big Add",
+     "spellID": 1331089,
+     "sure": true
+    },
+    {
+     "key": "MINDEREL_LUNARRAGE",
+     "name": "Lunar Rage",
+     "spellID": 1306794
+    },
+    {
+     "key": "MINDEREL_CYCLONE",
+     "name": "Cyclone",
+     "spellID": 1289916,
+     "cast": 2
+    }
+   ],
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12
+    },
+    "casts": [
+     {
+      "id": "rage",
+      "key": "MINDEREL_LUNARRAGE",
+      "len": 5,
+      "lock": 1,
+      "check": 1.7,
+      "gate": "rage"
+     },
+     {
+      "id": "cyclone",
+      "key": "MINDEREL_CYCLONE",
+      "len": 2,
+      "lock": 1,
+      "check": 0.6,
+      "gate": "cyclone"
+     }
+    ]
+   },
+   "script": {
+    "MINDEREL_BIGADD": {
+     "times": [
+      60.0,
+      120.0
+     ],
+     "every": 60.0
+    },
+    "MINDEREL_DEBILITATE": [
+     35.0,
+     65.6,
+     95.3,
+     125.3
+    ],
+    "MINDEREL_LUCENTBEAM": [
+     15.9,
+     47.5
+    ],
+    "MINDEREL_SMALLADDS": {
+     "times": [
+      20.0,
+      40.0,
+      60.0,
+      80.0,
+      100.0,
+      120.0
+     ],
+     "every": 20.0
+    }
+   }
+  },
+  {
+   "name": "Tracker Stillwind",
+   "encounter": "Tracker Stillwind",
+   "encounterID": 3343,
+   "npcID": 250074,
+   "abilities": [
+    {
+     "key": "STILLWIND_MULTISHOT",
+     "name": "Multi-Shot",
+     "spellID": 1293958
+    },
+    {
+     "key": "STILLWIND_FROSTEDARMAMENTS",
+     "name": "Frosted Armaments",
+     "spellID": 1294274
+    },
+    {
+     "key": "STILLWIND_HOWLINGWIND",
+     "name": "Howling Wind",
+     "spellID": 1285990,
+     "cast": 3
+    },
+    {
+     "key": "STILLWIND_WINDPULL",
+     "name": "Wind Pull",
+     "spellID": 1285990,
+     "cast": 7,
+     "channel": true
+    },
+    {
+     "key": "STILLWIND_WINDPULLING",
+     "name": "Wind Pull (pulling)",
+     "spellID": 1285990,
+     "cast": 2
+    },
+    {
+     "key": "STILLWIND_PIERCEARMOR",
+     "name": "Pierce Armor",
+     "spellID": 1288908
+    },
+    {
+     "key": "STILLWIND_FIERYARMAMENTS",
+     "name": "Fiery Armaments",
+     "spellID": 1294270
+    },
+    {
+     "key": "STILLWIND_SERRATEDBARB",
+     "name": "Serrated Barb",
+     "spellID": 1287976
+    },
+    {
+     "key": "STILLWIND_FREEZINGARROW",
+     "name": "Freezing Arrow",
+     "spellID": 1288850
+    }
+   ],
+   "berserk": 270,
+   "holds": {
+    "STILLWIND_HOWLINGWIND": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    },
+    "STILLWIND_MULTISHOT": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 4
+    }
+   },
+   "script": {
+    "STILLWIND_FIERYARMAMENTS": {
+     "times": [
+      92.0,
+      184.2
+     ],
+     "every": 92.2
+    },
+    "STILLWIND_FREEZINGARROW": {
+     "times": [
+      51.6,
+      67.6,
+      84.0,
+      143.8,
+      159.8,
+      176.2,
+      236.0,
+      252.0,
+      268.4
+     ],
+     "every": 92.2,
+     "from": 7
+    },
+    "STILLWIND_FROSTEDARMAMENTS": {
+     "times": [
+      45.9,
+      138.1,
+      230.3
+     ],
+     "every": 92.2
+    },
+    "STILLWIND_HOWLINGWIND": {
+     "times": [
+      56.8,
+      85.9,
+      149.0,
+      178.2,
+      241.3,
+      270.4
+     ],
+     "every": 92.2,
+     "from": 5
+    },
+    "STILLWIND_MULTISHOT": {
+     "times": [
+      10.8,
+      31.4,
+      103.0,
+      123.6,
+      195.3,
+      215.9
+     ],
+     "every": 92.2,
+     "from": 5
+    },
+    "STILLWIND_PIERCEARMOR": {
+     "times": [
+      61.7,
+      82.3,
+      153.8,
+      174.4,
+      246.2,
+      266.8
+     ],
+     "every": 92.2,
+     "from": 5
+    },
+    "STILLWIND_SERRATEDBARB": [
+     5.7
+    ]
+   }
+  },
+  {
+   "name": "Council of Thorns",
+   "encounter": "Council of Thorns",
+   "encounterID": 3347,
+   "npcID": 0,
+   "abilities": [
+    {
+     "key": "COUNCIL_HURRICANE",
+     "name": "Hurricane",
+     "spellID": 1289129,
+     "cast": 3,
+     "sure": true
+    },
+    {
+     "key": "COUNCIL_BARKSKIN",
+     "name": "Barkskin",
+     "spellID": 1289128
+    },
+    {
+     "key": "COUNCIL_TRANQUILITY",
+     "cast": 1.5,
+     "name": "Tranquility",
+     "spellID": 1280634
+    },
+    {
+     "key": "COUNCIL_MASSINSECTSWARM",
+     "name": "Mass Insect Swarm",
+     "spellID": 1289133
+    },
+    {
+     "key": "COUNCIL_DIRECATFORM",
+     "name": "Dire Cat Form",
+     "spellID": 1289136
+    },
+    {
+     "key": "COUNCIL_DIREBEARFORM",
+     "name": "Dire Bear Form",
+     "spellID": 1289137
+    },
+    {
+     "key": "COUNCIL_EMPOWERINGROAR",
+     "name": "Empowering Roar",
+     "spellID": 1289145
+    },
+    {
+     "key": "COUNCIL_STARSURGE",
+     "who": true,
+     "name": "Starsurge",
+     "spellID": 1280472,
+     "cast": 3
+    },
+    {
+     "key": "COUNCIL_FORCEOFNATURE",
+     "name": "Force of Nature",
+     "spellID": 1281765
+    },
+    {
+     "key": "COUNCIL_TIGERSFURY",
+     "name": "Tiger's Fury",
+     "spellID": 1289238
+    },
+    {
+     "key": "COUNCIL_RIP",
+     "name": "Rip",
+     "spellID": 1289141
+    }
+   ],
+   "holds": {
+    "COUNCIL_HURRICANE": {
+     "always": true,
+     "early": 1,
+     "wait": 2.6,
+     "proven": "hurricane"
+    },
+    "COUNCIL_FORCEOFNATURE": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "COUNCIL_STARSURGE": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "COUNCIL_TRANQUILITY": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   },
+   "watch": {
+    "poll": {
+     "every": 0.2,
+     "max": 12
+    },
+    "apart": true,
+    "adds": [
+     {
+      "id": "treants",
+      "key": "COUNCIL_FORCEOFNATURE",
+      "level": 60,
+      "lock": 22,
+      "next": 25.5,
+      "alert": true,
+      "rhythm": {
+       "first": 35,
+       "burst": 0.15,
+       "min": 0.3,
+       "max": 0.85,
+       "steps": 3,
+       "offset": 1.5
+      },
+      "holds": {
+       "COUNCIL_FORCEOFNATURE": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     }
+    ],
+    "casts": [
+     {
+      "id": "hurricane",
+      "key": "COUNCIL_HURRICANE",
+      "len": 3,
+      "min": 2.2,
+      "check": 1.65,
+      "lock": 20,
+      "mana": false,
+      "aimed": false,
+      "strict": true,
+      "resync": 6,
+      "script": {
+       "COUNCIL_HURRICANE": {
+        "times": [
+         34.0
+        ],
+        "every": 34.0
+       }
+      }
+     },
+     {
+      "id": "tranquility",
+      "key": "COUNCIL_TRANQUILITY",
+      "len": 1.5,
+      "min": 1.2,
+      "max": 1.8,
+      "lock": 15,
+      "mana": false,
+      "aimed": false,
+      "strict": true,
+      "next": 21.5,
+      "fallback": {
+       "after": 25.5,
+       "offset": 2.7
+      },
+      "expect": {
+       "key": "COUNCIL_TRANQUILITY",
+       "within": 2.5,
+       "unless": "COUNCIL_HURRICANE",
+       "unlessWithin": 3
+      },
+      "holds": {
+       "COUNCIL_TRANQUILITY": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     },
+     {
+      "id": "starsurge",
+      "key": "COUNCIL_STARSURGE",
+      "mana": true,
+      "len": 3,
+      "min": 2.2,
+      "lock": 15,
+      "next": 23.0,
+      "check": 1.8,
+      "skip": {
+       "first": 30.3,
+       "period": 34.0,
+       "before": 0.9,
+       "after": 1.3
+      },
+      "holds": {
+       "COUNCIL_STARSURGE": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     }
+    ],
+    "interrupts": [
+     {
+      "id": "tranquility",
+      "key": "COUNCIL_TRANQUILITY",
+      "lock": 15,
+      "next": 20.0,
+      "first": {
+       "after": 23.0,
+       "offset": 2.4
+      },
+      "fallback": {
+       "after": 24.0,
+       "offset": 2.7
+      },
+      "holds": {
+       "COUNCIL_TRANQUILITY": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     }
+    ]
+   },
+   "script": {
+    "COUNCIL_BARKSKIN": [
+     10.9,
+     34.0,
+     54.6,
+     75.3,
+     95.9,
+     116.6,
+     137.2,
+     157.8,
+     178.5,
+     199.1
+    ],
+    "COUNCIL_DIREBEARFORM": {
+     "times": [
+      36.0,
+      106.4,
+      176.8,
+      247.2
+     ],
+     "every": 70.4
+    },
+    "COUNCIL_DIRECATFORM": {
+     "times": [
+      6.0,
+      76.4,
+      146.8,
+      217.2,
+      287.6
+     ],
+     "every": 70.4
+    },
+    "COUNCIL_EMPOWERINGROAR": {
+     "times": [
+      61.8,
+      132.2,
+      202.6,
+      273.0
+     ],
+     "every": 70.4
+    },
+    "COUNCIL_FORCEOFNATURE": [
+     22.0
+    ],
+    "COUNCIL_HURRICANE": {
+     "times": [
+      30.4,
+      64.3,
+      98.3,
+      132.3,
+      166.3,
+      200.3,
+      234.4
+     ],
+     "every": 34.0
+    },
+    "COUNCIL_MASSINSECTSWARM": {
+     "times": [
+      47.4,
+      95.8
+     ],
+     "every": 46.2
+    },
+    "COUNCIL_STARSURGE": [
+     15.1
+    ],
+    "COUNCIL_RIP": {
+     "times": [
+      16.9,
+      87.3,
+      157.7,
+      228.1
+     ],
+     "every": 70.4
+    },
+    "COUNCIL_TIGERSFURY": {
+     "times": [
+      21.8,
+      92.2,
+      162.6,
+      233.0
+     ],
+     "every": 70.4
+    },
+    "COUNCIL_TRANQUILITY": [
+     20.6
+    ]
+   }
+  },
+  {
+   "name": "Nythus the Dreambound",
+   "encounter": "Nythus the Dreambound",
+   "encounterID": 3348,
+   "npcID": 250078,
+   "abilities": [
+    {
+     "key": "NYTHUS_EMERALDLIGHTNING",
+     "name": "Emerald Lightning",
+     "spellID": 1296416,
+     "cast": 2
+    },
+    {
+     "key": "NYTHUS_BREATHOFDECAY",
+     "name": "Breath of Decay",
+     "spellID": 1315237,
+     "cast": 3
+    },
+    {
+     "key": "NYTHUS_CRUSHINGEMBRACE",
+     "name": "Crushing Brambles",
+     "spellID": 1271000,
+     "iconSpell": 1334278,
+     "sure": true
+    },
+    {
+     "key": "NYTHUS_DREAMLESSWAKING",
+     "name": "Dreamless Waking",
+     "spellID": 1270648,
+     "iconSpell": 1270643,
+     "cast": 10,
+     "channel": true,
+     "sure": true
+    },
+    {
+     "key": "NYTHUS_UNSTABLEDREAM",
+     "name": "Unstable Dream",
+     "spellID": 1270643,
+     "cast": 5
+    }
+   ],
+   "holds": {
+    "NYTHUS_BREATHOFDECAY": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "NYTHUS_EMERALDLIGHTNING": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 6
+    }
+   },
+   "watch": {
+    "single": true,
+    "quietFrom": 42,
+    "quietUntil": "dream",
+    "casts": [
+     {
+      "id": "breath",
+      "key": "NYTHUS_BREATHOFDECAY",
+      "len": 3,
+      "min": 2.5,
+      "lock": 12,
+      "next": 16.2,
+      "check": 2.25,
+      "after": {
+       "id": "lightning",
+       "within": 11.5
+      },
+      "holds": {
+       "NYTHUS_BREATHOFDECAY": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 8
+       }
+      }
+     },
+     {
+      "id": "lightning",
+      "key": "NYTHUS_EMERALDLIGHTNING",
+      "len": 2,
+      "min": 1.6,
+      "lock": 10,
+      "next": 13.3,
+      "after": {
+       "id": "breath",
+       "within": 12
+      },
+      "holds": {
+       "NYTHUS_EMERALDLIGHTNING": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 6
+       }
+      }
+     },
+     {
+      "id": "dream",
+      "key": "NYTHUS_UNSTABLEDREAM",
+      "len": 5,
+      "min": 4,
+      "lock": 30,
+      "check": 3.35,
+      "always": true,
+      "script": {
+       "NYTHUS_DREAMLESSWAKING": [
+        35.0
+       ]
+      }
+     }
+    ]
+   },
+   "script": {
+    "NYTHUS_BREATHOFDECAY": [
+     14.3
+    ],
+    "NYTHUS_CRUSHINGEMBRACE": {
+     "times": [
+      30.6,
+      82.9,
+      132.9,
+      183.5,
+      234.0,
+      286.0
+     ],
+     "every": 51.0
+    },
+    "NYTHUS_EMERALDLIGHTNING": [
+     9.7
+    ],
+    "NYTHUS_UNSTABLEDREAM": [
+     47.1
+    ]
+   }
+  },
+  {
+   "name": "The Wild King",
+   "encounter": "The Wild King",
+   "encounterID": 3349,
+   "npcID": 256466,
+   "abilities": [
+    {
+     "key": "WILDKING_DREAMFALL",
+     "name": "Dreamfall",
+     "spellID": 1269045
+    },
+    {
+     "key": "WILDKING_CONVOKETHESPIRITS",
+     "name": "Convoke the Spirits",
+     "spellID": 1269047
+    },
+    {
+     "key": "WILDKING_FORMCHANGE",
+     "name": "Form Change"
+    },
+    {
+     "key": "WILDKING_WILDFORM",
+     "name": "Wild Form",
+     "spellID": 1269150,
+     "cast": 15
+    },
+    {
+     "key": "WILDKING_SAVAGESLAM",
+     "name": "Savage Slam",
+     "spellID": 1269868,
+     "cast": 3
+    },
+    {
+     "key": "WILDKING_DREADFULSCREECH",
+     "name": "Dreadful Screech",
+     "spellID": 1269585
+    },
+    {
+     "key": "WILDKING_ASSIMILATION",
+     "name": "Assimilation",
+     "spellID": 1269048
+    },
+    {
+     "key": "WILDKING_DIRELACERATION",
+     "name": "Dire Laceration",
+     "spellID": 1269603
+    },
+    {
+     "key": "WILDKING_CHAINLIGHTNING",
+     "name": "Chain Lightning",
+     "spellID": 1269904
+    }
+   ],
+   "watch": {
+    "casts": [
+     {
+      "id": "slam",
+      "key": "WILDKING_SAVAGESLAM",
+      "len": 3,
+      "min": 2.5,
+      "lock": 5,
+      "check": 2.3,
+      "gate": "slam",
+      "next": 9.6,
+      "pair": 14,
+      "holds": {
+       "WILDKING_SAVAGESLAM": {
+        "always": true,
+        "early": 1,
+        "quiet": true,
+        "wait": 4
+       }
+      }
+     },
+     {
+      "id": "wild",
+      "key": "WILDKING_WILDFORM",
+      "len": 15,
+      "lock": 600,
+      "check": 3.2,
+      "always": true,
+      "gate": "wild",
+      "phase": true,
+      "cancel": [
+       "WILDKING_FORMCHANGE",
+       "WILDKING_SAVAGESLAM"
+      ],
+      "script": {
+       "WILDKING_DREADFULSCREECH": [
+        15.8
+       ],
+       "WILDKING_ASSIMILATION": [
+        15.8
+       ],
+       "WILDKING_DIRELACERATION": [
+        17.0,
+        35.7
+       ],
+       "WILDKING_CHAINLIGHTNING": [
+        28.3,
+        41.9
+       ]
+      }
+     }
+    ]
+   },
+   "script": {
+    "WILDKING_DREAMFALL": [
+     54.6
+    ],
+    "WILDKING_CONVOKETHESPIRITS": [
+     137.2
+    ],
+    "WILDKING_FORMCHANGE": {
+     "times": [
+      20.6,
+      58.2,
+      103.2,
+      140.8,
+      185.6,
+      222.0
+     ],
+     "every": 82.5,
+     "from": 5
+    }
+   },
+   "holds": {
+    "WILDKING_CONVOKETHESPIRITS": {
+     "yell": true,
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    },
+    "WILDKING_FORMCHANGE": {
+     "cast": true,
+     "early": 1.5,
+     "wait": 4
+    }
+   }
+  }
+ ]
+}

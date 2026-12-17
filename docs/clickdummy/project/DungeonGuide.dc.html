@@ -14,56 +14,79 @@
 <style>
 body{margin:0}
 button{font-family:inherit}
-a.spell{color:#ffd100;text-decoration:none;cursor:pointer}
+a.spell{color:#ffd100;text-decoration:none;cursor:pointer;font-weight:600}
 a.spell:hover{text-decoration:underline;color:#fff1a8}
+.row:hover{background:#141414}
+.thumb:hover{border-color:#fff1a8 !important}
+.strip::-webkit-scrollbar{height:0}
 </style>
 </helmet>
 <div style="width: 1000px; height: 560px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: flex; gap: 32px; align-items: start">
 
-  <!-- Dungeon Guide (Assist/DungeonGuide.lua, Fenster UI/DungeonGuideWindow.lua): öffnet beim Betreten einer neuen Kopie -->
+  <!-- Dungeon Guide v2 (Assist/DungeonGuide.lua, Fenster UI/DungeonGuideWindow.lua): öffnet beim Betreten einer neuen Kopie -->
   <section style="display: flex; flex-direction: column; gap: 8px">
     <span style="font-size: 12px; color: #9fb3a8">Beim Betreten einer neuen Instanzkopie oder jederzeit: /lt guide [Name], Strg+Klick auf den Minimap-Knopf, Knopf „Guide“ im Laufübersicht-Fenster, Komfort &gt; Dungeons</span>
     <sc-if value="{{open}}" hint-placeholder-val="true">
-      <div style="width: 440px; height: 520px; position: relative; box-sizing: border-box; background: rgba(8,8,10,0.94); border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column">
-        <div style="height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px 0 12px; border-bottom: 1px solid #333">
-          <span onClick="{{togglePick}}" title="Dungeon wählen (nach Levelbereich sortiert)" style="cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 700; color: #ffd100; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #555; border-radius: 4px; background: #1d1d1d; font-size: 12px; flex: none">📜</span>Dungeon Guide: {{dungeon.name}}</span>
-          <button type="button" onClick="{{close}}" style="width: 22px; height: 22px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #eee; cursor: pointer; flex: none">×</button>
+      <div style="width: 440px; height: 520px; position: relative; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; overflow: hidden">
+        <!-- Kopf 40: Symbol, Instanzname = Instanzwahl (▾), Schließen -->
+        <div style="height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 8px 0 12px; border-bottom: 1px solid #333">
+          <span onClick="{{togglePick}}" title="Instanz wählen (nach Levelbereich sortiert, Schlachtzüge am Ende)" style="cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: #ffd100; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #555; border-radius: 4px; background: #1d1d1d; font-size: 12px; flex: none">📜</span>{{dungeon.name}} <span style="color: #8a8a8a; font-size: 12px; font-weight: 400">▾</span></span>
+          <button type="button" onClick="{{close}}" title="Schließen" style="width: 24px; height: 24px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #eee; cursor: pointer; flex: none">×</button>
         </div>
-        <!-- Dungeonwahl: Klick auf den Titel öffnet die Liste (nach Levelbereich sortiert, vorausgewählt: passender/nächster Dungeon) -->
         <sc-if value="{{pickOpen}}" hint-placeholder-val="false">
-          <div style="position: absolute; top: 44px; left: 12px; right: 12px; z-index: 2; background: rgba(8,8,10,0.98); border: 1px solid #555; border-radius: 3px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12px">
-            <sc-for list="{{dungeons}}" as="d" hint-placeholder-count="10">
-              <button type="button" onClick="{{d.pick}}" style="display: flex; justify-content: space-between; height: 22px; align-items: center; padding: 0 6px; background: {{d.bg}}; border: 0; border-radius: 3px; color: {{d.color}}; cursor: pointer"><span>{{d.name}}</span><span style="color: #8a8a8a">{{d.range}}</span></button>
+          <div style="position: absolute; top: 44px; left: 12px; right: 12px; z-index: 3; background: rgba(8,8,10,0.98); border: 1px solid #555; border-radius: 4px; padding: 4px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+            <sc-for list="{{dungeons}}" as="d" hint-placeholder-count="4">
+              <button type="button" onClick="{{d.pick}}" style="display: flex; justify-content: space-between; height: 28px; align-items: center; padding: 0 8px; background: {{d.bg}}; border: 0; border-radius: 4px; color: {{d.color}}; cursor: pointer"><span>{{d.name}}</span><span style="color: #8a8a8a; font-size: 12px">{{d.range}}</span></button>
             </sc-for>
           </div>
         </sc-if>
-        <div style="display: flex; align-items: center; gap: 12px; padding: 4px 12px">
-          <button type="button" onClick="{{prev}}" title="Vorherige Seite" style="width: 28px; height: 26px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: {{prevColor}}; cursor: pointer">&lt;</button>
-          <span style="flex: 1; text-align: center; font-weight: 700; color: #ffd100">{{page.title}} <span style="color: #8a8a8a; font-weight: 400">{{pageNo}}</span></span>
-          <button type="button" title="Postet die Mechaniken aller Gegner dieser Seite in den Gruppenchat" style="height: 22px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; font-size: 12px; cursor: pointer">Seite teilen</button>
-          <button type="button" onClick="{{next}}" title="Nächste Seite" style="width: 28px; height: 26px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: {{nextColor}}; cursor: pointer">&gt;</button>
+        <!-- Bossleiste: Trash zuerst, dann je Boss ein Porträt 28; aktuell Goldrand, besiegt blass mit grünem Haken; Pfeile blättern -->
+        <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid #333">
+          <button type="button" onClick="{{prev}}" title="Vorherige Seite" style="width: 20px; height: 28px; flex: none; background: transparent; border: 0; color: {{prevColor}}; cursor: pointer; font-size: 14px">‹</button>
+          <div class="strip" style="flex: 1; display: flex; gap: 4px; overflow-x: auto; min-width: 0">
+            <sc-for list="{{thumbs}}" as="t" hint-placeholder-count="8">
+              <button type="button" class="thumb" onClick="{{t.go}}" title="{{t.title}}" style="flex: none; position: relative; width: 32px; height: 32px; padding: 0; background: #0d0d0d; border: 2px solid {{t.border}}; border-radius: 4px; cursor: pointer; opacity: {{t.opacity}}; font-size: 15px; display: inline-flex; align-items: center; justify-content: center">{{t.glyph}}<span style="position: absolute; right: -2px; bottom: -3px; font-size: 10px; color: #40ff40">{{t.check}}</span></button>
+            </sc-for>
+          </div>
+          <button type="button" onClick="{{next}}" title="Nächste Seite" style="width: 20px; height: 28px; flex: none; background: transparent; border: 0; color: {{nextColor}}; cursor: pointer; font-size: 14px">›</button>
         </div>
-        <!-- Seite mit Bildlauf: je Gegner Porträt mit Goldrahmen (Boss 96 px, Trash 48 px), Name, Level/besiegt, Zeilen mit Zaubersymbol -->
-        <div style="flex: 1; overflow-y: auto; padding: 6px 12px; display: flex; flex-direction: column; gap: 14px">
-          <sc-for list="{{page.units}}" as="u" hint-placeholder-count="3">
-            <div style="display: flex; gap: 16px; align-items: flex-start">
-              <span style="flex: none; width: {{u.size}}px; height: {{u.size}}px; background: #0d0d0d; border: 3px solid #b8872b; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px">👤</span>
-              <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0">
-                <!-- Name, rechts der Knopf Teilen: postet Name und Mechaniken in den Gruppenchat -->
-                <div style="display: flex; align-items: flex-start; gap: 4px">
-                  <span style="flex: 1; min-width: 0; font-weight: 700; font-size: 16px; color: #ffd100">{{u.name}}</span>
-                  <button type="button" title="Postet die Mechaniken dieses Gegners in den Gruppenchat (eine Zeile je Mechanik, Zauber als Link)." style="flex: none; height: 24px; padding: 0 8px; background: #1d1d1d; border: 1px solid #555; border-radius: 3px; color: #ffd100; font-size: 13px; cursor: pointer">Teilen</button>
+        <!-- Kopfbereich der Seite: Instanzbild als Hintergrund (Assist/DungeonArt.lua, abgedunkelt), Porträt 56 mit Goldrand, Name, Zeile Boss n/m · Stufe, besiegt; rechts Teilen -->
+        <div style="height: 80px; flex: none; position: relative; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: linear-gradient(90deg, rgba(8,8,10,0.9) 0%, rgba(8,8,10,0.55) 55%, rgba(8,8,10,0.9) 100%), {{art}}">
+          <span style="flex: none; width: 56px; height: 56px; background: #0d0d0d; border: 2px solid #b8872b; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px">{{page.glyph}}</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 700; font-size: 16px; color: #ffd100; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" title="{{page.title}}">{{page.title}}</span>
+            <span style="font-size: 12px; color: #c8c8c8">{{page.sub}} <span style="color: #40ff40">{{page.killed}}</span></span>
+          </div>
+          <button type="button" title="Postet die Mechaniken dieser Seite in den Gruppenchat (eine Zeile je Mechanik, Zauber als Link)" style="flex: none; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Teilen</button>
+        </div>
+        <!-- Rollenfilter: Alle / Tank / Heiler / Schaden; „Alle betrifft“-Typen (Ausweichen, Position) stehen in jedem Filter -->
+        <div style="flex: none; display: flex; gap: 8px; padding: 8px 12px 4px">
+          <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{c.pick}}" title="{{c.tip}}" style="height: 24px; padding: 0 10px; background: {{c.bg}}; border: 1px solid {{c.border}}; border-radius: 12px; color: {{c.color}}; font-size: 12px; cursor: pointer">{{c.label}} <span style="color: #8a8a8a">{{c.count}}</span></button>
+          </sc-for>
+        </div>
+        <!-- Mechaniken: je Zeile Zaubersymbol 20 (Symbol des Gegnerzaubers), Zaubername (Link, Tooltip), Typ-Badge rechts (Punkt + Text), Tipp darunter -->
+        <div style="flex: 1; overflow-y: auto; padding: 0 4px 0 12px; display: flex; flex-direction: column">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+            <div class="row" style="display: flex; gap: 12px; padding: 8px 8px 8px 0; border-bottom: 1px solid #333">
+              <span style="flex: none; width: 20px; height: 20px; margin-top: 1px; border: 1px solid #555; border-radius: 3px; background: #1d1d1d; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">{{r.glyph}}</span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <span style="flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><a class="spell" title="Zauber-Tooltip beim Überfahren, Shift-Klick verlinkt">{{r.spell}}</a> <span style="color: #8a8a8a; font-size: 12px">{{r.unit}}</span></span>
+                  <span style="flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; background: #1d1d1d; border: 1px solid #333; border-radius: 10px; font-size: 12px; color: {{r.color}}"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{r.color}}"></span>{{r.kind}}</span>
                 </div>
-                <span style="color: #8a8a8a; font-size: 14px">{{u.detail}} <span style="color: #40ff40">{{u.killed}}</span></span>
-                <sc-for list="{{u.lines}}" as="l" hint-placeholder-count="2">
-                  <span><span style="display: inline-block; width: 14px; height: 14px; background: #555; vertical-align: -2px"></span> <span style="color: {{l.color}}">{{l.kind}}:</span> <span style="color: #ccc">{{l.pre}}<a class="spell" title="Zauber-Tooltip beim Überfahren">{{l.spell}}</a>{{l.post}}</span></span>
-                </sc-for>
+                <span style="font-size: 13px; color: #c8c8c8; line-height: 1.35">{{r.tip}}</span>
               </div>
             </div>
           </sc-for>
+          <sc-if value="{{empty}}" hint-placeholder-val="false">
+            <span style="padding: 16px 0; font-size: 13px; color: #8a8a8a">Noch keine Infos zu diesem Gegner.</span>
+          </sc-if>
         </div>
-        <div style="height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px 8px">
-          <label style="display: flex; align-items: center; gap: 6px; font-size: 13px"><input type="checkbox" />Nicht mehr automatisch anzeigen</label>
+        <!-- Fuß: automatisch anzeigen aus; Hinweis unbestätigt nur bei Sternchen-Zeilen -->
+        <div style="height: 36px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-top: 1px solid #333">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px"><input type="checkbox" />Nicht mehr automatisch anzeigen</label>
+          <span style="font-size: 12px; color: #8a8a8a">{{note}}</span>
         </div>
       </div>
     </sc-if>
@@ -73,17 +96,15 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
   </section>
 
   <section style="display: flex; flex-direction: column; gap: 6px; max-width: 460px; font-size: 13px; color: #ccc">
-    <span style="font-size: 12px; color: #9fb3a8">Seiten</span>
-    <span>Dungeonliste: nach Levelbereich sortiert, Dungeons mit Flügeln (Stratholme, Düsterbruch, Kloster, Schwarzfelsspitze) ein Eintrag; ohne Instanz ist der zum Level passende Dungeon vorgewählt (sonst der nächste höhere)</span>
-    <span>Seiten statt Reiter: Blättern mit &lt; &gt;, Klick auf den Seitentitel öffnet die Liste aller Seiten (besiegte Bosse markiert)</span>
-    <span>Teilen je Gegner erscheint nur beim Überfahren, „Seite teilen“ sendet alle Gegner der Seite; im Kampf klappt das Fenster auf den Kopf zusammen</span>
-    <span>1. Trash: alle Gegner der Instanz mit Tipps (auch Rare), kleines Porträt je Gegner</span>
-    <span>2.–n. je Boss der Bossliste (mit erkanntem Flügel nur dessen Bosse), großes Porträt, Level, „besiegt“</span>
-    <span>Bosse ohne eigenen Encounter (Sneeds Schredder) stehen auf der Seite des zugehörigen Bosses</span>
-    <span>Typen: <span style="color: #5fa8ff">Unterbrechen</span>, <span style="color: #ff9a3c">Ausweichen</span>, <span style="color: #bf80ff">Bannen</span>, <span style="color: #cca673">Tank</span>, <span style="color: #ff4040">Überleben</span>, <span style="color: #ffd933">Adds</span>, <span style="color: #40ff40">Position</span>; Zaubernamen in Gold zeigen beim Überfahren den Zauber-Tooltip</span>
-    <span>Boss ohne Daten: „Noch keine Infos zu diesem Gegner.“</span>
-    <span>Start: erste Seite mit Infos, die noch nicht besiegt ist</span>
-    <span style="color: #9d9d9d">* aus Classic übernommen, für Forever unbestätigt (Fußzeile der Seite)</span>
+    <span style="font-size: 12px; color: #9fb3a8">Neu in v2 (Planung LT-764)</span>
+    <span>Bossleiste statt Blätterzeile: Trash-Symbol, dann ein Porträt je Boss; Klick springt, ‹ › blättern, besiegte Bosse blass mit Haken, Name im Tooltip</span>
+    <span>Kopfbereich je Seite: Instanzbild abgedunkelt im Hintergrund, Porträt 56, Name, „Boss 3/13 · Stufe 60“, „✓ besiegt“; Teilen steht fest im Kopf</span>
+    <span>Rollenfilter: Tank (Tank), Heiler (Überleben, Bannen), Schaden (Unterbrechen, Adds); Ausweichen und Position betreffen alle und stehen in jedem Filter. Vorauswahl = eigene Rolle (Lib/GroupRole.lua), Wahl bleibt gespeichert</span>
+    <span>Eine Zeile je Mechanik: Symbol des Gegnerzaubers (Ersatz: Typsymbol), Zaubername als Link, Typ als Badge mit Text, Tipp darunter; Trash-Zeilen nennen den Gegner grau hinter dem Zauber</span>
+    <span>Reihenfolge: Tank, Überleben, Unterbrechen, Bannen, Ausweichen, Adds, Position</span>
+    <span>Im Kampf klappt das Fenster weiter auf den Kopf zusammen; Instanzwahl listet Schlachtzüge nach den Dungeons</span>
+    <span>Typen: <span style="color: #ffd100">Tank</span>/<span style="color: #cca673">Tank</span>, <span style="color: #ff5050">Überleben</span>, <span style="color: #5fa8ff">Unterbrechen</span>, <span style="color: #bf80ff">Bannen</span>, <span style="color: #ff9a3c">Ausweichen</span>, <span style="color: #ffd933">Adds</span>, <span style="color: #40ff40">Position</span> (Farbe nie allein, immer mit Text)</span>
+    <span style="color: #8a8a8a">Alte Fassung: Blätterzeile „‹ Titel 2/6 ›“, Porträt 96 links neben einem Textblock, Typ-Symbol vor jeder Zeile</span>
   </section>
 </div>
 </x-dc>
@@ -92,109 +113,94 @@ a.spell:hover{text-decoration:underline;color:#fff1a8}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { open: true, index: 0, pickOpen: false, dungeon: 'Die Todesminen' };
+    this.state = { open: true, index: 3, pickOpen: false, dungeon: 'Gipfel des Hyjal', role: 'all' };
   }
   renderVals() {
     const s = this.state;
-    // Typfarben wie Assist/MechanicTips.lua (COLORS)
+    // Typfarben wie Assist/MechanicTips.lua (COLORS); Rolle je Typ für den Filter (all = betrifft alle)
     const T = {
-      i: ['Unterbrechen', '#5fa8ff'], a: ['Ausweichen', '#ff9a3c'], d: ['Bannen', '#bf80ff'], t: ['Tank', '#cca673'],
-      s: ['Überleben', '#ff4040'], x: ['Adds', '#ffd933'], p: ['Position', '#40ff40']
+      t: ['Tank', '#cca673', 'tank'], s: ['Überleben', '#ff5050', 'heal'], i: ['Unterbrechen', '#5fa8ff', 'dps'],
+      d: ['Bannen', '#bf80ff', 'heal'], a: ['Ausweichen', '#ff9a3c', 'all'], x: ['Adds', '#ffd933', 'dps'], p: ['Position', '#40ff40', 'all']
     };
-    // Zeile: [Typ, Text vor dem Zauber, Zauber, Text danach]
-    const line = ([k, pre, spell, post]) => ({ kind: T[k][0], color: T[k][1], pre, spell: spell || '', post: post || '' });
-    // Gegner: [Name, Level, besiegt, Zeilen]; Bosse 96 px, Trash 48 px
-    const boss = (name, level, killed, lines) => ({ size: 96, name, detail: level ? 'Stufe ' + level : '', killed: killed ? '·  besiegt' : '', lines: lines.map(line) });
-    const mob = (name, level, lines) => ({ size: 48, name, detail: 'Stufe ' + level, killed: '', lines: lines.map(line) });
-    const page = (title, units) => ({ title, units });
+    const ORDER = 'tsidaxp';
+    // Mechanik: [Typ, Zauber, Tipp, Symbol, Gegner (nur Trash)]
+    const m = ([k, spell, tip, glyph, unit]) => ({ k, kind: T[k][0], color: T[k][1], role: T[k][2], spell, tip, glyph: glyph || '✦', unit: unit || '' });
+    const boss = (title, glyph, level, killed, lines) => ({ title, glyph, level, killed, lines: lines.map(m) });
 
     const GUIDES = {
-      'Die Todesminen': [
-        page('Trash', [
-          mob('Goblin-Ingenieur', '18-19', [['x', 'Beschwört einen ', 'Erntegolem', ': Ingenieur zuerst töten'], ['s', '', 'Netzwerfer', ' hält einen Spieler fest: auf den Heiler achten']]),
-          mob('Defias-Schwarzwache', '20-21', [['x', 'Getarnt durch ', 'Verstohlenheit', ': bei Bossen versteckte Gegner einplanen *'], ['t', '', 'Hinterhalt', ' trifft hart: Tank zuerst angreifen lassen']]),
-          mob('Defias-Zauberer', '19', [['i', '', 'Frostblitz', ' unterbrechen'], ['d', '', 'Frostrüstung', ' bannen oder stehlen']]),
-          mob('Minenarbeiter Johnson', '19 (Rare)', [['t', '', 'Rüstung zerreißen', ' stapelt auf dem Tank'], ['p', 'Läuft den Gang auf und ab: außer Sicht ziehen']])
-        ]),
-        page('Rhahk\'Zor', [boss('Rhahk\'Zor', 19, true, [['t', '', 'Rhahk\'Zors Hieb', ' betäubt den Tank 3 Sek.: Tank voll geheilt halten'], ['p', 'Steht am Eingang: Wachen davor einzeln ziehen']])]),
-        page('Sneed', [
-          boss('Sneeds Schredder', 20, true, [['s', '', 'Ohrenbetäubendes Kreischen', ' fürchtet 4 Sek.: nicht in weitere Gegner laufen'], ['a', 'Weg von ', 'Sägeblätter', ' vor dem Schredder']]),
-          boss('Sneed', 20, true, [['t', '', 'Entwaffnen', ': kurz weniger Bedrohung einplanen'], ['x', 'Springt beim Tod des Schredders heraus: sofort angreifen']])
-        ]),
-        page('Gilnid', [boss('Gilnid', 20, true, [['i', '', 'Geschmolzenes Metall', ' unterbrechen'], ['x', 'Ruft ', 'Schmelzer', ' aus der Grube: Fernkämpfer übernehmen']])]),
-        page('Mr. Smite', [boss('Mr. Smite', 20, true, [['s', '', 'Schmetterstampfen', ' betäubt die Gruppe bei 66 % und 33 %'], ['t', 'Wechselt die Waffe: danach ', 'Doppelschlag', ' auf dem Tank'], ['p', 'Nach jedem Wechsel zur Truhe laufen: Gruppe zusammenhalten']])]),
-        page('Kapitän Grünhaut', [boss('Kapitän Grünhaut', 20, false, [['d', '', 'Vergifteter Harpunenschuss', ': Gift entfernen'], ['t', '', 'Spalten', ' trifft neben dem Tank: niemand davor'], ['x', 'Zwei Matrosen helfen: zuerst kontrollieren']])]),
-        page('Edwin VanCleef', [boss('Edwin VanCleef', 21, false, [['x', 'Ruft bei wenig Leben zwei ', 'Defias-Schwarzwachen', ': kontrollieren oder töten'], ['t', 'Erhält ', 'Extraangriffe', ': Schadensspitzen auf dem Tank'], ['p', 'Auf dem Schiffsdeck kämpfen, nicht an der Reling *']])])
-      ],
-      'Burg Schattenfang': [
-        page('Trash', [
-          mob('Schattenfang-Mondwandler', '22-23', [['i', '', 'Schattenblitz', ' unterbrechen'], ['d', '', 'Fluch der Schwäche', ' entfluchen']]),
-          mob('Worgen-Rasender', '24', [['t', '', 'Wutanfall', ' bei wenig Leben: schnell töten'], ['s', '', 'Grausamer Biss', ' blutet: Verband bereithalten']]),
-          mob('Gequälter Offizier', '25', [['d', '', 'Seelenqual', ' bannen'], ['a', 'Bei ', 'Gequälter Schrei', ' kurz Abstand nehmen']]),
-          mob('Bleicher Seelenfresser', '24-25', [['x', 'Erscheinen in Gruppen von drei: Flächenschaden *'], ['i', '', 'Seelenentzug', ' unterbrechen']])
-        ]),
-        page('Rethilgore', [boss('Rethilgore', 20, true, [['t', '', 'Seelenentzug', ' verringert Ausdauer: Tank voll heilen'], ['p', 'Gefangene im Kerker nach dem Kampf ansprechen']])]),
-        page('Klingenklaue der Schlächter', [boss('Klingenklaue der Schlächter', 22, true, [['t', '', 'Raserei', ' bei wenig Leben: Abklingzeiten nutzen'], ['a', 'Nicht vor ihm stehen: ', 'Zerfleischen']])]),
-        page('Baron Silberlein', [boss('Baron Silberlein', 24, true, [['i', '', 'Dunkler Schleier', ' unterbrechen'], ['d', '', 'Schattenschild', ' bannen, sonst kaum Schaden']])]),
-        page('Kommandant Frühlingstal', [boss('Kommandant Frühlingstal', 24, true, [['i', '', 'Heiliges Licht', ' unterbrechen'], ['x', 'Zwei Todeswachen eilen herbei: getrennt ziehen'], ['d', '', 'Göttlicher Schutz', ': warten statt Zauber verschwenden']])]),
-        page('Odo der Blindseher', [boss('Odo der Blindseher', 24, false, [['s', '', 'Heulende Wut', ' stapelt Angriffstempo: zügig töten'], ['p', 'Läuft auf der Brücke: von der Tür aus ziehen']])]),
-        page('Fenrus der Verschlinger', [boss('Fenrus der Verschlinger', 25, false, [['d', '', 'Giftiger Speichel', ': Gift entfernen'], ['t', 'Nach dem Kill erscheint Vorgren: Tank bleibt stehen *']])]),
-        page('Wolfmeister Nandos', [boss('Wolfmeister Nandos', 25, false, [['x', 'Ruft ', 'Lupines Schreckenswolf', ' und Worgen: Wölfe zuerst'], ['p', 'Im Raum hinten an der Wand kämpfen']])]),
-        page('Erzmagier Arugal', [boss('Erzmagier Arugal', 26, false, [['i', '', 'Schattenblitz', ' unterbrechen'], ['s', '', 'Arugals Fluch', ' verwandelt in einen Worgen: Gruppe nicht angreifen'], ['p', 'Teleportiert auf Vorsprünge: in der Mitte bleiben']])])
-      ],
-      'Maraudon': [
-        page('Trash', [
-          mob('Verderbter Treant', '45-46', [['d', '', 'Verderbnis', ' bannen'], ['s', 'Wurzeln fesseln: Fernkämpfer verteilen']]),
-          mob('Kolkar-Geisterreiter', '46', [['i', '', 'Kettenblitz', ' unterbrechen'], ['x', 'Reitet mit zwei Kriegern: Geisterreiter zuerst']]),
-          mob('Primordialer Behemoth', '48-49', [['t', '', 'Schmettern', ' wirft zurück: Rücken zur Wand'], ['a', '', 'Erdbeben', ' wegrennen']]),
-          mob('Gequälter Erdgeist', '47', [['x', 'Teilt sich beim Tod in zwei kleinere Geister *'], ['a', '', 'Erdstoß', ': aus dem Ring treten']])
-        ]),
-        page('Noxxion', [boss('Noxxion', 48, false, [['x', 'Teilt sich in ', 'Noxxion-Brut', ': Adds mit Flächenschaden töten'], ['d', '', 'Giftwolke', ': Gift entfernen']])]),
-        page('Klingenpeitsche', [boss('Klingenpeitsche', 47, false, [['a', '', 'Wirbelwind', ': aus der Nahkampfreichweite gehen'], ['t', '', 'Hieb', ' trifft hart: Tank voll halten']])]),
-        page('Lord Schlangenzunge', [boss('Lord Schlangenzunge', 47, false, [['i', '', 'Rauchbombe', ' unterbrechen'], ['p', 'Blinzelt durch den Raum: Tank zieht ihn zurück']])]),
-        page('Meshlok der Ernter', [boss('Meshlok der Ernter', 48, false, [['t', '', 'Kriegsdonner', ' betäubt Nahkämpfer'], ['s', '', 'Schlag', ': Abklingzeiten einplanen *']])]),
-        page('Celebras der Verfluchte', [boss('Celebras der Verfluchte', 49, false, [['i', '', 'Wirbelwind', ' unterbrechen'], ['x', 'Beschwört Wurzeln: schnell zerstören'], ['p', 'Nach dem Kill Celebras den Erlösten ansprechen']])]),
-        page('Erdrutsch', [boss('Erdrutsch', 50, false, [['x', 'Ruft bei 50 % ', 'Steinwächter', ': Adds kontrollieren'], ['a', '', 'Erdrutsch', ': aus dem Kegel gehen']])]),
-        page('Tüftler Gizlock', [boss('Tüftler Gizlock', 50, false, [['a', '', 'Bombe', ' werfen: nicht zusammenstehen'], ['p', 'Hält Abstand: Nahkämpfer folgen, Fernkämpfer bleiben']])]),
-        page('Faulgriff', [boss('Faulgriff', 51, false, [['t', '', 'Gefräßiges Beißen', ' blutet: Tank-Abklingzeiten'], ['p', 'Im Wasser kämpfen, nicht in die Höhle ziehen *']])]),
-        page('Prinzessin Theradras', [boss('Prinzessin Theradras', 51, false, [['a', '', 'Steinschlag', ' meiden'], ['s', '', 'Gewaltiger Hieb', ' wirft zurück: Rücken zur Wand'], ['x', 'Nach dem Kill erscheint Zaetars Geist']])])
-      ]
+      'Gipfel des Hyjal': { art: 'linear-gradient(135deg, #2b4a3a, #3d2f4f)', pages: [
+        boss('Trash', '🗡️', '60', false, []),
+        boss('Bandalar', '🌳', 62, true, [
+          ['x', 'Naturgewalt', 'Beschwört Treants: am Boss zusammenziehen und cleaven', '🌱'],
+          ['s', 'Dornen-Aura', 'Schadet Nahkämpfern: auf die eigene Gesundheit achten, Heiler gegenheilen', '🌵']]),
+        boss('Alter Düsterlauerer', '🦎', 62, true, [
+          ['t', 'Widerwärtiger Schlag', 'Erhöht den körperlichen Schaden am Tank: Tanks wechseln', '🩸'],
+          ['s', 'Grausiges Heulen', 'Trifft alle in der Nähe: Heiler füllen den Schlachtzug auf', '📢'],
+          ['x', 'Die Nebel ansuchen', 'Ruft irgendwo im Raum einen Schrecken: schnell aufnehmen', '👻'],
+          ['a', 'Wirbelsturmwinde', 'Wandern hinaus und zurück: beide Male ausweichen, ein Treffer betäubt', '🌪️'],
+          ['p', 'Nervenzerreißender Nebel', 'Verbirgt entfernte Einheiten: zusammen bleiben', '🌫️']]),
+        boss('Anara Kühlwind', '🌙', 62, false, [
+          ['p', 'Lunarmarkierung', 'Hinterlässt beim Ende einen Stern: vom Schlachtzug weg tragen', '⭐'],
+          ['p', 'Umbralmarkierung', 'Hinterlässt beim Ende ein schwarzes Loch: vom Schlachtzug weg tragen', '🕳️'],
+          ['a', 'Sternenregen', 'Lässt Sterne auf Spieler fallen: in Bewegung bleiben', '☄️'],
+          ['a', 'Mondkaskade', 'Schlägt bei ihr ein und stößt zurück: Abstand zu ihr', '🌕'],
+          ['a', 'Singularität', 'Zieht Spieler zu ihr: gegen den Sog herauslaufen', '🌀'],
+          ['p', 'Lunarfeuer', 'Explodiert bei Ablauf: das Ziel geht von anderen weg', '🔥'],
+          ['p', 'Umbralfeuer', 'Explodiert bei Ablauf: das Ziel geht von anderen weg', '🟣']]),
+        boss('Kathris die Heimgesuchte', '💀', 62, false, [
+          ['d', 'Seelenreißen', 'Bannen schadet dem Bannenden und schickt ein Phantom zu ihr: bewusst bannen', '👁️'],
+          ['i', 'Schriller Schrei', 'Unterbricht Zauber in ihrer Nähe: zum Ende nicht zaubern', '😱'],
+          ['p', 'Leiden', 'Pulsiert Schattenschaden um sie: nur Nahkämpfer bleiben nah', '🟪'],
+          ['s', 'Aura der Furcht', 'Versetzt in Furcht: auf den Laufweg achten', '😨']]),
+        boss('Der Wilde König', '👑', 63, false, [
+          ['t', 'Hässliche Fleischwunde', 'Blutet am Tank und senkt Heilung: Tanks wechseln', '🩸'],
+          ['s', 'Traumfall', 'Schadet dem ganzen Schlachtzug: durchheilen', '💤'],
+          ['s', 'Krone der Himmel', 'Hält Geister, Pfützen und Schlachtzugsschaden bis zum Ende aktiv: Abklingzeiten nutzen', '👑'],
+          ['x', 'Konvokation der Geister', 'Geister explodieren bei Spielern: töten oder ausweichen', '✨'],
+          ['a', 'Assimilierung', 'Hinterlässt Pfützen: heraushalten', '🟢']])
+      ]},
+      'Die Todesminen': { art: 'linear-gradient(135deg, #3a3024, #1f2a33)', pages: [
+        boss('Trash', '🗡️', '17-21', false, [
+          ['x', 'Erntegolem', 'Ingenieur beschwört ihn: Ingenieur zuerst töten', '🤖', 'Goblin-Ingenieur'],
+          ['i', 'Frostblitz', 'Unterbrechen', '❄️', 'Defias-Zauberer'],
+          ['d', 'Frostrüstung', 'Bannen oder stehlen', '🧊', 'Defias-Zauberer'],
+          ['t', 'Rüstung zerreißen', 'Stapelt auf dem Tank', '🛡️', 'Minenarbeiter Johnson']]),
+        boss('Rhahk\'Zor', '🪓', 19, true, [
+          ['t', 'Rhahk\'Zors Hieb', 'Betäubt den Tank 3 Sek.: voll geheilt halten', '🔨'],
+          ['p', 'Wachen am Eingang', 'Einzeln ziehen', '🚪']]),
+        boss('Edwin VanCleef', '🏴‍☠️', 21, false, [
+          ['t', 'Extraangriffe', 'Schadensspitzen auf dem Tank', '⚔️'],
+          ['x', 'Defias-Schwarzwachen', 'Ruft bei wenig Leben zwei: kontrollieren oder töten', '🥷']])
+      ]}
     };
-    // Kurzführer: Trash + zwei Bosse, damit jede Auswahl Inhalt zeigt
-    const short = (trash, b1, b2) => [page('Trash', [mob(trash[0], trash[1], trash[2])]), page(b1[0], [boss(b1[0], b1[1], false, b1[2])]), page(b2[0], [boss(b2[0], b2[1], false, b2[2])])];
-    GUIDES['Der Flammenschlund'] = short(['Wüterich der Brennenden Klinge', '13-14', [['i', '', 'Feuerblitz', ' unterbrechen']]],
-      ['Oggleflint', 14, [['t', '', 'Spalten', ': niemand vor dem Boss']]], ['Taragaman der Hungerleider', 16, [['a', '', 'Feuernova', ': Nahkämpfer kurz raus']]]);
-    GUIDES['Die Höhlen des Wehklagens'] = short(['Druide des Giftzahns', '18-19', [['i', '', 'Heilende Berührung', ' unterbrechen'], ['d', '', 'Schlaf', ' bannen']]],
-      ['Lady Anacondra', 20, [['i', '', 'Schlaf', ' unterbrechen'], ['d', '', 'Dornenaura', ' bannen']]], ['Mutanus der Verschlinger', 22, [['s', '', 'Schreckliches Geheul', ' fürchtet: Furchtschutz']]]);
-    GUIDES['Die Tiefschwarze Grotte'] = short(['Naga der Tiefschwarzen Grotte', '24-25', [['i', '', 'Frostblitz', ' unterbrechen']]],
-      ['Ghamoo-ra', 25, [['t', '', 'Panzer', ': Tank hält die Bedrohung']]], ['Aku\'mai', 29, [['a', '', 'Giftige Wolke', ' meiden'], ['s', '', 'Raserei', ' bei wenig Leben']]]);
-    GUIDES['Das Verlies'] = short(['Defias-Gefangener', '24-26', [['x', 'Gruppen von vier: zwei kontrollieren']]],
-      ['Hamhock', 28, [['i', '', 'Kettenblitz', ' unterbrechen']]], ['Bazil Thredd', 29, [['a', '', 'Rauchbombe', ': aus der Wolke gehen']]]);
-    GUIDES['Gnomeregan'] = short(['Verstrahlter Plünderer', '29-30', [['d', '', 'Strahlung', ': Krankheit entfernen']]],
-      ['Grubbis', 32, [['x', 'Kommt mit Höhlenkrabblern: Flächenschaden']]], ['Robogenieur Thermaplugg', 34, [['x', 'Bomben aus den Rohren: Knöpfe drücken'], ['a', '', 'Kettenschlag', ' meiden']]]);
-    GUIDES['Scharlachrotes Kloster'] = short(['Scharlachroter Wahrsager', '32-34', [['i', '', 'Heiliges Licht', ' unterbrechen']]],
-      ['Blutmagier Thalnos', 34, [['i', '', 'Flammenschock', ' unterbrechen']]], ['Hochinquisitor Weißsträhne', 42, [['i', '', 'Auferstehung', ' von Mograine unterbrechen'], ['d', '', 'Göttliches Schild', ' bannen']]]);
-    GUIDES['Uldaman'] = short(['Steinbewahrer', '41-43', [['t', 'Erwachen nacheinander: einzeln tanken']]],
-      ['Revelosh', 40, [['i', '', 'Kettenblitz', ' unterbrechen']]], ['Archaedas', 47, [['x', 'Weckt Wächter: Zwerge zuerst'], ['s', '', 'Erdschock', ' betäubt']]]);
-
     const DUNGEONS = [
-      { name: 'Der Flammenschlund', range: 'Level 13-18' }, { name: 'Die Todesminen', range: 'Level 17-26' },
-      { name: 'Die Höhlen des Wehklagens', range: 'Level 17-24' }, { name: 'Burg Schattenfang', range: 'Level 22-30' },
-      { name: 'Die Tiefschwarze Grotte', range: 'Level 24-32' }, { name: 'Das Verlies', range: 'Level 24-32' },
-      { name: 'Gnomeregan', range: 'Level 29-38' }, { name: 'Scharlachrotes Kloster', range: 'Level 34-45' },
-      { name: 'Uldaman', range: 'Level 41-51' }, { name: 'Maraudon', range: 'Level 46-55' }
+      { name: 'Die Todesminen', range: 'Level 17-26' }, { name: 'Burg Schattenfang', range: 'Level 22-30' },
+      { name: 'Gipfel des Hyjal', range: 'Schlachtzug 60' }, { name: 'Hügelgrabtiefen', range: 'Schlachtzug 60' }
     ];
-    // Nach Levelbereich sortiert: erst Mindest-, dann Höchstlevel
-    const lvl = (d) => d.range.slice(6).split('-').map(Number);
-    DUNGEONS.sort((a, b) => lvl(a)[0] - lvl(b)[0] || lvl(a)[1] - lvl(b)[1]);
-    const pages = GUIDES[s.dungeon];
+    const guide = GUIDES[s.dungeon] || GUIDES['Gipfel des Hyjal'];
+    const pages = guide.pages;
     const index = Math.min(s.index, pages.length - 1);
+    const p = pages[index];
+    const bossCount = pages.length - 1;
+    const sorted = [...p.lines].sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
+    const visible = (l) => s.role === 'all' || l.role === 'all' || l.role === s.role;
+    const CHIPS = [['all', 'Alle', 'Alle Mechaniken'], ['tank', 'Tank', 'Tank plus was alle betrifft'], ['heal', 'Heiler', 'Überleben und Bannen plus was alle betrifft'], ['dps', 'Schaden', 'Unterbrechen und Adds plus was alle betrifft']];
     return {
       open: s.open, closed: !s.open, pickOpen: s.pickOpen,
-      dungeon: DUNGEONS.find((d) => d.name === s.dungeon),
+      dungeon: { name: s.dungeon },
       dungeons: DUNGEONS.map((d) => ({ ...d, bg: d.name === s.dungeon ? '#3a2e0c' : 'transparent', color: d.name === s.dungeon ? '#ffd100' : '#eee',
-        pick: () => this.setState({ pickOpen: false, index: 0, dungeon: d.name }) })),
-      togglePick: () => this.setState({ pickOpen: !s.pickOpen }), page: pages[index], pageNo: (index + 1) + '/' + pages.length,
+        pick: () => this.setState({ pickOpen: false, index: GUIDES[d.name] ? 1 : 0, dungeon: GUIDES[d.name] ? d.name : 'Gipfel des Hyjal' }) })),
+      togglePick: () => this.setState({ pickOpen: !s.pickOpen }),
+      thumbs: pages.map((pg, i) => ({ glyph: pg.glyph, title: pg.title + (pg.killed ? ' (besiegt)' : ''), check: pg.killed ? '✓' : '',
+        border: i === index ? '#ffd100' : '#555', opacity: pg.killed && i !== index ? 0.45 : 1, go: () => this.setState({ index: i }) })),
+      art: guide.art,
+      page: { title: p.title, glyph: p.glyph, sub: index === 0 ? 'Trash · Stufe ' + p.level : 'Boss ' + index + '/' + bossCount + ' · Stufe ' + p.level, killed: p.killed ? '·  ✓ besiegt' : '' },
+      chips: CHIPS.map(([key, label, tip]) => ({ label, tip, count: sorted.filter((l) => key === 'all' || l.role === 'all' || l.role === key).length,
+        bg: s.role === key ? '#3a2e0c' : '#1d1d1d', border: s.role === key ? '#ffd100' : '#555', color: s.role === key ? '#ffd100' : '#f2f2f2',
+        pick: () => this.setState({ role: key }) })),
+      rows: sorted.filter(visible),
+      empty: sorted.length === 0,
+      note: '',
       prevColor: index > 0 ? '#ffd100' : '#555', nextColor: index < pages.length - 1 ? '#ffd100' : '#555',
       prev: () => this.setState({ index: Math.max(0, index - 1) }),
       next: () => this.setState({ index: Math.min(pages.length - 1, index + 1) }),

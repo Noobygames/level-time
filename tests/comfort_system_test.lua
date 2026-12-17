@@ -244,3 +244,13 @@ wow.state.instance = { name = "Geschmolzener Kern", type = "raid" }
 wow.fire("PLAYER_ENTERING_WORLD")
 expect("aus: kein Kampflog", LoggingCombat(), false)
 wow.state.instance = nil
+addon.Set("raidCombatLog", true)
+expect("Dungeon-Kampflog Standard aus", addon.db.dungeonCombatLog, false)
+addon.Set("dungeonCombatLog", true)
+wow.state.instance = { name = "Todesminen", type = "party" }
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Dungeon an: Kampflog an", LoggingCombat(), true)
+wow.state.instance = nil
+wow.fire("ZONE_CHANGED_NEW_AREA")
+expect("Dungeon verlassen: Kampflog aus", LoggingCombat(), false)
+addon.Set("dungeonCombatLog", false)

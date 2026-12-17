@@ -61,8 +61,11 @@ wow.fire("RAID_BOSS_WHISPER", wow.SECRET, "Spieler", 5, true)
 expect("Chatzeilen", count("chat"), 3)
 expect("geheimer Text gezählt", BossLog.Status().secrets.chat >= 1, true)
 wow.fire("ENCOUNTER_WARNING", { text = wow.SECRET, casterName = wow.SECRET, casterGUID = wow.SECRET, targetName = wow.SECRET,
-  targetGUID = wow.SECRET, tooltipSpellID = wow.SECRET, iconFileID = wow.SECRET, playerName = "x", displayTime = 3 })
+  targetGUID = wow.SECRET, tooltipSpellID = wow.SECRET, iconFileID = wow.SECRET, isDeadly = wow.SECRET, duration = 3,
+  severity = 2, shouldShowWarning = true, shouldPlaySound = false })
 expect("Boss-Warnung geschrieben", count("warning"), 1)
+expectTrue("Boss-Warnung: lesbare Felder", find("warning"):find('"severity":2', 1, true) ~= nil
+  and find("warning"):find('"time":3', 1, true) ~= nil and find("warning"):find('"show":true', 1, true) ~= nil)
 
 -- Bossleiste (Forever): Ereignis mit Dauer, Zustand
 wow.fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 7, source = 0, spellID = 28785, spellName = "Heuschreckenschwarm", duration = 90,
@@ -86,6 +89,14 @@ wow.fire("UNIT_AURA", "player", wow.SECRET)
 expect("Aurazeilen: Boss + ein Debuff", count("aura"), 2)
 expectTrue("Debuff mit Verursacher", find("aura"):find('"unit":"boss1"', 1, true) ~= nil)
 expect("geheime Nutzlast gezählt", BossLog.Status().secrets.auraUpdate, 1)
+wow.fire("UNIT_AURA", "party1", wow.SECRET)  -- in derselben Sekunde: zusammengefasst
+wow.advance(1)
+wow.fire("UNIT_AURA", "player", wow.SECRET)
+local mergedTick = false
+for _, line in ipairs(lines()) do
+  mergedTick = mergedTick or (line:find('"k":"auraTick"', 1, true) and line:find('"n":2', 1, true)) ~= nil
+end
+expectTrue("geheime Gruppen-Auren als Zeitpunkt, je Sekunde zusammengefasst", count("auraTick") == 2 and mergedTick)
 
 -- Boss taucht ab, neue Einheiten
 wow.fire("UNIT_TARGETABLE_CHANGED", "boss1")
@@ -228,6 +239,88 @@ end
 expectTrue("Elite-Plakette: Gesundheit in Prozent", plateHealth ~= nil and plateHealth:find('"pct":50', 1, true))
 wow.fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
 expect("Plakette entfernt gezählt", BossLog.Status().counts.plateRemoved, 1)
+-- Erkennung wie die Fojji-Packs: castBarID verbindet Ziel und Plakette, Wiederholung ohne castGUID ist kein neuer Zauber,
+-- Kick-Flags und interruptible aus der richtigen Rückgabe von UnitCastingInfo (8. = notInterruptible, 10. = castBarID)
+local function lastCast(pattern)
+  local found
+  for _, line in ipairs(lines()) do
+    if line:find('"k":"cast"', 1, true) and line:find(pattern, 1, true) then found = line end
+  end
+  return found
+end
+UnitCastingInfo = function()
+  return "Zauber", "Zauber", 1, 1000, 3000, false, "Cast-30", false, wow.SECRET, 77
+end
+wow.fire("UNIT_SPELLCAST_START", "nameplate4", wow.SECRET, wow.SECRET, 77)
+wow.fire("UNIT_SPELLCAST_START", "target", wow.SECRET, wow.SECRET, 77)
+local barCast = lastCast('"bar":77')
+expectTrue("castBarID, Dauer, unterbrechbar", barCast ~= nil and barCast:find('"dur":2', 1, true)
+  and barCast:find('"interruptible":true', 1, true))
+expectTrue("gleicher castBarID über Ziel und Plakette: alias", lastCast('"alias":"nameplate4"') ~= nil)
+local function plateSeqs()
+  local n = 0
+  for _, line in ipairs(lines()) do
+    if line:find('"k":"cast"', 1, true) and line:find('"unit":"nameplate4"', 1, true) and line:find('"seq":', 1, true) then n = n + 1 end
+  end
+  return n
+end
+local seqBefore = plateSeqs()
+wow.fire("UNIT_SPELLCAST_START", "nameplate4", nil, wow.SECRET, 78)
+local replayLine = lastCast('"replay":true')
+expectTrue("Start ohne castGUID = Wiederholung ohne neue seq", replayLine ~= nil and not replayLine:find('"seq"', 1, true))
+expect("keine neue seq auf der Plakette", plateSeqs(), seqBefore)
+wow.advance(1)
+wow.fire("UNIT_SPELLCAST_INTERRUPTED", "nameplate4", wow.SECRET, wow.SECRET, wow.SECRET, 77)
+local kick = lastCast('"ev":"interrupted"')
+expectTrue("Unterbrechung: gekickt, Wirkzeit über castBarID", kick ~= nil and kick:find('"kicked":true', 1, true)
+  and kick:find('"castTime":1', 1, true))
+wow.fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "nameplate4")
+expectTrue("Kick-Flag als Zeile", lastCast('"ev":"unkickable"') ~= nil)
+-- Zielzauber: aimed beim Start (geheimer Name zählt als Ziel) und Zeile "aim" kurz danach
+UnitSpellTargetName = function() return wow.SECRET end
+wow.fire("UNIT_SPELLCAST_START", "nameplate4", "Cast-31", wow.SECRET, 79)
+expectTrue("Zielzauber: aimed", lastCast('"bar":79'):find('"aimed":true', 1, true) ~= nil)
+wow.runTimers()
+local aimLine
+for _, line in ipairs(lines()) do
+  if line:find('"k":"aim"', 1, true) and line:find('"bar":79', 1, true) then aimLine = line end
+end
+expectTrue("Zeile aim nach kurzer Zeit", aimLine ~= nil and aimLine:find('"aimed":true', 1, true) ~= nil)
+UnitSpellTargetName = nil
+-- Boss nur im Ziel eines Gruppenmitglieds: Abfrage findet den neuen castBarID einmal
+wow.state.units.party1target = { guid = wow.SECRET, name = "Onyxia", hostile = true, level = -1, classification = "worldboss" }
+UnitCastingInfo = function(unit)
+  if unit == "party1target" then return "Atem", "Atem", 1, 1000, 6000, false, "Cast-40", true, wow.SECRET, 91 end
+  return "Zauber", "Zauber", 1, 1000, 3000, false, "Cast-30", false, wow.SECRET, 79
+end
+wow.update(0.5)
+wow.update(0.5)
+local polled = 0
+for _, line in ipairs(lines()) do
+  if line:find('"ev":"poll"', 1, true) and line:find('"bar":91', 1, true) then polled = polled + 1 end
+end
+expect("Abfrage der Gruppenziele: eine Zeile je castBarID", polled, 1)
+expectTrue("Abfrage: Dauer, nicht unterbrechbar", lastCast('"ev":"poll"'):find('"interruptible":false', 1, true) ~= nil)
+wow.state.units.party1target = nil
+UnitCastingInfo = nil
+-- Gestaltwandel des Bosses, entprellt
+wow.fire("UNIT_MODEL_CHANGED", "boss1")
+wow.fire("UNIT_MODEL_CHANGED", "boss1")
+expect("Modellwechsel einmal", count("model"), 1)
+-- Nachlese nach dem Kampf: Auren wieder lesbar, je Zauber eine Zeile
+local realAuras = C_UnitAuras.GetAuraDataByIndex
+C_UnitAuras.GetAuraDataByIndex = function(unit, index)
+  if index == 1 and (unit == "player" or unit == "party1") then
+    return { spellId = 1258974, name = "Fäulnis", duration = 300, expirationTime = GetTime() + 120, applications = 2,
+      dispelName = "Disease" }
+  end
+end
+wow.fire("PLAYER_REGEN_ENABLED")
+wow.runTimers()
+C_UnitAuras.GetAuraDataByIndex = realAuras
+local auraEnd = find("auraEnd")
+expectTrue("Nachlese: Zauber, Restzeit, Anzahl", auraEnd ~= nil and auraEnd:find('"spell":1258974', 1, true)
+  and auraEnd:find('"left":120', 1, true) and auraEnd:find('"n":2', 1, true) and auraEnd:find('"dispel":"Disease"', 1, true))
 -- Plakette mitten im Kampf: Zauber nur über das plakettenspezifische RegisterUnitEvent (wie im Client), Zeile "spawn" auch
 -- wenn UnitExists der Plakette im Kampf nichts liefert, Elite-Plakette zählt Gesundheits-Versuche
 local castsBefore = BossLog.Status().counts["castEv.nameplate"] or 0

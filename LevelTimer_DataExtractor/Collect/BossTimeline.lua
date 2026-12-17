@@ -23,10 +23,21 @@ local function eventState(id)
   return ok and BossLog.Read("timeline", state) or nil
 end
 
+-- Restzeit in Sekunden (Pausen zeigen sich als gleichbleibende Restzeit bei state)
+local function timeLeft(id)
+  local fn = C_EncounterTimeline and C_EncounterTimeline.GetEventTimeRemaining
+  if not fn or X.IsSecret(id) then return nil end
+  local ok, left = pcall(fn, id)
+  left = ok and BossLog.Read("timeline", left) or nil
+  return type(left) == "number" and math.floor(left * 10 + 0.5) / 10 or nil
+end
+
 local EVENTS = { ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED = "state", ENCOUNTER_TIMELINE_EVENT_REMOVED = "removed",
   ENCOUNTER_TIMELINE_EVENT_HIGHLIGHT = "highlight", ENCOUNTER_TIMELINE_EVENT_BLOCK_STATE_CHANGED = "blocked" }
 for event, ev in pairs(EVENTS) do
   X.On(event, function(id)
-    BossLog.Add("timeline", { ev = ev, id = X.Readable(id), state = ev == "state" and eventState(id) or nil })
+    local isState = ev == "state"
+    BossLog.Add("timeline", { ev = ev, id = X.Readable(id), state = isState and eventState(id) or nil,
+      left = isState and timeLeft(id) or nil })
   end)
 end

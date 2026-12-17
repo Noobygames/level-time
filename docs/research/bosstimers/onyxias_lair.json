@@ -1,0 +1,293 @@
+{
+ "instance": "Onyxia's Lair",
+ "instanceMapID": 249,
+ "kind": "raid",
+ "format": "Times in seconds from ENCOUNTER_START. script: KEY = list of times, or { times = [...], every = interval (repeats after the last listed time), from = index }. watch.casts: re-sync on a boss cast (len = cast length, script = times relative to that cast). channel: re-sync after a channeled cast (land = ability that ends it). holds: delay a timer while the boss is busy (wait seconds).",
+ "bosses": [
+  {
+   "name": "Onyxia",
+   "encounter": "Onyxia",
+   "encounterID": 1084,
+   "npcID": 10184,
+   "abilities": [
+    {
+     "key": "ONYXIA_FLAMEBREATH",
+     "name": "Flame Breath",
+     "spellID": 18435,
+     "cast": 2
+    },
+    {
+     "key": "ONYXIA_WINGBUFFET",
+     "name": "Wing Buffet",
+     "spellID": 18500
+    },
+    {
+     "key": "ONYXIA_DEEPBREATH",
+     "name": "Deep Breath",
+     "spellID": 1297517,
+     "cast": 5
+    },
+    {
+     "key": "ONYXIA_FIREBALL",
+     "name": "Fireball",
+     "spellID": 18392,
+     "who": true
+    },
+    {
+     "key": "ONYXIA_BLASTNOVA",
+     "name": "Blast Nova",
+     "spellID": 1298428,
+     "cast": 5
+    },
+    {
+     "key": "ONYXIA_IGNITEWEAPON",
+     "name": "Ignite Weapon",
+     "spellID": 1298437,
+     "active": 10
+    },
+    {
+     "key": "ONYXIA_BELLOWINGROAR",
+     "name": "Bellowing Roar",
+     "spellID": 22686,
+     "cast": 1.5
+    }
+   ],
+   "holds": {
+    "ONYXIA_FLAMEBREATH": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "ONYXIA_WINGBUFFET": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    },
+    "ONYXIA_BLASTNOVA": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 10
+    },
+    "ONYXIA_BELLOWINGROAR": {
+     "always": true,
+     "early": 1,
+     "quiet": true,
+     "wait": 8
+    }
+   },
+   "stageAlerts": {
+    "times": [
+     "Phase 2",
+     "Phase 3"
+    ]
+   },
+   "stages": {
+    "times": [
+     {
+      "cancel": [
+       "ONYXIA_FLAMEBREATH",
+       "ONYXIA_WINGBUFFET"
+      ],
+      "script": {
+       "ONYXIA_BLASTNOVA": [
+        28.0
+       ]
+      }
+     },
+     {
+      "cancel": [
+       "ONYXIA_BLASTNOVA",
+       "ONYXIA_WINGBUFFET",
+       "ONYXIA_FLAMEBREATH"
+      ]
+     }
+    ]
+   },
+   "takeoff": {
+    "after": 30,
+    "wait": 2.5,
+    "stage": 2
+   },
+   "watch": {
+    "levels": {
+     "times": [
+      true
+     ]
+    },
+    "aim": 0.45,
+    "poll": {
+     "stage": 2,
+     "every": 0.2
+    },
+    "adds": [
+     {
+      "id": "guards",
+      "level": 61,
+      "stage": 1,
+      "setStage": 2
+     }
+    ],
+    "casts": [
+     {
+      "id": "fireball",
+      "key": "ONYXIA_FIREBALL",
+      "stage": {
+       "times": [
+        true,
+        true
+       ]
+      },
+      "setStage": 2,
+      "from": 30,
+      "aimed": true,
+      "start": true,
+      "check": 1.65,
+      "lock": 1.5,
+      "mute": true
+     },
+     {
+      "id": "breath",
+      "key": "ONYXIA_FLAMEBREATH",
+      "stage": 1,
+      "len": 2,
+      "min": 1.6,
+      "max": 2.6,
+      "lock": 5,
+      "next": 12.1,
+      "check": 1.25,
+      "after": {
+       "id": "buffet",
+       "within": 16.5
+      }
+     },
+     {
+      "id": "buffet",
+      "key": "ONYXIA_WINGBUFFET",
+      "stage": 1,
+      "len": 1,
+      "min": 0.5,
+      "max": 1.35,
+      "lock": 5,
+      "next": 17.0,
+      "after": {
+       "id": "breath",
+       "within": 11.8
+      }
+     },
+     {
+      "id": "deep",
+      "key": "ONYXIA_DEEPBREATH",
+      "stage": 2,
+      "len": 5,
+      "min": 4.2,
+      "max": 6.0,
+      "lock": 10,
+      "check": 3.6
+     },
+     {
+      "id": "breath3",
+      "key": "ONYXIA_FLAMEBREATH",
+      "stage": 3,
+      "len": 2,
+      "min": 1.85,
+      "max": 2.6,
+      "lock": 5,
+      "check": 1.75,
+      "after": {
+       "id": "roar",
+       "within": 11.8
+      }
+     },
+     {
+      "id": "roar",
+      "key": "ONYXIA_BELLOWINGROAR",
+      "stage": 2,
+      "setStage": 3,
+      "aimed": false,
+      "len": 1.5,
+      "min": 1.0,
+      "max": 1.85,
+      "lock": 5,
+      "check": 0.45,
+      "notAfter": {
+       "id": "deep",
+       "within": 6
+      }
+     },
+     {
+      "id": "roar",
+      "key": "ONYXIA_BELLOWINGROAR",
+      "stage": 3,
+      "len": 1.5,
+      "min": 1.0,
+      "max": 1.85,
+      "lock": 5,
+      "after": {
+       "id": "breath3",
+       "within": 7.0
+      }
+     },
+     {
+      "id": "ignite",
+      "key": "ONYXIA_IGNITEWEAPON",
+      "stage": {
+       "times": [
+        true,
+        true
+       ]
+      },
+      "level": 61,
+      "min": 1.5,
+      "max": 2.6,
+      "lock": 10,
+      "land": true
+     },
+     {
+      "id": "nova",
+      "key": "ONYXIA_BLASTNOVA",
+      "stage": {
+       "times": [
+        true,
+        true
+       ]
+      },
+      "level": 61,
+      "len": 5,
+      "min": 4.2,
+      "max": 6.0,
+      "lock": 10,
+      "next": 41.3,
+      "check": 2.6
+     }
+    ],
+    "emotes": [
+     {
+      "id": "deep",
+      "key": "ONYXIA_DEEPBREATH",
+      "stage": {
+       "times": [
+        true,
+        true
+       ]
+      },
+      "setStage": 2,
+      "from": 30,
+      "len": 5,
+      "lock": 10
+     }
+    ]
+   },
+   "script": {
+    "ONYXIA_FLAMEBREATH": [
+     10.2
+    ],
+    "ONYXIA_WINGBUFFET": [
+     10.5
+    ]
+   }
+  }
+ ]
+}

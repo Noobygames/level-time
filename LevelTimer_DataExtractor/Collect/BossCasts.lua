@@ -13,6 +13,14 @@
 -- seit dem letzten Zauber gleichen Fingerabdrucks auf dem Kürzel: Stufe, Einstufung, interruptible, dur), mark
 -- (GetRaidTargetIndex), main ("target"/"focus", wenn die Einheit dieses Ziel/dieser Fokus ist). ev = channel unterscheidet
 -- Kanalisieren von Wirken. Zähler je Einheitenart: counts castEv.<target|focus|mouseover|nameplate|boss> vor jedem Filter.
+-- Erkennung wie die Fojji-Raidpacks (ohne Zauber-ID): bar (castBarID, nie geheim; gleich über Ziel und Plakette?),
+-- replay (START ohne castGUID = schon laufender Zauber wird sichtbar, kein neuer Zauber: castStart/seq bleiben),
+-- kicked (bei interrupted: interruptedBy vorhanden, auch geheim), power (UnitPowerType des Wirkers), ev kickable/unkickable
+-- (UNIT_SPELLCAST_INTERRUPTIBLE/NOT_INTERRUPTIBLE, z.B. Schildphasen), aimed (Zauber hat ein Ziel: UnitSpellTargetName
+-- vorhanden, geheim zählt als ja) und bossTarget (UnitExists("<unit>target")) beim Start; AIM_DELAY später eine Zeile
+-- "aim" mit unit, bar, aimed, bossTarget (Ziel steht oft erst kurz nach dem Start; Onyxias Abheben = Boss ohne Ziel).
+-- ev = poll: Boss (Stufe -1) im Ziel eines Gruppenmitglieds (raidNtarget/partyNtarget) wirkt mit neuer castBarID, ohne
+-- dass ein Ereignis über Ziel/Fokus/Plakette kam (Boss weit weg oder Plaketten aus), Takt POLL_SECONDS im Kampf.
 -- Zeile "target": UNIT_TARGET einer verfolgten Einheit, solange sie wirkt: unit, exists, victim (Gruppenkürzel des Ziels
 -- per UnitIsUnit, sonst nicht gesetzt; geheim = secrets.targetVictim).
 local _, X = ...
@@ -21,7 +29,9 @@ if not BossLog or X.GET_COMBAT_EVENT then return end  -- mit Kampflog: BossComba
 
 local EVENTS = { UNIT_SPELLCAST_START = "start", UNIT_SPELLCAST_CHANNEL_START = "channel",
   UNIT_SPELLCAST_SUCCEEDED = "success", UNIT_SPELLCAST_INTERRUPTED = "interrupted", UNIT_SPELLCAST_STOP = "stop",
-  UNIT_SPELLCAST_FAILED = "failed" }
+  UNIT_SPELLCAST_FAILED = "failed", UNIT_SPELLCAST_INTERRUPTIBLE = "kickable",
+  UNIT_SPELLCAST_NOT_INTERRUPTIBLE = "unkickable" }
+local KICK_FLAG_EVENTS = { kickable = true, unkickable = true }
 local MAX_SEEN = 300
 local seen, seenCount = {}, 0   -- Ereignisart:castGUID -> erstes Kürzel
 local attemptRef, seqs, lastFp = nil, {}, {}  -- Fingerabdruck-Zähler, je Versuch neu
@@ -35,18 +45,24 @@ local function tokenClass(unit)
   return unit:match("^(%a+)%d*$") or unit
 end
 
--- Zauberdauer in Sekunden aus dem laufenden Zauber oder der Kanalisierung; nil, wenn nicht lesbar
+-- Rückgabepositionen laut Blizzard-Doku (Forever, Era, Retail gleich): Start/Ende ms 4/5; Wirken: notInterruptible 8,
+-- castBarID 10; Kanal: notInterruptible 7, castBarID 11
+local INFO_POS = { cast = { notInterruptible = 8, bar = 10 }, channel = { notInterruptible = 7, bar = 11 } }
+
+-- Zauberdauer in Sekunden, interruptible und castBarID des laufenden Zaubers oder der Kanalisierung; nil, wenn nicht lesbar
 local function castTiming(unit, kind)
   local fn = kind == "channel" and UnitChannelInfo or UnitCastingInfo
   if not fn then return nil end
-  local ok, _, _, _, startMs, endMs, _, _, a, b = pcall(fn, unit)
-  if not ok then return nil end
-  startMs, endMs = BossLog.Read("castDuration", startMs), BossLog.Read("castDuration", endMs)
+  local info = { pcall(fn, unit) }
+  if not info[1] then return nil end
+  local pos = INFO_POS[kind == "channel" and "channel" or "cast"]
+  local startMs, endMs = BossLog.Read("castDuration", info[5]), BossLog.Read("castDuration", info[6])
+  local notInterruptible = BossLog.Read("castInterruptible", info[pos.notInterruptible + 1])
   local interruptible
-  local notInterruptible = kind == "channel" and a or b
   if type(notInterruptible) == "boolean" then interruptible = not notInterruptible end
-  if type(startMs) ~= "number" or type(endMs) ~= "number" then return nil, interruptible end
-  return math.floor((endMs - startMs) / 10 + 0.5) / 100, interruptible
+  local bar = X.Readable(info[pos.bar + 1])
+  if type(startMs) ~= "number" or type(endMs) ~= "number" then return nil, interruptible, bar end
+  return math.floor((endMs - startMs) / 10 + 0.5) / 100, interruptible, bar
 end
 
 -- "target"/"focus", wenn die Einheit (Plakette, Boss) dasselbe Wesen ist; nil, wenn nein oder geheim
@@ -60,9 +76,35 @@ end
 
 local DEDUPE_SECONDS = 1
 local lastSeen = {}   -- Ereignisart:Kürzel -> Zeit, wenn weder castGUID noch GUID lesbar sind
-local castStart = {}  -- Kürzel -> Beginn des laufenden Zaubers (GetTime)
+local AIM_DELAY = 0.45
+local barsSeen, barsFight = {}, nil  -- castBarID -> true im Versuch (Ereignis oder Abfrage)
 
-local function onUnitCast(event, unit, castGUID, spellID)
+local function noteBar(bar)
+  local fight = BossLog.Fight() or BossLog.Ambient()
+  if fight ~= barsFight then barsFight, barsSeen = fight, {} end
+  if bar then barsSeen[bar] = true end
+end
+
+-- Hat der laufende Zauber ein Ziel? true auch bei geheimem Namen; nil, wenn die Abfrage nicht geht
+local function spellAimed(unit)
+  if not UnitSpellTargetName then return nil end
+  local ok, name = pcall(UnitSpellTargetName, unit)
+  if not ok then return nil end
+  return X.IsSecret(name) or name ~= nil
+end
+
+local function bossHasTarget(unit)
+  return BossLog.Read("targetExists", UnitExists(unit .. "target"))
+end
+
+local castStart = {}  -- Kürzel bzw. "bar:<castBarID>" -> Beginn des laufenden Zaubers (GetTime)
+
+-- castBarID aus dem Ereignis: bei INTERRUPTED nach interruptedBy (5.), sonst das 4. Argument nach unit
+local function eventBar(ev, a4, a5)
+  return X.Readable(ev == "interrupted" and a5 or a4)
+end
+
+local function onUnitCast(event, unit, castGUID, spellID, a4, a5)
   if not (BossLog.Fight() or BossLog.Ambient()) or X.IsSecret(unit) or type(unit) ~= "string" or not isTrackedToken(unit) then
     return
   end
@@ -76,18 +118,40 @@ local function onUnitCast(event, unit, castGUID, spellID)
   end
   local _, npcID = X.ParseGuid(guid)
   local ev = EVENTS[event]
+  local info = BossLog.UnitInfo(unit)
+  if KICK_FLAG_EVENTS[ev] then
+    BossLog.Add("cast", { ev = ev, unit = unit, npc = npcID, level = info.level, class = info.class })
+    return
+  end
   local now = GetTime()
+  local starting = ev == "start" or ev == "channel"
+  local replay = starting and not X.IsSecret(castGUID) and castGUID == nil or nil  -- echte Starts haben eine (ggf. geheime) castGUID
+  local bar = eventBar(ev, a4, a5)
+  local dur, interruptible
+  if starting then
+    local infoBar
+    dur, interruptible, infoBar = castTiming(unit, ev)
+    bar = bar or infoBar
+  end
+  noteBar(bar)
+  local barKey = bar and "bar:" .. tostring(bar) or nil
   local castTime
-  if ev == "start" or ev == "channel" then
-    castStart[unit] = now
-  elseif castStart[unit] then
-    castTime = math.floor((now - castStart[unit]) * 100 + 0.5) / 100
+  if starting then
+    if not replay then
+      castStart[unit] = now
+      if barKey then castStart[barKey] = now end
+    end
+  else
+    local started = castStart[unit] or (barKey and castStart[barKey])
+    if started then castTime = math.floor((now - started) * 100 + 0.5) / 100 end
     castStart[unit] = nil
+    if barKey then castStart[barKey] = nil end
   end
   castGUID = X.Readable(castGUID)
   local alias
-  if castGUID then
-    local key = ev .. ":" .. tostring(castGUID)
+  local seenKey = castGUID and ev .. ":" .. tostring(castGUID) or (barKey and ev .. ":" .. barKey)
+  if seenKey then
+    local key = seenKey
     if seen[key] == unit then return end
     alias = seen[key]
     if not alias then
@@ -101,15 +165,24 @@ local function onUnitCast(event, unit, castGUID, spellID)
     lastSeen[key] = now
   end
   local spell = BossLog.Read("castSpell", spellID)
-  local dur, interruptible
-  if ev == "start" or ev == "channel" then dur, interruptible = castTiming(unit, ev) end
   local name = spell and X.Call("C_Spell.GetSpellName", spell) or nil
-  local info = BossLog.UnitInfo(unit)
-  local seq, gap = nil, nil
+  local seq, gap, power, aimed, bossTarget = nil, nil, nil, nil, nil
   if attemptRef ~= (BossLog.Fight() or BossLog.Ambient()) then
     attemptRef, seqs, lastFp = BossLog.Fight() or BossLog.Ambient(), {}, {}
   end
-  if ev == "start" or ev == "channel" then
+  if starting then
+    if UnitPowerType then power = BossLog.Read("castPower", (UnitPowerType(unit))) end
+    aimed, bossTarget = spellAimed(unit), bossHasTarget(unit)
+    if C_Timer and C_Timer.After then
+      C_Timer.After(AIM_DELAY, function()
+        X.SafeCall(function()
+          if not (BossLog.Fight() or BossLog.Ambient()) then return end
+          BossLog.Add("aim", { unit = unit, bar = bar, aimed = spellAimed(unit), bossTarget = bossHasTarget(unit) })
+        end)
+      end)
+    end
+  end
+  if starting and not replay then
     seqs[unit] = (seqs[unit] or 0) + 1
     seq = seqs[unit]
     local fp = table.concat({ unit, ev, tostring(info.level), tostring(info.class), tostring(interruptible), tostring(dur) }, "|")
@@ -119,7 +192,9 @@ local function onUnitCast(event, unit, castGUID, spellID)
   local mark = GetRaidTargetIndex and BossLog.Read("castMark", GetRaidTargetIndex(unit)) or nil
   BossLog.Add("cast", { ev = ev, unit = unit, alias = alias, npc = npcID, spell = spell, name = name, dur = dur,
     castTime = castTime, interruptible = interruptible, level = info.level, class = info.class, hostile = info.hostile,
-    reaction = info.reaction, seq = seq, gap = gap, mark = mark, main = mainTarget(unit), guidSecret = guid == nil or nil })
+    reaction = info.reaction, seq = seq, gap = gap, mark = mark, main = mainTarget(unit), guidSecret = guid == nil or nil,
+    bar = bar, replay = replay, power = power, aimed = aimed, bossTarget = bossTarget,
+    kicked = ev == "interrupted" and (X.IsSecret(a4) or a4 ~= nil) or nil })
 end
 
 -- Namensplaketten: der Client schickt UNIT_SPELLCAST_* für nameplateN nur an Frames, die sich mit RegisterUnitEvent für genau
@@ -148,6 +223,38 @@ for event in pairs(EVENTS) do
     onUnitCast(event, unit, ...)
   end)
 end
+
+---------------------------------------------------------------------------
+-- Abfrage der Gruppenziele: Boss-Zauber ohne Ereignis (Boss nicht im eigenen Ziel, keine Plakette)
+---------------------------------------------------------------------------
+local POLL_SECONDS = 0.2
+local MAX_RAID = 40
+
+local function pollToken(token)
+  if not UnitExists(token) then return end
+  local level = X.Readable(UnitLevel(token))  -- ohne Geheim-Zähler: Abfrage läuft alle 0,2 s
+  if level ~= -1 then return end
+  for _, kind in ipairs({ "start", "channel" }) do
+    local dur, interruptible, bar = castTiming(token, kind)
+    if bar and not barsSeen[bar] then
+      barsSeen[bar] = true
+      local info = BossLog.UnitInfo(token)
+      BossLog.Add("cast", { ev = "poll", unit = token, bar = bar, channel = kind == "channel" or nil, dur = dur,
+        interruptible = interruptible, level = info.level, class = info.class, aimed = spellAimed(token),
+        power = UnitPowerType and BossLog.Read("castPower", (UnitPowerType(token))) or nil })
+      return
+    end
+  end
+end
+
+X.LT.Every(POLL_SECONDS, function()
+  if not BossLog.Fight() then return end
+  noteBar(nil)
+  local prefix = IsInRaid and IsInRaid() and "raid" or "party"
+  local count = prefix == "raid" and math.min(GetNumGroupMembers and GetNumGroupMembers() or 0, MAX_RAID) or 4
+  pollToken("target")
+  for i = 1, count do pollToken(prefix .. i .. "target") end
+end)
 
 ---------------------------------------------------------------------------
 -- Zielwechsel während eines Wirkens (Opfer, z.B. Zielzauber des Bosses)

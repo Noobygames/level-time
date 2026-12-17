@@ -20,7 +20,7 @@ globals = {
 
 -- WoW-Client-API, FrameXML und fremde Addons (nur lesen)
 read_globals = {
-  "C_EncounterTimeline", "C_VignetteInfo", "UnitCastingInfo", "UnitHealthPercent", "GetRaidTargetIndex",  -- Bosskampf-Mitschnitt (LT-708)
+  "C_EncounterTimeline", "C_VignetteInfo", "UnitCastingInfo", "UnitSpellTargetName", "UnitHealthPercent", "GetRaidTargetIndex",  -- Bosskampf-Mitschnitt (LT-708)
   "LevelTimerCore",  -- Basis-Addon, wird nur in LevelTimer_Core/Core.lua angelegt
   "CooldownTimeCore",  -- Engine der Aura-Alarm-Addons, wird nur in CooldownTime_Core/Core.lua angelegt
   "CLASS_ICON_TCOORDS", "SetPortraitTexture",

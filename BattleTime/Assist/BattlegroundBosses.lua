@@ -1,5 +1,5 @@
 -- Gesundheit der Generäle und Hauptmänner im Alteractal (LT-626): Vanndar, Balinda (Allianz), Drek'Thar, Galvangar (Horde).
--- Technik wie Fojji (FojjiCore_Battlegrounds/Init.lua, Enemies.lua): der Boss wird über die NPC-ID in der GUID einer Einheit
+-- der Boss wird über die NPC-ID in der GUID einer Einheit
 -- erkannt, die der Spieler gerade hat (Ziel, Fokus, Maus, sichtbare Namensplaketten; Mitspieler-Ziele fehlen bewusst).
 -- Forever: UnitHealth/UnitHealthMax sind bei geschützten Einheiten geheim, auch GUID und Name können es sein. Geheime Werte
 -- werden deshalb nie gelesen, nur unverändert gemerkt und an StatusBar:SetValue und SetFormattedText gereicht (beides

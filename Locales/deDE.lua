@@ -2885,4 +2885,6 @@ ns.locales.deDE = {
   POSTED_LOOT_ROLL_OFF_TIP = "Nebenwurf (Zweitbedarf): würfelt 1-99, verliert gegen jeden Hauptwurf.",
   RAID_COMBAT_LOG = "Kampflog im Schlachtzug",
   RAID_COMBAT_LOG_TIP = "Schaltet beim Betreten eines Schlachtzugs das Kampflog ein (wie /combatlog) und beim Verlassen wieder aus. Ein selbst gestartetes Kampflog bleibt an.",
+  DUNGEON_COMBAT_LOG = "Kampflog im Dungeon",
+  DUNGEON_COMBAT_LOG_TIP = "Schaltet beim Betreten eines Dungeons das Kampflog ein (wie /combatlog) und beim Verlassen wieder aus. Ein selbst gestartetes Kampflog bleibt an.",
 }

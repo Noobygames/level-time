@@ -49,7 +49,7 @@ local CHECKS = {
   "479.lootSparkles.skinning",
   "488.reagents", "500.collapsedBuffs",
   "LT52.combatlog.guid", "LT708.raid.capture",
-  "LT708.raid.timelineLive", "LT708.raid.restrictions", "LT708.raid.castIdentity", "LT708.raid.bossUnits",
+  "LT708.raid.timelineLive", "LT708.raid.restrictions", "LT708.raid.castIdentity", "LT708.raid.castDetect", "LT708.raid.bossUnits",
   "LT708.raid.bossEmote", "LT708.raid.targetSwap", "LT708.raid.auraSound",
   "LT279.kills.events", "LT267.combatlog.api", "LT259.questArrow.state", "LT254.attunements",
   "LT252.map.zoneLevels",

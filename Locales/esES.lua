@@ -2885,4 +2885,6 @@ ns.locales.esES = {
   POSTED_LOOT_ROLL_OFF_TIP = "Tirada secundaria (necesidad secundaria): tira 1-99, pierde ante cualquier tirada principal.",
   RAID_COMBAT_LOG = "Registro de combate en bandas",
   RAID_COMBAT_LOG_TIP = "Activa el registro de combate al entrar en una banda (como /combatlog) y lo desactiva al salir. Un registro de combate iniciado por ti sigue activo.",
+  DUNGEON_COMBAT_LOG = "Registro de combate en mazmorras",
+  DUNGEON_COMBAT_LOG_TIP = "Activa el registro de combate al entrar en una mazmorra (como /combatlog) y lo desactiva al salir. Un registro de combate iniciado por ti sigue activo.",
 }

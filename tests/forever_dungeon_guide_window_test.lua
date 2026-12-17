@@ -149,3 +149,17 @@ expectTrue("Seitenliste: unbesiegte ohne Markierung", not listed.entries[1].text
 listed.onPick(3)
 expect("Auswahl blättert", (Window.Current()), 3)
 expect("Seitenliste ohne Lua-Fehler", #wow.errors, 0)
+
+-- Forever-Schlachtzüge (LT-759, LT-763): Hyjal und Hügelgrabtiefen haben Bossseiten mit Mechaniken
+for mapID, minBosses in pairs({ [2981] = 10, [3052] = 9 }) do
+  expectTrue("Schlachtzug " .. mapID .. " geöffnet", Guide.ShowMap(mapID))
+  local _, raidPages = Window.Current()
+  local withTips = 0
+  for _, page in ipairs(raidPages) do
+    for _, unit in ipairs(page.units) do
+      if unit.mechanics and #unit.mechanics > 0 then withTips = withTips + 1 end
+    end
+  end
+  expectTrue("Schlachtzug " .. mapID .. ": Bosse mit Tipps", withTips >= minBosses)
+end
+expect("Schlachtzüge ohne Fehler", #wow.errors, 0)

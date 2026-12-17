@@ -1146,6 +1146,40 @@ check("LT708.raid.castIdentity", function()
     hostileSecret = status.secrets.unitHostile or 0 }
 end)
 
+-- Erkennung wie die Fojji-Packs (castBarID, Wiederholungen, Kick-Daten): nach einem Bosskampf oder Trash mit Kicks aufrufen.
+-- Erwartung: bar > 0 (castBarID im Kampf lesbar), aliasBar > 0 (gleicher castBarID über Ziel und Plakette),
+-- interruptible > 0, kickFlags > 0 (UNIT_SPELLCAST_(NOT_)INTERRUPTIBLE feuern für NPCs), kicked > 0 nach eigenem Kick;
+-- aim/aimed > 0 (UnitSpellTargetName auf NPCs abfragbar), auraTick > 0 bei Boss-Debuffs, auraEnd > 0 nach dem Kampf
+-- (auraAfterCombatSecret = 0, sonst sind Auren nach AFTER_COMBAT_DELAY noch geheim), model > 0 beim Dornenrat, poll ohne Ziel
+check("LT708.raid.castDetect", function()
+  local result = { casts = 0, bar = 0, aliasBar = 0, replay = 0, interruptible = 0, kicked = 0, kickFlags = 0, power = 0,
+    aimed = 0, poll = 0 }
+  local KINDS = { aim = true, model = true, auraTick = true, auraEnd = true }
+  for kind in pairs(KINDS) do result[kind] = 0 end
+  for _, line in ipairs(X.BossLog and X.BossLog.Lines() or {}) do
+    if type(line) == "string" and line:find('"k":"cast"', 1, true) then
+      result.casts = result.casts + 1
+      local hasBar = line:find('"bar":', 1, true) ~= nil
+      if hasBar then result.bar = result.bar + 1 end
+      if hasBar and line:find('"alias":', 1, true) then result.aliasBar = result.aliasBar + 1 end
+      if line:find('"replay":true', 1, true) then result.replay = result.replay + 1 end
+      if line:find('"interruptible":', 1, true) then result.interruptible = result.interruptible + 1 end
+      if line:find('"kicked":true', 1, true) then result.kicked = result.kicked + 1 end
+      if line:find('kickable"', 1, true) then result.kickFlags = result.kickFlags + 1 end
+      if line:find('"power":', 1, true) then result.power = result.power + 1 end
+      if line:find('"aimed":true', 1, true) then result.aimed = result.aimed + 1 end
+      if line:find('"ev":"poll"', 1, true) then result.poll = result.poll + 1 end
+    elseif type(line) == "string" then
+      local kind = line:match('"k":"(%a+)"')
+      if KINDS[kind] then result[kind] = result[kind] + 1 end
+    end
+  end
+  local status = bossLogStatus()
+  result.interruptibleSecret = status.secrets.castInterruptible or 0
+  result.auraAfterCombatSecret = status.counts.auraAfterCombatSecret or 0
+  return result
+end)
+
 -- Gibt es boss1-5 bei ENCOUNTER_START, und feuern engage/targetable? Erwartung laut DBM: nein
 check("LT708.raid.bossUnits", function()
   local status = bossLogStatus()

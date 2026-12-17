@@ -101,6 +101,7 @@ addToggles({
   toggle("COMFORT_THREAT_NUMERIC", "threatShowNumeric"),
   advanced(toggle("NO_RAID_RESTRICTIONS", "noRaidRestrictions", ns.RaidRestrictions.IsAvailable)),
   toggle("RAID_COMBAT_LOG", "raidCombatLog"),
+  toggle("DUNGEON_COMBAT_LOG", "dungeonCombatLog"),
   toggle("READY_TIMER", "readyTimer"),
 })
 if ns.AddonListSort.IsAvailable() then

@@ -1,0 +1,863 @@
+{
+ "instance": "Hyjal Summit",
+ "instanceMapID": 2981,
+ "kind": "raid",
+ "bosses": [
+  {
+   "name": "Bandalar, Summit Guardian",
+   "npcID": 249790,
+   "mechanics": [
+    {
+     "spellID": 1250494,
+     "spell": "Wild Slash",
+     "type": "tank",
+     "en": "**Wild Slash** cleaves in a cone: keep the group out of the front, tank turns him away",
+     "de": "**Wildes Schlitzen** trifft kegelförmig: nicht vor ihm stehen, Tank dreht ihn weg",
+     "version": "forever"
+    },
+    {
+     "spellID": 1250462,
+     "spell": "Thorns Aura",
+     "type": "survive",
+     "en": "**Thorns Aura** hurts melee attackers: melee watch their own health, healers heal it",
+     "de": "**Dornen-Aura** schadet Nahkämpfern: Nahkämpfer auf eigene Gesundheit achten, Heiler gegenheilen",
+     "version": "forever",
+     "unverified": true
+    },
+    {
+     "spellID": 1250381,
+     "spell": "Entangling Roots",
+     "type": "dispel",
+     "en": "**Entangling Roots** roots a player in place: free them and keep the group away from the boss",
+     "de": "**Wucherwurzeln** wurzelt einen Spieler fest: befreien und die Gruppe vom Boss fernhalten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1250316,
+     "spell": "Force of Nature",
+     "type": "adds",
+     "en": "**Force of Nature** summons treants: gather them on the boss and cleave",
+     "de": "**Naturgewalt** beschwört Treants: am Boss zusammenziehen und cleaven",
+     "version": "forever",
+     "unverified": true
+    },
+    {
+     "spellID": 1250387,
+     "spell": "Heaven's Wrath",
+     "type": "positioning",
+     "en": "**Heaven's Wrath** makes a player explode after a few seconds: spread out so the blast hits only them",
+     "de": "**Zorn des Himmels** lässt einen Spieler nach kurzer Zeit explodieren: verteilen, damit nur er getroffen wird",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Old Gloomlurker",
+   "npcID": 250070,
+   "mechanics": [
+    {
+     "spellID": 1271844,
+     "spell": "Revolting Strike",
+     "type": "tank",
+     "en": "**Revolting Strike** raises the tank's physical damage taken: swap tanks",
+     "de": "**Widerwärtiger Schlag** erhöht den körperlichen Schaden am Tank: Tanks wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1306438,
+     "spell": "Mournful Blow",
+     "type": "tank",
+     "en": "**Mournful Blow** knocks the target back and drops its threat to zero: the other tank takes over",
+     "de": "**Betroffener Hieb** wirft das Ziel zurück und senkt seine Bedrohung auf null: der andere Tank übernimmt",
+     "version": "forever"
+    },
+    {
+     "spellID": 1271848,
+     "spell": "Gruesome Wail",
+     "type": "survive",
+     "en": "**Gruesome Wail** hits everyone nearby: healers top the raid up",
+     "de": "**Grausiges Heulen** trifft alle in der Nähe: Heiler füllen den Schlachtzug auf",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289941,
+     "spell": "Cyclonic Winds",
+     "type": "avoid",
+     "en": "**Cyclonic Winds** travel out and come back: dodge both ways, a hit stuns and cuts healing",
+     "de": "**Wirbelsturmwinde** wandern hinaus und zurück: beide Male ausweichen, ein Treffer betäubt und senkt Heilung",
+     "version": "forever"
+    },
+    {
+     "spellID": 1315307,
+     "spell": "Beseech the Mists",
+     "type": "adds",
+     "en": "**Beseech the Mists** summons a horror at a random spot: pick it up quickly",
+     "de": "**Die Nebel ansuchen** ruft an einer zufälligen Stelle einen Schrecken: schnell aufnehmen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1271816,
+     "spell": "Unnerving Mist",
+     "type": "positioning",
+     "en": "**Unnerving Mist** hides units that are not close: stay grouped",
+     "de": "**Nervenzerreißender Nebel** verbirgt entfernte Einheiten: zusammen bleiben",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Time-Lost Battalion",
+   "npcID": 0,
+   "mechanics": [
+    {
+     "spellID": 1294122,
+     "spell": "Time-Lost Arrow",
+     "type": "survive",
+     "en": "**Time-Lost Arrow** volleys hit the raid: keep health up",
+     "de": "**Zeitverlorener Pfeil** trifft den Schlachtzug: Leben hoch halten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288607,
+     "spell": "Prismatic Affliction",
+     "type": "survive",
+     "en": "**Prismatic Affliction** marks players: healers watch the affected",
+     "de": "**Prismatisches Gebrechen** trifft Spieler: Heiler achten auf die Betroffenen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1291019,
+     "spell": "Metamorphosis",
+     "type": "survive",
+     "en": "**Metamorphosis** turns Vaelorian into a demon with stronger attacks: use cooldowns",
+     "de": "**Metamorphose** verwandelt Vaelorian in einen Dämon mit stärkeren Angriffen: Abklingzeiten nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289449,
+     "spell": "Glaive",
+     "type": "avoid",
+     "en": "**Glaive** bounces between nearby players: stay spread so it hits fewer",
+     "de": "**Gleve** springt zwischen Spielern in der Nähe: verteilt stehen, damit weniger getroffen werden",
+     "version": "forever"
+    },
+    {
+     "spellID": 1290729,
+     "spell": "Fel Kindling",
+     "type": "positioning",
+     "en": "**Fel Kindling** burns everyone nearby and marks random players: marked players move out of the group",
+     "de": "**Teufelszunder** verbrennt alle in der Nähe und markiert zufällige Spieler: Markierte laufen aus der Gruppe",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Sylvestris Dusksong",
+   "npcID": 257638,
+   "mechanics": [
+    {
+     "spellID": 1272771,
+     "spell": "Charged Shot",
+     "type": "tank",
+     "en": "**Charged Shot** hits her target hard: tank uses a cooldown",
+     "de": "**Geladener Schuss** trifft ihr Ziel schwer: Tank nutzt eine Abklingzeit",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288479,
+     "spell": "Strength of the Moon",
+     "type": "tank",
+     "en": "**Strength of the Moon** speeds up nearby allies' attacks: pull them apart",
+     "de": "**Kraft des Mondes** beschleunigt Verbündete in der Nähe: auseinanderziehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1272794,
+     "spell": "Elune's Grace",
+     "type": "survive",
+     "en": "**Elune's Grace** cuts her damage taken: save burst until it ends",
+     "de": "**Elunes Anmut** senkt ihren erlittenen Schaden: Burst bis zum Ende aufheben",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288525,
+     "spell": "Chakram",
+     "type": "avoid",
+     "en": "**Chakram** circles around her: stay out of its path",
+     "de": "**Chakram** kreist um sie: aus dem Weg bleiben",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288524,
+     "spell": "Spinning Glaive",
+     "type": "avoid",
+     "en": "**Spinning Glaive** hurts everyone in its path: dodge it",
+     "de": "**Wirbelnde Gleve** trifft alle in ihrem Weg: ausweichen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1272758,
+     "spell": "Ricochet",
+     "type": "positioning",
+     "en": "**Ricochet** bounces to a nearby player: ranged spread out",
+     "de": "**Abprallen** springt auf Spieler in der Nähe über: Fernkämpfer verteilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288471,
+     "spell": "Glaive",
+     "type": "positioning",
+     "en": "**Glaive** bounces to nearby players: do not stack",
+     "de": "**Gleve** springt auf Spieler in der Nähe über: nicht stapeln",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Anara Chillwind",
+   "npcID": 249787,
+   "mechanics": [
+    {
+     "spellID": 1271632,
+     "spell": "Astral Bulwark",
+     "type": "dispel",
+     "en": "**Astral Bulwark** absorbs damage and drains mana: burst the shield down or purge it",
+     "de": "**Astralbollwerk** absorbiert Schaden und entzieht Mana: Schild schnell abbauen oder entfernen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1286114,
+     "spell": "Starfall",
+     "type": "avoid",
+     "en": "**Starfall** drops stars on players: keep moving",
+     "de": "**Sternenregen** lässt Sterne auf Spieler fallen: in Bewegung bleiben",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288388,
+     "spell": "Lunar Cascade",
+     "type": "avoid",
+     "en": "**Lunar Cascade** strikes her location and knocks back: get away from her",
+     "de": "**Mondkaskade** schlägt bei ihr ein und stößt zurück: Abstand zu ihr",
+     "version": "forever"
+    },
+    {
+     "spellID": 1293989,
+     "spell": "Singularity",
+     "type": "avoid",
+     "en": "**Singularity** pulls players in at her position: run out against the pull",
+     "de": "**Singularität** zieht Spieler zu ihr: gegen den Sog herauslaufen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1271351,
+     "spell": "Lunar Mark",
+     "type": "positioning",
+     "en": "**Lunar Mark** leaves a collapsing star when it ends: carry it away from the raid",
+     "de": "**Lunarmarkierung** hinterlässt beim Ende einen Stern: vom Schlachtzug weg tragen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1271352,
+     "spell": "Umbral Mark",
+     "type": "positioning",
+     "en": "**Umbral Mark** leaves a black hole when it ends: carry it away from the raid",
+     "de": "**Umbralmarkierung** hinterlässt beim Ende ein schwarzes Loch: vom Schlachtzug weg tragen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270650,
+     "spell": "Lunar Fire",
+     "type": "positioning",
+     "en": "**Lunar Fire** explodes on expiry: the target moves away from others",
+     "de": "**Lunarfeuer** explodiert bei Ablauf: das Ziel geht von anderen weg",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270651,
+     "spell": "Umbral Fire",
+     "type": "positioning",
+     "en": "**Umbral Fire** explodes on expiry: the target moves away from others",
+     "de": "**Umbralfeuer** explodiert bei Ablauf: das Ziel geht von anderen weg",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Elder Minderel",
+   "npcID": 253861,
+   "mechanics": [
+    {
+     "spellID": 1331089,
+     "spell": "Berserk",
+     "type": "tank",
+     "en": "**Berserk** makes the bear faster and stronger: tank it away and use cooldowns",
+     "de": "**Berserker** macht den Bären schneller und stärker: wegtanken und Abklingzeiten nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1293889,
+     "spell": "Crystallize",
+     "type": "survive",
+     "en": "**Crystallize** freezes him in ice and makes him weak to Fire: use Fire damage then",
+     "de": "**Kristallisieren** friert ihn ein und macht ihn anfällig für Feuer: dann Feuerschaden nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289916,
+     "spell": "Cyclone",
+     "type": "interrupt",
+     "en": "**Cyclone** tosses a player into the air: interrupt the cast",
+     "de": "**Wirbelsturm** schleudert einen Spieler in die Luft: den Zauber unterbrechen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1306794,
+     "spell": "Lunar Rage",
+     "type": "avoid",
+     "en": "**Lunar Rage** pulses Arcane damage around her: move away while it lasts",
+     "de": "**Lunare Raserei** pulsiert Arkanschaden um sie: währenddessen Abstand halten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288490,
+     "spell": "Lucent Beam",
+     "type": "avoid",
+     "en": "**Lucent Beam** is a beam from the crystal: step out of the line",
+     "de": "**Leuchtender Strahl** ist ein Strahl aus dem Kristall: aus der Linie treten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1306956,
+     "spell": "Add Summons",
+     "type": "adds",
+     "en": "Summons Blackthorne Pact helpers again and again: kill them",
+     "de": "Ruft immer wieder Helfer des Blackthorne-Pakts: töten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1307882,
+     "spell": "Debilitate",
+     "type": "adds",
+     "en": "**Debilitate** comes from the Talon druids and ticks Nature damage: kill them first and heal",
+     "de": "**Entkräften** kommt von den Druiden der Klaue und verursacht Naturschaden: zuerst töten und heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1315286,
+     "spell": "Crystallize",
+     "type": "adds",
+     "en": "**Crystallize** stuns the small adds and makes them take more Fire damage: burn them down while stunned",
+     "de": "**Kristallisieren** betäubt die kleinen Gegner und erhöht ihren erlittenen Feuerschaden: währenddessen niederbrennen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Tracker Stillwind",
+   "npcID": 250074,
+   "mechanics": [
+    {
+     "spellID": 1288972,
+     "spell": "Enrage",
+     "type": "tank",
+     "en": "**Enrage** raises his damage and attack speed: tank uses cooldowns",
+     "de": "**Wutanfall** erhöht Schaden und Angriffstempo: Tank nutzt Abklingzeiten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288908,
+     "spell": "Pierce Armor",
+     "type": "tank",
+     "en": "**Pierce Armor** lowers the tank's armor: use cooldowns or swap",
+     "de": "**Rüstung durchstechen** senkt die Rüstung des Tanks: Abklingzeiten nutzen oder wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1294274,
+     "spell": "Frosted Armaments",
+     "type": "survive",
+     "en": "**Frosted Armaments** adds Frost damage and slows with his weapon: healers cover the ticks",
+     "de": "**Frostige Waffen** fügt mit seiner Waffe Frostschaden zu und verlangsamt: Heiler fangen die Ticks ab",
+     "version": "forever"
+    },
+    {
+     "spellID": 1294270,
+     "spell": "Fiery Armaments",
+     "type": "survive",
+     "en": "**Fiery Armaments** adds Fire damage to his attacks: heal through it",
+     "de": "**Feurige Waffen** fügt seinen Angriffen Feuerschaden hinzu: durchheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1287976,
+     "spell": "Serrated Barb",
+     "type": "survive",
+     "en": "**Serrated Barb** bleeds the target: heal through it",
+     "de": "**Gezackter Widerhaken** lässt das Ziel bluten: durchheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1293958,
+     "spell": "Multi-Shot",
+     "type": "avoid",
+     "en": "**Multi-Shot** hits several players with arrows: spread out",
+     "de": "**Mehrfachschuss** trifft mehrere Spieler mit Pfeilen: verteilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1285990,
+     "spell": "Howling Wind",
+     "type": "positioning",
+     "en": "**Howling Wind** pulls everyone toward him: be ready to hold your spot or move out of the pull",
+     "de": "**Heulender Wind** zieht alle zu ihm: Position halten oder aus dem Sog gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288850,
+     "spell": "Freezing Arrow",
+     "type": "positioning",
+     "en": "**Freezing Arrow** drops traps that freeze after 3 sec: move out of them",
+     "de": "**Eiskältepfeil** legt Fallen, die nach 3 Sek. einfrieren: aus ihnen herausgehen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Ancient of Decay",
+   "npcID": 250076,
+   "mechanics": [
+    {
+     "spellID": 1258572,
+     "spell": "Rotting Breath",
+     "type": "survive",
+     "en": "**Rotting Breath** reduces healing received: heal the target harder",
+     "de": "**Verrottender Atem** senkt erhaltene Heilung: stärker gegenheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1258747,
+     "spell": "Mycosis",
+     "type": "survive",
+     "en": "**Mycosis** infects players with decay: healers keep the infected topped up",
+     "de": "**Mykose** infiziert Spieler mit Fäulnis: Heiler halten Infizierte hoch",
+     "version": "forever"
+    },
+    {
+     "spellID": 1258974,
+     "spell": "Putrefaction",
+     "type": "avoid",
+     "en": "**Putrefaction** is an 8 sec channel: dodge the mushrooms",
+     "de": "**Fäulnis** wird 8 Sek. kanalisiert: den Pilzen ausweichen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1315458,
+     "spell": "Spore Explosion",
+     "type": "avoid",
+     "en": "**Spore Explosion** bursts spores around the target: move away when it is cast",
+     "de": "**Sporenexplosion** lässt Sporen um das Ziel platzen: beim Zauber wegbewegen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Gharalis the Abyssal",
+   "npcID": 250075,
+   "mechanics": [
+    {
+     "spellID": 1263129,
+     "spell": "Vicious Bite",
+     "type": "tank",
+     "en": "**Vicious Bite** hits the tank and makes it bleed: swap tanks and heal the bleed",
+     "de": "**Heimtückischer Biss** trifft den Tank und lässt ihn bluten: Tanks wechseln und die Blutung heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1263086,
+     "spell": "Boiling Scream",
+     "type": "survive",
+     "en": "**Boiling Scream** hits everyone nearby and keeps ticking: heal through it",
+     "de": "**Kochender Schrei** trifft alle in der Nähe und tickt nach: durchheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1267113,
+     "spell": "Abyssal Shield",
+     "type": "survive",
+     "en": "**Abyssal Shield** reduces his damage taken: save burst",
+     "de": "**Abgründiger Schild** senkt seinen erlittenen Schaden: Burst aufheben",
+     "version": "forever"
+    },
+    {
+     "spellID": 1287664,
+     "spell": "Unstable Possession",
+     "type": "survive",
+     "en": "**Unstable Possession** raises both his damage dealt and taken: burn him and heal hard",
+     "de": "**Instabile Besessenheit** erhöht seinen Schaden und erlittenen Schaden: schnell töten, stark heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1263726,
+     "spell": "Rotting Spit",
+     "type": "avoid",
+     "en": "**Rotting Spit** targets an area: move out",
+     "de": "**Faulende Spucke** trifft einen Bereich: herausgehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1298627,
+     "spell": "Reeking Miasma",
+     "type": "avoid",
+     "en": "**Reeking Miasma** slows you and poisons everyone nearby: leave the cloud, do not stack in it",
+     "de": "**Stinkendes Miasma** verlangsamt und vergiftet alle in der Nähe: Wolke verlassen, nicht darin stapeln",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Kathris the Haunted",
+   "npcID": 250077,
+   "mechanics": [
+    {
+     "spellID": 1269404,
+     "spell": "Shrouding Bolt",
+     "type": "tank",
+     "en": "**Shrouding Bolt** stacks extra damage taken on the target: swap tanks at high stacks",
+     "de": "**Verschleiernder Blitz** stapelt erhöhten Schaden auf dem Ziel: bei vielen Stapeln Tanks wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1294620,
+     "spell": "Aura of Fear",
+     "type": "survive",
+     "en": "**Aura of Fear** fears players: watch where you run",
+     "de": "**Aura der Furcht** versetzt in Furcht: auf den Laufweg achten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270187,
+     "spell": "Soul Vigor",
+     "type": "survive",
+     "en": "**Soul Vigor** makes him deal more Shadow damage with every stack: kill the souls and save cooldowns",
+     "de": "**Seelische Kraft** lässt ihn mit jedem Stapel mehr Schattenschaden verursachen: Seelen töten, Abklingzeiten aufsparen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269872,
+     "spell": "Haunt",
+     "type": "survive",
+     "en": "**Haunt** is a long channel that hurts everyone nearby: healers prepare, use raid cooldowns",
+     "de": "**Heimsuchung** ist eine lange Kanalisierung, die alle in der Nähe trifft: Heiler vorbereiten, Raid-Abklingzeiten nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269546,
+     "spell": "Shriek",
+     "type": "interrupt",
+     "en": "**Shriek** locks spells near her: stop casting when it ends",
+     "de": "**Schriller Schrei** unterbricht Zauber in ihrer Nähe: zum Ende nicht zaubern",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269555,
+     "spell": "Soul Rip",
+     "type": "dispel",
+     "en": "**Soul Rip**: dispelling hurts the dispeller and sends a phantasm toward her: dispel with care",
+     "de": "**Seelenreißen**: Bannen schadet dem Bannenden und schickt ein Phantom zu ihr: bewusst bannen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270427,
+     "spell": "Malady",
+     "type": "positioning",
+     "en": "**Malady** pulses Shadow damage around her: only melee stays close",
+     "de": "**Leiden** pulsiert Schattenschaden um sie: nur Nahkämpfer bleiben nah",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270498,
+     "spell": "Soul Tether",
+     "type": "positioning",
+     "en": "**Soul Tether** tries to sunder a nearby player's soul: spread out and watch the tether",
+     "de": "**Seelenbindung** versucht, die Seele eines Spielers in der Nähe zu spalten: verteilen und auf die Verbindung achten",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Council of Thorns",
+   "npcID": 0,
+   "mechanics": [
+    {
+     "spellID": 1289145,
+     "spell": "Empowering Roar",
+     "type": "tank",
+     "en": "**Empowering Roar** raises nearby allies' damage: keep members apart",
+     "de": "**Ermächtigendes Brüllen** erhöht Schaden von Verbündeten: Mitglieder trennen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289136,
+     "spell": "Dire Cat Form",
+     "type": "tank",
+     "en": "**Dire Cat Form** turns a druid into a dire cat: it hits fast, tank it and watch bleeds",
+     "de": "**Terrorkatzengestalt** verwandelt einen Druiden in eine Terrorkatze: schnelle Treffer, Tank übernimmt und Blutungen beachten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289137,
+     "spell": "Dire Bear Form",
+     "type": "tank",
+     "en": "**Dire Bear Form** turns a druid into a dire bear: it hits hard, tank it with cooldowns ready",
+     "de": "**Terrorbärengestalt** verwandelt einen Druiden in einen Terrorbären: harte Treffer, Tank mit bereiten Abklingzeiten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1286050,
+     "spell": "Crystallize",
+     "type": "survive",
+     "en": "**Crystallize** freezes the council and makes it weak to Fire: use Fire damage then",
+     "de": "**Kristallisieren** friert den Rat ein und macht ihn anfällig für Feuer: dann Feuerschaden nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289128,
+     "spell": "Barkskin",
+     "type": "survive",
+     "en": "**Barkskin** cuts the caster's damage taken: switch target",
+     "de": "**Baumrinde** senkt den erlittenen Schaden: Ziel wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289238,
+     "spell": "Tiger's Fury",
+     "type": "survive",
+     "en": "**Tiger's Fury** boosts a druid's physical damage: use cooldowns on the tank",
+     "de": "**Tigerfuror** erhöht den körperlichen Schaden eines Druiden: Abklingzeiten für den Tank nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289141,
+     "spell": "Rip",
+     "type": "survive",
+     "en": "**Rip** slows and makes the target bleed: heal through it",
+     "de": "**Zerfetzen** verlangsamt das Ziel und lässt es bluten: gegenheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1280634,
+     "spell": "Tranquility",
+     "type": "interrupt",
+     "en": "**Tranquility** heals the council: interrupt the cast",
+     "de": "**Gelassenheit** heilt den Rat: Zauber unterbrechen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1280472,
+     "spell": "Starsurge",
+     "type": "interrupt",
+     "en": "**Starsurge** is a long arcane cast on the target: interrupt it",
+     "de": "**Sternensog** ist ein langer Arkanzauber auf das Ziel: unterbrechen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288559,
+     "spell": "Bloom",
+     "type": "dispel",
+     "en": "**Bloom** is a Nature poison: dispel it",
+     "de": "**Blüte** ist ein Naturgift: bannen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1288558,
+     "spell": "Enfeeble",
+     "type": "dispel",
+     "en": "**Enfeeble** is a curse that bursts later: remove it in time",
+     "de": "**Entkräften** ist ein Fluch, der später zuschlägt: rechtzeitig entfernen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289133,
+     "spell": "Mass Insect Swarm",
+     "type": "dispel",
+     "en": "**Mass Insect Swarm** lowers hit chance and ticks Nature damage: dispel it",
+     "de": "**Massiver Insektenschwarm** senkt die Trefferchance und verursacht Naturschaden: entfernen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1289129,
+     "spell": "Hurricane",
+     "type": "avoid",
+     "en": "**Hurricane** swirls on the ground: leave the storm",
+     "de": "**Hurrikan** wirbelt auf dem Boden: aus dem Sturm gehen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1281765,
+     "spell": "Force of Nature",
+     "type": "adds",
+     "en": "**Force of Nature** plants a seed that spawns treants: kill the treants and move out of the seed",
+     "de": "**Naturgewalt** pflanzt einen Samen, aus dem Treants entstehen: Treants töten und aus dem Samen gehen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "Nythus the Dreambound",
+   "npcID": 250078,
+   "mechanics": [
+    {
+     "spellID": 1271000,
+     "spell": "Crushing Brambles",
+     "type": "survive",
+     "en": "**Crushing Brambles** roots and damages a player: heal them",
+     "de": "**Erdrückende Dornenranken** fesseln und schaden: Betroffene heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1271091,
+     "spell": "Anguished Outburst",
+     "type": "survive",
+     "en": "**Anguished Outburst** hits the whole raid: healers prepare",
+     "de": "**Gepeinigter Ausbruch** trifft den ganzen Schlachtzug: Heiler bereit machen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1315237,
+     "spell": "Breath of Decay",
+     "type": "survive",
+     "en": "**Breath of Decay** hits everyone nearby and raises Nature damage taken: healers prepare",
+     "de": "**Atem des Verfalls** trifft alle in der Nähe und erhöht Naturschaden: Heiler bereit machen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270648,
+     "spell": "Dreamless Waking",
+     "type": "survive",
+     "en": "**Dreamless Waking** stuns him and he takes far more damage: burst him down, use cooldowns",
+     "de": "**Traumloses Wachen** betäubt ihn und er erleidet deutlich mehr Schaden: schnell niederkämpfen, Abklingzeiten nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1270643,
+     "spell": "Unstable Dream",
+     "type": "survive",
+     "en": "**Unstable Dream** cuts his mana regeneration for a while: casters pace their mana",
+     "de": "**Instabiler Traum** senkt seine Manaregeneration eine Weile: Zauberwirker sparen Mana",
+     "version": "forever"
+    },
+    {
+     "spellID": 1296416,
+     "spell": "Emerald Lightning",
+     "type": "interrupt",
+     "en": "**Emerald Lightning** arcs between players: interrupt it or spread out",
+     "de": "**Smaragdblitzschlag** springt zwischen Spielern über: unterbrechen oder verteilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1319611,
+     "spell": "Emerald Stasis",
+     "type": "adds",
+     "en": "**Emerald Stasis**: commune with the Emerald Dream to subdue him",
+     "de": "**Smaragdstasis**: mit dem Smaragdgrünen Traum Zwiesprache halten, um ihn zu unterwerfen",
+     "version": "forever"
+    }
+   ]
+  },
+  {
+   "name": "The Wild King",
+   "npcID": 256466,
+   "mechanics": [
+    {
+     "spellID": 1269603,
+     "spell": "Dire Laceration",
+     "type": "tank",
+     "en": "**Dire Laceration** bleeds the tank and cuts healing: swap tanks",
+     "de": "**Hässliche Fleischwunde** blutet am Tank und senkt Heilung: Tanks wechseln",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269045,
+     "spell": "Dreamfall",
+     "type": "survive",
+     "en": "**Dreamfall** damages the whole raid over time: heal through it",
+     "de": "**Traumfall** schadet dem ganzen Schlachtzug: durchheilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269585,
+     "spell": "Dreadful Screech",
+     "type": "survive",
+     "en": "**Dreadful Screech** fears everyone nearby: watch where you run",
+     "de": "**Grässliches Kreischen** versetzt alle in der Nähe in Furcht: auf den Laufweg achten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269767,
+     "spell": "Silken Tomb",
+     "type": "survive",
+     "en": "**Silken Tomb** wraps a player who cannot act: free and heal them",
+     "de": "**Seidengrab** wickelt einen Spieler ein: befreien und heilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269934,
+     "spell": "Crown of the Heavens",
+     "type": "survive",
+     "en": "**Crown of the Heavens** keeps spirits, pools and raid damage active until the end: use raid cooldowns",
+     "de": "**Krone der Himmel** hält Geister, Pfützen und Schlachtzugsschaden bis zum Ende aktiv: Schlachtzugs-Abklingzeiten nutzen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269150,
+     "spell": "Wild Form",
+     "type": "survive",
+     "en": "**Wild Form** turns him into a monster with the abilities of the wild gods: save cooldowns",
+     "de": "**Wildnisgestalt** verwandelt ihn in ein Monster mit den Fähigkeiten der Wildgötter: Abklingzeiten aufsparen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269904,
+     "spell": "Chain Lightning",
+     "type": "interrupt",
+     "en": "**Chain Lightning** arcs between players: interrupt it or spread out",
+     "de": "**Kettenblitzschlag** springt zwischen Spielern über: unterbrechen oder verteilen",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269048,
+     "spell": "Assimilation",
+     "type": "avoid",
+     "en": "**Assimilation** leaves pools: stay out",
+     "de": "**Assimilierung** hinterlässt Pfützen: heraushalten",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269868,
+     "spell": "Savage Slam",
+     "type": "avoid",
+     "en": "**Savage Slam** charges a player and stuns all within 15 yds: spread out, dodge the landing",
+     "de": "**Wilder Rundumschlag** stürmt auf einen Spieler zu und betäubt alle im Umkreis von 15 Metern: verteilen, Landung meiden",
+     "version": "forever"
+    },
+    {
+     "spellID": 1269047,
+     "spell": "Convoke the Spirits",
+     "type": "adds",
+     "en": "**Convoke the Spirits** sends spirits that explode on players: kill or avoid them",
+     "de": "**Konvokation der Geister** schickt Geister, die bei Spielern explodieren: töten oder ausweichen",
+     "version": "forever"
+    }
+   ]
+  }
+ ],
+ "sources": [
+  "Spell IDs, names and tooltips (enUS/deDE): WoW Forever DB2 SpellName/Spell via wago.tools, build 1.60.1.71427 (2026-12-17)",
+  "Encounter list: DungeonEncounter DB2, map 2981 (2026-12-17)",
+  "NPC IDs: Wowhead WoW Forever search (2026-12-17)",
+  "Bandalar: tips from own raid experience (2026-12-17); spell IDs 1250316/1250462 chosen by name next to his spawn aura 1250289, unconfirmed",
+  "Ability list per boss from the Fojji raid packs (one-time import); tips are our own words from the Blizzard tooltips",
+  "Council of Thorns and Time-Lost Battalion: member NPC IDs unknown (npcID 0, not shipped), LT-759"
+ ]
+}
