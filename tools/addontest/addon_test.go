@@ -17,6 +17,9 @@ import (
 
 const repoRoot = "../.."
 
+// maxArrayIndex: größter Zahlen-Schlüssel im Array-Teil einer Lua-Tabelle (gopher-lua-Standard 67108864)
+const maxArrayIndex = 1 << 16
+
 func TestScenarios(t *testing.T) {
 	root, err := filepath.Abs(repoRoot)
 	if err != nil {
@@ -31,6 +34,10 @@ func TestScenarios(t *testing.T) {
 	}
 
 	// Begrenzung: t.Parallel() allein liefe mit GOMAXPROCS Szenarien gleichzeitig (siehe scenarioLimit)
+	// Sparse Zahlen-Schlüssel (NPC-, Quest-, Item-IDs bis ~300000) legt gopher-lua sonst als Array mit nils bis zu diesem
+	// Index an (gemessen: 3,5 GB Allokation je Forever-Szenario); darüber landen sie wie im Client im Hash-Teil.
+	// Grenze bleibt weit über jeder echten Liste, weil # nur den Array-Teil zählt.
+	lua.MaxArrayIndex = maxArrayIndex
 	limit := scenarioLimit()
 	runtime.GOMAXPROCS(limit)
 	limitMemory()

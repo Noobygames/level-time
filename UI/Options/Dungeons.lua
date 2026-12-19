@@ -48,7 +48,8 @@ end
 -- Dungeon Guide: Trash- und Bossseiten beim Betreten (Classic Era, Forever)
 if ns.DungeonGuide.IsAvailable() then
   addSection("SECTION_DUNGEON_GUIDE", { collapsible = true })
-  addToggles({ toggle("DUNGEON_GUIDE_AUTO_TOGGLE", "dungeonGuideAuto") })
+  addToggles({ toggle("DUNGEON_GUIDE_AUTO_TOGGLE", "dungeonGuideAuto"),
+    toggle("DUNGEON_COMBAT_HINTS_TOGGLE", "dungeonCombatHints") })
   addButton("DUNGEON_GUIDE_SHOW", function() ns.DungeonGuide.Open() end)
 end
 -- Karte: Dungeon-Eingänge nur mit gepflegten Eingangsdaten (WoW Forever)

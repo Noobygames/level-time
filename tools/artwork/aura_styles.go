@@ -221,7 +221,7 @@ var auraStyleOrder = []string{"Lightning", "Fire", "Frost", "Arcane", "Nature", 
 // renderStep: Stufe k (1..5, 6 = Max) eines Stils auf einer Form; arms = Anzahl Arme (Pfade), die gezeichnet werden
 // (Export: nur der rechte Arm, Lua spiegelt ihn)
 func renderStep(st auraStyle, sh auraShape, k int, seed int64, arms int) *image.NRGBA {
-	c := &auraCanvas{}
+	c := &auraCanvas{gap: sh.layerGap}
 	r := rand.New(rand.NewSource(seed))
 	if k <= auraSteps {
 		segs := sh.segments(k, arms)
@@ -236,6 +236,7 @@ func renderStep(st auraStyle, sh auraShape, k int, seed int64, arms int) *image.
 	} else {
 		for _, p := range sh.paths[:arms] {
 			st.max(c, r, p)
+			maxCrown(c, p, -maxCrownInset*float64(2-len(sh.paths)))
 		}
 	}
 	return c.image(st.palette)
@@ -301,34 +302,8 @@ func along(seg []auraSpot, d func(i int, t float64) float64) []pt {
 	return pts
 }
 
-// jagged: gezackter Versatz für along (Amplitude amp, Enden ruhig)
-func jagged(r *rand.Rand, amp float64, every int) func(i int, t float64) float64 {
-	cur := 0.0
-	return func(i int, t float64) float64 {
-		if i%every == 0 {
-			cur = (r.Float64() - 0.5) * 2 * amp
-		}
-		return cur * math.Sin(math.Pi*t)
-	}
-}
-
-// coarse: jeden n-ten Punkt (gezackte Linien brauchen wenige Ecken)
-func coarse(pts []pt, n int) []pt {
-	var out []pt
-	for i := 0; i < len(pts); i += n {
-		out = append(out, pts[i])
-	}
-	if (len(pts)-1)%n != 0 {
-		out = append(out, pts[len(pts)-1])
-	}
-	return out
-}
-
 // midSpot: Mitte der Teilstrecke
 func midSpot(seg []auraSpot) auraSpot { return seg[len(seg)/2] }
-
-// ray: gerade Linie von p in Richtung a, Länge l
-func ray(p pt, a, l float64) []pt { return []pt{p, {p.x + math.Cos(a)*l, p.y + math.Sin(a)*l}} }
 
 // polyAt: Punkte (lokal, x rechts / y oben = außen) um Spot s gedreht (upright: aufrecht statt zur Normale)
 func polyAt(s auraSpot, local []pt, scale float64, upright bool) []pt {
@@ -412,4 +387,25 @@ func layerMask(segs [][]auraSpot, gap float64) []float64 {
 		}
 	}
 	return mask
+}
+
+// Max-Krone (LT-777, überarbeitet LT-778): jedes Max-Bild bekommt zusätzlich zum Stil einen schmalen hellen Rand um den
+// Pfad und Vierzack-Sterne darüber. Kein breites Band: bei ADD sättigt es und löscht das Motiv aus; die Lücken zwischen den
+// Stücken müssen auch bei 48 px sichtbar bleiben (TestAuraMaxAddsLight: mindestens +40 % Licht gegenüber den Stufen 1..5)
+const (
+	maxCrownWidth = 3.0  // Halbbreite des Rands (heller Kern höchstens 4 px)
+	maxCrownInset = 18.0 // Bögen mit nur einem Arm (Top): Rand nach innen versetzt, oben ist der Anker voll
+	maxCrownInten = 0.5
+	maxCrownEvery = 16 // Abstand der Sterne in Pfadpunkten
+	maxCrownRay   = 14.0
+)
+
+func maxCrown(c *auraCanvas, path []auraSpot, inset float64) {
+	c.stroke(along(path, func(int, float64) float64 { return inset }), constW(maxCrownWidth), maxCrownWidth, maxCrownInten, 0.3)
+	for i := maxCrownEvery / 2; i < len(path); i += maxCrownEvery {
+		p := path[i].out(0, 0)
+		c.stroke([]pt{{p.x - maxCrownRay, p.y}, {p.x + maxCrownRay, p.y}}, taper(1.8), 1.8, 1, 1)
+		c.stroke([]pt{{p.x, p.y - maxCrownRay}, {p.x, p.y + maxCrownRay}}, taper(1.8), 1.8, 1, 1)
+		c.dot(p, 2.5, 1)
+	}
 }

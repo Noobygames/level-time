@@ -10,7 +10,7 @@ wow.update(1)
 
 expectTrue("kein Aura-Container in Era", CustomAuraContainerGroupDefaultOptions == nil)
 local rows = auraBar.State().rows
-expect("Schild fehlt: abgedunkeltes Symbol", rows.buffs.buttons[1]:GetAlpha() < 1, true)
+expect("Schild fehlt: abgedunkeltes Symbol", (rows.buffs.buttons[1].icon:GetVertexColor()) < 1, true)
 state.buffs = { { name = "Blitzschlagschild", spellId = 10432, icon = 136048, applications = 1,
   duration = 600, expirationTime = GetTime() + 300 } }
 wow.fire("UNIT_AURA", "player")

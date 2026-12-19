@@ -30,6 +30,8 @@ ignore:
   - README.md
   - docs
   - GEMINI.md
+  # UX-Audit, Clickdummy und Sprite-Pipeline (nur Repo, nie im Paket)
+  - ux-audit-clickdummy-wow
   # Lokale Screenshots im Repo-Wurzelverzeichnis
   - lfgRating.png
   - mailTwink.png

@@ -217,11 +217,11 @@ LevelTimerCore.Define("EditMode", function(_, ns)
       if side == "TOP" or side == "BOTTOM" then
         line:SetPoint(side .. "LEFT")
         line:SetPoint(side .. "RIGHT")
-        line:SetHeight(1)
+        Theme.SetPixelSize(line, nil, 1)
       else
         line:SetPoint("TOP" .. side)
         line:SetPoint("BOTTOM" .. side)
-        line:SetWidth(1)
+        Theme.SetPixelSize(line, 1)
       end
       overlay.lines[side] = line
     end
@@ -281,11 +281,11 @@ LevelTimerCore.Define("EditMode", function(_, ns)
       if vertical then
         texture:SetPoint("TOPLEFT", grid, "TOPLEFT", offset, 0)
         texture:SetPoint("BOTTOMLEFT", grid, "BOTTOMLEFT", offset, 0)
-        texture:SetWidth(1)
+        Theme.SetPixelSize(texture, 1)
       else
         texture:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, offset)
         texture:SetPoint("TOPRIGHT", grid, "BOTTOMRIGHT", 0, offset)
-        texture:SetHeight(1)
+        Theme.SetPixelSize(texture, nil, 1)
       end
       texture:SetColorTexture(1, 1, 1, alpha)
       texture:Show()
@@ -469,7 +469,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     if previous then
       button:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -BUTTON_GAP)
     else
-      button:SetPoint("TOPLEFT", popup.slider, "BOTTOMLEFT", 0, -10)
+      button:SetPoint("TOPLEFT", popup.slider, "BOTTOMLEFT", 0, -8)
     end
     table.insert(popupButtons, button)
     return button

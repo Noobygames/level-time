@@ -51,3 +51,9 @@ dist/
 # Lokale Agent-Anweisungen
 GEMINI.md
 imports/
+# Sprite-Prüfung: Bericht wird bei jedem Lauf neu erzeugt
+/tools/sprites/reports/validation.json
+/tools/sprites/build/
+__pycache__/
+# Aura-Bögen für den Klickdummy (12 MB), neu erzeugen mit docs/clickdummy/gen/auras.py
+docs/clickdummy/project/auras/

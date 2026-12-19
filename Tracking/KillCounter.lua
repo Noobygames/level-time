@@ -179,15 +179,38 @@ local function pvpInstance()
   return instanceType == "pvp" or instanceType == "arena"
 end
 
+-- Name eines lesbaren Kill-Ziels, damit der Tooltip "x-mal getötet" ihn zählen kann: UnitNameFromGUID (Forever,
+-- Retail), sonst eine Einheit mit dieser GUID (Ziel, Fokus, Maus, Namensplaketten). nil, wenn nichts lesbar ist.
+local NAME_UNITS = { "target", "focus", "mouseover" }
+local function nameOfGuid(guid)
+  local name = UnitNameFromGUID and ns.Readable(UnitNameFromGUID(guid))
+  if type(name) == "string" and name ~= "" then return name end
+  local function fromUnit(unit)
+    if ns.Readable(UnitGUID(unit)) ~= guid then return nil end
+    name = ns.Readable(UnitName(unit))
+    return type(name) == "string" and name ~= "" and name or nil
+  end
+  for _, unit in ipairs(NAME_UNITS) do
+    local found = fromUnit(unit)
+    if found then return found end
+  end
+  for unit in pairs(ns.NamePlates.Active()) do
+    local found = fromUnit(unit)
+    if found then return found end
+  end
+end
+
 ns.RegisterEvent("PARTY_KILL", function(_, targetGUID)
   if ns.Experience.IsLeveling() then return end
+  local name
   if not ns.IsSecret(targetGUID) then
     if type(targetGUID) ~= "string" or not targetGUID:find("^Creature") then return end
+    name = nameOfGuid(targetGUID)
   elseif pvpInstance() then
     return  -- geheimes Ziel im Schlachtfeld/der Arena ist fast sicher ein Spieler
   end
-  countKill(nil, 0)
-  ns.Debug("xp", "PARTY_KILL counted as kill without XP")
+  countKill(name, 0)
+  ns.Debug("xp", "PARTY_KILL counted as kill without XP: %s", name)
 end)
 
 ---------------------------------------------------------------------------

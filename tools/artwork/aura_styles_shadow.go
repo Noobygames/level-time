@@ -5,7 +5,7 @@ import (
 	"math/rand"
 )
 
-// Schatten: fünf Stile (Rauchranken, Leere Augen, Schattentropfen, Tentakel, Dunkle Runen)
+// Schatten: fünf Motive (Rauchranken, Leere Augen, Schattentropfen, Tentakel, Dunkle Runen); Stil 1 in aura_motifs.go
 func init() {
 	smoke := auraPalette{rgb{0.3, 0.1, 0.5}, rgb{0.55, 0.3, 0.8}, rgb{0.85, 0.7, 1}}
 	eye := auraPalette{rgb{0.4, 0.1, 0.6}, rgb{0.75, 0.35, 0.95}, rgb{1, 0.85, 1}}
@@ -13,7 +13,7 @@ func init() {
 	rune := auraPalette{rgb{0.45, 0.15, 0.7}, rgb{0.8, 0.45, 1}, rgb{1, 0.9, 1}}
 	auraStyleSets["Shadow"] = func() []auraStyle {
 		return []auraStyle{
-			{"Shadow", "Rauchranken", smoke, shadowSmokePiece, shadowSmokeMax},
+			{"Shadow", "Rauchranken", smoke, motifShadowPiece, motifShadowMax},
 			{"Shadow", "Leere Augen", eye, shadowEyePiece, shadowEyeMax},
 			{"Shadow", "Schattentropfen", drip, shadowDripPiece, shadowDripMax},
 			{"Shadow", "Tentakel", smoke, shadowTentaclePiece, shadowTentacleMax},
@@ -22,108 +22,81 @@ func init() {
 	}
 }
 
-// shadowCurl: geschwungene Kurve von p, Startrichtung a, rollt sich mit der Drehung turn pro Schritt ein
-func shadowCurl(p pt, a, step, turn float64, n int) []pt {
-	pts := []pt{p}
-	for j := 0; j < n; j++ {
-		a += turn
-		p = pt{p.x + math.Cos(a)*step, p.y + math.Sin(a)*step}
-		pts = append(pts, p)
-	}
-	return pts
+// 2 Leere Augen: einzelnes Mandelauge mit dunkler Pupille, das sich mit der Stufe öffnet
+func voidEye(c *auraCanvas, s auraSpot, d, sc, open float64) {
+	p := auraSpot{p: s.out(d*sc, 0), n: s.n}
+	c.emb(p, lensPts(18, 9*open), 0, 0, sc, false, 0.7)
+	c.cut(polyAt(p, ellPts(4, 4*math.Min(1, open+0.3), 14), sc, false), 0.05)
+	c.disc(p.out(1.2*sc, 1.2*sc), 1*sc, 0.8) // Glanzpunkt in der Pupille
 }
 
-// 1 Rauchranken: breite, weiche Rauchfahnen steigen auf und krümmen sich, ohne harten Kern
-func shadowSmokePiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	for j := 0; j < 2; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/4]
-		pts := shadowCurl(s.p, s.n, 3.2*growth(k), sgn(j+k)*0.09, 10)
-		c.stroke(pts, func(t float64) float64 { return 11 * math.Sin(math.Pi*math.Pow(t, 0.6)) }, 11, 0.5, 0.2)
-	}
-}
-
-func shadowSmokeMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, func(i int, t float64) float64 { return 3 * math.Sin(float64(i)*0.3) }), constW(18), 18, 0.14, 0)
-}
-
-// 2 Leere Augen: mandelförmige Augen mit leuchtender Pupille, radial nach außen blickend; je Stufe eines, wächst
 func shadowEyePiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	s := midSpot(seg)
-	sc := growth(k) * 1.2
-	p := s.out(8*sc, 0)
-	upper := polyAt(auraSpot{p: p, n: s.tangent() - math.Pi/2}, []pt{{-10, 0}, {-5, 4}, {0, 5}, {5, 4}, {10, 0}}, sc, false)
-	lower := polyAt(auraSpot{p: p, n: s.tangent() - math.Pi/2}, []pt{{-10, 0}, {-5, -4}, {0, -5}, {5, -4}, {10, 0}}, sc, false)
-	c.dot(p, 13*sc, 0.15)
-	c.stroke(upper, constW(1.8), 2, 0.85, 1)
-	c.stroke(lower, constW(1.8), 2, 0.85, 1)
-	c.dot(p, 3*sc, 1)
+	u := c.unit(k)
+	voidEye(c, midSpot(seg), 8, u, 0.55+0.09*float64(k))
 }
 
 func shadowEyeMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 0; i < len(path); i += 20 { // kleine Orbs zwischen den Augen
-		c.dot(path[i].out(22, 0), 2.2, 0.9)
-		c.dot(path[i].out(22, 0), 6, 0.15)
-	}
+	repeat(path, 40, 60, func(s auraSpot, _ int) { voidEye(c, s, 10, 1.4, 1) })
+	repeat(path, 20, 60, func(s auraSpot, _ int) { voidEye(c, s, 20, 0.7, 0.8) })
 }
 
-// 3 Schattentropfen: Schattenlinie, an der Tropfen immer nach unten laufen (Schwerkraft statt Normale)
+// 3 Schattentropfen: zähe Schattenmasse, aus der lange Tropfen nach innen fließen
+func ooze(c *auraCanvas, s auraSpot, l, sc float64) {
+	c.emb(s, ribbon([]pt{{0, 4}, {0, -l * 0.5}, {0, -l}}, func(t float64) float64 { return 5 - 2.5*t }), 0, 0, sc, false, 0.55)
+	c.emb(s, ellPts(4, 5, 16), -l-2, 0, sc, false, 0.8)
+}
+
 func shadowDripPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	c.stroke(along(seg, func(int, float64) float64 { return 0 }), taper(7), 7, 0.45, 0.3)
-	for j := 0; j < 3; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/6]
-		l := (8 + 10*float64((j+k)%3)) * growth(k)
-		end := pt{s.p.x, s.p.y + l}
-		c.stroke([]pt{s.p, end}, func(t float64) float64 { return 3.2 * (1 - 0.7*t) }, 3.2, 0.75, 0.5)
-		c.dot(pt{end.x, end.y + 3}, 2.6, 0.95)
+	u := c.unit(k)
+	c.poly(band(seg, -1*u, func(t float64) float64 { return (5 + 2*math.Sin(t*math.Pi*2)) * u }), 0.45)
+	n := 1 + (k+1)/3
+	for i := 0; i < n; i++ {
+		ooze(c, spotAt(seg, (float64(i)+0.5)/float64(n)), 8+5*float64((i+k)%3), u)
 	}
 }
 
 func shadowDripMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 12; i < len(path); i += 20 { // fallende Einzeltropfen darunter
-		p := path[i].p
-		c.dot(pt{p.x, p.y + 24 + r.Float64()*10}, 1.8, 0.8)
+	repeat(path, 10, 20, func(s auraSpot, i int) {
+		c.emb(s, ribbon([]pt{{0, 0}, {0, 10}, {0, 20 + 6*float64(i%2)}}, func(t float64) float64 { return 7 * (1 - t) }), 2, 0, 1, false, 0.6)
+	})
+}
+
+// 4 Tentakel: dicke Fangarme, die sich nach außen einrollen; mit der Stufe länger und zahlreicher
+func tentacle(c *auraCanvas, s auraSpot, l, sc, dir float64) {
+	ctr := curl(l/10, dir*2.6, 10)
+	c.emb(s, ribbon(ctr, func(t float64) float64 { return 11 * math.Pow(1-t, 0.7) }), -8, 0, sc, false, 0.65)
+	for _, f := range []int{3, 5} { // Saugnäpfe als dunkle Punkte
+		q := ctr[f]
+		c.cut(polyAt(s, shift(ellPts(1.8, 1.8, 10), q.x, q.y-8), sc, false), 0.3)
 	}
 }
 
-// 4 Tentakel: zwei radiale Arme je Stufe, rollen sich an der Spitze ein, Saugnapf-Punkte
 func shadowTentaclePiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	for j := 0; j < 2; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/4]
-		dir := sgn(j + k)
-		pts := shadowCurl(s.p, s.n-dir*0.4, 3*growth(k), dir*0.2, 9)
-		c.stroke(pts, func(t float64) float64 { return 6 * (1 - 0.85*t) }, 6, 0.6, 0.5)
-		for b := 2; b < 8; b += 2 {
-			c.dot(pts[b], 0.9, 0.95)
-		}
+	u := c.unit(k)
+	n := 1 + k/4
+	for i := 0; i < n; i++ {
+		tentacle(c, spotAt(seg, (float64(i)+0.5)/float64(n)), 34+2*float64(k), u, sgn(i+k))
 	}
 }
 
 func shadowTentacleMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 0; i < len(path); i += 25 {
-		s := path[i]
-		c.stroke(shadowCurl(s.out(4, 0), s.n, 3, 0.35*sgn(i/25), 8), taper2(2), 2, 0.8, 1)
-	}
+	repeat(path, 20, 40, func(s auraSpot, i int) { tentacle(c, s, 36, 1.05, sgn(i)) })
+	repeat(path, 0, 40, func(s auraSpot, _ int) { c.disc(s.out(6, 0), 4, 0.6) })
 }
 
-// 5 Dunkle Runen: aufrechte eckige Zeichen in einem Ring, ein Zeichen je Stufe (jede Stufe ein anderes Glyph)
-var shadowGlyphs = [][]pt{
-	{{-5, 8}, {0, -8}, {5, 8}, {-6, -2}, {6, -2}},
-	{{-6, -8}, {-6, 8}, {6, -8}, {6, 8}},
-	{{0, -9}, {0, 9}, {-6, 3}, {0, -3}, {6, 3}},
-	{{-6, 8}, {-6, -8}, {6, 8}, {6, -8}, {-6, 0}, {6, 0}},
-	{{-6, 0}, {0, 9}, {6, 0}, {0, -9}, {-6, 0}},
+// 5 Dunkle Runen: Leere-Sichel, in deren Höhlung eine Rune steht
+func voidRune(c *auraCanvas, s auraSpot, d, sc float64, glyph int) {
+	p := s.out(d*sc, 0)
+	c.moonDir(p, 17*sc, 11*sc, s.n, 0.65)
+	c.line(auraSpot{p: s.out((d+8)*sc, 0), n: s.n}, glyphs[glyph%len(glyphs)], 0, 0.9*sc, false, 1.5, 0.85)
 }
 
 func shadowRunePiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	s := midSpot(seg)
-	c.dot(s.p, 15, 0.18)
-	g := polyAt(auraSpot{p: s.p}, shadowGlyphs[k-1], 1.1, true)
-	c.stroke(g, constW(2.2), 2.4, 1, 1)
-	c.dot(pt{s.p.x, s.p.y - 15}, 1.4, 0.7)
-	c.dot(pt{s.p.x, s.p.y + 15}, 1.4, 0.7)
+	u := c.unit(k)
+	voidRune(c, midSpot(seg), 6, u, k)
 }
 
 func shadowRuneMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, func(int, float64) float64 { return 0 }), constW(1.2), 1.2, 0.7, 1)
-	c.stroke(along(path, func(int, float64) float64 { return 0 }), constW(16), 16, 0.12, 0)
+	repeat(path, 40, 60, func(s auraSpot, i int) { voidRune(c, s, 8, 1.4, i) })
+	repeat(path, 20, 60, func(s auraSpot, _ int) { c.moonDir(s.out(18, 0), 9, 6, s.n+math.Pi, 0.7) })
 }

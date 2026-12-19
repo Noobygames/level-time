@@ -131,7 +131,7 @@ func TestWriteTGARLE(t *testing.T) {
 	if err := writeTGA(&raw, img); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeTGARLE(&rle, img); err != nil {
+	if err := writeTGARLE(&rle, bleedColor(img)); err != nil { // writeTGA bleedet die Farbe selbst
 		t.Fatal(err)
 	}
 	data := rle.Bytes()
@@ -156,5 +156,18 @@ func TestWriteTGARLE(t *testing.T) {
 	}
 	if rle.Len() >= raw.Len() {
 		t.Errorf("RLE nicht kleiner: %d >= %d", rle.Len(), raw.Len())
+	}
+}
+
+// Dilation: durchsichtige Pixel erben die Farbe der Kante, Alpha bleibt (sonst dunkler Saum beim Skalieren)
+func TestBleedColor(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
+	img.SetNRGBA(16, 16, color.NRGBA{200, 100, 50, 255})
+	out := bleedColor(img)
+	if c := out.NRGBAAt(2, 2); c.A != 0 || c.R != 200 || c.G != 100 || c.B != 50 {
+		t.Errorf("Pixel (2,2) = %v, erwartet Farbe 200/100/50 bei Alpha 0", c)
+	}
+	if out.NRGBAAt(16, 16) != img.NRGBAAt(16, 16) {
+		t.Error("sichtbarer Pixel verändert")
 	}
 }

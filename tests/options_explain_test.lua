@@ -61,10 +61,23 @@ local function previewButton(text)
     return label and label._text == text and f:IsVisible() and f._scripts.OnClick ~= nil
   end)
 end
+-- Level-Up-Fenster: Umschalter statt Blitz-Vorschau
+options.ShowPage("OPTIONS_PAGE_LEVEL_UP")
+local lu = previewButton(L.LEVEL_UP_PREVIEW)
+expectTrue("Level-Up-Vorschau-Knopf", lu ~= nil)
+lu._scripts.OnClick(lu, "LeftButton")
+wow.advance(Frames.PREVIEW_SECONDS * 4)
+expect("Level-Up-Vorschau bleibt", Frames.IsPreviewing("levelUp"), true)
+lu._scripts.OnClick(lu, "LeftButton")
+expect("Level-Up-Vorschau aus", Frames.IsPreviewing("levelUp"), false)
+
+options.ShowPage("OPTIONS_PAGE_WINDOW")
 local button = previewButton(L.MAIN_WINDOW_PREVIEW)
 expectTrue("Vorschau-Knopf", button ~= nil)
 button._scripts.OnClick(button, "LeftButton")
 expect("Vorschau an", Frames.IsPreviewing("main"), true)
+wow.advance(Frames.PREVIEW_SECONDS * 4)
+expect("Vorschau ohne Zeitablauf", Frames.IsPreviewing("main"), true)
 expect("Knopf heißt jetzt beenden", button:GetText(), L.OPTIONS_PREVIEW_STOP)
 button._scripts.OnClick(button, "LeftButton")
 expect("Vorschau aus", Frames.IsPreviewing("main"), false)

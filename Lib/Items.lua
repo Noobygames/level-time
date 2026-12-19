@@ -30,6 +30,20 @@ function Items.GetQuality(item)
   return (select(QUALITY_INDEX, itemInfo(item)))
 end
 
+-- Qualitätsfarbe { r, g, b } des Gegenstands (C_Item.GetItemQualityColor, in Forever, Era und Retail dokumentiert);
+-- nil, solange das Item nicht geladen ist oder die API fehlt
+function Items.GetQualityColor(item)
+  return Items.QualityColor(Items.GetQuality(item))
+end
+
+-- Dieselbe Farbe aus einer bekannten Qualitätsstufe (z. B. aus den Beutedaten, ohne geladenes Item)
+function Items.QualityColor(quality)
+  local getColor = C_Item and C_Item.GetItemQualityColor
+  if not (quality and getColor) then return nil end
+  local red, green, blue = getColor(quality)
+  return red and { red, green, blue } or nil
+end
+
 -- Verkaufspreis eines Stücks in Kupfer
 function Items.GetSellPrice(item)
   return (select(SELL_PRICE_INDEX, itemInfo(item)))

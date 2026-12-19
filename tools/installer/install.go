@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,11 +19,14 @@ const manifestName = ".install-manifest.json"
 
 // Manifest liegt im Addon-Ordner und merkt sich, welche Dateien der Installer besitzt.
 type Manifest struct {
-	Addon       string    `json:"addon"`
-	Version     string    `json:"version"`
-	Files       []string  `json:"files"`
-	Migrations  []string  `json:"migrations"`
-	InstalledAt time.Time `json:"installedAt"`
+	Addon   string   `json:"addon"`
+	Version string   `json:"version"`
+	Files   []string `json:"files"`
+	// Hashes: SHA-256 je installierter Datei. Stimmen Hash und Größe, wird die installierte Datei nicht gelesen
+	// (über 2000 Aura-Texturen je Spielversion machten jeden Lauf langsam).
+	Hashes      map[string]string `json:"hashes,omitempty"`
+	Migrations  []string          `json:"migrations"`
+	InstalledAt time.Time         `json:"installedAt"`
 }
 
 type FileStatus int
@@ -45,6 +50,9 @@ type Plan struct {
 	Files      []FileAction
 	Remove     []string
 	Migrations []migration
+	Hashes     map[string]string // SHA-256 der gewünschten Inhalte, landet im Manifest
+	// ManifestStale: Dateien aktuell, aber dem Manifest fehlen Hashes (ältere Installation); RefreshManifest holt sie nach
+	ManifestStale bool
 }
 
 func (p *Plan) Installed() bool {
@@ -73,7 +81,7 @@ func BuildPlan(a *Addon, f Flavor) (*Plan, error) {
 	if err := ensureNotConfigPath(target); err != nil {
 		return nil, err
 	}
-	p := &Plan{Flavor: f, Target: target}
+	p := &Plan{Flavor: f, Target: target, Hashes: make(map[string]string, len(a.Files))}
 
 	info, err := os.Stat(target)
 	switch {
@@ -100,12 +108,21 @@ func BuildPlan(a *Addon, f Flavor) (*Plan, error) {
 		if err != nil {
 			return nil, err
 		}
-		status, err := compareFile(want, filepath.Join(target, filepath.FromSlash(rel)))
+		hash := hashOf(want)
+		p.Hashes[rel] = hash
+		dst := filepath.Join(target, filepath.FromSlash(rel))
+		var status FileStatus
+		if p.Existing != nil && p.Existing.Hashes[rel] == hash {
+			status, err = compareSize(want, dst)
+		} else {
+			status, err = compareFile(want, dst)
+		}
 		if err != nil {
 			return nil, err
 		}
 		p.Files = append(p.Files, FileAction{Path: rel, Status: status})
 	}
+	p.ManifestStale = p.Existing != nil && !sameHashes(p.Existing.Hashes, p.Hashes)
 
 	if p.Existing != nil {
 		p.Remove = staleFiles(p.Existing.Files, a.Files)
@@ -160,9 +177,53 @@ func (p *Plan) Apply(a *Addon) error {
 		Addon:       a.Name,
 		Version:     a.Version,
 		Files:       a.Files,
+		Hashes:      p.Hashes,
 		Migrations:  applied,
 		InstalledAt: time.Now(),
 	})
+}
+
+// RefreshManifest ergänzt die Hashes im Manifest einer unveränderten Installation, damit der nächste Lauf schnell ist
+func (p *Plan) RefreshManifest() error {
+	if p.Existing == nil {
+		return nil
+	}
+	m := *p.Existing
+	m.Hashes = p.Hashes
+	return writeManifest(p.Target, &m)
+}
+
+func hashOf(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func sameHashes(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range b {
+		if a[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
+// compareSize: Inhalt laut Manifest-Hash bereits installiert; nur noch prüfen, ob die Datei da ist und die Größe passt
+// (fehlt sie oder wurde sie von Hand geändert, wird sie neu geschrieben)
+func compareSize(want []byte, dst string) (FileStatus, error) {
+	info, err := os.Stat(dst)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return StatusNew, nil
+	case err != nil:
+		return 0, err
+	case info.Size() == int64(len(want)):
+		return StatusUnchanged, nil
+	default:
+		return StatusUpdated, nil
+	}
 }
 
 // ensureNotConfigPath: SavedVariables liegen unter WTF und werden niemals angefasst.

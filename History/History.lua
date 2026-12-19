@@ -328,8 +328,9 @@ end
 -- xpRateSeconds = Zeit für die XP/h: ohne den laufenden Eintrag, solange er keine XP hat (Maximalstufe: nur seine
 -- Zeit wüchse und die Rate fiele immer weiter).
 function History.Summarize(records)
+  -- ratedCounters: Zähler nur der Einträge mit bekannter Dauer, für Raten wie Kills/h (sonst zählen Kills ohne Zeit mit)
   local summary = { seconds = 0, xp = 0, counters = {}, count = #records, ratedXp = 0, ratedAfkSeconds = 0,
-    ratedIdleSeconds = 0, xpRateSeconds = 0 }
+    ratedIdleSeconds = 0, xpRateSeconds = 0, ratedCounters = {} }
   for _, record in ipairs(records) do
     summary.seconds = summary.seconds + (record.seconds or 0)
     summary.xp = summary.xp + (record.xp or 0)
@@ -339,6 +340,9 @@ function History.Summarize(records)
     end
     if record.seconds then
       summary.ratedXp = summary.ratedXp + (record.xp or 0)
+      for counter, value in pairs(record.counters) do
+        summary.ratedCounters[counter] = (summary.ratedCounters[counter] or 0) + value
+      end
       summary.ratedAfkSeconds = summary.ratedAfkSeconds + (record.counters[ns.Stats.AFK_SECONDS] or 0)
       summary.ratedIdleSeconds = summary.ratedIdleSeconds + (record.counters[ns.Stats.IDLE_SECONDS] or 0)
       if not (record.isCurrent and (record.xp or 0) == 0) then

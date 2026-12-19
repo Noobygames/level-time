@@ -1,8 +1,8 @@
--- Schiffs- und Zeppelin-Zeiten auf der Weltkarte (Einstellung transportWorldMap, Roadmap 459, nicht in Retail): an
--- jedem gelernten Anleger der gezeigten Zonenkarte steht je Strecke "Tirisfal Glades: Abfahrt in 1:23" (Texte aus
--- UI/TransportDisplay.lua). Die Beschriftungen hängen an der Leinwand der Karte (WorldMapFrame:GetCanvas(), wie
--- Blizzards Pins), Position = Anleger x/y mal Leinwandgröße; sie wandern also mit Zoom und Verschieben mit.
--- Nur Lesen und eigene Frames, kein Eingriff in Blizzards Kartenrahmen.
+-- Schiffe und Zeppeline auf der Weltkarte (Einstellung transportWorldMap, Roadmap 459, nicht in Retail): an jedem
+-- gelernten Anleger ein Zeppelin- bzw. Schiffssymbol (dieselben wie am Minimap-Rand, UI/TransportMinimap.lua); der
+-- Tooltip nennt je Strecke "Nach Tirisfal: 1m 23s" (UI/TransportDisplay.lua) und zählt beim Überfahren mit.
+-- Punkte, Umrechnung anderer Zonen (Kontinent, OpenMaps zusammengesetzte Karte), Ebene und gleiche Größe bei jedem Zoom
+-- übernimmt Lib/MapPins.lua.
 local _, ns = ...
 local Transports = ns.Transports
 
@@ -15,78 +15,60 @@ ns.RegisterDefaults({
 local TransportWorldMap = {}
 ns.TransportWorldMap = TransportWorldMap
 
+local PIN_SIZE = 28
+local FALLBACK_MAP_YARDS = 5000  -- Kartengröße, wenn MapCoords sie nicht kennt
 local UPDATE_SECONDS = 1
-local LABEL_OFFSET = 8       -- Pixel rechts neben dem Anleger
-local LABEL_LEVEL = 50       -- über den Kartenebenen der Leinwand
-local WORLD_MAP_ADDON = "Blizzard_WorldMap"
 
-local holder
-local labels = {}
-
-local function canvas()
-  return WorldMapFrame and WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas()
-end
-
-local function shownMapID()
-  local mapID = WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
-  if ns.IsSecret(mapID) or type(mapID) ~= "number" then return nil end
-  return mapID
-end
-
--- Beschriftungen für eine Karte: { { x, y, text } } (leer, wenn aus oder nichts gelernt)
-function TransportWorldMap.Entries(mapID)
-  local entries = {}
-  if not (mapID and Transports.IsEnabled() and ns.db.transportWorldMap) then return entries end
-  for name, dock in pairs(Transports.Data().docks) do
+-- Symbole der gelernten Anleger auf genau dieser Karte (andere Karten rechnet MapPins um)
+function TransportWorldMap.PointsOn(mapID)
+  local points = {}
+  if not (Transports.IsEnabled() and ns.db.transportWorldMap) then return points end
+  for key, dock in pairs(Transports.Data().docks) do
     if dock.mapID == mapID then
-      local texts = ns.TransportDisplay.TextsFor(name, true)
-      if #texts > 0 then
-        table.insert(entries, { x = dock.x, y = dock.y, text = table.concat(texts, "\n") })
-      end
+      local texture = ns.TransportDisplay.Icon(key, WorldMapFrame or UIParent, PIN_SIZE)
+      table.insert(points, { x = dock.x, y = dock.y, size = PIN_SIZE, texture = texture, dockKey = key })
     end
   end
-  return entries
+  -- Abstand in Yards als Anteil dieser Karte (x = West-Ost-Breite, y = Nord-Süd-Höhe)
+  local width, height = ns.MapCoords.Size(mapID)
+  local yards = ns.TransportDisplay.MERGE_YARDS
+  return ns.TransportDisplay.Merge(points, "dockKey", "x", "y", yards / (width or FALLBACK_MAP_YARDS),
+    yards / (height or FALLBACK_MAP_YARDS))
 end
 
-local function labelAt(index)
-  if not labels[index] then
-    labels[index] = holder:CreateFontString(nil, "OVERLAY", ns.Theme.Font("small", true))
-    labels[index]:SetJustifyH("LEFT")
+local function mapIDs()
+  local ids, seen = {}, {}
+  for _, dock in pairs(Transports.Data().docks) do
+    if not seen[dock.mapID] then
+      seen[dock.mapID] = true
+      table.insert(ids, dock.mapID)
+    end
   end
-  return labels[index]
+  return ids
 end
 
-local function isShown()
-  return holder ~= nil and WorldMapFrame:IsShown()
+local hovered  -- { pin, dockKeys } solange der Tooltip offen ist: Countdown zählt mit
+local function showTooltip(pin, point)
+  hovered = { pin = pin, dockKeys = point.dockKeys }
+  ns.TransportDisplay.ShowTooltip(pin, point.dockKeys)
 end
 
-local function refresh()
-  if not isShown() then return end
-  local area = canvas()
-  local entries = TransportWorldMap.Entries(shownMapID())
-  for index, entry in ipairs(entries) do
-    local label = labelAt(index)
-    label:ClearAllPoints()
-    label:SetPoint("LEFT", area, "TOPLEFT", entry.x * area:GetWidth() + LABEL_OFFSET, -entry.y * area:GetHeight())
-    ns.Widgets.SetTextIfChanged(label, entry.text)
-    label:Show()
-  end
-  for index = #entries + 1, #labels do labels[index]:Hide() end
-end
+local layer = ns.MapPins.Create({
+  name = ns.GlobalName("TransportWorldMap"),
+  label = "TransportWorldMap",
+  points = TransportWorldMap.PointsOn,
+  revision = function() return Transports.Revision(), ns.db and ns.db.transportWorldMap end,
+  onEnter = showTooltip,
+  mapIDs = mapIDs,
+})
 
-local function attach()
-  if holder or not Transports.IsAvailable() then return end
-  local area = canvas()
-  if not area then return end
-  holder = CreateFrame("Frame", nil, area)
-  holder:SetAllPoints(area)
-  holder:SetFrameLevel(area:GetFrameLevel() + LABEL_LEVEL)
-  WorldMapFrame:HookScript("OnShow", refresh)
-end
+ns.Every(UPDATE_SECONDS, function()
+  if GameTooltip:IsOwned(hovered.pin) then ns.TransportDisplay.ShowTooltip(hovered.pin, hovered.dockKeys)
+  else hovered = nil end
+end, function() return hovered ~= nil end)
 
-ns.OnLogin(attach)
-ns.RegisterEvent("ADDON_LOADED", function(name)
-  if name == WORLD_MAP_ADDON then attach() end
-end)
-ns.Every(UPDATE_SECONDS, refresh, isShown)
-ns.RegisterApply(refresh)
+local function apply(db)
+  layer.SetEnabled(Transports.IsAvailable() and db.transportTimers and db.transportWorldMap)
+end
+ns.OnLogin(function() apply(ns.db) end)
+ns.RegisterApply(apply)

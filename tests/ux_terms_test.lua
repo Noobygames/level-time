@@ -46,14 +46,13 @@ deaths.hover._scripts.OnMouseUp(deaths.hover, "RightButton")
 expect("Rechtsklick ans Fenster", forwarded.up, "RightButton")
 window._scripts.OnMouseUp = originalUp
 
--- Kacheln: jede Kachel außer der Zeit hat den Tooltip ihrer Zeile
+-- Kacheln: jede Kachel hat den Tooltip ihrer Zeile (die Zeit steht im Kopfblock)
 addon.Set("windowLayout", "tiles")
 wow.update(1)
-local tile = elements.tiles[2]
+local tile = elements.tiles[1]
 expectTrue("Kachel mit Daten", tile.data ~= nil)
 tile.frame._scripts.OnEnter(tile.frame)
 expect("Kachel-Tooltip", GameTooltip._text, tile.data.label)
-expect("Zeit-Kachel ohne Daten", elements.tiles[1].data, nil)
 addon.Set("windowLayout", "table")
 wow.update(1)
 

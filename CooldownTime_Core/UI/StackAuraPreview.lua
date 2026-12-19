@@ -6,6 +6,7 @@
 -- den Reiter schon vor PLAYER_LOGIN), die Bilder entstehen beim ersten Zeichnen.
 CooldownTimeCore.Define("UI/StackAuraPreview", function(_, ns)
 local L = ns.L
+local function pulseEndless() return ns.db and ns.db.saPulseEndless end
 local Sprites = ns.AuraSprites
 
 local Preview = {}
@@ -17,7 +18,7 @@ local STEP_SECONDS = 0.5   -- ein Stapel je Takt
 local HOLD_FULL_STEPS = 4  -- so viele Takte zusätzlich bleibt die volle Stufe stehen
 local DISABLED_ALPHA = 0.35
 local BACKDROP = { 0, 0, 0, 0.45 }
-local GAP = 8
+local GAP = ns.Widgets.GROUP_GAP
 
 local panel, title, strip
 local boxes = {}  -- je Regel: { rule, maxStacks, sprite, label, count, layers = { [Stufe] = Texturen }, maxLayer, style, stacks }
@@ -41,7 +42,8 @@ local function compose(box)
   for step = 1, box.maxStacks do box.layers[step] = layer(step, box.layers[step]) end
   box.maxLayer = layer("Max", box.maxLayer)
   for _, texture in ipairs(box.maxLayer) do
-    if not rawget(texture, "pulseGroup") then texture.pulseGroup = ns.AlertEffects.Pulse(texture) end
+    -- wie im Spiel (StackAuras.lua): Skalierungspuls, endlos je nach Einstellung saPulseEndless
+    if not rawget(texture, "pulseGroup") then texture.pulseGroup = ns.AlertEffects.Pulse(texture, nil, nil, pulseEndless, true) end
   end
 end
 

@@ -1,0 +1,5 @@
+{
+  "DUNGEON_GUIDE_OPEN_SETTINGS": { "deDE": "Einstellungen öffnen", "enUS": "Open settings", "frFR": "Ouvrir les options", "esES": "Abrir ajustes" },
+  "DUNGEON_GUIDE_MENU": { "deDE": "Menü", "enUS": "Menu", "frFR": "Menu", "esES": "Menú" },
+  "DUNGEON_GUIDE_MENU_TIP": { "deDE": "Guide nicht mehr automatisch beim Betreten eines Dungeons öffnen (öffnen jederzeit mit /lt guide) oder die Dungeon-Einstellungen aufrufen.", "enUS": "Stop opening the guide automatically when you enter a dungeon (open it any time with /lt guide) or open the dungeon settings.", "frFR": "Ne plus ouvrir le guide automatiquement en entrant dans un donjon (ouvrez-le à tout moment avec /lt guide) ou ouvrir les options des donjons.", "esES": "Dejar de abrir la guía automáticamente al entrar en una mazmorra (ábrela cuando quieras con /lt guide) o abrir los ajustes de mazmorras." }
+}

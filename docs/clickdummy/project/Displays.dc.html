@@ -194,7 +194,7 @@ button,input{font-family:inherit}
 
   <!-- Timer-Karten (Lib/TimerDisplay.lua) -->
   <section style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px">
-    <span style="font-size: 12px; color: #9fb3a8">Timer-Karten (Flug, Essen, Schlafsack, Lagerfeuer), Schiffszeiten und Schlachtfeld</span>
+    <span style="font-size: 12px; color: #9fb3a8">Timer-Karten (Flug, Essen, Schlafsack, Lagerfeuer) und Schlachtfeld</span>
     <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; align-items: start">
       <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
         <div style="background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px">
@@ -206,11 +206,6 @@ button,input{font-family:inherit}
           <span style="font-size: 11px; color: #8a8a8a">{{c.note}}</span>
         </div>
       </sc-for>
-      <div style="background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px">
-        <span style="font-weight: 600; color: #ffd100">Schiffe &amp; Zeppeline</span>
-        <span>Tirisfal: Abfahrt in 1:23</span>
-        <span style="color: #8a8a8a">Schlingendorntal: unbekannt, einmal mitfahren</span>
-      </div>
       <div style="background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums" title="Schlachtfeld-Anzeige: Warteschlange auch außerhalb, im Schlachtfeld Status, Dauer und getimte Ziele (Kartenpunkte)">
         <span style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-weight: 600; color: #ffd100">Schlachtfeld</span><span title="Spielzeit">12:47</span></span>
         <span title="Warteschlange (auch außerhalb des Schlachtfelds)">Warsongschlucht: 3:12 / ca. 5:00</span>

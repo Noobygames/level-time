@@ -22,6 +22,8 @@ ns.CharacterFrameExtras = CharacterFrameExtras
 local SLOT_GAP = 8
 local LABEL_GAP = 2
 local VOLUME_WIDTH = 80
+local DURABILITY_WIDTH = 56   -- Platz zwischen Waffenhand und linker Plätzereihe (Handgelenk), PaperDollFrame.xml: MainHand x=122
+local DURABILITY_LINES = 2
 local VOLUME_CVAR = "Sound_MasterVolume"
 -- Dokumentierte C_CVar-Funktionen bevorzugt, die Globalen nur als Rückfall
 local getCVar = C_CVar and C_CVar.GetCVar or GetCVar
@@ -69,6 +71,10 @@ local function createDurability()
   durabilityValue:SetPoint("BOTTOMRIGHT", CharacterMainHandSlot, "BOTTOMLEFT", -SLOT_GAP, 0)
   durabilityLabel = PaperDollFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   durabilityLabel:SetPoint("BOTTOMRIGHT", durabilityValue, "TOPRIGHT", 0, LABEL_GAP)
+  -- Breite begrenzt, lange Wörter (fr/es) umbrechen statt in die Plätzereihe zu laufen
+  durabilityLabel:SetWidth(DURABILITY_WIDTH)
+  durabilityLabel:SetJustifyH("RIGHT")
+  durabilityLabel:SetMaxLines(DURABILITY_LINES)
 end
 
 ---------------------------------------------------------------------------

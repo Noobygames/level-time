@@ -1,0 +1,594 @@
+<!doctype html>
+<!--
+  Einstellungen (/lt), umgesetzter Stand 5.0 (LT-796, LevelTimer_Core/Lib/OptionsBuilder.lua, Konstanten V2.*).
+  Gleiche Daten wie im Spiel (options-data.json): Erweitert (n) je Abschnitt, Punkt bei Abweichung, Seite zurücksetzen (n),
+  Suche, Vorschau-Schalter.
+
+  - Navigation links (232 breit, Rand 12): Suche oben, Seiten in Gruppen (Leveln & Inhalte, Komfort & Darstellung, Eigene
+    Addons), Allgemein unten angeheftet; die aktive Seite klappt ihre Unterseiten eingerückt (12) darunter auf. Zeilen 28.
+    Der Schalter "Erweitert" sitzt unten in der Navigation. Der "geändert"-Punkt ist rund und sitzt am rechten Rand des Eintrags.
+  - Seitenkopf 72 (fest, scrollt nicht): Pfad, Titel, Beschreibung, rechts "Seite zurücksetzen (n)" und "Rückgängig", Linie darunter.
+  - Abschnitte sind Karten (Fläche, 1-px-Rand): Kopf 32 ohne Linie, Titel mit Symbol, "?" für Hilfe, einklappbare Abschnitte
+    zeigen Plus/Minus rechts und eingeklappt "n von m an". Bausteine vor dem ersten Abschnitt stehen in einer eigenen Karte ohne
+    Kopf unter der Voreinstellungs-Karte der Elternseite. Vorschau-Knöpfe sind normale Knöpfe in der Karte (Text wechselt zu
+    "Vorschau beenden").
+  - Schalter statt Haken (Spur 28 x 16, Knopf 12 x 12, an = gold), Zeile 28, zwei Spalten spaltenweise gefüllt, Zurücksetzen-
+    Symbol mit reserviertem Platz am Zeilenende. Vor der ersten Auswahlliste nach einer Schalterzeile 8 Luft.
+  - "+ Erweitert (n)" ist ein Knopf am Ende der Karte; aufgeklappt "- Erweitert (n)".
+  - Fuß: "Zusammenfassung" und "Layout bearbeiten" (Primärknopf) rechts.
+  Seitenkopf im Spiel 72 hoch: Pfad, Titel, eine Zeile Beschreibung (optionaler desc-Schlüssel je Seite). Fuß links: "Änderungen gelten sofort.".
+  Icons: Emojis sind Platzhalter für die Pfade in UI/Options/Icons.lua.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Level Time: Einstellungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffd100}a:hover{color:#fff1a8}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd100;outline-offset:1px}
+.nv{background:none;color:#f2f2f2}.nv:hover{background:#1d1d1d}
+.sb{background:none;color:#c8c8c8}.sb:hover{background:#1d1d1d}
+.row:hover{background:#1d1d1d}
+.hit{background:none}.hit:hover{background:#1d1d1d;border-color:#555}
+.more{background:none}.more:hover{background:#1d1d1d;color:#f2f2f2}
+.btn{background:#1d1d1d}.btn:hover{border-color:#ffd100}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1040px; height: 720px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
+  <div style="width: 1000px; height: 680px; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; overflow: hidden">
+
+    <!-- Fensterkopf 40: Symbol 20, Titel gold, Close 24 -->
+    <div style="flex: none; height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid #333">
+      <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #555; font-size: 12px">⏱</span>
+      <span style="font-size: 16px; font-weight: 700; color: #ffd100">Level Time</span>
+      <span style="font-size: 13px; color: #c8c8c8">Einstellungen</span>
+      <a href="MainV2.dc.html" aria-label="Schließen" title="Schließen (Esc)" style="margin-left: auto; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid #555; border-radius: 4px; color: #c8c8c8; text-decoration: none">
+        <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"></path></svg>
+      </a>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+
+      <!-- Navigation: Suche, Gruppen mit Seiten (aktive klappt Unterseiten auf), Allgemein unten, Schalter Erweitert -->
+      <nav aria-label="Einstellungsseiten" style="width: 232px; flex: none; border-right: 1px solid #333; display: flex; flex-direction: column; min-height: 0">
+        <div style="flex: none; padding: 12px 12px 8px; position: relative">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#8a8a8a" stroke-width="1.6" aria-hidden="true" style="position: absolute; left: 21px; top: 19px"><circle cx="6" cy="6" r="4.5"></circle><path d="M9.5 9.5L13 13"></path></svg>
+          <input type="search" aria-label="Einstellungen durchsuchen" placeholder="Einstellung suchen" value="{{query}}" onInput="{{onSearch}}" style="{{searchStyle}}">
+        </div>
+        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px 0; display: flex; flex-direction: column">
+          <sc-for list="{{navGroups}}" as="g" hint-placeholder-count="4">
+            <div style="{{g.style}}">
+              <sc-if value="{{g.hasLabel}}" hint-placeholder-val="{{ true }}">
+                <div style="padding: 8px 12px 4px; font-size: 12px; color: #8a8a8a">{{g.label}}</div>
+              </sc-if>
+              <sc-for list="{{g.pages}}" as="p" hint-placeholder-count="3">
+                <button type="button" class="nv" onClick="{{p.pick}}" aria-current="{{p.current}}" title="{{p.tip}}" style="{{p.style}}">
+                  <span aria-hidden="true" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px">{{p.icon}}</span>
+                  <span class="ell" style="flex: 1; min-width: 0">{{p.label}}</span>
+                  <sc-if value="{{p.changed}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Weicht vom Standard ab" title="Weicht vom Standard ab" style="flex: none; width: 6px; height: 6px; border-radius: 50%; margin-left: auto; background: #ffd100"></span></sc-if>
+                  <sc-if value="{{p.hasHits}}" hint-placeholder-val="{{ false }}"><span class="tab" title="Treffer auf dieser Seite" style="flex: none; min-width: 16px; padding: 0 4px; box-sizing: border-box; border: 1px solid #ffd100; border-radius: 4px; font-size: 12px; line-height: 16px; text-align: center; color: #ffd100">{{p.hits}}</span></sc-if>
+                </button>
+                <sc-if value="{{p.expanded}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; padding: 0 0 4px">
+                    <sc-for list="{{p.subs}}" as="u" hint-placeholder-count="4">
+                      <button type="button" class="sb" onClick="{{u.pick}}" aria-current="{{u.current}}" style="{{u.style}}">
+                        <span class="ell" style="flex: 1; min-width: 0">{{u.label}}</span>
+                        <sc-if value="{{u.changed}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Weicht vom Standard ab" title="Weicht vom Standard ab" style="flex: none; width: 6px; height: 6px; border-radius: 50%; background: #ffd100"></span></sc-if>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <button type="button" role="switch" aria-checked="{{advancedStr}}" onClick="{{toggleAdvanced}}" title="Zeigt in allen Abschnitten auch die selten gebrauchten Einstellungen. Einzelne Abschnitte klappt „Erweitert (n)“ unten in der Karte auf." style="flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 4px 12px 12px; padding: 0; background: none; border: 0; color: #f2f2f2; font-size: 13px; cursor: pointer">
+          <span style="{{advTrack}}"><span style="{{advKnob}}"></span></span>
+          <span>Erweitert</span>
+        </button>
+      </nav>
+
+      <!-- Inhalt -->
+      <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 16px; font-size: 13px; color: #8a8a8a">{{loadText}}</div>
+        </sc-if>
+
+        <!-- Suchergebnisse: gruppiert nach Seite, Treffer markiert, Klick springt hin und hebt die Zeile hervor -->
+        <sc-if value="{{searching}}" hint-placeholder-val="{{ false }}">
+          <div style="flex: none; padding: 16px 16px 12px; border-bottom: 1px solid #333">
+            <div style="font-size: 16px; font-weight: 700; color: #ffd100">Suche</div>
+            <div class="ell" style="font-size: 13px; color: #c8c8c8; margin-top: 4px">{{hitSummary}}</div>
+          </div>
+          <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 16px">
+            <sc-for list="{{resultGroups}}" as="rg" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 0 0 4px; font-size: 13px; font-weight: 700; color: #ffd100">
+                  <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px; font-weight: 400">{{rg.icon}}</span>
+                  <span>{{rg.label}}</span><span class="tab" style="font-weight: 400; color: #8a8a8a">{{rg.count}}</span>
+                </div>
+                <sc-for list="{{rg.hits}}" as="h" hint-placeholder-count="3">
+                  <button type="button" class="hit" onClick="{{h.pick}}" title="{{h.tip}}" style="display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 40px; box-sizing: border-box; padding: 4px 12px; border: 1px solid #333; border-radius: 4px; color: #f2f2f2; text-align: left; cursor: pointer">
+                    <span class="ell" style="max-width: 100%; font-size: 13px">{{h.pre}}<span style="color: #ffd100; background: #3a2e0c">{{h.match}}</span>{{h.post}}</span>
+                    <span class="ell" style="max-width: 100%; font-size: 12px; color: #8a8a8a">{{h.where}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-for>
+            <sc-if value="{{noHits}}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 13px; color: #c8c8c8">Keine Einstellung zu „{{query}}“. Ein kürzeres Wort findet mehr.</div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{notSearching}}" hint-placeholder-val="{{ true }}">
+          <!-- Seitenkopf: Pfad, Titel, eine Zeile Beschreibung, Seite zurücksetzen (fest, scrollt nicht) -->
+          <div style="flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid #333">
+            <span aria-hidden="true" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #555; font-size: 12px; margin-top: 2px">{{pageIcon}}</span>
+            <div style="flex: 1; min-width: 0">
+              <div class="ell" style="font-size: 16px; font-weight: 700; color: #ffd100"><sc-if value="{{hasCrumb}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 400; color: #8a8a8a">{{crumb}} › </span></sc-if>{{pageTitle}}</div>
+            </div>
+            <!-- LT-743: setzt die gezeigte Unterseite zurück (Rückfrage, danach Rückgängig); bei 0 gesperrt -->
+            <button type="button" class="btn" onClick="{{undoPage}}" disabled="{{noUndoPage}}" title="Nimmt „Seite zurücksetzen“ zurück." style="{{undoPageStyle}}">Rückgängig</button>
+            <button type="button" onClick="{{resetPage}}" disabled="{{noChanges}}" title="Setzt nur die Einstellungen dieser Seite auf den Standard (mit Rückfrage, danach Rückgängig)." style="{{resetStyle}}">{{resetText}}</button>
+          </div>
+
+          <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+            <sc-if value="{{hasPresets}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px; border: 1px solid #333; border-radius: 6px; background: #121214">
+                <span style="font-size: 13px; color: #c8c8c8; margin-right: 4px">Voreinstellung</span>
+                <sc-for list="{{presets}}" as="pr" hint-placeholder-count="4">
+                  <button type="button" class="btn" onClick="{{pr.pick}}" aria-pressed="{{pr.pressed}}" title="{{pr.tip}}" style="{{pr.style}}">{{pr.label}}</button>
+                </sc-for>
+                <button type="button" class="btn" onClick="{{undoPreset}}" disabled="{{noPreset}}" style="{{undoStyle}}">Rückgängig</button>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{cards}}" as="card" hint-placeholder-count="2">
+              <section data-k="{{card.key}}" style="{{card.style}}">
+                <sc-if value="{{card.hasHeader}}" hint-placeholder-val="{{ true }}">
+                <div onClick="{{card.toggleCollapse}}" style="{{card.headStyle}}">
+                  <span class="ell" style="min-width: 0; font-size: 13px; font-weight: 700; color: #ffd100">{{card.title}}</span>
+                  <sc-if value="{{card.collapsed}}" hint-placeholder-val="{{ false }}"><span class="tab" style="flex: none; font-size: 12px; color: #8a8a8a">{{card.countText}}</span></sc-if>
+                  <sc-if value="{{card.hasHelp}}" hint-placeholder-val="{{ false }}">
+                    <span role="img" aria-label="Hilfe" title="{{card.help}}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; border-radius: 50%; font-size: 12px; font-weight: 700; color: #ffd100; cursor: help">?</span>
+                  </sc-if>
+                  <span style="flex: 1"></span>
+                  <sc-if value="{{card.collapsible}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Ein- oder ausklappen" title="Klick klappt den Abschnitt ein oder aus." style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #8a8a8a; font-size: 13px; line-height: 1; color: #f2f2f2">{{card.plusMinus}}</span></sc-if>
+                </div>
+                </sc-if>
+                <sc-if value="{{card.open}}" hint-placeholder-val="{{ true }}">
+                <div style="padding: 0 12px 12px">
+                  <sc-for list="{{card.blocks}}" as="b" hint-placeholder-count="1">
+                    <sc-if value="{{b.isLabel}}" hint-placeholder-val="{{ false }}">
+                      <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; color: #8a8a8a">Erweitert<span style="flex: 1; height: 1px; background: #333"></span></div>
+                    </sc-if>
+                    <sc-if value="{{b.isWide}}" hint-placeholder-val="{{ false }}">
+                      <div title="{{b.tip}}" style="display: flex; align-items: center; gap: 8px; margin: 4px 0; min-height: 40px; box-sizing: border-box; padding: 4px 12px; border: 1px solid #333; border-radius: 4px; font-size: 13px; color: #c8c8c8">
+                        <span aria-hidden="true" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px">▦</span>
+                        <span class="ell" style="flex: 1; min-width: 0">{{b.label}}</span>
+                        <span style="flex: none; font-size: 12px; color: #8a8a8a">eigenes Bedienelement</span>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{b.isGrid}}" hint-placeholder-val="{{ true }}">
+                      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px">
+                        <sc-for list="{{b.cols}}" as="col" hint-placeholder-count="2">
+                          <div style="display: flex; flex-direction: column; min-width: 0">
+                            <sc-for list="{{col.rows}}" as="r" hint-placeholder-count="3">
+                              <div class="row" data-k="{{r.key}}" style="{{r.style}}">
+                                <sc-if value="{{r.isCheck}}" hint-placeholder-val="{{ true }}">
+                                  <button type="button" role="switch" aria-checked="{{r.checkedStr}}" onClick="{{r.toggle}}" title="{{r.tip}}" style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 0; background: none; border: 0; color: #f2f2f2; text-align: left; cursor: pointer">
+                                    <span style="{{r.trackStyle}}"><span style="{{r.knobStyle}}"></span></span>
+                                    <span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+                                      <span class="ell" style="font-size: 13px">{{r.label}}</span>
+                                    </span>
+                                  </button>
+                                </sc-if>
+                                <sc-if value="{{r.isSlider}}" hint-placeholder-val="{{ false }}">
+                                  <label title="{{r.tip}}" style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+                                    <span style="display: flex; gap: 12px; font-size: 13px"><span class="ell" style="flex: 1; min-width: 0">{{r.label}}</span><span class="tab" style="flex: none; color: #c8c8c8">{{r.valueText}}</span></span>
+                                    <input type="range" min="0" max="100" value="{{r.value}}" onInput="{{r.slide}}" style="width: 100%; height: 12px; margin: 0; accent-color: #ffd100">
+                                  </label>
+                                </sc-if>
+                                <sc-if value="{{r.isSelect}}" hint-placeholder-val="{{ false }}">
+                                  <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0">
+                                    <span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+                                      <span class="ell" style="font-size: 13px">{{r.label}}</span>
+                                    </span>
+                                    <select style="flex: none; height: 28px; min-width: 120px; padding: 0 4px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px"><option>Standard</option><option>Alle</option></select>
+                                  </label>
+                                </sc-if>
+                                <sc-if value="{{r.isText}}" hint-placeholder-val="{{ false }}">
+                                  <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0">
+                                    <span class="ell" style="flex: 0 1 auto; max-width: 50%; font-size: 13px">{{r.label}}</span>
+                                    <input type="text" style="flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; padding: 0 8px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px">
+                                  </label>
+                                </sc-if>
+                                <!-- LT-653: Platz für das Zurücksetzen-Symbol immer reserviert, damit die Spalte nicht springt -->
+                                <span style="flex: none; width: 24px; display: flex; justify-content: center">
+                                  <sc-if value="{{r.changed}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{r.reset}}" title="{{r.resetTip}}" aria-label="Zurücksetzen" style="width: 24px; height: 24px; padding: 0; background: none; border: 0; border-radius: 4px; color: #ffd100; cursor: pointer; font-size: 14px">↺</button></sc-if>
+                                </span>
+                              </div>
+                            </sc-for>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </sc-for>
+                  <sc-if value="{{card.hasButtons}}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0 0">
+                      <sc-for list="{{card.buttons}}" as="bt" hint-placeholder-count="1">
+                        <button type="button" class="btn" onClick="{{bt.press}}" title="{{bt.tip}}" style="{{bt.style}}">{{bt.text}}</button>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+                <!-- LT-743: erweiterte Einstellungen nur dieses Abschnitts; der Schalter Erweitert links unten zeigt alle -->
+                <sc-if value="{{card.hasMore}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 0 12px 12px"><button type="button" class="btn" onClick="{{card.toggleMore}}" aria-expanded="{{card.moreOpen}}" title="Zeigt oder verbirgt die selten gebrauchten Einstellungen dieses Abschnitts." style="height: 28px; padding: 0 12px; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">{{card.moreText}}</button></div>
+                </sc-if>
+                </sc-if>
+              </section>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Fuß unter dem Inhalt: Einstellungen gelten sofort; globale Aktionen rechts, ein Primärknopf -->
+        <div style="flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 8px 16px; border-top: 1px solid #333; flex-wrap: wrap">
+          <span style="flex: 1"></span>
+          <sc-if value="{{hasRecap}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="btn" title="Öffnet die Zusammenfassung von Session und Level." style="height: 32px; padding: 0 16px; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Zusammenfassung</button>
+          </sc-if>
+          <button type="button" title="Alle Anzeigen zeigen Rahmen und lassen sich verschieben; Klick auf Fertig beendet." style="height: 32px; padding: 0 16px; background: #1d1d1d; border: 1px solid #ffd100; border-radius: 4px; color: #ffd100; font-size: 13px; cursor: pointer">Layout bearbeiten</button>
+          <!-- LT-654: Größe ziehen (nie schmaler als die Texte, höchstens 1000 x 680) -->
+          <span title="Größe ziehen. Größe, Position und zuletzt gezeigte Seite bleiben nach /reload erhalten." style="align-self: flex-end; margin: 0 -12px -4px 0; color: #8a8a8a; font-size: 12px; cursor: nwse-resize">◢</span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":720}}'>
+// Gruppen der Navigation (Reihenfolge der Seiten innerhalb einer Gruppe wie im Spiel); unbekannte Seiten landen
+// in "Eigene Addons", Allgemein ist unten angeheftet
+const GROUPS = [
+  { label: 'Leveln & Inhalte', pages: ['Hauptfenster', 'Dungeons', 'Quests', 'Hinweise & Warnungen', 'Zeit-Anzeigen'] },
+  { label: 'Komfort & Darstellung', pages: ['Komfort', 'Oberfläche', 'Stream & Speedrun'] },
+  { label: 'Eigene Addons', pages: ['Battle Time', 'Shaman Time Forever', 'Cooldown Time'], rest: true },
+  { label: '', pages: ['Allgemein'], pinned: true }
+];
+// Symbol (Platzhalter für Icons.lua) und eine Zeile Beschreibung je Seite (im Spiel neuer Locale-Key je Reiter)
+const PAGE_INFO = {
+  'Hauptfenster': ['⏱', 'Das Fenster mit Spielzeit, XP-Rate und Werten: Größe, Layout, Aussehen und Berechnung.'],
+  'Dungeons': ['🏰', 'Dungeonquests, Dungeon Guide, Lauf-Bericht, Gruppensuche und Beute würfeln.'],
+  'Quests': ['❗', 'Quests automatisch annehmen und abgeben, Questlog, Questanzeige und Kill-Markierung.'],
+  'Hinweise & Warnungen': ['🔔', 'Einblendungen bei Ereignissen und Level-up, Erinnerungen und Warnungen.'],
+  'Zeit-Anzeigen': ['⌛', 'Leisten für Lagerfeuer, Essen, Schlafsack und Reisezeiten.'],
+  'Battle Time': ['⚔', 'Schlachtfeld-Fenster, Rangliste und Verlauf. Eigenes Addon, Einstellungen hier.'],
+  'Shaman Time Forever': ['⚡', 'Schilde, Waffenverzauberungen, Procs und Abklingzeiten für Schamanen in WoW Forever.'],
+  'Cooldown Time': ['⏲', 'Aura-Alarme und Abklingzeiten als Symbolleiste für alle Klassen.'],
+  'Komfort': ['⚙', 'Kleine Helfer für Automatik, Gruppe und Freunde, Chat, Plündern und System.'],
+  'Oberfläche': ['👁', 'Blizzard-Fenster ausblenden, Rahmen, Tooltips, Grafik, Ton und Beute-Glitzer.'],
+  'Stream & Speedrun': ['🎥', 'Stream-Modus, Split-Liste, Route, Vergleich, Weltrekorde und SSF.'],
+  'Allgemein': ['🔧', 'Sprache, Changelog, Einrichtungsassistent und Profile.']
+};
+// Platzhalter, bis gen/options.py die STF-Seiten liest (heute nur "Alarme"): Eintrag [Art, Text, Tooltip, erweitert, Standard an]
+const STF_SAMPLE = [
+  { label: 'Auren', items: [
+    ['sec', 'Procs & Ladungen', '', 0, 0],
+    ['check', 'Mahlstrom-Waffe', 'Zeigt die Ladungen von Mahlstrom-Waffe als Symbol mit Zahl; bei 5 leuchtet es.', 0, 1],
+    ['check', 'Klarwerden', 'Zeigt den Proc Klarwerden als Symbol, solange er wirkt.', 0, 1],
+    ['check', 'Schildladungen', 'Zeigt die Ladungen von Blitzschlag- oder Wasserschild im Symbol.', 0, 1],
+    ['slider', 'Symbolgröße', 'Größe der Aurensymbole in der Leiste.', 0, 0],
+    ['button', 'Vorschau: Auren', 'Spielt Procs und Ladungen als Animation ab, auch ohne Kampf.', 0, 0],
+    ['check', 'Stapel-Auren zeigen', 'Zeigt Auren mit Stapeln als eigene Leiste unter den Symbolen.', 1, 0],
+    ['check', 'Leuchten bei Maximum', 'Lässt das Symbol leuchten, sobald die höchste Stapelzahl erreicht ist.', 1, 1]
+  ] },
+  { label: 'Abklingzeiten', items: [
+    ['sec', 'Schocks', '', 0, 0],
+    ['check', 'Erdschock', 'Zeigt die Abklingzeit von Erdschock als Leiste.', 0, 1],
+    ['check', 'Flammenschock', 'Zeigt Abklingzeit und Restdauer von Flammenschock.', 0, 1],
+    ['check', 'Frostschock', 'Zeigt die Abklingzeit von Frostschock als Leiste.', 0, 1],
+    ['check', 'Schocks zusammen', 'Zeigt die drei Schocks als eine Leiste, weil sie sich die Abklingzeit teilen.', 0, 1],
+    ['sec', 'Totems', '', 0, 0],
+    ['check', 'Totem-Restzeit', 'Zeigt die Restzeit gesetzter Totems je Element.', 0, 1],
+    ['check', 'Außer Reichweite', 'Zeigt das Totem blass, solange du außer Reichweite bist.', 0, 0],
+    ['check', 'Text im Symbol', 'Zeigt die Restzeit als Zahl im Symbol statt darunter.', 1, 0]
+  ] },
+  { label: 'Alarm-Editor', items: [
+    ['special', 'Alarm-Editor: Liste der Alarme, Auslöser, Bedingung und Darstellung', '', 0, 0]
+  ] },
+  { label: 'Töne', items: [
+    ['sec', 'Töne', '', 0, 0],
+    ['check', 'Ton abspielen', 'Spielt beim Alarm einen Ton.', 0, 1],
+    ['check', 'Töne für Procs', 'Spielt auch einen Ton, wenn ein Proc kommt.', 0, 0],
+    ['select', 'Kanal', 'Über welchen Tonkanal der Alarm läuft (Master, Effekte, Dialog).', 0, 0],
+    ['slider', 'Lautstärke', 'Lautstärke der Alarmtöne im Verhältnis zum Spiel.', 1, 0]
+  ] }
+];
+const PRESETS = [
+  ['Minimal', 'Nur Spielzeit und Level, alles andere aus.'],
+  ['Leveln', 'XP-Rate, Zeit bis Level-up und Quests.'],
+  ['Dungeon', 'Instanz-Reiter, Run-Zeit und Beute.'],
+  ['Farmen', 'Gold pro Stunde, Beute und Kills.']
+];
+
+function withStf(data) {
+  const pages = data.slice();
+  let stf = pages.find((p) => p.label === 'Shaman Time Forever');
+  if (!stf) { stf = { label: 'Shaman Time Forever', subs: [] }; pages.push(stf); }
+  const have = new Set(stf.subs.map((u) => u.label));
+  stf.subs = stf.subs.concat(STF_SAMPLE.filter((u) => !have.has(u.label)));
+  return pages;
+}
+
+// Erster Satz des Tooltips als graue Zeile unter der Beschriftung (im Spiel: eigener Key <LABEL>_DESC, sonst keiner)
+function describe(c) {
+  const tip = (c[2] || '').trim();
+  if (!tip || tip === c[1]) return '';
+  const m = tip.match(/^(.+?[.!?])(\s|$)/);
+  return m ? m[1] : tip;
+}
+
+const switchTrack = (on) => 'position: relative; flex: none; width: 28px; height: 16px; box-sizing: border-box; border-radius: 4px; border: 1px solid ' +
+  (on ? '#ffd100; background: #ffd100' : '#555; background: #1d1d1d');
+const switchKnob = (on) => 'position: absolute; top: 1px; left: ' + (on ? '13px' : '1px') + '; width: 12px; height: 12px; border-radius: 2px; background: ' +
+  (on ? '#08080a' : '#c8c8c8');
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { collapsed: {}, data: null, error: false, page: 0, sub: -1, query: '', advanced: false, open: {}, checks: {}, sliders: {},
+      preview: null, flash: null, preset: null };
+  }
+  componentDidMount() {
+    fetch('./options-data.json')
+      .then((r) => r.json())
+      .then((data) => this.setState({ data: withStf(data) }))
+      .catch(() => this.setState({ error: true }));
+  }
+  // Sprung aus der Suche: Zeile in die Mitte scrollen, kurz gold hervorheben
+  reveal(key) {
+    setTimeout(() => {
+      const el = document.querySelector('[data-k="' + key + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    }, 50);
+    setTimeout(() => { if (this.state.flash === key) this.setState({ flash: null }); }, 2400);
+  }
+  renderVals() {
+    const s = this.state;
+    const pages = s.data || [];
+    const keyOf = (pi, ui, i) => pi + '.' + ui + '.' + i;
+    const isOn = (c, key) => s.checks[key] ?? !!c[4];
+    const sliderVal = (key) => s.sliders[key] ?? 50;
+    const changedItem = (c, key) => c[0] === 'check' ? isOn(c, key) !== !!c[4] : c[0] === 'slider' && String(sliderVal(key)) !== '50';
+    const skipItem = (p, c) => p.label === 'Hauptfenster' && (c[1] === 'Knopfreihe' || c[1] === 'Voreinstellung');
+    const subChanged = (pi, ui) => pages[pi].subs[ui].items.reduce((n, c, i) => n + (changedItem(c, keyOf(pi, ui, i)) ? 1 : 0), 0);
+    const pageChanged = (pi) => pages[pi].subs.reduce((n, u, ui) => n + subChanged(pi, ui), 0);
+    const namedSubs = (p) => p.subs.map((u, ui) => ({ u, ui })).filter((x) => x.u.label !== '');
+    const info = (p) => PAGE_INFO[p.label] || ['◆', ''];
+
+    const page = pages[s.page] || { label: '', subs: [] };
+    const named = namedSubs(page);
+    const curUi = named.some((x) => x.ui === s.sub) ? s.sub : (named[0] ? named[0].ui : -1);
+    // gezeigt: Kopf der Seite (Unterseiten ohne Namen) plus die gewählte Unterseite; ohne Unterseiten alles
+    const shownUis = page.subs.map((u, ui) => ui).filter((ui) => page.subs[ui].label === '' || ui === curUi || curUi < 0);
+
+    // Suche (LT-634): Beschriftung am Wortanfang vor Wortinnerem vor Tooltip
+    const query = s.query.trim().toLowerCase();
+    const hits = [];
+    if (query) {
+      pages.forEach((p, pi) => p.subs.forEach((u, ui) => {
+        let cardKey = keyOf(pi, ui, 'head'); let secLabel = '';
+        u.items.forEach((c, i) => {
+          if (c[0] === 'sec') { cardKey = keyOf(pi, ui, i); secLabel = c[1]; return; }
+          if (c[0] === 'hint' || skipItem(p, c)) return;
+          const label = c[1].toLowerCase();
+          const at = label.indexOf(query);
+          if (at < 0 && !(c[2] || '').toLowerCase().includes(query)) return;
+          const rank = at < 0 ? 3 : (at === 0 || /[\s\p{P}]/u.test(label[at - 1]) ? 1 : 2);
+          const key = keyOf(pi, ui, i);
+          const jumpUi = u.label === '' ? (namedSubs(p)[0] ? namedSubs(p)[0].ui : ui) : ui;
+          hits.push({ pi, rank, at, c, key,
+            where: [p.label, u.label, secLabel].filter((t, n, a) => t && a.indexOf(t) === n).join(' › '),
+            pick: () => {
+              const open = Object.assign({}, s.open);
+              if (c[3]) open[cardKey] = true;
+              this.setState({ page: pi, sub: jumpUi, query: '', flash: key, open, preview: null });
+              this.reveal(key);
+            } });
+        });
+      }));
+      hits.sort((a, b) => a.rank - b.rank);
+    }
+    const hitsByPage = {};
+    hits.forEach((h) => { hitsByPage[h.pi] = (hitsByPage[h.pi] || 0) + 1; });
+
+    // Navigation
+    const navRow = (active, dim) => 'display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; box-sizing: border-box; padding: 0 8px 0 10px; border: 0; border-left: 2px solid ' +
+      (active ? '#ffd100' : 'transparent') + '; border-radius: 0 4px 4px 0; font-size: 13px; text-align: left; cursor: pointer;' +
+      (active ? ' background: #3a2e0c; color: #ffd100; font-weight: 600;' : '') + (dim ? ' opacity: 0.4;' : '');
+    const subRow = (active) => 'display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; box-sizing: border-box; padding: 0 8px 0 36px; border: 0; border-radius: 0 4px 4px 0; font-size: 13px; text-align: left; cursor: pointer;' +
+      (active ? ' color: #ffd100; font-weight: 600;' : '');
+    const listed = new Set(GROUPS.flatMap((g) => g.pages));
+    const navPage = (pi) => {
+      const p = pages[pi];
+      const active = pi === s.page && !query;
+      const subs = namedSubs(p);
+      const n = hitsByPage[pi] || 0;
+      return {
+        label: p.label, icon: info(p)[0], tip: info(p)[1], current: active ? 'page' : 'false',
+        changed: !query && pageChanged(pi) > 0, hasHits: !!query && n > 0, hits: n,
+        style: navRow(active, !!query && n === 0), expanded: active && subs.length > 1,
+        pick: () => this.setState({ page: pi, sub: subs[0] ? subs[0].ui : -1, query: '', preview: null, flash: null }),
+        subs: subs.map(({ u, ui }) => ({
+          label: u.label, changed: subChanged(pi, ui) > 0, current: ui === curUi ? 'page' : 'false', style: subRow(ui === curUi),
+          pick: () => this.setState({ sub: ui, preview: null, flash: null })
+        }))
+      };
+    };
+    const navGroups = GROUPS.map((g) => {
+      const idx = pages.map((p, pi) => pi).filter((pi) => g.pages.includes(pages[pi].label) || (g.rest && !listed.has(pages[pi].label)));
+      return { hasLabel: !!g.label, label: g.label, pages: idx.map(navPage),
+        style: g.pinned ? 'margin-top: auto; padding-top: 8px; border-top: 1px solid #333' : 'padding-bottom: 8px' };
+    }).filter((g) => g.pages.length);
+
+    // Karten (Abschnitte) der gezeigten Unterseite
+    const raw = [];
+    // einklappbare Abschnitte im Spiel (Beispiel; Klick auf den Kopf klappt ein/aus)
+    const collapsibleTitles = ['Fenster', 'Farbschema', 'Erweitert'];
+    let pendingHelp = [];
+    shownUis.forEach((ui) => {
+      const u = page.subs[ui];
+      let card = null;
+      const newCard = (title, key, plain) => {
+        card = { title, key, plain, collapsible: !plain && collapsibleTitles.includes(title), help: pendingHelp.join(' '), rows: [], adv: [], buttons: [], previews: [] };
+        pendingHelp = [];
+        raw.push(card);
+      };
+      u.items.forEach((c, i) => {
+        const key = keyOf(s.page, ui, i);
+        if (skipItem(page, c)) return;
+        if (c[0] === 'hint') { if (card) card.help = card.help ? card.help + ' ' + c[1] : c[1]; else pendingHelp.push(c[1]); return; }
+        if (c[0] === 'sec') { newCard(c[1], key); return; }
+        if (!card) newCard('', keyOf(s.page, ui, 'head'), true);
+        if (c[0] === 'button') card.buttons.push([c, key]);
+        else (c[3] ? card.adv : card.rows).push([c, key]);
+      });
+    });
+    const makeRow = ([c, key]) => {
+      const kind = c[0];
+      const on = isOn(c, key);
+      const value = sliderVal(key);
+      const changed = changedItem(c, key);
+      const desc = describe(c);
+      return {
+        key, label: c[1], tip: c[2] || c[1], desc, hasDesc: !!desc,
+        isCheck: kind === 'check', isSlider: kind === 'slider', isSelect: kind === 'select', isText: kind === 'text',
+        checkedStr: on ? 'true' : 'false', trackStyle: switchTrack(on), knobStyle: switchKnob(on),
+        value, valueText: value + ' %', changed,
+        // LT-653: Klick hier (im Spiel auch Rechtsklick auf die Zeile) setzt nur diese Einstellung zurück
+        resetTip: 'Geändert. Standard: ' + (kind === 'check' ? (c[4] ? 'An' : 'Aus') : '50 %') + '. Klick setzt nur diese Einstellung zurück.',
+        reset: () => {
+          const checks = Object.assign({}, s.checks); const sliders = Object.assign({}, s.sliders);
+          delete checks[key]; delete sliders[key];
+          this.setState({ checks, sliders });
+        },
+        toggle: () => this.setState({ checks: Object.assign({}, s.checks, { [key]: !on }) }),
+        slide: (e) => this.setState({ sliders: Object.assign({}, s.sliders, { [key]: e.target.value }) }),
+        style: 'display: flex; align-items: center; gap: 8px; min-height: 28px; box-sizing: border-box; padding: 0 0 0 8px; border-radius: 0 4px 4px 0; border-left: 2px solid ' +
+          (changed ? '#ffd100' : 'transparent') + (s.flash === key ? '; background: #3a2e0c; outline: 1px solid #ffd100; outline-offset: -1px' : '')
+      };
+    };
+    // Zwei Spalten, spaltenweise gefüllt; eigene Bedienelemente (special) über die volle Breite
+    const toBlocks = (list) => {
+      const blocks = [];
+      let run = [];
+      const flush = () => {
+        if (!run.length) return;
+        const half = Math.ceil(run.length / 2);
+        blocks.push({ isGrid: true, cols: [{ rows: run.slice(0, half).map(makeRow) }, { rows: run.slice(half).map(makeRow) }] });
+        run = [];
+      };
+      list.forEach((entry) => {
+        if (entry[0][0] === 'special') { flush(); blocks.push({ isWide: true, label: entry[0][1], tip: entry[0][2] || entry[0][1] }); }
+        else run.push(entry);
+      });
+      flush();
+      return blocks;
+    };
+    const cards = raw.map((card) => {
+      const moreOpen = s.advanced || !!s.open[card.key];
+      const advButtons = card.buttons.filter(([c]) => c[3]).length;
+      const advCount = card.adv.length + advButtons;
+      let blocks = toBlocks(card.rows);
+      if (moreOpen && card.adv.length) blocks = blocks.concat([{ isLabel: true }], toBlocks(card.adv));
+      const buttons = card.buttons.filter(([c]) => moreOpen || !c[3]).map(([c, key]) => {
+        const isPreview = /^Vorschau/.test(c[1]);
+        const pressed = isPreview && s.preview === key;
+        // LT-655: Vorschau schaltet an/aus und endet bei Seitenwechsel oder Schließen; Knopf heißt solange "Vorschau beenden"
+        return { text: pressed ? 'Vorschau beenden' : c[1].replace('%d', '2'), tip: c[2] || c[1],
+          press: () => { if (isPreview) this.setState({ preview: pressed ? null : key }); },
+          style: 'height: 28px; padding: 0 12px; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer' };
+      });
+      const closed = card.collapsible && !!s.collapsed[card.key];
+      const allCells = card.rows.filter(([c]) => c[0] === 'check');
+      const onCount = allCells.filter(([c, key]) => isOn(c, key)).length;
+      return {
+        key: card.key, title: card.title, help: card.help, hasHelp: !!card.help, blocks, buttons, hasButtons: buttons.length > 0,
+        hasHeader: !card.plain, collapsible: card.collapsible, collapsed: closed, open: !closed,
+        plusMinus: closed ? '+' : '−', countText: onCount + ' von ' + allCells.length + ' an',
+        headStyle: 'display: flex; align-items: center; gap: 8px; min-height: 32px; box-sizing: border-box; padding: 0 12px;' + (card.collapsible ? ' cursor: pointer' : ''),
+        toggleCollapse: () => { if (card.collapsible) this.setState({ collapsed: Object.assign({}, s.collapsed, { [card.key]: !closed }) }); },
+        hasMore: advCount > 0 && !s.advanced, moreOpen: moreOpen ? 'true' : 'false',
+        moreText: (moreOpen ? '- ' : '+ ') + 'Erweitert (' + advCount + ')',
+        toggleMore: () => this.setState({ open: Object.assign({}, s.open, { [card.key]: !s.open[card.key] }) }),
+        style: 'flex: none; background: #121214; border: 1px solid #333; border-radius: 4px'
+      };
+    }).filter((c) => c.blocks.length || c.hasButtons || c.previews.length || c.hasMore);
+
+    // Seite zurücksetzen (LT-743): gezeigte Unterseite samt Kopf
+    const changedHere = shownUis.reduce((n, ui) => n + subChanged(s.page, ui), 0);
+    const curSub = curUi >= 0 ? page.subs[curUi] : null;
+
+    // Treffer nach Seite gruppiert, Markierung der Fundstelle in der Beschriftung
+    const resultGroups = [];
+    hits.slice(0, 40).forEach((h) => {
+      let g = resultGroups.find((x) => x.pi === h.pi);
+      if (!g) { g = { pi: h.pi, label: pages[h.pi].label, icon: info(pages[h.pi])[0], hits: [] }; resultGroups.push(g); }
+      const len = h.at >= 0 ? query.length : 0;
+      const at = Math.max(0, h.at);
+      g.hits.push({ pre: h.c[1].slice(0, at), match: h.c[1].slice(at, at + len), post: h.c[1].slice(at + len),
+        where: h.where + (h.at < 0 ? ' (im Tooltip)' : ''), tip: h.c[2] || h.c[1], pick: h.pick });
+    });
+    resultGroups.forEach((g) => { g.count = String(g.hits.length); });
+
+    const btn = (on) => 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; ' +
+      (on ? 'background: #3a2e0c; border: 1px solid #ffd100; color: #ffd100' : 'border: 1px solid #555; color: #f2f2f2');
+    return {
+      loading: !s.data, loadText: s.error ? 'options-data.json konnte nicht geladen werden.' : 'Lädt …',
+      navGroups,
+      query: s.query, searching: !!query && !!s.data, notSearching: !query && !!s.data,
+      searchStyle: 'width: 100%; height: 28px; box-sizing: border-box; padding: 0 8px 0 28px; background: #111; border: 1px solid ' + (query ? '#ffd100' : '#555') + '; border-radius: 4px; color: #f2f2f2; font-size: 13px',
+      onSearch: (e) => this.setState({ query: e.target.value }),
+      hitSummary: hits.length ? hits.length + ' Treffer für „' + s.query.trim() + '“' + (hits.length > 40 ? ', die ersten 40' : '') : 'Keine Treffer',
+      resultGroups, noHits: !!query && hits.length === 0,
+      pageIcon: info(page)[0], pageDesc: info(page)[1],
+      hasCrumb: !!curSub && named.length > 1, crumb: page.label, pageTitle: curSub && named.length > 1 ? curSub.label : page.label,
+      undoPage: () => this.setState({ pageUndo: null }), noUndoPage: true, undoPageStyle: 'flex: none; height: 28px; padding: 0 12px; border: 1px solid #555; border-radius: 4px; font-size: 13px; color: #8a8a8a; cursor: not-allowed; opacity: 0.6',
+      noChanges: changedHere === 0, resetText: 'Seite zurücksetzen' + (changedHere ? ' (' + changedHere + ')' : ''),
+      resetStyle: 'flex: none; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; font-size: 13px; color: ' +
+        (changedHere ? '#f2f2f2; cursor: pointer' : '#8a8a8a; cursor: not-allowed; opacity: 0.6'),
+      resetPage: () => {
+        const checks = Object.assign({}, s.checks); const sliders = Object.assign({}, s.sliders);
+        const prefixes = shownUis.map((ui) => s.page + '.' + ui + '.');
+        Object.keys(checks).concat(Object.keys(sliders)).forEach((k) => { if (prefixes.some((pre) => k.startsWith(pre))) { delete checks[k]; delete sliders[k]; } });
+        this.setState({ checks, sliders });
+      },
+      hasPresets: page.label === 'Hauptfenster',
+      presets: PRESETS.map(([label, tip]) => ({ label, tip, pressed: s.preset === label ? 'true' : 'false', style: btn(s.preset === label),
+        pick: () => this.setState({ preset: label }) })),
+      noPreset: !s.preset, undoPreset: () => this.setState({ preset: null }),
+      undoStyle: btn(false) + (s.preset ? '' : '; color: #8a8a8a; cursor: not-allowed; opacity: 0.6'),
+      cards,
+      hasRecap: page.label !== 'Battle Time' && page.label !== 'Shaman Time Forever',
+      advancedStr: s.advanced ? 'true' : 'false', advTrack: switchTrack(s.advanced), advKnob: switchKnob(s.advanced),
+      toggleAdvanced: () => this.setState({ advanced: !s.advanced })
+    };
+  }
+}
+</script>
+</body>
+</html>

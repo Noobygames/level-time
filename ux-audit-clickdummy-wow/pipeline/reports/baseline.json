@@ -1,0 +1,18 @@
+[
+ "BattleTime/Media/Icon.tga|NO_BLEED",
+ "CooldownTime/Media/Icon.tga|NO_BLEED",
+ "CooldownTime_Core/Media/Auras/Fire/3_CapsuleLayers_1.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Fire/5_CapsuleLayers_2.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Holy/1_Capsule_Max.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Holy/1_Ring_Max.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Holy/4_CapsuleLayers_1.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Lightning/3_CapsuleLayers_1.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Lunar/3_CapsuleLayers_1.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Nature/2_CapsuleLayers_1.tga|EDGE_CLIPPED",
+ "CooldownTime_Core/Media/Auras/Shadow/1_CapsuleLayers_2.tga|EDGE_CLIPPED",
+ "Media/Icon.tga|NO_BLEED",
+ "Media/SparkleClockHands.tga|DARK_FRINGE",
+ "Media/SparkleMapInk.tga|NO_BLEED",
+ "Media/SparkleSegments.tga|DARK_FRINGE",
+ "StreamGoal/Media/Icon.tga|NO_BLEED"
+]

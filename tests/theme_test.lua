@@ -3,7 +3,7 @@ local Theme = addon.Theme
 local window = LevelTimerFrame
 wow.login()
 
--- Standard "classic" = der bisherige Look: Grün/Rot der Split-Abweichungen und das Gold des Fensters
+-- Standard "classic" (seit 5.0 DESIGN-Tokens): Grün/Rot der Split-Abweichungen, Gold #ffd100, flacher grauer Rand
 expect("Standard-Preset", LevelTimerDB.theme, "classic")
 expect("schneller grün", Theme.Hex("good"), "|cff40ff40")
 expect("langsamer rot", Theme.Hex("bad"), "|cffff4040")
@@ -11,15 +11,24 @@ expect("gleichauf gelb", Theme.Hex("neutral"), "|cffffd040")
 expect("Gold-Split lila", Theme.Hex("best"), "|cffc070ff")
 expect("Split-Abweichung nutzt das Token", addon.Format.SplitDelta(-5), "|cff40ff40-5" .. addon.L.UNIT_SECOND_SHORT .. "|r")
 expect("Widgets-Farbe ist das Theme-Token", addon.Widgets.COLORS.highlight, Theme.COLORS.accent)
-expectNear("Akzent wie früher", Theme.COLORS.accent[1], 0.96)
-expectTrue("Fenster mit Tooltip-Rand", window._borderColor[4] == 1)
+expectNear("Akzent Gold", Theme.COLORS.accent[2], 0.82)
+expectNear("Rand grau #555", Theme.COLORS.border[1], 0x55 / 255)
+expectTrue("Fenster mit flachem Rand", window.themeParts ~= nil and window.themeParts.lines.TOP:IsShown())
 
--- Deckkraft 0: kein schwebender Goldrand
+-- Deckkraft 0: kein schwebender Rand
 addon.Set("bgAlpha", 0)
-expect("Deckkraft 0: Grund unsichtbar", window._backdropColor[4], 0)
-expect("Deckkraft 0: Rand unsichtbar", window._borderColor[4], 0)
+expect("Deckkraft 0: Grund unsichtbar", window.themeParts.background._colorTexture[4], 0)
+expect("Deckkraft 0: Rand unsichtbar", window.themeParts.lines.TOP:IsShown(), false)
 addon.Set("bgAlpha", 0.8)
-expect("Deckkraft zurück: Rand da", window._borderColor[4], 1)
+expect("Deckkraft zurück: Rand da", window.themeParts.lines.TOP:IsShown(), true)
+
+-- Bronze: der Look bis 4.x mit Tooltip-Rand, Navy und Bronze
+addon.Set("theme", "bronze")
+expectNear("bronze: Akzent wie früher", Theme.COLORS.accent[1], 0.96)
+expectNear("bronze: Bronze-Rand", Theme.COLORS.border[1], 0.72)
+expect("bronze: Tooltip-Rand", window._borderColor[4], 1)
+expect("bronze: eigene Teile versteckt", window.themeParts.background:IsShown(), false)
+addon.Set("theme", "classic")
 
 -- Farbsehschwäche: Blau statt Grün, Orange statt Rot; gemerkte Tabellen folgen an Ort und Stelle
 local good = Theme.COLORS.good
@@ -51,9 +60,9 @@ expect("Chroma: grün", window.themeParts.background._colorTexture[2], 1)
 expect("Chroma: kein Rand", window.themeParts.lines.TOP:IsShown(), false)
 addon.Set("windowBackground", "default")
 
--- Zurück auf classic: wieder Backdrop, eigene Teile versteckt, Farben wie vorher
+-- Zurück auf classic: flacher Rand, Farben wie vorher
 addon.Set("theme", "classic")
-expect("classic: Teile versteckt", window.themeParts.background:IsShown(), false)
+expect("classic: Teile sichtbar", window.themeParts.background:IsShown(), true)
 expect("classic: grün wie vorher", Theme.Hex("good"), "|cff40ff40")
 
 -- Akzent überschreibt nur den Akzent
@@ -63,7 +72,7 @@ expectNear("Gold bleibt", Theme.COLORS.gold[2], 0.82)
 addon.Set("themeAccent", "class")
 expectTrue("Klassenfarbe ohne Fehler", Theme.COLORS.accent[1] ~= nil)
 addon.Set("themeAccent", "")
-expectNear("Akzent zurück", Theme.COLORS.accent[1], 0.96)
+expectNear("Akzent zurück", Theme.COLORS.accent[1], 1)
 
 -- Schrift: Größe, Kontur und Schriftart wirken auf die eigenen Font-Objekte, nicht auf Blizzards
 local label = _G[Theme.Font("label")]
@@ -105,6 +114,8 @@ expect("Kontur bleibt", clean.themeOutline, "thick")
 
 -- Einstellungen: Auswahl per Klick
 addon.ToggleOptions()
+-- Fünf Presets: Auswahl als Dropdown (aktueller Name öffnet die Liste)
+expectTrue("Preset-Dropdown", wow.click(addon.L.THEME_PRESET_CLASSIC))
 expectTrue("Preset-Auswahl", wow.click(addon.L.THEME_PRESET_FLAT))
 expect("per Klick flach", LevelTimerDB.theme, "flat")
 expectTrue("Kontur-Auswahl", wow.click(addon.L.OUTLINE_NONE))

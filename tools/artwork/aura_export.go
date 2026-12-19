@@ -12,6 +12,7 @@ import (
 // zugeschnittenes Bild <Ordner>/<Art>/<Stil>_<Form>_<Stufe>.tga (Kantenlängen Zweierpotenzen). Formen mit zwei Armen
 // (Kreis, Kapsel, Seiten) liefern nur den rechten Arm; Lua spiegelt ihn nach links. Wo jedes Bild im 256er Anker liegt,
 // steht in der erzeugten Datei CooldownTime_Core/UI/AuraStyleData.lua (x, y, Breite, Höhe; x/y = linke obere Ecke).
+// Klassische Stile (aura_legacy.go) hängen als Stile 6.. an die erzeugten an, ihre Bilder sind fertig im Ordner.
 // Schicht-Formen (maxOf) haben kein eigenes Max-Bild: Lua nimmt das der Grundform (maxShape in AuraStyleData).
 
 // auraPiece: zugeschnittenes Bild und seine Lage im 256er Anker
@@ -28,12 +29,16 @@ func pow2(n int) int {
 	return p
 }
 
-// cropPiece schneidet das Bild auf die sichtbaren Pixel zu (auf Zweierpotenzen erweitert, mittig um den Inhalt)
+// auraEdgeAlpha: Alpha, ab dem ein Pixel als sichtbar gilt (gleiche Schwelle wie edge_alpha der Sprite-Prüfung, tools/sprites)
+const auraEdgeAlpha = 8
+
+// cropPiece schneidet das Bild auf die sichtbaren Pixel zu (auf Zweierpotenzen erweitert, mittig um den Inhalt); ein Rand
+// von einem Pixel bleibt frei, damit der Zuschnitt keinen leisen Schweif abschneidet
 func cropPiece(src *image.NRGBA) (auraPiece, bool) {
 	x0, y0, x1, y1 := auraSize, auraSize, -1, -1
 	for y := 0; y < auraSize; y++ {
 		for x := 0; x < auraSize; x++ {
-			if src.NRGBAAt(x, y).A > 0 {
+			if src.NRGBAAt(x, y).A > auraEdgeAlpha {
 				x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
 			}
 		}
@@ -41,7 +46,8 @@ func cropPiece(src *image.NRGBA) (auraPiece, bool) {
 	if x1 < 0 {
 		return auraPiece{}, false
 	}
-	w, h := pow2(x1-x0+1), pow2(y1-y0+1)
+	x0, y0, x1, y1 = x0-1, y0-1, x1+1, y1+1
+	w, h := min(pow2(x1-x0+1), auraSize), min(pow2(y1-y0+1), auraSize)
 	px, py := x0-(w-(x1-x0+1))/2, y0-(h-(y1-y0+1))/2
 	out := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
@@ -129,6 +135,13 @@ func runAuras(dir, dataPath string) error {
 					}
 				}
 				lua.WriteString(" },\n")
+			}
+			lua.WriteString("      },\n")
+		}
+		for _, style := range auraLegacyPieces[theme] {
+			lua.WriteString("      {\n")
+			for _, row := range style {
+				lua.WriteString("        " + row + "\n")
 			}
 			lua.WriteString("      },\n")
 		}

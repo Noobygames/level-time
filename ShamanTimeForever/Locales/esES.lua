@@ -13,4 +13,5 @@ ns.locales.esES = {
   STF_RULE_SHIELD = "Falta el escudo (Rayos, Agua)",
   STF_ANKH_TIP = "Reencarnación necesita un Anj: quedan %d en tus bolsas.",
   STF_RULE_ANKH = "Quedan pocos Anj",
+  STF_INTRO = "Conjunto listo para chamanes en WoW Forever: avisa si falta el escudo o el imbuimiento de arma y muestra procs, cargas de Vorágine y reutilizaciones como iconos y barras.",
 }

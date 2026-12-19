@@ -57,7 +57,7 @@ local SPEED = 5689 / 180
 local first = Transports.Now() + 10
 ride(first, 104)
 local data = Transports.Data()
-local route, reverse = data.routes["Orgrimmar>Tirisfal Glades"], data.routes["Tirisfal Glades>Orgrimmar"]
+local route, reverse = data.routes["302:1>2"], data.routes["302:2>1"]
 expectTrue("Strecke gelernt", route ~= nil and route.syncAt == first)
 expect("Fahrzeit gemessen", route.rideTime, 104)
 expectTrue("Gegenrichtung angelegt", reverse ~= nil and #reverse.samples == 0)
@@ -96,14 +96,62 @@ local plate = CreateFrame("Frame")
 C_NamePlate = { GetNamePlateForUnit = function() return plate end }
 wow.state.units.nameplate1 = { name = "Zapetta", guid = "Creature-0-4379-0-1-9566-00001A2B3C" }
 wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
-expect("Meister erkannt", data.docks["Tirisfal Glades"].npcIds[1], 9566)
+expect("Meister erkannt", data.docks["302:2"].npcIds[1], 9566)
 local plateText = Display.PlateText("nameplate1")
 expectTrue("Plakette: Ziel und Abfahrt", plateText ~= nil
-  and plateText:find(string.format(L.TRANSPORT_DEPARTS, "Orgrimmar", ""), 1, true) ~= nil)
+  and plateText:find(string.format(L.TRANSPORT_TO, "Orgrimmar", ""), 1, true) ~= nil)
 
--- Weltkarte: Beschriftung am Anleger der gezeigten Karte
-local entries = addon.TransportWorldMap.Entries(1420)
-expectTrue("Weltkarte: Anleger beschriftet", #entries == 1 and entries[1].x == data.docks["Tirisfal Glades"].x)
+-- Weltkarte: Symbol am Anleger der gezeigten Karte, Tooltip "Nach Orgrimmar: ..."
+local points = addon.TransportWorldMap.PointsOn(1420)
+expectTrue("Weltkarte: Symbol am Anleger", #points == 1 and points[1].x == data.docks["302:2"].x)
+GameTooltip._lines = nil
+addon.TransportDisplay.ShowTooltip(UIParent, points[1].dockKeys)
+local tooltipLines = GameTooltip._lines or {}
+expect("Tooltip: Name des Anlegers", tooltipLines[1], "Tirisfal Glades")
+local tooltipText = table.concat(tooltipLines, "\n")
+expectTrue("Tooltip: Ziel und Zeit", tooltipText:find(string.format(L.TRANSPORT_TO, "Orgrimmar", ""), 1, true) ~= nil)
+expectTrue("Tooltip: Herkunft und Ankunft", tooltipText:find(string.format(L.TRANSPORT_FROM, "Orgrimmar", ""), 1, true) ~= nil)
+-- Zwei Anleger dicht beieinander (Zeppelintürme in Tirisfal): ein Symbol mit beiden; weit auseinander: zwei Symbole
+local merged = addon.TransportDisplay.Merge({ { key = "301:2", x = 0.605, y = 0.588 }, { key = "302:2", x = 0.607, y = 0.590 },
+  { key = "285:1", x = 0.31, y = 0.30 } }, "key", "x", "y", 0.025, 0.025)
+expect("dicht beieinander: zusammengefasst", #merged, 2)
+expect("beide Anleger im Symbol", table.concat(merged[1].dockKeys, ","), "301:2,302:2")
+-- Spieldaten-Halte in Yards: Tirisfal-Türme 58 Yards, Durotar-Türme 51 Yards auseinander, Grom'gol zu Beutebucht weit
+local yards = addon.TransportDisplay.MERGE_YARDS
+local stops = addon.TransportDisplay.Merge({ { key = "301:2", n = 2063, w = 235 }, { key = "302:2", n = 2062, w = 293 },
+  { key = "285:2", n = 1361, w = -4631 }, { key = "302:1", n = 1318, w = -4658 } }, "key", "n", "w", yards, yards)
+expect("Türme je Ort ein Symbol", #stops, 2)
+expect("Durotar: beide Türme", table.concat(stops[2].dockKeys, ","), "285:2,302:1")
 addon.Set("transportWorldMap", false)
-expect("Weltkarte aus", #addon.TransportWorldMap.Entries(1420), 0)
+expect("Weltkarte aus", #addon.TransportWorldMap.PointsOn(1420), 0)
+
+-- LT-806: alte Daten (Schlüssel = Zonenname) werden auf Pfad und Halt umgesetzt; was keinem Pfad gehört, entfällt
+local old = Transports.Data()
+local at = Transports.Now() - 100
+old.docks = {
+  Orgrimmar = { mapID = 1454, x = 0.45, y = 0.60, npcIds = { 9564 } },
+  ["Tirisfal Glades"] = { mapID = 1420, x = 0.60, y = 0.50, npcIds = {} },
+  Phantom = { mapID = 9999, x = 0.5, y = 0.5, npcIds = {} },
+}
+old.routes = {
+  ["Orgrimmar>Tirisfal Glades"] = { from = "Orgrimmar", to = "Tirisfal Glades", kind = "unknown", syncAt = at,
+    period = 300, rideTime = 104, samples = { at - 300, at } },
+  ["Phantom>Orgrimmar"] = { from = "Phantom", to = "Orgrimmar", kind = "unknown", syncAt = at, samples = { at } },
+}
+old.version = nil
+Transports.Migrate()
+local migrated = Transports.Data()
+expect("Version gesetzt", migrated.version, Transports.DATA_VERSION)
+local converted = migrated.routes["302:1>2"]
+expectTrue("Strecke umgesetzt", converted ~= nil and converted.syncAt == at and converted.period == 300
+  and converted.rideTime == 104 and #converted.samples == 2 and converted.kind == "zeppelin")
+local routeTotal = 0
+for _ in pairs(migrated.routes) do routeTotal = routeTotal + 1 end
+expect("Phantomstrecke entfällt", routeTotal, 1)
+expect("Meister blieb am Anleger", migrated.docks["302:1"].npcIds[1], 9564)
+expect("Name des Anlegers", migrated.docks["302:1"].name, "Orgrimmar")
+expect("Phantomanleger entfällt", migrated.docks.Phantom, nil)
+Transports.Migrate()
+expect("zweiter Lauf ändert nichts", migrated.routes["302:1>2"], converted)
+
 expect("keine Fehler", #wow.errors, 0)

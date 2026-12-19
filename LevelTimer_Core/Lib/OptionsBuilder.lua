@@ -1,5 +1,7 @@
--- Baukasten für Einstellungsfenster mit Reitern: legt Steuerelemente von oben nach unten auf der
--- aktuellen Seite an und hält sie aktuell.
+-- Baukasten für Einstellungsfenster mit Navigation: legt Steuerelemente von oben nach unten auf der
+-- aktuellen Seite an und hält sie aktuell. Links die Navigation (Suche, Seiten in Gruppen, die gezeigte Seite klappt
+-- ihre Unterseiten auf), rechts Seitenkopf (Titel, "Seite zurücksetzen") und Inhalt; Abschnitte sind Karten, Schalter
+-- sind Schalter (Widgets.CreateSwitch) in zwei Spalten, spaltenweise gefüllt (Einstellungen V2, LT-796).
 -- Jedes Steuerelement registriert eine refresh(db)-Funktion; Refresh(db) (nach jeder Änderung über
 -- host.set/host.apply) zeigt den aktuellen Stand und die gewählte Sprache.
 -- Schalter mit available() == false (z.B. nur in WoW Forever) werden gar nicht angelegt.
@@ -10,9 +12,11 @@
 -- Einklappbare Abschnitte zeigen eingeklappt, wie viele ihrer Schalter an sind; Vorschau-Knöpfe (AddPreviewButton)
 -- schalten an und aus und enden beim Wechsel von Reiter oder Unterseite und beim Schließen.
 -- Tooltips: Text aus L["<LABEL>_TIP"] (fehlt er, gibt es keinen Tooltip), Titel = Beschriftung.
--- Unterseiten (AddSubPage ... FinishSubPages): eine Seite mit Seitenleiste links wie bei Leatrix Plus; je Eintrag
--- eine eigene Unterseite rechts daneben mit denselben Bausteinen (Abschnitte, Schalter in zwei Spalten, ...).
--- Breite: die zwei Schalter-Spalten, Auswahlzeilen und die Reiterzeile bestimmen sie (fitWidth),
+-- Unterseiten (AddSubPage ... FinishSubPages): stehen eingerückt unter ihrer Seite in der Navigation; je Eintrag
+-- eine eigene Unterseite mit denselben Bausteinen (Abschnitte, Schalter in zwei Spalten, ...). Gruppen der Navigation:
+-- options.groups = { { label = Locale-Key, pages = { Seiten-Keys }, rest = true (alle übrigen) }, ... }, options.pinned
+-- = Seiten-Keys, die ganz unten stehen (ohne Angabe: eine Liste in der Reihenfolge der Seiten).
+-- Breite: die zwei Schalter-Spalten und Auswahlzeilen bestimmen sie (fitWidth),
 -- damit längere Sprachen (fr/es) passen; Höhe: längste Seite bzw. Unterseite plus Buttons unten (Finish).
 -- Suche (oben links): jeder Baustein, jede Überschrift, Seite und Unterseite kommt in einen Suchindex (Beschriftung
 -- und Tooltip-Text in der gewählten Sprache); ein Treffer zeigt Reiter und Unterseite, scrollt hin und hebt ihn kurz
@@ -25,8 +29,8 @@
 -- (statt ausgegraut, wenn der Baustein für die aktuelle Auswahl keinen Sinn hat); geprüft bei jedem Refresh.
 -- Ausgeblendete Einträge (advanced = true im Modus "Einfach", visible false, eingeklappter Abschnitt) verschieben die folgenden um
 -- ihre Höhe nach oben (relayout); Unterseiten ohne sichtbaren Eintrag fallen aus der Seitenleiste.
--- Zurücksetzen je Unterseite: Bausteine mit setting (Schlüssel in den Einstellungen) oder reset = { get, set, default } liefern,
--- was der Button "Standard" unter der Seitenleiste zurücksetzt (Rückfrage, danach "Rückgängig").
+-- Zurücksetzen je Seite oder Unterseite: Bausteine mit setting (Schlüssel in den Einstellungen) oder reset = { get, set, default } liefern,
+-- was der Knopf "Seite zurücksetzen (n)" im Seitenkopf zurücksetzt (Rückfrage, danach "Rückgängig").
 -- Zurücksetzen je Einstellung: weicht ein Baustein vom Standard ab, steht ein kleines Symbol hinter ihm (Tooltip nennt den
 -- Standard); Klick darauf oder Rechtsklick auf den Baustein setzt nur ihn zurück. Der Platz dafür ist immer reserviert.
 -- Fenster (LT-654): Größe am Griff unten rechts ziehbar (nie schmaler als fitWidth, höchstens MAX_PANEL_WIDTH x
@@ -58,14 +62,36 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   OptionsBuilder.DEFAULT_HOST = DEFAULT_HOST
   local staticL = DEFAULT_HOST.L  -- statische Helfer (Localized); im Fenster gilt host.L
 
+  -- Einstellungen V2 (LT-796, docs/clickdummy/project/OptionsV2.dc.html): links eine Navigation (Suche, Seiten in Gruppen,
+  -- die gezeigte Seite klappt ihre Unterseiten auf, unten der Schalter "Erweitert"), rechts ein fester Seitenkopf und
+  -- darunter der scrollende Inhalt; Abschnitte sind Karten. Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua
+  -- 5.1 höchstens 60 Upvalues haben.
+  local V2 = {}
+  V2.NAV_WIDTH = 232          -- Navigation links
+  V2.NAV_PAD = 12             -- Rand der Navigation um Suche, Liste und Schalter
+  V2.NAV_ROW = Widgets.ROW_COMPACT  -- Zeile der Navigation (Seite, Unterseite)
+  V2.NAV_INDENT = 12          -- Unterseiten stehen eingerückt unter ihrer Seite
+  V2.NAV_GROUP_ROW = 24       -- Gruppenüberschrift
+  V2.NAV_SCROLLBAR = 16       -- Platz der Bildlaufleiste rechts in der Navigation
+  V2.NAV_LABEL_RESERVE = 40   -- Eintrag der Navigation: Symbol 16, Abstand 4 und Rand für Punkt und Luft
+  V2.PAGE_HEADER = 56         -- Seitenkopf: Pfad, Titel, Seite zurücksetzen
+V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
+  V2.CARD_X = Widgets.CARD_PADDING   -- Rand der Karte zum Seitenrand
+  V2.PAGE_X = 2 * Widgets.CARD_PADDING  -- Inhalt von Karten und Seite: Kartenrand plus Karten-Padding
+  V2.CARD_BOTTOM = Widgets.CARD_PADDING  -- Luft unter dem letzten Baustein einer Karte
+  V2.ROUND_MASK = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"  -- macht den Geändert-Punkt der Navigation rund
+  V2.SECTION_TOGGLE = 16  -- Plus/Minus rechts im Kopf einklappbarer Abschnitte
+  V2.SECTION_TOGGLE_TEXTURE = {
+    collapsed = "Interface\\Buttons\\UI-PlusButton-Up", expanded = "Interface\\Buttons\\UI-MinusButton-Up",
+  }
+  V2.MIN_HEIGHT = 560         -- die Navigation soll ohne Bildlauf Platz haben
+  V2.HEADER_TOP = Widgets.HEADER_HEIGHT  -- Fensterkopf; darunter beginnen Navigation und Seitenkopf
   local MIN_WIDTH = 320
   local MARGIN = Widgets.WINDOW_PAD_X
-  local TABS_TOP = -42
-  local TAB_GAP = 12
-  local CONTENT_TOP = -70
+  local CONTENT_TOP = -(V2.HEADER_TOP + V2.PAGE_HEADER + 8)
   local FOOTER_GAP = 8         -- Abstand zwischen Reiterinhalt und den Buttons unten
   local MIN_COLUMN_WIDTH = 144
-  local SCROLL_TOP = CONTENT_TOP + 8  -- Oberkante des scrollbaren Bereichs unter den Reitern
+  local SCROLL_TOP = CONTENT_TOP + 8  -- Oberkante des scrollbaren Bereichs unter dem Seitenkopf
   local SCROLL_STEP = 40               -- Pixel je Mausrad-Raste
   local MAX_SCREEN_FRACTION = 0.9      -- höher als dieser Anteil des Bildschirms wird das Fenster nicht
   local MAX_PANEL_HEIGHT = 680         -- und nie höher als DESIGN.md erlaubt; der Inhalt scrollt
@@ -82,15 +108,19 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   -- Regler 32 (Beschriftung + Balken) plus 12 Luft: der Griff ragt über den Balken hinaus und darf die nächste Zeile
   -- nicht berühren; kleiner würde der Regler beschnitten
   local ROW_SLIDER = 44
+  local MIN_LABEL_COLUMN = 96  -- Mindestbreite der gemeinsamen Beschriftungsspalte eines Abschnitts
   local SLIDER_VALUE_GAP = 12  -- Mindestabstand zwischen Regler-Beschriftung und Wert
   local ROW_CHOOSER = 28
-  local SECTION_GAP = 16
+  local SECTION_GAP = 2 * Widgets.CARD_PADDING  -- Karten-Padding unten plus Abstand zur nächsten Karte (je 12)
   local MAX_CHOOSER_TABS = 4   -- mehr Möglichkeiten zeigt AddChooser als Auswahlliste (AddDropdown) statt als Reiter
   -- Auswahlpfeil-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local DROPDOWN = {}
   DROPDOWN.ARROW = "Interface\\Buttons\\Arrow-Down-Up"
   DROPDOWN.ARROW_SIZE = 14
   DROPDOWN.ARROW_INSET = 6
+  -- Abstand über der ersten Auswahlliste einer Folge: der Knopf ist höher als die Beschriftung und ragte sonst in die
+  -- Schalterzeile darüber (Hauptfenster > Fenster: XP-Balken / Sichtbarkeit)
+  DROPDOWN.RUN_GAP = 8
   local DISABLED_ALPHA = 0.4   -- ausgegraute Bausteine (enabled(db) == false)
 
   -- Bausteine nach enabled(db) bedienbar oder ausgegraut; ohne enabled immer bedienbar
@@ -103,18 +133,13 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       widget:EnableMouse(on)
     end
   end
-  local SIDEBAR_ROW = Widgets.ROW_LIST     -- Höhe eines Eintrags der Seitenleiste
-  local SIDEBAR_GAP = Widgets.SECTION_GAP  -- Abstand zwischen Seitenleiste und Unterseite
   local TEXT_INPUT_WIDTH = 120 -- Standardbreite eines Eingabefelds (AddTextInput)
   OptionsBuilder.WIDTH_FILL = "fill"  -- AddTextInput: Feld bis zum rechten Rand
   OptionsBuilder.TEXT_INPUT_BORDER = 6  -- InputBoxTemplate zeichnet seinen Rand links außerhalb (Vorlage, kein Raster)
   local TEXT_INPUT_BORDER = OptionsBuilder.TEXT_INPUT_BORDER
   -- Suche-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local SEARCH = {}
-  SEARCH.WIDTH = 150         -- Suchfeld im Fensterkopf
-  SEARCH.TOP = -Widgets.GROUP_GAP
-  local HEADER_GAP = Widgets.HEADER_GAP  -- Abstand zwischen Titel, Suchfeld, Schalter und Schließen-Knopf im Fensterkopf
-  local HEADER_CLOSE_WIDTH = Widgets.CLOSE_BUTTON_SIZE + 2 * HEADER_GAP  -- Schließen-Knopf samt Rand
+  SEARCH.HEIGHT = Widgets.ROW_COMPACT  -- Suchfeld oben in der Navigation
   SEARCH.MIN_CHARS = 2       -- kürzere Eingaben suchen nicht (zu viele Treffer)
   SEARCH.MAX_RESULTS = 30    -- so viele Treffer listet die Ergebnisliste, der Rest als "... und n weitere"
   SEARCH.FUZZY_BELOW = 3     -- weniger genaue Treffer: auch Beschriftungen mit Tippfehler
@@ -123,16 +148,16 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   SEARCH.RECENT = 5          -- so viele zuletzt gewählte Treffer zeigt das leere Feld
   SEARCH.ROW = 24
   SEARCH.PADDING = 8
-  SEARCH.RESULTS_TOP = SEARCH.TOP - 24  -- Ergebnisliste unter dem Suchfeld, über Reitern und Inhalt
+  SEARCH.RESULTS_TOP = -(V2.HEADER_TOP + V2.NAV_PAD + SEARCH.HEIGHT + Widgets.LINE_GAP)  -- Liste unter dem Suchfeld
   SEARCH.WHERE_GAP = 12     -- Abstand zwischen Beschriftung und "Reiter > Unterseite" in der Ergebnisliste
   -- Hervorhebung-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local HIGHLIGHT = {}
   HIGHLIGHT.PADDING = 4      -- Rand der Hervorhebung um einen gefundenen Baustein
   HIGHLIGHT.SECONDS = 2
   HIGHLIGHT.ALPHA = 0.3
-  local SIDEBAR_BUTTON_GAP = 12      -- Abstand zwischen Seitenleiste und "Standard"
-  local SIDEBAR_BUTTON_MIN_WIDTH = 80
-  local COLLAPSED_MARK, EXPANDED_MARK = "+", "-"  -- vor einklappbaren Überschriften
+  local RESET_BUTTON_MIN_WIDTH = 80  -- "Seite zurücksetzen" und "Rückgängig" im Seitenkopf
+  local COLLAPSED_MARK, EXPANDED_MARK = "+", "-"  -- vor der Zeile "Erweitert (n)"
+  local NAV_DOT_SIZE = 6  -- Punkt an Reitern und Unterseiten, deren Einstellungen vom Standard abweichen
   -- Geändert-Markierung-Konstanten in einer Tabelle: OptionsBuilder.New darf in Lua 5.1 höchstens 60 Upvalues haben
   local CHANGED = {}
   CHANGED.ICON = "Interface\\Buttons\\UI-RefreshButton"  -- "geändert": in allen Clients vorhanden
@@ -141,7 +166,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
   CHANGED.SPACE = CHANGED.GAP + CHANGED.SIZE  -- immer reserviert, damit nichts springt
 
   -- Für eigene Bausteine des Fensters (z.B. Profil-Liste)
-  OptionsBuilder.MARGIN = MARGIN
+  OptionsBuilder.MARGIN = V2.PAGE_X  -- linker Rand der Bausteine auf einer Seite
   OptionsBuilder.BUTTON_HEIGHT = Widgets.ROW_COMPACT
   OptionsBuilder.ROW_BUTTON = OptionsBuilder.BUTTON_HEIGHT + Widgets.GROUP_GAP  -- Button plus Abstand zur nächsten Zeile
   OptionsBuilder.CHOOSER_TAB_GAP = 8
@@ -336,12 +361,58 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     end
 
     -------------------------------------------------------------------------
-    -- Reiter: je Reiter eine Seite über das ganze Fenster; Steuerelemente hängen an ihrer Seite
+    -- Navigation links und Seitenkopf (V2). Die Einträge legen AddPage/AddSubPage an, layoutNav ordnet sie; je Seite ein
+    -- scrollender Inhalt, Steuerelemente hängen an ihrer Seite
     -------------------------------------------------------------------------
+    local nav = { groupLabels = {}, bottomInset = V2.NAV_PAD, listWidth = V2.NAV_WIDTH - Widgets.GROUP_GAP - V2.NAV_SCROLLBAR }
+    nav.frame = CreateFrame("Frame", nil, panel)
+    nav.frame:SetWidth(V2.NAV_WIDTH)
+    nav.frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -V2.HEADER_TOP)
+    nav.frame:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT")
+    nav.divider = nav.frame:CreateTexture(nil, "ARTWORK")
+    nav.divider:SetWidth(1)
+    nav.divider:SetPoint("TOPRIGHT", nav.frame, "TOPRIGHT")
+    nav.divider:SetPoint("BOTTOMRIGHT", nav.frame, "BOTTOMRIGHT")
+    nav.scroll = Widgets.CreateScrollArea(nav.frame, { step = SCROLL_STEP, top = 0 })
+    nav.content = CreateFrame("Frame", nil, nav.scroll)
+    nav.content:SetSize(nav.listWidth, 1)
+    nav.scroll:SetScrollChild(nav.content)
+    local function anchorNavScroll()
+      nav.scroll:ClearAllPoints()
+      nav.scroll:SetPoint("TOPLEFT", nav.frame, "TOPLEFT", Widgets.GROUP_GAP,
+        -(V2.NAV_PAD + SEARCH.HEIGHT + Widgets.GROUP_GAP))
+      nav.scroll:SetPoint("BOTTOMRIGHT", nav.frame, "BOTTOMRIGHT", -V2.NAV_SCROLLBAR, nav.bottomInset)
+    end
+    anchorNavScroll()
+
+    -- Seitenkopf: Pfad (Gruppe oder Seite), Titel, rechts "Seite zurücksetzen (n)" und "Rückgängig" (createHeaderButtons)
+    local pageHeader = CreateFrame("Frame", nil, panel)
+    pageHeader:SetHeight(V2.PAGE_HEADER)
+    pageHeader:SetPoint("TOPLEFT", panel, "TOPLEFT", V2.NAV_WIDTH, -V2.HEADER_TOP)
+    pageHeader:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 0, -V2.HEADER_TOP)
+    pageHeader.path = pageHeader:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
+    pageHeader.path:SetPoint("TOPLEFT", V2.PAGE_X, -Widgets.SECTION_GAP + Widgets.LINE_GAP)
+    pageHeader.title = pageHeader:CreateFontString(nil, "OVERLAY", ns.Theme.Font("heading"))
+    pageHeader.title:SetPoint("TOPLEFT", V2.PAGE_X, -(Widgets.SECTION_GAP + Widgets.GROUP_GAP + Widgets.LINE_GAP))
+    pageHeader.title:SetJustifyH("LEFT")
+    pageHeader.line = pageHeader:CreateTexture(nil, "ARTWORK")
+    pageHeader.line:SetHeight(1)
+    pageHeader.line:SetPoint("BOTTOMLEFT")
+    pageHeader.line:SetPoint("BOTTOMRIGHT")
+
+    -- Trenner und Pfad in den Farben des Themes (Preset-Wechsel zeigt sich beim nächsten Refresh), Gruppentexte der Navigation
+    addRefresher(function()
+      for _, text in ipairs(nav.groupLabels) do
+        if text.group then text:SetText(L[text.group.label]) end
+      end
+      local c = ns.Theme.COLORS
+      nav.divider:SetColorTexture(c.divider[1], c.divider[2], c.divider[3], 1)
+      pageHeader.line:SetColorTexture(c.divider[1], c.divider[2], c.divider[3], 1)
+      pageHeader.path:SetTextColor(c.note[1], c.note[2], c.note[3])
+    end, nil)
+
     local pages = {}          -- { key, tabButton, frame, bottom } in Reihenfolge
-    local pageTabs = ns.TabStrip.New(panel, { font = "GameFontNormal", left = MARGIN, top = TABS_TOP, gap = TAB_GAP,
-      filled = true })
-    -- options.hideSingleTab: bei genau einer Seite keine Reiterzeile, der Inhalt rückt um ihre Höhe nach oben (Finish)
+    -- options.hideSingleTab: bei genau einer Seite kein Eintrag für sie in der Navigation (nur ihre Unterseiten, Finish)
     local tabsHidden = false
     local nextRowY = CONTENT_TOP
     local sidebars = {}       -- { startY, entries = { { button, frame, bottom } } } je Seite mit Unterseiten
@@ -350,6 +421,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local shownTab            -- gezeigter Reiter; bleibt beim Schließen erhalten (zuletzt offene Seite)
 
     local catchUp  -- unten definiert: verborgene Seiten nachholen, die jetzt sichtbar sind
+    local layoutNav, updateHeader  -- unten definiert: Einträge der Navigation anordnen, Seitenkopf aktualisieren
+    local placeFooter  -- unten definiert: Fußknöpfe anordnen (je Reiter verschieden sichtbar)
 
     -------------------------------------------------------------------------
     -- Einträge je Seite: { owner, startY, height, anchors = { { widget, y, stretch } }, widgets, section, advanced,
@@ -361,8 +434,50 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local sectionHeaders = {}    -- [Seite] = { header, labelKey, hints } des letzten Abschnitts (AddHint)
     local pendingHints = {}      -- [Seite] = Hinweis-Schlüssel vor dem ersten Abschnitt
     local collapsed = {}         -- [Abschnitts-Eintrag] = true: eingeklappt (nur bis /reload)
+    local advancedOpen = {}      -- [Abschnitts-Eintrag] = true: seine erweiterten Bausteine sind aufgeklappt (bis /reload)
+    local openPlainCard          -- unten definiert: Karte ohne Kopf für Bausteine vor dem ersten Abschnitt
+    local closeSection           -- unten definiert: Zeile "Erweitert (n)" am Ende eines Abschnitts anlegen
+
+    -- Anzahl der Einstellungen einer Seite, die vom Standard abweichen (Punkt am Reiter, "Standard (n)")
+    local function changedCount(owner)
+      local count = 0
+      if not host.db() then return 0 end  -- vor dem Login gibt es keine Einstellungen
+      for _, item in ipairs(itemsOf[owner] or {}) do
+        for _, reset in ipairs(item.resets) do
+          if not sameValue(reset.get(), reset.default()) then count = count + 1 end
+        end
+      end
+      return count
+    end
+
+    -- Kleiner goldener Punkt oben rechts am Reiter oder Eintrag der Seitenleiste (ändert die Breite nicht)
+    local function createNavDot(button)
+      local dot = button:CreateTexture(nil, "OVERLAY")
+      dot:SetSize(NAV_DOT_SIZE, NAV_DOT_SIZE)
+      dot:SetColorTexture(unpack(ns.Theme.COLORS.accent))
+      dot:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+      -- rund wie im Klickdummy: ein eckiger Fleck oben rechts sah aus wie ein Darstellungsfehler
+      local mask = button:CreateMaskTexture()
+      mask:SetTexture(V2.ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+      mask:SetAllPoints(dot)
+      dot:AddMaskTexture(mask)
+      dot:Hide()
+      return dot
+    end
+
+    -- Abweichungen auf einem Reiter: seine Seite und alle Unterseiten
+    local function tabChangedCount(tab)
+      local count = changedCount(tab.frame)
+      for _, bar in ipairs(sidebars) do
+        if bar.tab == tab then
+          for _, entry in ipairs(bar.entries) do count = count + changedCount(entry.frame) end
+        end
+      end
+      return count
+    end
 
     local function beginItem(definition, isSection)
+      if not isSection and page and not sectionOf[page] then openPlainCard() end
       local item = {
         owner = page, startY = nextRowY, anchors = {}, widgets = {}, shift = 0, placedShift = 0, hidden = false,
         advanced = definition and definition.advanced or false, visible = definition and definition.visible,
@@ -410,18 +525,21 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       end
       for _, tab in ipairs(pages) do
         tab.scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -tab.sideWidth, scrollBottomInset)
-        tab.frame:SetWidth(panel:GetWidth() - tab.sideWidth)
+        tab.frame:SetWidth(panel:GetWidth() - V2.NAV_WIDTH - tab.sideWidth)
       end
     end
 
     local function showPage(selected)
       stopPreviews()
       shownTab = selected
+      if placeFooter then placeFooter() end
       for _, entry in ipairs(pages) do
         entry.scroll:SetShown(entry == selected)
         entry.tabButton:SetActive(entry == selected)
       end
       layoutSidePanels()
+      layoutNav()
+      updateHeader()
       savePage()
       catchUp()
     end
@@ -439,7 +557,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         entry.frame:SetShown(entry == selected)
         entry.button:SetActive(entry == selected)
       end
-      if bar.updateButtons then bar.updateButtons() end
+      layoutNav()
+      updateHeader()
       layoutSidePanels()
       scrollTo(bar.tab)
       savePage()
@@ -595,19 +714,47 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     end
 
     -------------------------------------------------------------------------
-    -- Suchfeld oben links und Ergebnisliste darunter (über Reitern und Inhalt); Klick oder Enter zeigt den Treffer
+    -- Suchfeld oben in der Navigation und Ergebnisliste darunter (über Navigation und Inhalt); Klick oder Enter zeigt den Treffer
     -------------------------------------------------------------------------
+    -- Trefferzahl am Eintrag der Navigation (anstelle des Geändert-Punkts), Einträge ohne Treffer gedimmt; matches = nil: keine Suche
+    local function setNavHits(matches)
+      local perPage, perTab = {}, {}
+      for _, found in ipairs(matches or {}) do
+        if not found.isPage then
+          local owner = found.sub or found.tab
+          perPage[owner] = (perPage[owner] or 0) + 1
+          perTab[found.tab] = (perTab[found.tab] or 0) + 1
+        end
+      end
+      nav.hitsActive = matches ~= nil
+      local function mark(button, owner, count)
+        if not owner.hitsText then
+          owner.hitsText = button:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
+          owner.hitsText:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+          owner.hitsText:SetTextColor(unpack(ns.Theme.COLORS.accent))
+        end
+        owner.hitsText:SetText(count > 0 and tostring(count) or "")
+        owner.hitsAlpha = (matches and count == 0) and V2.HITS_DIM or 1
+        button:SetAlpha(owner.hitsAlpha)
+        owner.updateDot()
+      end
+      for _, tab in ipairs(pages) do mark(tab.tabButton, tab, perTab[tab] or 0) end
+      for _, bar in ipairs(sidebars) do
+        for _, sub in ipairs(bar.entries) do mark(sub.button, sub, perPage[sub] or 0) end
+      end
+    end
+
     local searchBox = CreateFrame("EditBox", options.name .. "Search", panel, "InputBoxTemplate")
-    searchBox:SetSize(SEARCH.WIDTH, BUTTON_HEIGHT)
+    searchBox:SetSize(V2.NAV_WIDTH - 2 * V2.NAV_PAD - TEXT_INPUT_BORDER, SEARCH.HEIGHT)
     searchBox:SetAutoFocus(false)
-    searchBox:SetPoint("RIGHT", windowHeader.close, "LEFT", -HEADER_GAP, 0)  -- mit "Erweitert" rückt er nach links (unten)
+    searchBox:SetPoint("TOPLEFT", nav.frame, "TOPLEFT", V2.NAV_PAD + TEXT_INPUT_BORDER, -V2.NAV_PAD)
     local placeholder = searchBox:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
     placeholder:SetPoint("LEFT", 2, 0)
     placeholder:SetTextColor(unpack(Widgets.COLORS.muted))
 
     local results = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     results:SetFrameStrata("FULLSCREEN_DIALOG")
-    results:SetPoint("TOPLEFT", MARGIN, SEARCH.RESULTS_TOP)
+    results:SetPoint("TOPLEFT", V2.NAV_PAD, SEARCH.RESULTS_TOP)
     results:SetPoint("TOPRIGHT", -MARGIN, SEARCH.RESULTS_TOP)
     results:Hide()
     ns.Theme.RegisterPanel(results, 1, true)
@@ -620,6 +767,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       searchBox:ClearFocus()
       placeholder:Show()
       results:Hide()
+      setNavHits(nil)
     end
 
     -- Zuletzt gewählte Treffer (Tooltip-Key und Reiter, neuester zuerst): Bausteine ohne Tooltip-Key zählen nicht
@@ -718,9 +866,11 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       if #query < SEARCH.MIN_CHARS and not recent then
         matches = {}
         results:Hide()
+        setNavHits(nil)
         return
       end
       matches = recent and recentEntries() or builder.Search(query)
+      setNavHits(not recent and matches or nil)
       if recent and #matches == 0 then
         results:Hide()
         return
@@ -795,6 +945,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     -- Neue Seite beginnen; folgende Add*-Aufrufe landen darauf
     function builder.AddPage(labelKey)
+      closeSection()
       -- Jede Seite scrollt: Inhalt (frame) in einem Scrollbereich zwischen Reitern und Buttons. Die Inhaltskoordinaten
       -- bleiben die des Fensters (y ab Fensteroberkante); der Bereich beginnt bei SCROLL_TOP, daher steht er
       -- ruhend um -SCROLL_TOP verschoben.
@@ -805,19 +956,25 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       entry.frame:SetWidth(panel:GetWidth())
       currentTab, currentSub = entry, nil
       scroll:SetScrollChild(entry.frame)
-      entry.tabButton = pageTabs:Add(function() showPage(entry) end)
+      entry.tabButton = Widgets.CreateTab(nav.content, "GameFontNormal", function() showPage(entry) end, true)
       entry.tabButton:SetIcon(ns.OptionsIcons and ns.OptionsIcons[labelKey])
       table.insert(pages, entry)
       page = entry.frame
       nextRowY = CONTENT_TOP
       index(localized(labelKey), nil, entry.tabButton)
       searchEntries[#searchEntries].isPage = true
-      addRefresher(function() setMeasuredText(entry.tabButton, "SetLabel", L[labelKey]) end, nil)
+      entry.navDot = createNavDot(entry.tabButton)
+      entry.updateDot = function() entry.navDot:SetShown(not nav.hitsActive and tabChangedCount(entry) > 0) end
+      addRefresher(function()
+        setMeasuredText(entry.tabButton, "SetLabel", L[labelKey])
+        entry.updateDot()
+      end, nil)
     end
 
-    -- Neue Unterseite der aktuellen Seite mit Eintrag in der Seitenleiste; folgende Add*-Aufrufe landen darauf.
-    -- Die Unterseite deckt die Seite ab (gleiche y-Koordinaten), nur nach rechts versetzt (fitWidth).
+    -- Neue Unterseite der aktuellen Seite mit Eintrag in der Navigation (unter der Seite); folgende Add*-Aufrufe landen
+    -- darauf. Die Unterseite deckt die Seite ab (gleiche y-Koordinaten).
     function builder.AddSubPage(labelKey)
+      closeSection()
       if not sidebar then
         sidebar = { parent = page, tab = currentTab, startY = nextRowY, entries = {} }
         table.insert(sidebars, sidebar)
@@ -828,36 +985,42 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       local entry = { key = labelKey, frame = CreateFrame("Frame", nil, bar.parent) }
       entry.frame:SetPoint("TOPLEFT")
       entry.frame:SetPoint("BOTTOMRIGHT")
-      entry.button = Widgets.CreateTab(bar.parent, "GameFontNormal", function() showSubPage(bar, entry) end, true)
+      entry.button = Widgets.CreateTab(nav.content, "GameFontNormal", function()
+        if shownTab ~= bar.tab then showPage(bar.tab) end
+        showSubPage(bar, entry)
+      end, true)
       entry.button:SetIcon(ns.OptionsIcons and ns.OptionsIcons[labelKey])
-      entry.button:SetPoint("TOPLEFT", MARGIN, bar.startY - #bar.entries * SIDEBAR_ROW)
       table.insert(bar.entries, entry)
       page = entry.frame
       nextRowY = bar.startY
       currentSub = entry
       index(localized(labelKey), nil, entry.button)
       searchEntries[#searchEntries].isPage = true
-      addRefresher(function() setMeasuredText(entry.button, "SetLabel", L[labelKey]) end, bar.parent)
+      entry.navDot = createNavDot(entry.button)
+      entry.updateDot = function() entry.navDot:SetShown(not nav.hitsActive and changedCount(entry.frame) > 0) end
+      addRefresher(function()
+        setMeasuredText(entry.button, "SetLabel", L[labelKey])
+        entry.updateDot()
+      end, nil)  -- die Navigation ist immer sichtbar: Beschriftung und Punkt auch bei verborgener Seite
     end
 
-    local createSidebarButtons  -- unten definiert: "Standard" und "Rückgängig" unter der Seitenleiste
-
-    -- Unterseiten abschließen: weiter auf der Seite unter der längsten Unterseite bzw. der Seitenleiste
+    -- Unterseiten abschließen: weiter auf der Seite unter der längsten Unterseite
     function builder.FinishSubPages()
+      closeSection()
       local entries = sidebar.entries
       entries[#entries].bottom = nextRowY
-      local lowest = sidebar.startY - #entries * SIDEBAR_ROW
+      local lowest = sidebar.startY
       for _, entry in ipairs(entries) do lowest = math.min(lowest, entry.bottom) end
       page = sidebar.parent
       nextRowY = lowest
-      createSidebarButtons(sidebar)
       showSubPage(sidebar, entries[1])
       sidebar, currentSub = nil, nil
     end
 
     -- Seite abschließen: wie weit sie nach unten reicht (für die Fensterhöhe)
     function builder.FinishPage()
-      pages[#pages].bottom = nextRowY
+      closeSection()
+      pages[#pages].bottom = nextRowY - V2.CARD_BOTTOM  -- Luft unter der letzten Karte
     end
 
     -- Für eigene Bausteine: aktuelle Seite, y der nächsten Zeile, Zeile weiterschieben
@@ -971,8 +1134,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     end
 
     function builder.AddRow(widget, height, stretch)
-      widget:SetPoint("TOPLEFT", MARGIN, nextRowY)
-      if stretch then widget:SetPoint("TOPRIGHT", -MARGIN, nextRowY) end
+      widget:SetPoint("TOPLEFT", V2.PAGE_X, nextRowY)
+      if stretch then widget:SetPoint("TOPRIGHT", -V2.PAGE_X, nextRowY) end
       if currentItem then
         table.insert(currentItem.anchors, { widget = widget, y = nextRowY, stretch = stretch })
         track(widget)
@@ -981,11 +1144,106 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     end
     local addRow = builder.AddRow
 
+    -- Am Ende eines Abschnitts mit erweiterten Bausteinen: eine Zeile "Erweitert (n)", die nur seine erweiterten Bausteine
+    -- aufklappt (der Schalter "Alle Optionen" im Fensterkopf zeigt weiterhin alles). Die Höhe ist immer reserviert; die
+    -- Zeile fällt weg (applyMode), wenn alles gezeigt wird.
+    -- shortcut: Bausteine, die erst nach FinishSubPages in einen schon abgeschlossenen Abschnitt kommen, bekommen keine Zeile
+    function closeSection()
+      local section = page and sectionOf[page]
+      if not section or section.closed then return end
+      section.closed = true
+      if section.advanced then return end
+      local any = false
+      for _, item in ipairs(itemsOf[page]) do
+        if item.section == section then
+          any = any or item.advanced
+          for _, cell in ipairs(item.cells or {}) do any = any or cell.advanced end
+        end
+      end
+      if not any then return end
+      local more = beginItem(nil)
+      more.isMore = true
+      local button = track(Widgets.CreateButton(page, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, function()
+        builder.SetAdvancedOpen(section, not advancedOpen[section])
+      end))
+      button:SetNeutral(true)
+      addRow(button, ROW_BUTTON)
+      addTooltip(button, "OPTIONS_SECTION_ADVANCED_TIP", function() return string.format(L.OPTIONS_SECTION_ADVANCED, more.count or 0) end)
+      more.refreshHeader = function()
+        local text = (advancedOpen[section] and EXPANDED_MARK or COLLAPSED_MARK) .. " "
+          .. string.format(L.OPTIONS_SECTION_ADVANCED, more.count or 0)
+        if setMeasuredText(button, "SetText", text) then Widgets.SetButtonText(button, text, BUTTON_ROW_MIN_WIDTH) end
+      end
+      onRefresh(more.refreshHeader)
+      endItem()
+    end
+
+    -- Karte hinter einem Abschnitt: Fläche (surface) und 1-px-Rand (Trenner) als Texturen der Seite selbst, damit die
+    -- Beschriftungen der Seite (FontStrings) darüber liegen; place(top, bottom) setzt sie nach jedem Neuanordnen
+    local function createCard(parent)
+      local card = { fill = parent:CreateTexture(nil, "BACKGROUND", nil, -2), edges = {} }
+      for i = 1, 4 do card.edges[i] = parent:CreateTexture(nil, "BACKGROUND", nil, -1) end
+      function card.place(top, bottom)
+        local left, right = V2.CARD_X, -V2.CARD_X
+        card.fill:ClearAllPoints()
+        card.fill:SetPoint("TOPLEFT", parent, "TOPLEFT", left, top)
+        card.fill:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", right, bottom)
+        local top1, bottom1, left1, right1 = unpack(card.edges)
+        top1:ClearAllPoints()
+        top1:SetPoint("TOPLEFT", card.fill, "TOPLEFT")
+        top1:SetPoint("TOPRIGHT", card.fill, "TOPRIGHT")
+        bottom1:ClearAllPoints()
+        bottom1:SetPoint("BOTTOMLEFT", card.fill, "BOTTOMLEFT")
+        bottom1:SetPoint("BOTTOMRIGHT", card.fill, "BOTTOMRIGHT")
+        left1:ClearAllPoints()
+        left1:SetPoint("TOPLEFT", card.fill, "TOPLEFT")
+        left1:SetPoint("BOTTOMLEFT", card.fill, "BOTTOMLEFT")
+        right1:ClearAllPoints()
+        right1:SetPoint("TOPRIGHT", card.fill, "TOPRIGHT")
+        right1:SetPoint("BOTTOMRIGHT", card.fill, "BOTTOMRIGHT")
+        top1:SetHeight(1)
+        bottom1:SetHeight(1)
+        left1:SetWidth(1)
+        right1:SetWidth(1)
+      end
+      function card.setShown(shown)
+        card.fill:SetShown(shown)
+        for _, edge in ipairs(card.edges) do edge:SetShown(shown) end
+      end
+      function card.paint()
+        local c = ns.Theme.COLORS
+        -- das Fenster ist neutral: die Karte auch (Preset "bronze" färbt c.surface bläulich-dunkel, sie verschwände)
+        local surface = ns.Theme.NEUTRAL.surface
+        card.fill:SetColorTexture(surface[1], surface[2], surface[3], 1)
+        for _, edge in ipairs(card.edges) do edge:SetColorTexture(c.divider[1], c.divider[2], c.divider[3], 1) end
+      end
+      card.paint()
+      return card
+    end
+
+    -- Bausteine vor dem ersten Abschnitt einer Seite (z.B. Hauptfenster > Fenster) stehen in einer Karte ohne Kopf, sonst
+    -- lägen sie frei auf der Seite bzw. auf dem Rand der Karte darüber (Preset-Karte der Elternseite)
+    function openPlainCard()
+      if nextRowY ~= CONTENT_TOP then nextRowY = nextRowY - SECTION_GAP end
+      local item = {
+        owner = page, startY = nextRowY, anchors = {}, widgets = {}, shift = 0, placedShift = 0, hidden = false,
+        isSection = true, plain = true, height = V2.CARD_BOTTOM, card = createCard(page), resets = {},
+      }
+      itemsOf[page] = itemsOf[page] or {}
+      table.insert(itemsOf[page], item)
+      sectionOf[page] = item
+      nextRowY = nextRowY - V2.CARD_BOTTOM  -- Luft über dem ersten Baustein wie unter dem letzten
+      onRefresh(function() item.card.paint() end)
+    end
+
     -- Abschnitt; options = { collapsible = true (Klick klappt ein/aus), advanced = true } optional
     function builder.AddSection(labelKey, itemOptions)
+      closeSection()
       local item = beginItem(itemOptions, true)
+      item.card = createCard(page)
       if nextRowY ~= CONTENT_TOP then nextRowY = nextRowY - SECTION_GAP end
       local header = Widgets.CreateSectionHeader(page, true)
+      header.line:Hide()
       header:SetIcon(ns.OptionsIcons and ns.OptionsIcons[labelKey])
       index(localized(labelKey), nil, header)
       item.title = localized(labelKey)  -- Ort eines Treffers: "Reiter > Unterseite · Abschnitt"
@@ -995,20 +1253,31 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       for _, hintKey in ipairs(pendingHints[page] or {}) do builder.AddHint(hintKey) end
       pendingHints[page] = nil
       local collapsible = itemOptions and itemOptions.collapsible
+      -- Eingeklappt: Titel plus "n von m an"; auf/zu zeigt das Plus/Minus rechts im Kopf (ein Strich vor dem Titel las sich
+      -- wie ein Bindestrich)
       local function text()
-        if not collapsible then return L[labelKey] end
-        if not collapsed[item] then return EXPANDED_MARK .. " " .. L[labelKey] end
+        if not (collapsible and collapsed[item]) then return L[labelKey] end
         local count = builder.SectionCount(item)
-        return COLLAPSED_MARK .. " " .. L[labelKey] .. (count and "  " .. ns.Theme.Hex("note") .. count .. "|r" or "")
+        return L[labelKey] .. (count and "  " .. ns.Theme.Hex("note") .. count .. "|r" or "")
       end
       if collapsible then
         item.collapsible = true
         header:EnableMouse(true)
         header:SetScript("OnMouseUp", function() builder.SetCollapsed(item, not collapsed[item]) end)
         addTooltip(header, "SECTION_COLLAPSE_TIP", localized(labelKey))
-        item.refreshHeader = function() header:SetText(text()) end
+        local toggle = header:CreateTexture(nil, "ARTWORK")
+        header.toggle = toggle
+        toggle:SetSize(V2.SECTION_TOGGLE, V2.SECTION_TOGGLE)
+        toggle:SetPoint("RIGHT")
+        item.refreshHeader = function()
+          header:SetText(text())
+          toggle:SetTexture(collapsed[item] and V2.SECTION_TOGGLE_TEXTURE.collapsed or V2.SECTION_TOGGLE_TEXTURE.expanded)
+        end
       end
-      onRefresh(function() header:SetText(text()) end)
+      onRefresh(function()
+        header:SetText(text())
+        item.card.paint()
+      end)
       endItem()
     end
 
@@ -1039,10 +1308,18 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       endItem()
     end
 
-    -- Checkboxen in zwei Spalten; toggle = { label, get(db) -> bool, set(checked), available() optional,
+    -- Spalte und Zeile des Schalters nummer von insgesamt count (spaltenweise: die linke Spalte ist die längere)
+    local function cellPosition(number, count)
+      local rows = math.ceil(count / 2)
+      return math.floor((number - 1) / rows), (number - 1) % rows
+    end
+
+    -- Schalter in zwei Spalten, spaltenweise gefüllt (erst links von oben nach unten);
+    --   toggle = { label, get(db) -> bool, set(checked), available() optional,
     --   text() optional statt L[label], z.B. für Beschriftungen mit Werten, tip = Locale-Key optional,
     --   advanced optional (nur im Modus "Erweitert"), setting/reset optional (Zurücksetzen) }
     -- Ein ausgeblendeter Schalter (advanced) rückt die folgenden der Gruppe nach (relayout)
+
     function builder.AddToggles(allToggles)
       local toggles = {}
       for _, toggle in ipairs(allToggles) do
@@ -1051,9 +1328,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       local item = beginItem(nil)
       item.cells = {}
       for i, toggle in ipairs(toggles) do
-        local column = (i - 1) % 2
-        local row = math.floor((i - 1) / 2)
-        local checkbox = Widgets.CreateCheckbox(page, toggle.set)
+        local column, row = cellPosition(i, #toggles)
+        local checkbox = Widgets.CreateSwitch(page, toggle.set)
         local y = nextRowY - row * ROW_CHECKBOX
         local cell = { checkbox = checkbox, column = column, y = y, advanced = toggle.advanced, visible = toggle.visible }
         table.insert(toggleCells, cell)
@@ -1174,16 +1450,59 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- Buttons unten auf allen Reitern rechtsbündig in zwei Spalten, Zeilen von unten nach oben; Breite = längster Text
     -- (alle gleich breit), Anordnung setzt placeFooter (fitWidth)
     local footerButtons = {}
+    local footerHint = panel:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
+    footerHint:SetJustifyH("LEFT")
+    footerHint:SetWordWrap(false)
+    addRefresher(function()
+      footerHint:SetText(L.OPTIONS_APPLIES_INSTANTLY)
+      footerHint:SetTextColor(unpack(ns.Theme.COLORS.note))
+    end, nil)
     local function footerRows()
       return math.ceil(#footerButtons / 2)
     end
-    function builder.AddFooterButton(labelKey, onClick)
+    -- visibleOn(Reiter-Key) -> Bool optional: der Knopf erscheint nur auf passenden Reitern (z.B. Knöpfe von Level Time nicht
+    -- auf den Reitern eingebetteter Addons)
+    function builder.AddFooterButton(labelKey, onClick, visibleOn)
       local button = Widgets.CreateButton(panel, BUTTON_ROW_MIN_WIDTH, BUTTON_HEIGHT, onClick)
       button:SetNeutral(true)
+      button.visibleOn = visibleOn
       table.insert(footerButtons, button)
       addTooltip(button, labelKey .. "_TIP", localized(labelKey))
       addRefresher(function() setMeasuredText(button, "SetText", L[labelKey]) end, nil)
       return button
+    end
+
+    -- Eine Beschriftungskante je Abschnitt: Auswahl-, Dropdown- und Eingabezeilen eines Abschnitts (ohne Abschnitt: der
+    -- Seite) teilen sich die Breite der längsten Beschriftung in der gewählten Sprache (nie unter MIN_LABEL_COLUMN)
+    local labelColumns = {}  -- [Abschnitts-Eintrag oder Seite] = { Beschriftung, ... }
+    local labelColumnWidth = {}  -- [Beschriftung] = gesetzte Breite
+    local function registerLabel(label)
+      local key = sectionOf[page] or page
+      labelColumns[key] = labelColumns[key] or {}
+      table.insert(labelColumns[key], label)
+      label:SetJustifyH("LEFT")
+    end
+
+    -- Für Tests: je Abschnitt die gesetzten Breiten seiner Beschriftungen
+    function builder.LabelColumnWidths()
+      local result = {}
+      for _, labels in pairs(labelColumns) do
+        local widths = {}
+        for _, label in ipairs(labels) do widths[#widths + 1] = labelColumnWidth[label] end
+        result[#result + 1] = widths
+      end
+      return result
+    end
+
+    local function alignLabelColumns()
+      for _, labels in pairs(labelColumns) do
+        local width = MIN_LABEL_COLUMN
+        for _, label in ipairs(labels) do width = math.max(width, math.ceil(label:GetStringWidth())) end
+        for _, label in ipairs(labels) do
+          label:SetWidth(width)
+          labelColumnWidth[label] = width
+        end
+      end
     end
 
     -- Auswahl als Zeile von Reitern: chooser = { label = Locale-Key, setting, choices = { { value, name() }, ... },
@@ -1213,6 +1532,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       end
       beginItem(chooser)
       local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      registerLabel(label)
       addRow(label, 0)
       local row = { label = label, tabs = {} }
       table.insert(chooserRows, row)
@@ -1260,23 +1580,19 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local dropdownRun  -- { page, nextY = Zeile nach dem letzten Dropdown, members = { { label, button, width } } }
 
     local function alignDropdownRun(run)
-      local labelWidth, buttonWidth = 0, 0
-      for _, member in ipairs(run.members) do
-        labelWidth = math.max(labelWidth, member.label:GetStringWidth())
-        buttonWidth = math.max(buttonWidth, member.width or 0)
-      end
-      for _, member in ipairs(run.members) do
-        member.button:ClearAllPoints()
-        member.button:SetPoint("LEFT", member.label, "LEFT", labelWidth + CHOOSER_TAB_GAP, 0)
-        if buttonWidth > 0 then member.button:SetWidth(buttonWidth) end
-      end
+      local buttonWidth = 0
+      for _, member in ipairs(run.members) do buttonWidth = math.max(buttonWidth, member.width or 0) end
+      if buttonWidth == 0 then return end
+      for _, member in ipairs(run.members) do member.button:SetWidth(buttonWidth) end
     end
 
     function builder.AddDropdown(dropdown)
       beginItem(dropdown)
       local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      registerLabel(label)
       if not (dropdownRun and dropdownRun.page == page and dropdownRun.nextY == nextRowY) then
         dropdownRun = { page = page, members = {} }
+        nextRowY = nextRowY - DROPDOWN.RUN_GAP
       end
       local run = dropdownRun
       addRow(label, 0)
@@ -1331,13 +1647,14 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     function builder.AddTextInput(input)
       beginItem(input)
       local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      registerLabel(label)
       addRow(label, 0)
       local box = track(CreateFrame("EditBox", nil, page, "InputBoxTemplate"))
       local fill = input.width == OptionsBuilder.WIDTH_FILL
       box:SetSize(not fill and input.width or TEXT_INPUT_WIDTH, BUTTON_HEIGHT)
       box:SetAutoFocus(false)
       box:SetPoint("LEFT", label, "RIGHT", CHOOSER_TAB_GAP + TEXT_INPUT_BORDER, 0)
-      if fill then box:SetPoint("RIGHT", page, "RIGHT", -MARGIN, 0) end
+      if fill then box:SetPoint("RIGHT", page, "RIGHT", -V2.PAGE_X, 0) end
       local current = ""
       box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
       box:SetScript("OnEscapePressed", function(self)
@@ -1436,27 +1753,25 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       for _, entry in ipairs(pages) do
         lowestBottom = math.min(lowestBottom, entry.bottom)
       end
-      -- Eine einzige Seite (hideSingleTab): Reiter verbergen; der Scrollbereich beginnt um die Reiterzeile höher, die
-      -- Inhaltskoordinaten bleiben dieselben (Suche, Hervorheben und Bildlauf rechnen weiter ab CONTENT_TOP)
+      -- Eine einzige Seite (hideSingleTab): ihr Eintrag fehlt in der Navigation (layoutNav), nur ihre Unterseiten stehen dort
       tabsHidden = options.hideSingleTab == true and #pages == 1
-      local tabRowHeight = tabsHidden and TABS_TOP - CONTENT_TOP or 0
-      if tabsHidden then pages[1].tabButton:Hide() end
+      nav.order = builder.NavOrder()
       local footerHeight = footerRows() * ROW_BUTTON + MARGIN
-      local wanted = -lowestBottom + FOOTER_GAP + footerHeight - tabRowHeight
+      local wanted = math.max(-lowestBottom + FOOTER_GAP + footerHeight, V2.MIN_HEIGHT)
       wantedHeight = wanted
       panel:SetHeight(math.min(wanted, maxPanelHeight()))  -- noch ohne db; der erste Refresh nimmt die gespeicherte
       scrollBottomInset = footerHeight
       for _, side in ipairs(sidePanels) do
-        side.frame:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -MARGIN, SCROLL_TOP + tabRowHeight)
+        side.frame:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -MARGIN, SCROLL_TOP)
         side.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -MARGIN, footerHeight)
       end
       for _, entry in ipairs(pages) do
-        entry.scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, SCROLL_TOP + tabRowHeight)
+        entry.scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", V2.NAV_WIDTH, SCROLL_TOP)
         entry.scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, footerHeight)
         entry.frame:SetHeight(-lowestBottom + FOOTER_GAP)
         entry.scroll:SetVerticalScroll(-SCROLL_TOP)
       end
-      -- Schalter "Erweitert" in der Suche: liegt über allen Reitern, Treffer zeigt den ersten
+      -- Schalter "Erweitert" in der Suche: liegt unten in der Navigation, Treffer zeigt die erste Seite
       if builder.modeCheckbox then
         table.insert(searchEntries, {
           title = localized(options.advanced.label), tipKey = options.advanced.label .. "_TIP",
@@ -1486,23 +1801,13 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     local function widestChooserRow()
       local widest = 0
       for _, row in ipairs(chooserRows) do
-        local width = row.label:GetStringWidth() + CHANGED.SPACE + (row.minWidth or 0)
+        local width = (labelColumnWidth[row.label] or row.label:GetStringWidth()) + CHANGED.SPACE + (row.minWidth or 0)
         for _, tab in ipairs(row.tabs) do
           width = width + CHOOSER_TAB_GAP + tab:GetWidth()
         end
         widest = math.max(widest, width)
       end
       return widest
-    end
-
-    -- Versatz der Unterseiten: breitester Eintrag der Seitenleiste plus Abstand (0 ohne Unterseiten)
-    local function sidebarOffset()
-      local widest = 0
-      for _, bar in ipairs(sidebars) do
-        for _, entry in ipairs(bar.entries) do widest = math.max(widest, entry.button.naturalWidth or entry.button:GetWidth()) end
-        widest = math.max(widest, bar.resetButton:GetWidth(), bar.undoButton:GetWidth())
-      end
-      return widest > 0 and widest + SIDEBAR_GAP or 0
     end
 
     -- Platz, den ein Button für seinen Text braucht
@@ -1522,10 +1827,20 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     end
 
     -- Fußknöpfe rechtsbündig: rechte Spalte am Rand, linke daneben
-    local function placeFooter()
+    function placeFooter()
+      footerHint:ClearAllPoints()
+      footerHint:SetPoint("LEFT", panel, "BOTTOMLEFT", V2.NAV_WIDTH + V2.PAGE_X, MARGIN + BUTTON_HEIGHT / 2)
+      -- endet vor den Fußknöpfen (fr/es sind länger): lieber gekürzt als darunter
+      footerHint:SetPoint("RIGHT", panel, "BOTTOMRIGHT", -(MARGIN + footerWidth() + FOOTER_COLUMN_GAP),
+        MARGIN + BUTTON_HEIGHT / 2)
       local width = footerButtonWidth()
-      for slot, button in ipairs(footerButtons) do
-        local position = slot - 1
+      local tabKey = shownTab and shownTab.key
+      local slot = 0
+      for _, button in ipairs(footerButtons) do
+        local shown = not button.visibleOn or button.visibleOn(tabKey)
+        button:SetShown(shown and true or false)
+        if shown then slot = slot + 1 end
+        local position = math.max(slot - 1, 0)
         local y = MARGIN + math.floor(position / 2) * ROW_BUTTON
         local column = position % 2  -- 1 = rechts
         button:SetWidth(width)
@@ -1547,33 +1862,23 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     -- Fensterbreite aus den Texten der gewählten Sprache; Abschnitte, Regler und Buttons strecken sich mit
     local function fitWidth()
+      alignLabelColumns()
       local column = columnWidth()
       for _, cell in ipairs(toggleCells) do
         cell.checkbox:ClearAllPoints()
-        cell.checkbox:SetPoint("TOPLEFT", MARGIN + cell.column * column, cell.y)
+        cell.checkbox:SetPoint("TOPLEFT", V2.PAGE_X + cell.column * column, cell.y)
       end
       placeFooter()
-      local offset = sidebarOffset()
-      for _, bar in ipairs(sidebars) do
-        for _, entry in ipairs(bar.entries) do
-          entry.button:SetSidebar(offset - SIDEBAR_GAP)  -- alle Einträge gleich breit: liest sich als Navigation
-          entry.frame:ClearAllPoints()
-          entry.frame:SetPoint("TOPLEFT", offset, 0)
-          entry.frame:SetPoint("BOTTOMRIGHT")
-        end
-      end
-      -- Fensterkopf: Titel, Suchfeld und (falls vorhanden) Schalter "Erweitert" nebeneinander
-      local modeWidth = builder.modeCheckbox
-        and Widgets.CHECKBOX_LABEL_GAP + builder.modeCheckbox.label:GetStringWidth() + Widgets.CHECKBOX_SIZE + HEADER_GAP or 0
-      local titleRow = Widgets.WINDOW_PAD_X + title:GetStringWidth() + HEADER_GAP + SEARCH.WIDTH + TEXT_INPUT_BORDER
-        + HEADER_GAP + modeWidth + HEADER_CLOSE_WIDTH - 2 * MARGIN
+      layoutNav()
       local sideWidth = 0
       for _, side in ipairs(sidePanels) do sideWidth = math.max(sideWidth, side.width) end
-      local content = math.max(offset + 2 * column + sideWidth, widestChooserRow(), tabsHidden and 0 or pageTabs:Width(), footerWidth(),
-        buttonRowsWidth(), titleRow)
-      fittedWidth = math.max(MIN_WIDTH, content + 2 * MARGIN)
+      local resetWidth = pageHeader.resetButton and pageHeader.resetButton:GetWidth() + BUTTON_ROW_GAP
+        + pageHeader.undoButton:GetWidth() or 0
+      -- Breite des Inhalts rechts der Navigation ohne seinen Rand (PAGE_X)
+      local content = math.max(2 * column + sideWidth, widestChooserRow(), footerWidth(), buttonRowsWidth(), resetWidth)
+      fittedWidth = math.max(MIN_WIDTH, V2.NAV_WIDTH + content + 2 * V2.PAGE_X)
       panel:SetWidth(panelWidth())
-      for _, entry in ipairs(pages) do entry.frame:SetWidth(panel:GetWidth() - (entry.sideWidth or 0)) end
+      for _, entry in ipairs(pages) do entry.frame:SetWidth(panel:GetWidth() - V2.NAV_WIDTH - (entry.sideWidth or 0)) end
     end
 
     local refreshPending = false  -- Einstellungen haben sich bei geschlossenem Fenster geändert
@@ -1606,7 +1911,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     -- Beim Ziehen nur die Seiten mitziehen (Abschnitte und Regler strecken sich); fitWidth bleibt die Untergrenze
     panel:HookScript("OnSizeChanged", function(_, width)
-      for _, entry in ipairs(pages) do entry.frame:SetWidth(width - (entry.sideWidth or 0)) end
+      for _, entry in ipairs(pages) do entry.frame:SetWidth(width - V2.NAV_WIDTH - (entry.sideWidth or 0)) end
     end)
 
     builder.sizeGrip = Widgets.CreateSizeGrip(panel, sizeBounds, function(width, height)
@@ -1621,6 +1926,7 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- Zeilen neu anordnen (Modus "Einfach", eingeklappte Abschnitte): ausgeblendete Einträge rücken die folgenden um
     -- ihre Höhe nach oben; nur bei Moduswechsel und Klick auf einen Abschnitt, nie im Takt
     -------------------------------------------------------------------------
+    local modeApplied = false   -- mindestens einmal angeordnet
     local advancedShown = true  -- zuletzt angewendeter Modus (ohne Schalter immer "Erweitert")
     local visibleDb             -- Einstellungen für visible(db) beim letzten Refresh
     local hasShownItems = {}    -- [Seite] = false: kein sichtbarer Eintrag (fällt aus der Seitenleiste)
@@ -1641,13 +1947,17 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     -- Schalter einer Gruppe: ausgeblendete fallen weg, die übrigen rücken in zwei Spalten nach; Rückgabe: Höhe
     local function layoutCells(item, top)
+      local count = 0
+      for _, cell in ipairs(item.cells) do
+        if not cell.modeHidden then count = count + 1 end
+      end
       local shown = 0
       for _, cell in ipairs(item.cells) do
         cell.checkbox:SetShown(not item.hidden and not cell.modeHidden)
         if not cell.modeHidden then
-          cell.column = shown % 2
-          cell.y = top - math.floor(shown / 2) * ROW_CHECKBOX
           shown = shown + 1
+          local column, row = cellPosition(shown, count)
+          cell.column, cell.y = column, top - row * ROW_CHECKBOX
         end
       end
       layoutStale = true  -- fitWidth setzt die Schalter an ihre (neuen) Zeilen
@@ -1658,20 +1968,33 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- alle seine Einträge weggefallen sind
     local function applyMode(list)
       local sectionHasShown = {}
+      local advancedCount = {}  -- [Abschnitt] = Zahl der erweiterten Bausteine, die zur Auswahl passen (Zeile "Erweitert")
       for _, item in ipairs(list) do
-        -- visibleHidden: passt nicht zur Auswahl (visible(db) false); die Suche findet solche Einträge nicht
-        item.visibleHidden = item.visible ~= nil and visibleDb ~= nil and not item.visible(visibleDb) or false
-        item.modeHidden = (item.advanced and not advancedShown) or item.visibleHidden
-        if item.cells and not item.modeHidden then
-          local any = false
-          for _, cell in ipairs(item.cells) do
-            cell.visibleHidden = cell.visible ~= nil and visibleDb ~= nil and not cell.visible(visibleDb) or false
-            cell.modeHidden = (cell.advanced and not advancedShown) or cell.visibleHidden
-            any = any or not cell.modeHidden
+        local open = advancedShown or advancedOpen[item.section]  -- erweiterte Bausteine zeigen
+        if item.isMore then
+          item.count = advancedCount[item.section] or 0
+          item.modeHidden = advancedShown or item.count == 0
+        else
+          -- visibleHidden: passt nicht zur Auswahl (visible(db) false); die Suche findet solche Einträge nicht
+          item.visibleHidden = item.visible ~= nil and visibleDb ~= nil and not item.visible(visibleDb) or false
+          item.modeHidden = (item.advanced and not open) or item.visibleHidden
+          if item.advanced and item.section and not item.visibleHidden then
+            advancedCount[item.section] = (advancedCount[item.section] or 0) + 1
           end
-          item.modeHidden = not any and #item.cells > 0
-        elseif item.cells then
-          for _, cell in ipairs(item.cells) do cell.modeHidden = true end
+          if item.cells and not item.modeHidden then
+            local any = false
+            for _, cell in ipairs(item.cells) do
+              cell.visibleHidden = cell.visible ~= nil and visibleDb ~= nil and not cell.visible(visibleDb) or false
+              cell.modeHidden = (cell.advanced and not open) or cell.visibleHidden
+              if cell.advanced and not item.advanced and item.section and not cell.visibleHidden then
+                advancedCount[item.section] = (advancedCount[item.section] or 0) + 1
+              end
+              any = any or not cell.modeHidden
+            end
+            item.modeHidden = not any and #item.cells > 0
+          elseif item.cells then
+            for _, cell in ipairs(item.cells) do cell.modeHidden = true end
+          end
         end
         if item.section and not item.modeHidden then sectionHasShown[item.section] = true end
       end
@@ -1699,42 +2022,46 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
         if hidden then
           shift = shift + item.height
         else
-          if not item.isSection then shownCount = shownCount + 1 end
+          if not item.isSection and not item.isMore then shownCount = shownCount + 1 end
           if item.placedShift ~= shift then
             item.placedShift = shift
             for _, anchor in ipairs(item.anchors) do
               anchor.widget:ClearAllPoints()
-              anchor.widget:SetPoint("TOPLEFT", MARGIN, anchor.y + shift)
-              if anchor.stretch then anchor.widget:SetPoint("TOPRIGHT", -MARGIN, anchor.y + shift) end
+              anchor.widget:SetPoint("TOPLEFT", V2.PAGE_X, anchor.y + shift)
+              if anchor.stretch then anchor.widget:SetPoint("TOPRIGHT", -V2.PAGE_X, anchor.y + shift) end
             end
           end
-          if item.cells then shift = shift + item.height - layoutCells(item, item.startY + shift) end
+          local height = item.height
+          if item.cells then
+            height = layoutCells(item, item.startY + shift)
+            shift = shift + item.height - height
+          end
+          -- Karte des Abschnitts reicht bis unter den letzten gezeigten Baustein
+          local section = item.isSection and item or item.section
+          if section then section.cardBottom = item.startY + item.shift - height end
         end
         if item.refreshHeader then item.refreshHeader() end
       end
       hasShownItems[owner] = shownCount > 0
-    end
-
-    -- Seitenleiste: Unterseiten ohne sichtbaren Eintrag fallen weg; darunter "Standard" und "Rückgängig"
-    local function relayoutSidebar(bar)
-      local row = 0
-      local firstShown
-      for _, entry in ipairs(bar.entries) do
-        local shown = hasShownItems[entry.frame] ~= false
-        entry.button:SetShown(shown)
-        if shown then
-          entry.button:ClearAllPoints()
-          entry.button:SetPoint("TOPLEFT", MARGIN, bar.startY - row * SIDEBAR_ROW)
-          row = row + 1
-          firstShown = firstShown or entry
+      for _, item in ipairs(list) do
+        if item.card then
+          local shown = not item.hidden
+          item.card.setShown(shown)
+          local top = item.anchors[1] and item.anchors[1].y or item.startY  -- Karte ohne Kopf: ab ihrem Start
+          if shown then item.card.place(top + item.shift, item.cardBottom - V2.CARD_BOTTOM) end
         end
       end
-      local y = bar.startY - row * SIDEBAR_ROW - SIDEBAR_BUTTON_GAP
-      bar.resetButton:ClearAllPoints()
-      bar.resetButton:SetPoint("TOPLEFT", MARGIN, y)
-      bar.undoButton:ClearAllPoints()
-      bar.undoButton:SetPoint("TOPLEFT", MARGIN, y - ROW_BUTTON)
+    end
+
+    -- Navigation: Unterseiten ohne sichtbaren Eintrag fallen weg (layoutNav); fällt die gezeigte weg, springt sie auf die erste
+    local function relayoutSidebar(bar)
+      local firstShown
+      for _, entry in ipairs(bar.entries) do
+        entry.visible = hasShownItems[entry.frame] ~= false
+        if entry.visible then firstShown = firstShown or entry end
+      end
       if bar.shown and hasShownItems[bar.shown.frame] == false and firstShown then showSubPage(bar, firstShown) end
+      layoutNav()
     end
 
     local function relayoutAll()
@@ -1765,7 +2092,8 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
     -- Modus der Einstellungen angleichen (nach jedem Apply; neu angeordnet wird nur bei einem Wechsel)
     local function syncMode(db)
       local wanted = isAdvanced(db)
-      if wanted == advancedShown then return end
+      if wanted == advancedShown and modeApplied then return end
+      modeApplied = true  -- die erste Anordnung blendet auch die Zeilen "Erweitert (n)" aus, wenn alles gezeigt wird
       advancedShown = wanted
       relayoutAll()
     end
@@ -1798,6 +2126,18 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       return string.format(L.OPTIONS_SECTION_ON, on, total)
     end
 
+    -- Erweiterte Bausteine eines Abschnitts auf- oder zuklappen (Zeile "Erweitert (n)")
+    function builder.SetAdvancedOpen(section, isOpen)
+      advancedOpen[section] = isOpen and true or nil
+      relayout(section.owner)
+      for _, bar in ipairs(sidebars) do relayoutSidebar(bar) end
+      finishRefresh()
+    end
+
+    function builder.IsAdvancedOpen(section)
+      return advancedOpen[section] == true
+    end
+
     function builder.IsCollapsed(item)
       return collapsed[item] == true
     end
@@ -1821,6 +2161,22 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       if item.isSection and collapsed[item] then builder.SetCollapsed(item, false) end
     end
 
+    -- Für Tests: Trefferzahl (Text) und Dimmung des Navigationseintrags einer Seite oder Unterseite
+    function builder.NavHits(labelKey)
+      local function of(entry) return entry.hitsText and entry.hitsText:GetText() or "", entry.hitsAlpha or 1 end
+      for _, tab in ipairs(pages) do
+        if tab.key == labelKey then return of(tab) end
+      end
+      for _, bar in ipairs(sidebars) do
+        for _, sub in ipairs(bar.entries) do
+          if sub.key == labelKey then return of(sub) end
+        end
+      end
+    end
+
+    -- Für Tests: Fußhinweis
+    function builder.FooterHint() return footerHint:GetText() end
+
     -- Für Tests: wird der Baustein gerade angezeigt (nicht per Modus oder Einklappen weg)?
     function builder.IsEntryShown(entry)
       if not entry.item then return true end
@@ -1841,12 +2197,25 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
       return list
     end
 
+    -- Unterseite oder Seite (Locale-Key)
     local function subPageEntry(labelKey)
       for _, bar in ipairs(sidebars) do
         for _, entry in ipairs(bar.entries) do
           if entry.key == labelKey then return entry end
         end
       end
+      for _, entry in ipairs(pages) do
+        if entry.key == labelKey then return entry end
+      end
+    end
+
+    -- Für Tests: zeigt die Seite bzw. Unterseite (Locale-Key) in der Navigation den Punkt "weicht vom Standard ab"?
+    function builder.IsNavChanged(labelKey)
+      for _, entry in ipairs(pages) do
+        if entry.key == labelKey then return entry.navDot:IsShown() end
+      end
+      local entry = subPageEntry(labelKey)
+      return entry ~= nil and entry.navDot:IsShown()
     end
 
     -- Unterseite (Locale-Key) auf Standard; false = unbekannt oder nichts zurückzusetzen
@@ -1887,55 +2256,184 @@ LevelTimerCore.Define("OptionsBuilder", function(_, ns)
 
     local confirmReset = Widgets.ConfirmPopup(RESET_POPUP, "OPTIONS_RESET_CONFIRM", function(labelKey) builder.ResetPage(labelKey) end)
 
-    function createSidebarButtons(bar)
-      bar.resetButton = Widgets.CreateButton(bar.parent, SIDEBAR_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
-        local entry = bar.shown
-        if not entry then return end
-        confirmReset(L[entry.key], entry.key)
-      end)
-      bar.undoButton = Widgets.CreateButton(bar.parent, SIDEBAR_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
-        if bar.shown then builder.UndoReset(bar.shown.key) end
-      end)
-      bar.resetButton:SetNeutral(true)
-      bar.undoButton:SetNeutral(true)
-      addTooltip(bar.resetButton, "OPTIONS_RESET_PAGE_TIP", localized("OPTIONS_RESET_PAGE"))
-      addTooltip(bar.undoButton, "OPTIONS_RESET_UNDO_TIP", localized("OPTIONS_RESET_UNDO"))
-      function bar.updateButtons()
-        local entry = bar.shown
-        bar.resetButton:SetShown(entry ~= nil and #resetsOfPage(entry) > 0)
-        bar.undoButton:SetShown(entry ~= nil and backups[entry] ~= nil)
+    -- Seite oder Unterseite, auf die sich Seitenkopf und "Seite zurücksetzen" beziehen
+    local function currentEntry()
+      if not shownTab then return nil end
+      for _, bar in ipairs(sidebars) do
+        if bar.tab == shownTab then return bar.shown or shownTab end
       end
-      addRefresher(function()
-        if setMeasuredText(bar.resetButton, "SetText", L.OPTIONS_RESET_PAGE) then
-          Widgets.SetButtonText(bar.resetButton, L.OPTIONS_RESET_PAGE, SIDEBAR_BUTTON_MIN_WIDTH)
-        end
-        if setMeasuredText(bar.undoButton, "SetText", L.OPTIONS_RESET_UNDO) then
-          Widgets.SetButtonText(bar.undoButton, L.OPTIONS_RESET_UNDO, SIDEBAR_BUTTON_MIN_WIDTH)
-        end
-        bar.updateButtons()
-      end, bar.parent)
-      relayoutSidebar(bar)
+      return shownTab
     end
 
+    -- Gruppen der Navigation aus options.groups/pinned: { label = Locale-Key oder nil, pages = { Seiten } }; Seiten ohne
+    -- Gruppe landen in der Gruppe mit rest = true (sonst in einer eigenen ohne Überschrift), angeheftete zuletzt
+    function builder.NavOrder()
+      local byKey, placed, pinned = {}, {}, {}
+      for _, entry in ipairs(pages) do byKey[entry.key] = entry end
+      for _, key in ipairs(options.pinned or {}) do pinned[key] = true end
+      local order, rest = {}, nil
+      for _, definition in ipairs(options.groups or {}) do
+        local group = { label = definition.label, pages = {} }
+        table.insert(order, group)
+        rest = rest or (definition.rest and group or nil)
+        for _, key in ipairs(definition.pages or {}) do
+          local entry = byKey[key]
+          if entry and not placed[entry] and not pinned[key] then
+            placed[entry] = true
+            table.insert(group.pages, entry)
+          end
+        end
+      end
+      if not rest then
+        rest = { pages = {} }
+        table.insert(order, rest)
+      end
+      local tail = { pages = {} }
+      for _, entry in ipairs(pages) do
+        if pinned[entry.key] then
+          table.insert(tail.pages, entry)
+        elseif not placed[entry] then
+          table.insert(rest.pages, entry)
+        end
+      end
+      table.insert(order, tail)
+      local result = {}
+      for _, group in ipairs(order) do
+        if #group.pages > 0 then
+          for _, entry in ipairs(group.pages) do entry.group = group end
+          table.insert(result, group)
+        end
+      end
+      return result
+    end
+
+    -- Eintrag der Navigation: fest breit, Text links, zu lange Texte (fr/es) laufen mit "..." aus
+    local function placeNavButton(button, indent, y)
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", nav.content, "TOPLEFT", indent, -y)
+      button:SetSidebar(nav.listWidth - indent)
+      button:SetSize(nav.listWidth - indent, V2.NAV_ROW - Widgets.LINE_GAP)
+      button.label:SetWidth(nav.listWidth - indent - V2.NAV_LABEL_RESERVE)
+      button.label:SetJustifyH("LEFT")
+      button.label:SetWordWrap(false)
+      button:Show()
+    end
+
+    -- Navigation anordnen: Gruppen mit ihren Seiten; die gezeigte Seite klappt ihre Unterseiten darunter auf
+    function layoutNav()
+      if not nav.order then return end
+      local y, labels = 0, 0
+      for _, group in ipairs(nav.order) do
+        if group.label then
+          labels = labels + 1
+          if y > 0 then y = y + Widgets.GROUP_GAP end
+          local text = nav.groupLabels[labels]
+          if not text then
+            text = nav.content:CreateFontString(nil, "OVERLAY", ns.Theme.Font("note"))
+            text:SetJustifyH("LEFT")
+            nav.groupLabels[labels] = text
+          end
+          text:ClearAllPoints()
+          text:SetPoint("TOPLEFT", nav.content, "TOPLEFT", V2.NAV_INDENT, -y - Widgets.LINE_GAP)
+          text.group = group
+          if host.db() then text:SetText(L[group.label]) end  -- beim Laden noch keine Sprache (der Refresh setzt sie)
+          text:SetTextColor(unpack(ns.Theme.COLORS.note))
+          text:Show()
+          y = y + V2.NAV_GROUP_ROW
+        end
+        for _, entry in ipairs(group.pages) do
+          if tabsHidden then
+            entry.tabButton:Hide()
+          else
+            placeNavButton(entry.tabButton, 0, y)
+            y = y + V2.NAV_ROW
+          end
+          for _, bar in ipairs(sidebars) do
+            if bar.tab == entry then
+              for _, sub in ipairs(bar.entries) do
+                local indent = tabsHidden and 0 or V2.NAV_INDENT
+                placeNavButton(sub.button, indent, y)  -- auch verborgene behalten Anker und Breite
+                if entry == shownTab and sub.visible ~= false then
+                  y = y + V2.NAV_ROW
+                else
+                  sub.button:Hide()
+                end
+              end
+            end
+          end
+        end
+      end
+      for i = labels + 1, #nav.groupLabels do nav.groupLabels[i]:Hide() end
+      nav.content:SetHeight(math.max(y, 1))
+    end
+
+    -- Seitenkopf: Pfad, Titel und "Seite zurücksetzen (n)" (n = Einstellungen der Seite, die vom Standard abweichen; bei
+    -- 0 gesperrt) samt "Rückgängig" nach einem Zurücksetzen
+    function updateHeader()
+      local entry = currentEntry()
+      if not (entry and pageHeader.resetButton) then return end
+      local reset, undo = pageHeader.resetButton, pageHeader.undoButton
+      local count = changedCount(entry.frame)
+      reset:SetShown(#resetsOfPage(entry) > 0)
+      reset:SetEnabled(count > 0)
+      if not host.db() then return end  -- vor dem Login sind die Texte noch nicht bereit (der erste Refresh setzt sie)
+      pageHeader.title:SetText(L[entry.key])
+      local group = shownTab.group and shownTab.group.label and L[shownTab.group.label]
+      local path = entry ~= shownTab and L[shownTab.key] or nil
+      pageHeader.path:SetText(group and path and group .. " > " .. path or group or path or "")
+      local text = count > 0 and string.format("%s (%d)", L.OPTIONS_RESET_PAGE, count) or L.OPTIONS_RESET_PAGE
+      -- Breite für zwei Ziffern fest (nur bei neuem Text messen): eine Zähleränderung misst und ordnet nichts neu an
+      if pageHeader.resetBase ~= L.OPTIONS_RESET_PAGE then
+        pageHeader.resetBase = L.OPTIONS_RESET_PAGE
+        Widgets.SetButtonText(reset, string.format("%s (%d)", L.OPTIONS_RESET_PAGE, 99), RESET_BUTTON_MIN_WIDTH)
+        layoutStale = true
+      end
+      reset:SetText(text)
+      undo:SetShown(backups[entry] ~= nil)
+    end
+
+    local function createHeaderButtons()
+      local reset = Widgets.CreateButton(pageHeader, RESET_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
+        local entry = currentEntry()
+        if entry then confirmReset(L[entry.key], entry.key) end
+      end)
+      local undo = Widgets.CreateButton(pageHeader, RESET_BUTTON_MIN_WIDTH, BUTTON_HEIGHT, function()
+        local entry = currentEntry()
+        if entry then builder.UndoReset(entry.key) end
+      end)
+      pageHeader.resetButton, pageHeader.undoButton = reset, undo
+      reset:SetNeutral(true)
+      undo:SetNeutral(true)
+      reset:SetPoint("TOPRIGHT", pageHeader, "TOPRIGHT", -V2.PAGE_X, -(Widgets.SECTION_GAP - Widgets.LINE_GAP))
+      undo:SetPoint("RIGHT", reset, "LEFT", -BUTTON_ROW_GAP, 0)
+      addTooltip(reset, "OPTIONS_RESET_PAGE_TIP", localized("OPTIONS_RESET_PAGE"))
+      addTooltip(undo, "OPTIONS_RESET_UNDO_TIP", localized("OPTIONS_RESET_UNDO"))
+      addRefresher(function()
+        if setMeasuredText(undo, "SetText", L.OPTIONS_RESET_UNDO) then
+          Widgets.SetButtonText(undo, L.OPTIONS_RESET_UNDO, RESET_BUTTON_MIN_WIDTH)
+        end
+        updateHeader()
+      end, nil)
+    end
+    createHeaderButtons()
+
     -------------------------------------------------------------------------
-    -- Schalter "Erweitert" oben rechts neben dem Schließen-Knopf (Roadmap 402)
+    -- Schalter "Erweitert" unten in der Navigation (Roadmap 402)
     -------------------------------------------------------------------------
     if options.advanced then
-      local mode = Widgets.CreateCheckbox(panel, function(checked) options.advanced.set(checked) end)
+      local mode = Widgets.CreateSwitch(nav.frame, function(checked) options.advanced.set(checked) end)
       builder.modeCheckbox = mode
+      mode:SetPoint("BOTTOMLEFT", nav.frame, "BOTTOMLEFT", V2.NAV_PAD, V2.NAV_PAD)
+      nav.bottomInset = V2.NAV_PAD + Widgets.ROW_COMPACT + Widgets.GROUP_GAP
+      anchorNavScroll()
       addTooltip(mode, options.advanced.label .. "_TIP", localized(options.advanced.label))
       addRefresher(function(db)
         mode:SetChecked(isAdvanced(db))
         if setMeasuredText(mode.label, "SetText", L[options.advanced.label]) then
           mode:SetHitRectInsets(0, -(Widgets.CHECKBOX_LABEL_GAP + mode.label:GetStringWidth()), 0, 0)
-          mode:ClearAllPoints()
-          mode:SetPoint("RIGHT", windowHeader.close, "LEFT", -(HEADER_GAP + Widgets.CHECKBOX_LABEL_GAP + mode.label:GetStringWidth()), 0)
-          searchBox:ClearAllPoints()
-          searchBox:SetPoint("RIGHT", mode, "LEFT", -HEADER_GAP, 0)
         end
       end, nil)
     end
-
 
     -- Erster Refresh nach dem Laden: Position und zuletzt gezeigte Seite; fehlt die Seite (anderer Client, Modus
     -- "Einfach", Reiter nicht geladen), bleibt bzw. springt die Seitenleiste auf die erste sichtbare

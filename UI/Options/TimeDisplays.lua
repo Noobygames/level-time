@@ -4,7 +4,7 @@ local _, ns = ...
 local O = ns.OptionsCore
 local L = ns.L
 local addPage, finishPage, addSection, addSlider = O.addPage, O.finishPage, O.addSection, O.addSlider
-local addToggles, addButton, addHint, addSubPage = O.addToggles, O.addButton, O.addHint, O.addSubPage
+local addToggles, addHint, addSubPage = O.addToggles, O.addHint, O.addSubPage
 local finishSubPages, toggle, dependent, advanced = O.finishSubPages, O.toggle, O.dependent, O.advanced
 local addFrameScaleSlider = O.addFrameScaleSlider
 
@@ -12,7 +12,12 @@ local addFrameScaleSlider = O.addFrameScaleSlider
 -- Zurücksetzen übernimmt der Edit-Modus (Button unten)
 local function addTimerDisplayControls(prefix, display, frameId)
   addFrameScaleSlider(prefix .. "_SCALE", frameId, nil, true)
-  addButton(prefix .. "_PREVIEW", function() display.Preview() end)
+  -- Jeder Klick zeigt den nächsten Zustand (Hinweis, Countdown, fertig); endet nach Ablauf, Seitenwechsel oder Schließen
+  O.builder.AddPreviewButton(prefix .. "_PREVIEW", {
+    next = function() display.Preview() end,
+    stop = function() display.StopPreview() end,
+    active = function() return display.IsPreviewing() end,
+  })
 end
 
 addPage("OPTIONS_TAB_TIME_DISPLAYS")
@@ -79,8 +84,6 @@ if ns.Transports.IsAvailable() then
     dependent(toggle("TRANSPORT_SHARE_TOGGLE", "transportShare"), "transportTimers"),
   })
   addHint("TRANSPORT_NAMEPLATE_HINT")
-  addFrameScaleSlider("TRANSPORT_SCALE", "transport", nil, true)
-  O.addFramePreview("TRANSPORT_PREVIEW", "transport")
 end
 
 O.runExtensions("OPTIONS_TAB_TIME_DISPLAYS")

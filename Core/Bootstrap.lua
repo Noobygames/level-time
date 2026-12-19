@@ -13,6 +13,10 @@ local function makeInert(namespace)
     __add = swallow, __sub = swallow, __mul = swallow, __div = swallow, __unm = swallow })
   for key in pairs(namespace) do namespace[key] = nil end
   setmetatable(namespace, getmetatable(inert))
+  -- Marke für Dateien, die Fenster anlegen (UI/*Window.lua, RunLootList, RunTimeline): "if ns.CORE_MISSING then return end".
+  -- Im normalen Namespace nie gesetzt (nil); im Platzhalter ist jeder Schlüssel wahr, rawset macht es ausdrücklich.
+  -- Gilt gleich für ns.INERT in BattleTime/Core/Bootstrap.lua.
+  rawset(namespace, "CORE_MISSING", true)
 end
 
 -- Einmalige Meldung nach dem Login (Chat steht dann; beim Laden ginge sie im Login-Rauschen unter). Wie makeInert

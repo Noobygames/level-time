@@ -69,11 +69,11 @@ local function createOverlay(entry)
     if side == "TOP" or side == "BOTTOM" then
       line:SetPoint(side .. "LEFT")
       line:SetPoint(side .. "RIGHT")
-      line:SetHeight(1)
+      Theme.SetPixelSize(line, nil, 1)
     else
       line:SetPoint("TOP" .. side)
       line:SetPoint("BOTTOM" .. side)
-      line:SetWidth(1)
+      Theme.SetPixelSize(line, 1)
     end
     overlay.lines[side] = line
   end

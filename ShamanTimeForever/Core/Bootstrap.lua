@@ -43,6 +43,7 @@ ns.CT_OPTS = {
   class = "SHAMAN",  -- für andere Klassen bleibt das Addon still (ClassSets.Active)
   slashId = "SHAMANTIMEFOREVER",  -- Schlüssel in SlashCmdList
   tab = "OPTIONS_TAB_SHAMANTIMEFOREVER",  -- Reiter in Level Time (Text = Addon-Name)
+  intro = "STF_INTRO",  -- Hinweis oben auf der ersten Seite
   icon = "Interface\\Icons\\Ability_Shaman_Stormstrike",  -- Sturmschlag: Minimap-Knopf und Reiter (wie ## IconTexture)
 }
 

@@ -104,7 +104,8 @@ local function addTooltipLine(tooltip, questID)
   if not isEnabled(ns.db) or type(questID) ~= "number" or ns.IsSecret(questID) then return end
   local line = DungeonQuestTags.TooltipLine(questID)
   if not line then return end
-  tooltip:AddLine(line, ns.Theme.RGB(TAG_COLOR))
+  local r, g, b = ns.Theme.RGB(TAG_COLOR)
+  tooltip:AddLine(line, r, g, b, true)
   tooltip:Show()  -- Größe nach der neuen Zeile anpassen
 end
 

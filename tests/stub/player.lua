@@ -109,3 +109,9 @@ function IsModifiedClick() return state.modifiedClick == true end
 function GetCVar(name) return (state.cvars or {})[name] end
 function SetCVar(name, value) state.cvars = state.cvars or {}; state.cvars[name] = tostring(value) end
 function GetCVarBool(name) return GetCVar(name) == "1" end
+
+-- Blizzards PixelUtil: Mindestgroesse 1 Pixel, sonst unveraendert (Skalierung 1)
+PixelUtil = {
+  SetWidth = function(region, width, minPixels) region:SetWidth(math.max(width, minPixels or 0)) end,
+  SetHeight = function(region, height, minPixels) region:SetHeight(math.max(height, minPixels or 0)) end,
+}

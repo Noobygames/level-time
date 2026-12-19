@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schiffe und Zeppeline: Kartensymbole</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<!-- LT-806: Schiffe und Zeppeline auf Weltkarte und Minimap-Rand (UI/TransportWorldMap.lua, UI/TransportMinimap.lua, Tooltip UI/TransportDisplay.lua).
+     Eigene Plaketten im Hausstil (Goldring, dunkle Scheibe), Bilder project/transport/*.png = verkleinerte Master aus tools/sprites/transport.
+     Im Spiel: Media/Transport/<Art><32|64|128|256>.tga, gewählt nach echter Bildschirmgröße (UI-Texturen ohne Mipmaps).
+     Weltkarte 28 Einheiten, Minimap-Rand 20 Einheiten; gleiche Bildschirmgröße bei jedem Zoom (Lib/MapPins.lua). Symbol überfahren = Tooltip, Zeit zählt mit. -->
+<div style="width: 1100px; height: 700px; box-sizing: border-box; background: rgba(8,8,10,0.95); padding: 24px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #f2f2f2; display: flex; flex-direction: column; gap: 16px">
+
+  <span style="font-size: 16px; font-weight: 700; color: #ffd100">Schiffe und Zeppeline: Kartensymbole</span>
+
+  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #333; padding-bottom: 16px">
+    <span style="width: 88px; color: #9fb3a8; font-weight: 600">Kartenzoom</span>
+    <sc-for list="{{zooms}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" title="{{o.tip}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+    <span style="width: 24px"></span>
+    <span style="width: 88px; color: #9fb3a8; font-weight: 600">Hintergrund</span>
+    <sc-for list="{{bgs}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" title="{{o.tip}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+  </div>
+
+  <div style="display: flex; gap: 24px; flex: 1; min-height: 0">
+    <!-- Weltkarte: Symbole bleiben gleich groß, die Karte darunter zoomt -->
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="color: #9fb3a8; font-weight: 600">Weltkarte (Tirisfal), Symbol 28</span>
+      <div style="{{mapBox}}">
+        <div style="{{mapArt}}"></div>
+        <span style="{{labelBrill}}">BRILL</span>
+        <span style="{{labelDock}}">ZEPPELINTÜRME</span>
+        <sc-for list="{{mapPins}}" as="p" hint-placeholder-count="2">
+          <div title="Im Spiel: überfahren. Hier: klicken." onClick="{{p.pick}}" style="{{p.style}}"></div>
+        </sc-for>
+        <sc-if value="{{tip.shown}}" hint-placeholder-val="{{ false }}">
+          <div style="{{tip.style}}">
+            <span style="font-weight: 600; color: #ffffff">{{tip.title}}</span>
+            <sc-for list="{{tip.lines}}" as="l" hint-placeholder-count="2"><span style="color: #5fa8ff">{{l}}</span></sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <span style="color: #8a8a8a; font-size: 12px">Symbol anklicken (im Spiel: überfahren): Tooltip mit Ziel und Zeit, zählt mit. Zwei Türme dicht beieinander: zwei Symbole.</span>
+    </div>
+
+    <!-- Minimap: ferne Anleger als blasse Plakette am Rand, darunter die Zeit bis zur Abfahrt -->
+    <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0">
+      <span style="color: #9fb3a8; font-weight: 600">Minimap, Symbol 20</span>
+      <div style="position: relative; width: 200px; height: 220px">
+        <div style="position: absolute; left: 10px; top: 10px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #7d8f4a, #4a5a2a 70%, #2e3a1a); box-shadow: 0 0 0 6px #8a6a2a, 0 0 0 8px #2a1e08"></div>
+        <div style="position: absolute; left: 96px; top: 96px; width: 8px; height: 8px; background: #ffd100; transform: rotate(45deg)"></div>
+        <sc-for list="{{miniPins}}" as="p" hint-placeholder-count="2">
+          <div style="{{p.box}}">
+            <div title="Im Spiel: überfahren. Hier: klicken." onClick="{{p.pick}}" style="{{p.style}}"></div>
+            <span style="{{p.textStyle}}">{{p.text}}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{miniTip.shown}}" hint-placeholder-val="{{ false }}">
+          <div style="{{miniTip.style}}">
+            <span style="font-weight: 600; color: #ffffff">{{miniTip.title}}</span>
+            <sc-for list="{{miniTip.lines}}" as="l" hint-placeholder-count="1"><span style="color: #5fa8ff">{{l}}</span></sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <span style="color: #8a8a8a; font-size: 12px">Nah: volle Deckkraft, fern: blass am Rand in Richtung des Anlegers.</span>
+
+      <!-- Größen: im Spiel liegen vier Bilder je Art, gewählt nach echter Bildschirmgröße -->
+      <span style="color: #9fb3a8; font-weight: 600; margin-top: 8px">Bildgrößen im Spiel</span>
+      <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap">
+        <sc-for list="{{sizes}}" as="z" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 4px; align-items: center">
+            <div style="display: flex; gap: 4px; align-items: flex-end">
+              <div style="{{z.zeppelin}}"></div><div style="{{z.ship}}"></div>
+            </div>
+            <span style="{{z.labelStyle}}">{{z.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <span style="color: #8a8a8a; font-size: 12px">{{sizeNote}}</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { zoom: 1, bg: 0, hover: null };
+  }
+  static ZOOMS = [['Klein', 0.6], ['Normal', 1], ['Groß', 1.8]];
+  static BGS = [['Spielnah', 'radial-gradient(circle at 60% 55%, #a7a05a, #7e8a3e 35%, #5e6a2a 60%, #b08a4a 85%)'], ['Hell', '#e8e2cc'], ['Dunkel', '#1a1a16']];
+  // Anleger auf der Karte (0..1) mit Tooltip wie TransportDisplay.ShowTooltip (Kurzform "Nach X" / "Ankunft aus X")
+  static DOCKS = [
+    { kind: 'Zeppelin', x: 0.58, y: 0.56, title: 'Tirisfal', lines: ['Nach Schlingendorntal: 2m 24s', 'Ankunft aus Schlingendorntal: 3m 0s'] },
+    { kind: 'Zeppelin', x: 0.615, y: 0.6, title: 'Tirisfal', lines: ['Nach Orgrimmar: 4m 57s', 'Ankunft aus Orgrimmar: 1m 12s'] },
+  ];
+  static MINI = [
+    { kind: 'Zeppelin', x: 128, y: 70, near: true, text: '1m 20s', title: 'Tirisfal', lines: ['Nach Orgrimmar: 1m 20s'] },
+    { kind: 'Ship', x: 6, y: 120, near: false, text: '?', title: 'Menethil-Hafen', lines: ['Abfahrtszeiten noch unbekannt: fahre die Strecke einmal mit.'] },
+  ];
+  btn(label, active, pick, tip) {
+    return {
+      label, pick, tip: tip || '',
+      style: 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; color: ' + (active ? '#ffd100' : '#f2f2f2') + '; background: ' + (active ? '#3a2e0c' : '#1d1d1d') + '; border: 1px solid ' + (active ? '#ffd100' : '#555')
+    };
+  }
+  icon(kind, size) {
+    return 'width: ' + size + 'px; height: ' + size + 'px; background: url(transport/' + kind + '.png) center / contain no-repeat; flex: none;';
+  }
+  renderVals() {
+    const s = this.state, W = 520, H = 400, zoom = Component.ZOOMS[s.zoom][1];
+    // Karte zoomt um den Turm, die Symbole bleiben 28 groß
+    const cx = 0.6, cy = 0.58;
+    const at = (x, y) => [W / 2 + (x - cx) * W * zoom, H / 2 + (y - cy) * H * zoom];
+    // Klick schaltet den Tooltip (im Spiel: Überfahren)
+    const same = (h) => s.hover && s.hover.list === h.list && s.hover.i === h.i;
+    const hover = (h) => () => this.setState({ hover: same(h) ? null : h });
+    const mapPins = Component.DOCKS.map((d, i) => {
+      const p = at(d.x, d.y);
+      return { pick: hover({ list: 'map', i }),
+        style: 'position: absolute; left: ' + (p[0] - 14) + 'px; top: ' + (p[1] - 14) + 'px; cursor: pointer; ' + this.icon(d.kind, 28) };
+    });
+    let tip = { shown: false, style: '', title: '', lines: [] };
+    if (s.hover && s.hover.list === 'map') {
+      const d = Component.DOCKS[s.hover.i], p = at(d.x, d.y);
+      tip = { shown: true, title: d.title, lines: d.lines,
+        style: 'position: absolute; left: ' + (p[0] + 18) + 'px; top: ' + (p[1] - 10) + 'px; max-width: 420px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; z-index: 2' };
+    }
+    const miniPins = Component.MINI.map((m, i) => ({
+      box: 'position: absolute; left: ' + m.x + 'px; top: ' + m.y + 'px; display: flex; flex-direction: column; align-items: center; gap: 0',
+      style: this.icon(m.kind, 20) + 'cursor: pointer; opacity: ' + (m.near ? 1 : 0.55),
+      pick: hover({ list: 'mini', i }),
+      text: m.text, textStyle: 'font-size: 12px; color: #ffffff; text-shadow: 0 0 2px #000, 0 0 2px #000; opacity: ' + (m.near ? 1 : 0.7)
+    }));
+    // Minimap-Pin: derselbe Tooltip (TransportDisplay.ShowTooltip)
+    let miniTip = { shown: false, style: '', title: '', lines: [] };
+    if (s.hover && s.hover.list === 'mini') {
+      const m = Component.MINI[s.hover.i];
+      miniTip = { shown: true, title: m.title, lines: m.lines,
+        style: 'position: absolute; left: ' + (m.x + 26) + 'px; top: ' + (m.y - 6) + 'px; max-width: 420px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; z-index: 2' };
+    }
+    return {
+      zooms: Component.ZOOMS.map((z, i) => this.btn(z[0], i === s.zoom, () => this.setState({ zoom: i }), 'Zoom der Weltkarte: die Symbole bleiben gleich groß.')),
+      bgs: Component.BGS.map((b, i) => this.btn(b[0], i === s.bg, () => this.setState({ bg: i }), 'Kartengrund zum Prüfen der Lesbarkeit.')),
+      mapBox: 'position: relative; width: ' + W + 'px; height: ' + H + 'px; border: 1px solid #555; border-radius: 6px; overflow: hidden; flex: none',
+      mapArt: 'position: absolute; left: ' + (W / 2 - cx * W * zoom) + 'px; top: ' + (H / 2 - cy * H * zoom) + 'px; width: ' + (W * zoom) + 'px; height: ' + (H * zoom) + 'px; background: ' + Component.BGS[s.bg][1],
+      labelBrill: 'position: absolute; left: ' + (at(0.5, 0.3)[0] - 20) + 'px; top: ' + at(0.5, 0.3)[1] + 'px; font-size: 12px; font-weight: 700; color: #f2e6c0; text-shadow: 0 0 3px #000; letter-spacing: 1px',
+      labelDock: 'position: absolute; left: ' + (at(0.66, 0.68)[0]) + 'px; top: ' + at(0.66, 0.68)[1] + 'px; font-size: 12px; color: #f2e6c0; text-shadow: 0 0 3px #000',
+      mapPins, tip, miniPins, miniTip,
+      sizes: [32, 64, 128, 256].map((px, i) => ({
+        zeppelin: this.icon('Zeppelin', [24, 32, 48, 64][i]), ship: this.icon('Ship', [24, 32, 48, 64][i]),
+        label: px + ' px', labelStyle: 'color: #c8c8c8'
+      })),
+      sizeNote: 'Je Art vier Bilder (32, 64, 128, 256 px); gewählt wird das kleinste, das die echte Pixelgröße abdeckt (Auflösung, UI-Skalierung, Kartenzoom).'
+    };
+  }
+}
+</script>
+</body>
+</html>

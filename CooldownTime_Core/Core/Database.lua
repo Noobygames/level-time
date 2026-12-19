@@ -1,6 +1,7 @@
 -- Gespeicherte Daten: CooldownTimeDB = { settings = { language, disabled = { [Regel-Id] = true }, learned = { [Regel-Id] =
 -- { [Spell-ID] = true } }, noSound/noGlow = { [Regel-Id] = true }, ruleCfg, seeded, iconSize, soundFile, minimap = { hide, angle },
--- cdBarShow/cdIconSize/cdSpacing/cdGrow/cdOnlyActive/cdTrinkets/cdSpells/cdItems/cdHidden/cdPicked/cdGroups (Leiste), frames = { ... } } }.
+-- cdBarShow/cdIconSize/cdSpacing/cdGrow/cdOnlyActive/cdTrinkets/cdPrepShow/cdPrepRemind/
+-- cdSpells/cdItems/cdHidden/cdPicked/cdGroups (Leiste), frames = { ... } } }.
 -- Gelernte Aura-IDs gelten für alle Charaktere (Ränge sind dieselben).
 CooldownTimeCore.Define("Core/Database", function(_, ns)
 
@@ -18,13 +19,15 @@ ns.RegisterDefaults({
     actionGlow = true,  -- Hauptschalter: gewählte Zauber auf der Aktionsleiste leuchten (Assist/ActionGlow.lua)
     soundFile = 567397,  -- Datei-ID Schlachtzugswarnung (UI/SoundList.lua)
     cdBarShow = true,  -- Abklingzeit-Leiste (Assist/CooldownBar.lua)
-    cdIconSize = 32,
+    cdIconSize = 40,  -- Kern-Zeile; die Nebenzeile ist 8 kleiner
     cdSpacing = 4,
     cdGrow = "right",  -- right, left, up, down
-    cdOnlyActive = true,  -- nur Zauber mit laufender Abklingzeit zeigen (ruhige Leiste)
+    cdOnlyActive = false,  -- true: nur Zauber mit laufender Abklingzeit zeigen (Lücken schließen sich); sonst feste Plätze;
     cdReadyGlow = true,  -- kurzes Leuchten, wenn ein Zauber bereit wird (nur lesbare Werte)
     cdSortByRemaining = false,  -- kürzeste Restzeit zuerst (nur lesbare Werte)
     cdTrinkets = true,  -- Schmuck mit Benutzen-Effekt (Plätze 13/14) auf der Leiste
+    cdPrepShow = true,  -- Vorbereitungs-Zeile: Essen, Elixier, Waffenöl, nur außerhalb des Kampfs (Assist/PrepBar.lua)
+    cdPrepRemind = true,  -- beim Betreten eines Dungeons einmal melden, was fehlt
     cdSpells = {},  -- eigene Zauber der Leiste (Spell-IDs)
     cdItems = {},  -- eigene Gegenstände der Leiste (Item-IDs, nur im Besitz gezeigt)
     cdHidden = {},  -- ausgeblendete Voreinstellungen: [niedrigste Rang-ID] = true
@@ -37,6 +40,7 @@ ns.RegisterDefaults({
     abSpacing = 4,
     abGrow = "right",  -- right, left, up, down
     saEnabled = true,  -- Stapel-Auren: Bild-Kranz um den Charakter (Assist/StackAuras.lua)
+    saPulseEndless = true,  -- Stufe Max pulsiert, solange sie gilt (aus: nur wenige Durchgänge, AlertEffects.Pulse)
     saStyle = {},  -- [Regel-Id] = Stil 1..AuraSprites.STYLES der gewählten Schadensart; leer = Vorgabe der Definition
     saTheme = {},  -- [Regel-Id] = Thema (AuraSprites.THEMES); leer = Vorgabe der Definition
     saLayout = {},  -- [Regel-Id] = Anordnung (AuraSprites.SHAPES); leer = Vorgabe der Definition

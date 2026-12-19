@@ -19,16 +19,16 @@ local Theme = LT.Theme
 local BingoEditor = {}
 ns.BingoEditor = BingoEditor
 
-local SIZE_TABS_TOP = -26
-local TAB_GAP = 14
-local GRID_TOP = -50
+local SIZE_TABS_TOP = -24
+local TAB_GAP = 16
+local GRID_TOP = -48
 local GRID_SIDE = 260
-local CELL_GAP = 3
-local CELL_TEXT_INSET = 3
-local COLUMN_GAP = 16
+local CELL_GAP = Widgets.LINE_GAP
+local CELL_TEXT_INSET = Widgets.LINE_GAP
+local COLUMN_GAP = Widgets.SECTION_GAP
 local TABLE_HEIGHT = 330
-local CONTROLS_GAP = 10
-local ERROR_HEIGHT = 18         -- Fehlerzeile zwischen Knöpfen und Warnung
+local CONTROLS_GAP = Widgets.GROUP_GAP
+local ERROR_HEIGHT = 20         -- Fehlerzeile zwischen Knöpfen und Warnung
 local ALPHA = { selected = 0.6, picked = 0.45, random = 0.85, free = 0.55 }
 local CELL_COLORS = { selected = "accent", picked = "info", random = "surface", free = "success" }
 local SIZE_LABELS = { [3] = "SG_BINGO_3", [5] = "SG_BINGO_5" }

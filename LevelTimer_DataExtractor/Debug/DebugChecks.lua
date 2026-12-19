@@ -842,6 +842,9 @@ local combatLogEvents = { count = ns.Client.CombatLogEventInfo and 0 or "forbidd
 if ns.Client.CombatLogEventInfo then
   X.On("COMBAT_LOG_EVENT_UNFILTERED", function() combatLogEvents.count = combatLogEvents.count + 1 end)
 end
+-- PLAYER_SWING selbst zählen: der Schwungtimer meldet seine Quelle nur, wenn seine Einstellung an ist
+local playerSwings = { count = 0 }
+if C_SwingTimer then X.On("PLAYER_SWING", function() playerSwings.count = playerSwings.count + 1 end) end
 check("LT267.combatlog.api", function()
   local restricted
   if C_CombatLog and C_CombatLog.IsCombatLogRestricted then
@@ -854,6 +857,7 @@ check("LT267.combatlog.api", function()
     deathCause = ns.Client.CombatLogEventInfo and "combatlog" or ns.DeathRecap.IsAvailable() and "deathrecap" or "none",
     bossDeaths = ns.InstanceBosses.DeathSource(),
     swing = ns.SwingTimer.Status().swingSource or (C_SwingTimer and "player_swing pending" or "fallback"),
+    playerSwingEvents = C_SwingTimer and playerSwings.count or nil, swingTimerOn = ns.db.swingTimer,
     extractorSpells = X.CombatSpells.Status().api }
 end)
 
@@ -1068,6 +1072,50 @@ check("LT10.mechanics.mouseover", function()
     npcID = npcID, mechanics = mechanics and #mechanics or 0, available = ns.MechanicTips.IsAvailable(),
     instanceType = readable(instanceType) }
 end)
+
+-- LT-808 (/lt debug check mit der Maus über einem Gegner im Dungeon, außerhalb des Kampfs): Name und GUID sind dort
+-- geheim. Ist wenigstens der Text, den Blizzard in den Tooltip schreibt, lesbar (erste Zeile GameTooltipTextLeft1
+-- oder C_TooltipInfo.GetUnit)? Dann könnte der Kill-Zähler den Namen von dort nehmen.
+check("LT808.tooltip.text", function()
+  local unit = "mouseover"
+  local line = _G.GameTooltipTextLeft1
+  local text = line and method(line, "GetText")
+  local data = read("C_TooltipInfo.GetUnit", unit)
+  local first = type(data) == "table" and type(data.lines) == "table" and data.lines[1]
+  local _, instanceType = GetInstanceInfo()
+  return { exists = read("UnitExists", unit), nameSecret = ns.IsSecret(api("UnitName") and UnitName(unit)),
+    guidSecret = ns.IsSecret(api("UnitGUID") and UnitGUID(unit)), tooltipShown = GameTooltip:IsShown(),
+    lineText = plain(text), infoAvailable = api("C_TooltipInfo.GetUnit") ~= nil,
+    infoText = first and plain(first.leftText) or "nil", inCombat = read("InCombatLockdown"),
+    instanceType = readable(instanceType) }
+end)
+
+-- LT-808 Probe (läuft mit /lt debug log von selbst): bei jedem Gegner-Tooltip in einer Instanz, ob Name, GUID, erste
+-- Tooltip-Zeile und C_TooltipInfo-Zeile lesbar sind. Je Kombination (Instanzart, Kampf, Lesbarkeit) einmal je Sitzung,
+-- damit das Log nicht bei jedem Mausüberfahren wächst.
+local tooltipTextSeen = {}
+local function probeTooltipText()
+  if not DebugLog.IsEnabled() or not GameTooltip:IsShown() then return end
+  local unit = "mouseover"
+  local isPlayer = api("UnitIsPlayer") and UnitIsPlayer(unit)
+  if ns.IsSecret(isPlayer) or isPlayer or not read("UnitExists", unit) then return end
+  local inInstance, instanceType = IsInInstance()
+  if not readable(inInstance) then return end
+  local line = _G.GameTooltipTextLeft1
+  local text = line and method(line, "GetText")
+  local data = read("C_TooltipInfo.GetUnit", unit)
+  local first = type(data) == "table" and type(data.lines) == "table" and data.lines[1]
+  local result = { instanceType = readable(instanceType), inCombat = read("InCombatLockdown") == true,
+    nameSecret = ns.IsSecret(UnitName(unit)), guidSecret = ns.IsSecret(UnitGUID(unit)),
+    lineSecret = ns.IsSecret(text), infoSecret = first and ns.IsSecret(first.leftText) or "none" }
+  local key = DebugLog.Encode(result)
+  if tooltipTextSeen[key] then return end
+  tooltipTextSeen[key] = true
+  -- lesbarer Text gehört mit ins Log: daran sieht man, ob es wirklich der Name ist
+  result.lineText, result.infoText = plain(text), first and plain(first.leftText) or "nil"
+  write({ area = "event", event = "LT808.tooltip.text", extra = result })
+end
+ns.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() C_Timer.After(0, probeTooltipText) end)
 
 -- LT-52 (/lt debug check nach ein paar Kämpfen in einem Dungeon): sind die Quell-GUIDs im Kampflog lesbar
 -- (npcSources > 0) oder geheim (secretGuids), liefert es Zauber-IDs (nameKeys = Zauber ohne ID)?
@@ -2322,6 +2370,34 @@ check("LT666.cd.barState", function()
     onlyActive = CT.db.cdOnlyActive, buttons = buttons }
 end)
 
+-- LT-798 (/lte check, Leiste sichtbar, Zauber mit Abklingzeit in Kampf wirken, warten bis er fertig ist, erneut prüfen):
+-- kommt der goldene Bereit-Ring nach einem geheimen Cooldown im Kampf ohne neues Ereignis zurück? Erwartet: beim bereiten
+-- Symbol ring shown=true und ringAlpha 1, beim laufenden ringAlpha 0 (Alpha-Kurve), ohne dass etwas dazwischen feuerte.
+check("LT798.cd.readyCurve", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local state = CT.CooldownBar.State()
+  local buttons = {}
+  for index, spellId in ipairs(state.spellIds) do
+    local button = state.buttons[index]
+    buttons[index] = { spellId = spellId, ringShown = plain(button.ring:IsShown()), ringAlpha = plain(button.ring:GetAlpha()),
+      time = plain(button.time:GetText()), swipe = plain(button.cooldown:IsShown()) }
+  end
+  return { inCombat = InCombatLockdown(), secretDisplay = CT.SecretDisplay.Supported(), buttons = buttons }
+end)
+
+-- LT-798 (/lte check, im Kampf mit eigenem Buff, nach einem Buff-Wechsel): behalten die Knöpfe von Blizzards Containern
+-- Zuschnitt und Rand nach UpdateAllAuras? Erwartet: je Knopf crop 0.08/0.92 und inset 1, Größe = abIconSize.
+check("LT798.auras.containerStyle", function()
+  if not CT then return { available = false, reason = "CooldownTime not loaded" } end
+  local buttons = {}
+  for index, entry in ipairs(CT.AuraBar.ContainerStyle()) do
+    buttons[index] = { row = entry.row, size = plain(entry.size), inset = plain(entry.inset),
+      crop = plain(entry.crop[1]) .. "/" .. plain(entry.crop[2]) .. "/" .. plain(entry.crop[3]) .. "/" .. plain(entry.crop[4]) }
+  end
+  return { inCombat = InCombatLockdown(), restricted = plain(CT.AuraRules.Restricted()), iconSize = CT.db.abIconSize,
+    buttons = buttons }
+end)
+
 -- LT-725 (/lte check, außerhalb des Kampfs, direkt nach einem Schock): je Gruppe der Leiste Start/Dauer jedes Mitglieds;
 -- gleiche Werte = gemeinsame Abklingzeit (Gruppe zulässig). Nur lesbare Werte, geheime stehen als "<secret>".
 check("LT725.cooldowns.groups", function()
@@ -2724,4 +2800,23 @@ check("LT740.reals.reset", function()
   local clock = type(secs) == "number" and type(now) == "number" and date("%Y-%m-%d %H:%M", now + secs) or nil
   return { secondsUntilReset = plain(secs), serverTime = plain(now), resetClockLocal = clock,
     resetClockLocalHm = clock and clock:sub(-5) }
+end)
+
+-- LT-806: Schiffs- und Zeppelin-Pins auf der Minimap: aktiv, wie viele Anleger als Kandidaten, wie viele gezeigt, wie
+-- weit der nächste weg ist (nur öffentliche Funktionen von TransportMinimap und Transports)
+check("LT806.transport.minimap", function()
+  local state = ns.TransportMinimap.State()
+  local docks = 0
+  for _ in pairs(ns.Transports.Data().docks) do docks = docks + 1 end
+  return { enabled = plain(state.enabled), candidates = plain(state.candidates), shown = plain(state.shown),
+    nearestYards = plain(state.nearestYards), learnedDocks = docks, available = plain(ns.Transports.IsAvailable()) }
+end)
+
+-- Weltkarte offen: Symbole der gelernten Anleger auf der gezeigten Karte (andere Zonen rechnet MapPins um)
+check("LT806.transport.worldmap", function()
+  local map = _G.WorldMapFrame
+  local mapID = map and map.GetMapID and map:GetMapID()
+  local points = type(mapID) == "number" and not ns.IsSecret(mapID) and ns.TransportWorldMap.PointsOn(mapID) or {}
+  return { shown = plain(map and map:IsShown()), mapID = plain(mapID), stitched = plain(ns.MapCompat.Stitched()),
+    points = #points }
 end)

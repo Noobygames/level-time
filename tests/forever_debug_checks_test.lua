@@ -6,7 +6,7 @@ local function hasLine(text)
 end
 
 local CHECKS = {
-  "LT725.cooldowns.groups",
+  "LT725.cooldowns.groups", "LT806.transport.minimap", "LT806.transport.worldmap",
   "LT740.reals.currency", "LT740.reals.reset",
   "LT720.sprites.slots", "LT720.sprites.preview", "LT756.ct.icons", "LT754.glow.nativeOverlay", "LT754.glow.findButtons",
   "LT754.glow.containerAnchor", "LT754.glow.combatReanchor",
@@ -15,7 +15,7 @@ local CHECKS = {
   "LT600.bg.marks",
   "LT595.bg.widgets",
   "LT619.bg.forecast",
-  "LT626.bg.generalUnit",
+  "LT626.bg.generalUnit", "LT596.bg.matchEntries",
   "LT670.bg.carriers",
   "LT671.bg.flagState",
   "LT599.bg.flag",
@@ -38,7 +38,7 @@ local CHECKS = {
   "240.questMarks.plates", "249.trainer.cache", "268.questItem.pick", "268.questItem.bagItems",
   "269.mapCoordinates",
   "277.playHours", "279.progressCurve", "493.instances.wing",
-  "LT287.books.collected", "LT10.mechanics.mouseover", "284.splitList.lines",
+  "LT287.books.collected", "LT10.mechanics.mouseover", "LT808.tooltip.text", "284.splitList.lines",
   "246.battleground",
   "329.social.target", "329.chat.windows", "329.chat.colors", "329.classColors", "329.characterFrame", "329.minimap",
   "358.frames.positions",
@@ -70,6 +70,7 @@ local CHECKS = {
   "LT663.auras.combatTrace",
   "LT663.auras.coverState", "LT713.range.sources", "LT717.ct.baseCooldown",
   "LT666.cd.durationObject", "LT666.cd.charges", "LT666.cd.barState",
+  "LT798.cd.readyCurve", "LT798.auras.containerStyle",
   "LT668.sounds.fileIds", "LT668.sounds.auraSoundFileId", "LT668.sounds.lsm",
   "LT667.auras.restriction", "LT667.auras.container", "LT667.auras.barState",
   "LT668.sounds.registrations", "LT668.sounds.targets",

@@ -31,13 +31,12 @@ for _, language in ipairs({ "deDE", "frFR" }) do
   expect(language .. ": Sozial sichtbar", social:IsShown(), true)
   expect(language .. ": Automatik verdeckt", automation:IsShown(), false)
 
-  -- Unterseite rechts neben dem breitesten Eintrag der Seitenleiste, Schalter passen ins Fenster
+  -- Unterseite steht in der Navigation (nicht breiter als sie), die Schalter passen rechts daneben ins Fenster
   local entry = findByLabel(L.COMFORT_PAGE_SOCIAL)  -- Automatik gibt es auch bei den Quests
-  local offset = anchorX(automation)
-  expectTrue(language .. ": Unterseite neben der Leiste", offset >= entry:GetWidth())
+  expectTrue(language .. ": Eintrag in der Navigation", entry:GetWidth() <= 232)
   local guild = findByLabel(L.AUTO_SELL_JUNK)
   expectTrue(language .. ": rechte Spalte im Fenster",
-    offset + anchorX(guild) + guild:GetWidth() + guild.label:GetStringWidth() <= LevelTimerOptions:GetWidth())
+    232 + anchorX(guild) + guild:GetWidth() + guild.label:GetStringWidth() <= LevelTimerOptions:GetWidth())
   addon.OptionsWindow.ShowPage("COMFORT_PAGE_AUTOMATION")
   LevelTimerOptions:Hide()
 end

@@ -6,8 +6,7 @@
 -- im Sekundentakt); der Angreifer muss die andere Fraktion sein. Beide Quellen melden denselben Angriff: je Ziel
 -- höchstens ein Alarm in DEDUPE_SECONDS, insgesamt höchstens einer je THROTTLE_SECONDS (Ton).
 -- Die Karte (UI/BattlegroundMap.lua) lässt das Symbol des Ziels blinken (Alarm.Flashing).
--- Fojji hat keinen Alarm; es markiert nur umkämpfte Ziele mit pulsierendem Ring (FojjiCore_Battlegrounds/Chart.lua:329-343),
--- Ansagewörter in Init.lua:595. Der Ton ist hier neu; keine Chatzeile (die Ansage des Schlachtfelds steht schon im Chat).
+-- Nur ein Ton, keine Chatzeile (die Ansage des Schlachtfelds steht schon im Chat).
 local _, ns = ...
 if ns.INERT then return end
 ns.RegisterDefaults({ settings = { bgAlarm = true, bgAlarmSound = true } })

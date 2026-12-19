@@ -111,7 +111,7 @@ local function onItemTooltip(tooltip)
   local itemID = type(link) == "string" and tonumber((link:match("item:(%d+)")))
   if not itemID then return end
   local text, color = QuestItemTooltip.Line(itemID, name)
-  if text then tooltip:AddLine(text, unpack(color)) end
+  if text then tooltip:AddLine(text, color[1], color[2], color[3], true) end
 end
 
 local hooked = false

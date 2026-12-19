@@ -23,7 +23,8 @@ end
 expect("Leiste gezeigt", auraBar.State().shown, true)
 expect("ein gelernter Buff", #row("buffs").presets, 1)
 expect("fehlt-Symbol sichtbar", row("buffs").buttons[1]:IsShown(), true)
-expect("fehlt-Symbol abgedunkelt", row("buffs").buttons[1]:GetAlpha() < 1, true)
+expect("fehlt-Symbol abgedunkelt", (row("buffs").buttons[1].icon:GetVertexColor()) < 1, true)
+expect("fehlt-Symbol: roter Rand", row("buffs").buttons[1].ring:IsShown(), true)
 expect("ohne Ziel kein Debuff-Symbol", row("debuffs").buttons[1]:IsShown(), false)
 expectTrue("Registrierung für den Edit-Modus", cooldownTime.Frames.Get("auras") ~= nil)
 
@@ -54,7 +55,7 @@ wow.fire("PLAYER_TARGET_CHANGED")
 local dot = row("debuffs").buttons[1]
 expect("DoT gezeigt", dot:IsShown(), true)
 expect("DoT-Swipe", dot.cooldown._cdDuration, 12)
-expect("zweite Zeile liegt unter der ersten", dot._points[1][5] < row("buffs").buttons[1]._points[1][5], true)
+expect("Debuffs liegen rechts neben den Buffs (V2)", dot._points[1][4] > row("buffs").buttons[1]._points[1][4], true)
 
 -- Abschalten der Debuffs
 cooldownTime.db.abShowDebuffs = false
@@ -101,7 +102,7 @@ cooldownTime.db.abIconSize, cooldownTime.db.abSpacing = 40, 6
 cooldownTime.db.abGrow = "down"
 cooldownTime.ApplySettings()
 expect("Symbolgröße", row("buffs").buttons[1]._width, 40)
-expect("senkrecht: Breite zwei Zeilen", auraBar.State().anchor._width, 86)
+expect("senkrecht: eine Spalte", auraBar.State().anchor._width, 40)
 
 -- Vorschau im Edit-Modus: Symbole ohne Zeit, auch ohne Ziel
 state.units.target = nil

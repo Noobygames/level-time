@@ -88,7 +88,7 @@ addSlider({
   format = function(value) return string.format(L.SECONDS_SHORT, value) end,
   enabled = function(db) return db.levelUpWindow and db.levelUpAutoClose end,
 })
-addButton("LEVEL_UP_PREVIEW", function() ns.LevelUpWindow.Preview() end)
+O.addFramePreview("LEVEL_UP_PREVIEW", "levelUp")
 if ns.TrainerCache.IsAvailable() then addHint("LEVEL_UP_TRAINER_HINT") end
 
 addSection("SECTION_LEVEL_UP_BANNER")

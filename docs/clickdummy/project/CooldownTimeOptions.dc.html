@@ -44,9 +44,9 @@ button,input{font-family:inherit}
       </span>
     </div>
     <div style="display: flex; flex: 1; min-height: 0">
-      <div style="width: 210px; flex: none; border-right: 1px solid #333; padding: 8px 0; display: flex; flex-direction: column; gap: 4px">
+      <div style="width: 210px; flex: none; border-right: 1px solid #333; padding: 8px 8px 8px 0; display: flex; flex-direction: column; gap: 4px">
         <sc-for list="{{ltTabs}}" as="p" hint-placeholder-count="11">
-          <span title="{{p.tip}}" style="{{p.style}}"><span style="display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center; vertical-align: middle; margin-right: 8px">{{p.emoji}}</span>{{p.label}}</span>
+          <span title="{{p.tip}}" style="{{p.style}}"><span style="display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; font-size: 12px; line-height: 14px; text-align: center; vertical-align: middle; margin-right: 8px">{{p.emoji}}</span>{{p.label}}</span>
         </sc-for>
       </div>
       <div style="flex: 1; min-width: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto">
@@ -77,7 +77,7 @@ button,input{font-family:inherit}
             <sc-for list="{{spellRows}}" as="r" hint-placeholder-count="6">
               <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid #333">
                 <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
-                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center">{{r.emoji}}</span>
+                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 12px; line-height: 14px; text-align: center">{{r.emoji}}</span>
                 <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span>
                 <span style="color: #8a8a8a; font-size: 12px">{{r.kind}}</span>
               </label>
@@ -197,7 +197,7 @@ button,input{font-family:inherit}
             <sc-for list="{{spellRows}}" as="r" hint-placeholder-count="6">
               <label title="{{r.tip}}" style="display: flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid #333">
                 <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px; flex: none; accent-color: #ffd100">
-                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 10px; line-height: 14px; text-align: center">{{r.emoji}}</span>
+                <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid #555; font-size: 12px; line-height: 14px; text-align: center">{{r.emoji}}</span>
                 <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span>
                 <span style="color: #8a8a8a; font-size: 12px">{{r.kind}}</span>
               </label>
@@ -307,9 +307,33 @@ button,input{font-family:inherit}
 <div style="width: 200px; flex: none; position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Vorschau</div><div title="Live-Vorschau des gewählten Alarms: Symbol, Leuchten, Farbe, Text und eine kleine Randprobe." style="position: relative; height: 200px; background: rgba(0,0,0,0.45); box-shadow: inset 0 0 20px 6px rgba(255,217,51,0.55); display: flex; align-items: center; justify-content: center"><span style="position: relative; width: 56px; height: 56px; background: #3a3a5a; border: 1px solid #aaa; box-shadow: 0 0 14px 4px rgba(255,217,51,0.7); display: flex; align-items: flex-end; justify-content: center; font-weight: 600; font-size: 16px; padding-bottom: 2px">5</span></div><span style="font-size: 12px; color: #9fb3a8; text-align: center">Echte Größe: 128 px (bei großen Symbolen verkleinert gezeigt)</span></div>
 </div>
   </div>
+  <!-- 4. LT-791: Klassen-Addon Shaman Time Forever hat immer einen eigenen Reiter in Level Time (auch mit Cooldown Time), Hinweis oben auf der ersten Seite. Im eigenen Fenster /ct ohne Level Time stehen seine Seiten in der Seitenleiste mit vollem Namen. -->
+  <div style="width: 1000px; height: 420px; flex: none; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 16px; height: 40px; padding: 0 16px; border-bottom: 1px solid #333"><span style="font-size: 16px; font-weight: 700; color: #ffd100">Level Time</span></div>
+    <div style="display: flex; flex: 1; min-height: 0">
+      <div style="width: 210px; flex: none; border-right: 1px solid #333; padding: 8px 8px 8px 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+        <span style="padding: 4px 16px; color: #c8c8c8">Hauptfenster</span>
+        <span style="padding: 4px 16px; color: #c8c8c8">Cooldown Time</span>
+        <span style="padding: 4px 16px; color: #ffd100; font-weight: 600; background: #1d1d1d">Shaman Time Forever</span>
+        <span style="padding: 4px 16px; color: #c8c8c8">Allgemein</span>
+      </div>
+      <div style="flex: 1; min-width: 0; padding: 12px 16px; display: flex; gap: 16px">
+        <div title="Seiten des Reiters Shaman Time Forever." style="width: 190px; flex: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; border-right: 1px solid #333; padding-right: 8px">
+          <span style="color: #ffd100; font-weight: 600; background: #1d1d1d">Alarme</span><span style="color: #8a8a8a">Alarm-Editor</span><span style="color: #8a8a8a">Abklingzeiten</span><span style="color: #8a8a8a">Auren</span><span style="color: #8a8a8a">Töne</span>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+          <div style="font-weight: 600; color: #ffd100; border-bottom: 1px solid #333; padding-bottom: 4px">Alarme</div>
+          <span style="color: #f2f2f2">Fertiges Set für Schamanen in WoW Forever: warnt vor fehlendem Schild und fehlender Waffenverzauberung und zeigt Procs, Mahlstrom-Ladungen sowie Abklingzeiten als Symbole und Leisten.</span>
+          <label style="display: flex; gap: 8px"><input type="checkbox" checked style="accent-color: #ffd100">Schild fehlt</label>
+          <label style="display: flex; gap: 8px"><input type="checkbox" checked style="accent-color: #ffd100">Waffe des Mahlstroms</label>
+          <span style="color: #9fb3a8">/stf öffnet diese Seite; Einstellungen bleiben in ShamanTimeForeverDB.</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1740,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1740,"height":1850}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);

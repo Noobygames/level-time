@@ -21,6 +21,7 @@ type pt struct{ x, y float64 }
 type auraCanvas struct {
 	h    [auraSize * auraSize]float64
 	mask []float64 // Deckkraft je Pixel (Schicht-Formen, layerMask); nil = überall voll
+	gap  float64   // Schicht-Formen: Abstand der Schichten (layerGap), 0 = keine; Motive werden dann kleiner (unit)
 }
 
 func smooth01(e float64) float64 {
@@ -129,6 +130,10 @@ const (
 	auraAlphaGain   = 2.6
 )
 
+// auraEdgeFade: Breite (Pixel), auf der die Aura zum Rand des 256er Ankers hin auf 0 ausblendet; der Anker ist der Rand,
+// an dem die Textur im Spiel endet, ein deckender Rand wäre dort ein harter Schnitt
+const auraEdgeFade = 4.0
+
 func (c *auraCanvas) image(p auraPalette) *image.NRGBA {
 	wide, narrow := boxBlur(boxBlur(c.h[:], 7), 7), boxBlur(c.h[:], 3)
 	img := image.NewNRGBA(image.Rect(0, 0, auraSize, auraSize))
@@ -145,6 +150,7 @@ func (c *auraCanvas) image(p auraPalette) *image.NRGBA {
 			col = mix(p.mid, p.core, math.Pow((t-0.4)/0.6, 1.4))
 		}
 		a := 1 - math.Exp(-auraAlphaGain*h)
+		a *= smoothstep(0, auraEdgeFade, float64(min(i%auraSize, i/auraSize, auraSize-1-i%auraSize, auraSize-1-i/auraSize)))
 		if c.mask != nil {
 			a *= c.mask[i]
 		}

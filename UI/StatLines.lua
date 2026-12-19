@@ -55,15 +55,17 @@ local function counter(name)
   return sampled(Sample.count, function(scope) return tostring(Stats.Get(scope, name)) end)
 end
 
--- Farbe nach Wert (Einstellung valueColors, Roadmap 361): über dem Vergleichswert gut, darunter schlecht, dazwischen
--- (VALUE_TOLERANCE) ungefärbt; Farben aus dem Theme (Farbsehschwäche: Blau/Orange)
+-- Abweichung nach Wert (Einstellung valueColors, Roadmap 361): über dem Vergleichswert besser, darunter schlechter, dazwischen
+-- (VALUE_TOLERANCE) ohne Marke. Die Marke steht hinter dem Wert wie bei den Dungeon-Fenstern (RunDelta: blau = besser mit
+-- Pfeil nach oben, orange = schlechter mit Pfeil nach unten), z.B. "1.234 (Pfeil) 9 %"; Farbe nie allein.
 local VALUE_TOLERANCE = 0.1
 local function compared(text, value, reference)
   if not ns.db.valueColors or not value or not reference or reference <= 0 then return text end
   local ratio = value / reference
-  if ratio >= 1 + VALUE_TOLERANCE then return ns.Theme.Hex("good") .. text .. "|r" end
-  if ratio <= 1 - VALUE_TOLERANCE then return ns.Theme.Hex("bad") .. text .. "|r" end
-  return text
+  if math.abs(ratio - 1) < VALUE_TOLERANCE then return text end
+  local percent = math.floor(math.abs(ratio - 1) * 100 + 0.5)
+  -- RunDelta: negativer Abstand = besser (schneller)
+  return text .. " " .. ns.RunDelta.Decorate(ratio > 1 and -1 or 1, percent .. " %")
 end
 
 -- XP/h des Bereichs, gefärbt gegen den Schnitt der letzten Level

@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Level Time: Dungeon-Läufe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<!--
+  Dungeon-Läufe, umgesetzter Stand 5.0 (LT-797): Live-Tracker (UI/InstanceRunTracker.lua) und Run-Fenster (UI/InstanceRunWindow.lua,
+  RunTimeline.lua, RunLootList.lua, Lib/RunDelta.lua).
+  - Tracker 280 breit, Padding 8, Gap 4, Deckkraft 0,8: Kopf (Instanz, Bosse n/m, X blendet den Lauf aus), Zeit (huge) und Abstand
+    in einer Zeile, Split-Balken (12 hoch, ein Segment je Pflichtboss), Rend-Event, letzter Kill, nächster Boss mit Porträt 32,
+    Ziel-Split und Restzeit, Fuß mit Beute-Symbolen 16 und drei Symbolknöpfen 16 (Guide, Läufe, Recap).
+  - Run-Fenster 1000 x 680: Liste 280 (Datumsgruppen, Zeile 32), Heldenband (Porträt 48), Werte-Zeile (6 Werte, 56 hoch),
+    Zeitachse (Spur 16, Balken 6, nummerierte Marker 16, Vergleichsschalter an der Achse), Reiter Bosse (Zeile 32, Porträt 24,
+    Abstandsbalken 64, Beute-Symbole 16) und Beute (Symbol 24), Primärknopf "Recap" unten rechts. Im Kopf nur der Dungeon Guide.
+  - Zeitabstände überall blau ▲ (schneller) / orange ▼ (langsamer) = Theme info/warning mit Pfeil und Vorzeichen; grün/rot nur
+    für Status (gewonnen/verloren, Tode). Gegenstandsqualität in Spielfarben, nur Rahmen und Name.
+-->
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffd100}a:hover{color:#fff1a8}
+button,input{font-family:inherit}
+a.tracker,a.tracker:hover{color:inherit;text-decoration:none}
+a.tracker:hover>div{border-color:#ffd100}
+.lrow:hover{background:#1d1d1d}
+.brow:hover{background:#1d1d1d}
+.ibtn:hover{border-color:#ffd100 !important}
+</style>
+</helmet>
+<div style="width: 1352px; height: 800px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2; display: grid; grid-template-columns: 280px 1000px; gap: 24px; align-items: start">
+
+  <!-- Live-Tracker (dichtes Overlay: Padding 8, Gap 4, Deckkraft 0,8, Breite 280) -->
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; color: #9fb3a8">Live-Tracker (Zustand wählen)</span>
+    <div style="display: flex; gap: 4px; flex-wrap: wrap">
+      <sc-for list="{{trStates}}" as="v" hint-placeholder-count="4">
+        <button type="button" title="{{v.tip}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button>
+      </sc-for>
+    </div>
+    <a class="tracker" href="DungeonRecapV2.dc.html" title="Linksklick: Recap mit dem Zwischenstand. Rechtsklick: Einstellungen. Ziehen: verschieben.">
+    <div style="cursor: pointer; background: rgba(8,8,10,0.8); border: 1px solid #555; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; width: 280px; box-sizing: border-box">
+      <!-- Kopf: Instanz (Auslassung) und Bosse n/m -->
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #ffd100; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{trName}}</span>
+        <span title="Besiegte Pflichtbosse" style="font-size: 12px; color: #c8c8c8; font-variant-numeric: tabular-nums">{{trCount}}</span>
+        <span title="Diesen Lauf nicht mehr zeigen (ganz abschalten: Einstellung Lauf-Tracker)" style="flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; border-radius: 2px; font-size: 12px; line-height: 14px; text-align: center; color: #c8c8c8">×</span>
+      </div>
+      <!-- Zeit und Abstand auf einer Zeile -->
+      <div style="display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums">
+        <span style="font-size: 20px; font-weight: 700">{{trTime}}</span>
+        <span style="flex: 1"></span>
+        <span title="{{trDeltaTip}}" style="font-size: 13px; font-weight: 700; color: {{trDeltaColor}}; white-space: nowrap">{{trDelta}}</span>
+      </div>
+      <!-- Split-Balken: ein Segment je Pflichtboss, Breite = Dauer im besten Lauf -->
+      <div style="display: flex; gap: 1px; height: 12px; box-sizing: border-box; padding: 1px; background: #111; border: 1px solid #555; border-radius: 2px">
+        <sc-for list="{{trSegs}}" as="g" hint-placeholder-count="5">
+          <span title="{{g.tip}}" style="flex: {{g.grow}} 1 0; min-width: 4px; background: {{g.bg}}; position: relative; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{g.pct}}%; background: {{g.fill}}"></span></span>
+        </sc-for>
+      </div>
+      <sc-if value="{{trHasRend}}" hint-placeholder-val="false">
+        <div title="Rend-Event: Zeit ab dem ersten Ruf von Nefarius bis zum Kampf gegen Rend; Durchschnitt und Bestzeit kontoweit" style="display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 4px">
+          <span style="color: #ffd100; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{trRendMain}}</span><span style="color: #c8c8c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{trRendNote}}</span>
+        </div>
+      </sc-if>
+      <!-- Letzter Kill -->
+      <sc-if value="{{trHasLast}}" hint-placeholder-val="true">
+        <div style="display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; gap: 4px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 18px; padding-top: 4px">
+          <span style="color: #40ff40">✓</span>
+          <span style="color: #c8c8c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{trLast.name}}</span>
+          <span style="color: #c8c8c8">{{trLast.split}}</span>
+          <span style="min-width: 48px; text-align: right; font-weight: 600; color: {{trLast.color}}">{{trLast.delta}}</span>
+        </div>
+      </sc-if>
+      <sc-for list="{{trRares}}" as="rr" hint-placeholder-count="0">
+        <div title="Besiegter Rare (nie im Balken)" style="display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; gap: 4px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 18px">
+          <span style="color: #40ff40">✓</span>
+          <span style="color: #c8c8c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{rr.name}}</span>
+          <span style="color: #c8c8c8">{{rr.split}}</span>
+          <span style="min-width: 48px; text-align: right; color: #c8c8c8">Rare</span>
+        </div>
+      </sc-for>
+      <!-- Nächster Boss: ein Porträt, Ziel-Split, Restzeit; im Kampf "!" und Versuchszeit -->
+      <sc-if value="{{trHasNext}}" hint-placeholder-val="true">
+        <div style="display: flex; gap: 8px; align-items: center; border-top: 1px solid #333; padding-top: 4px">
+          <span title="3D-Porträt des nächsten Bosses (Lib/CreatureModel.lua)" style="width: 32px; height: 32px; flex: none; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 1px solid {{trNext.frame}}; border-radius: 4px"></span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <span style="font-size: 13px; font-weight: 600; color: {{trNext.nameColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{trNext.mark}} {{trNext.name}}</span>
+            <span style="font-size: 12px; color: #c8c8c8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{trNext.left}} <span style="color: {{trNext.restColor}}; font-weight: 600">{{trNext.rest}}</span></span>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{trIsDone}}" hint-placeholder-val="false">
+        <div style="display: flex; gap: 8px; align-items: center; border-top: 1px solid #333; padding-top: 4px; font-size: 13px">
+          <span style="color: #40ff40; font-weight: 600">✓ Abgeschlossen</span><span style="flex: 1"></span><span style="font-size: 12px; color: #c8c8c8">Klick: Recap</span>
+        </div>
+      </sc-if>
+      <!-- Fuß: Beute des nächsten Bosses links, drei Symbolknöpfe rechts -->
+      <div style="display: flex; gap: 4px; align-items: center; padding-top: 4px">
+        <sc-for list="{{trLoot}}" as="i" hint-placeholder-count="2">
+          <span title="{{i.name}}" style="width: 16px; height: 16px; box-sizing: border-box; background: #1d1d1d; border: 1px solid {{i.color}}; border-radius: 2px"></span>
+        </sc-for>
+        <span style="flex: 1"></span>
+        <sc-for list="{{trButtons}}" as="btn" hint-placeholder-count="3">
+          <span class="ibtn" title="{{btn.tip}}" style="width: 16px; height: 16px; box-sizing: border-box; border: 1px solid #555; border-radius: 2px; background: #1d1d1d; font-size: 12px; line-height: 14px; text-align: center">{{btn.glyph}}</span>
+        </sc-for>
+      </div>
+    </div>
+    </a>
+    <span style="font-size: 12px; color: #9fb3a8; line-height: 1.5">Balken: grau = besiegt, gold = läuft (füllt sich bis zum Split der Bestzeit), orange = über dem Split, Lücke = übersprungen. Rare und optionale Bosse stehen nie im Balken.</span>
+  </section>
+
+  <!-- Run-Fenster (1000 x 680) -->
+  <section style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+    <span style="font-size: 12px; color: #9fb3a8">Run-Fenster (/lt runs, Verlauf &gt; Instanzen)</span>
+    <div style="background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; width: 1000px; height: 680px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column">
+
+      <!-- Fensterkopf 40 -->
+      <div style="height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; border-bottom: 1px solid #333">
+        <span style="width: 20px; height: 20px; border: 1px solid #555; border-radius: 4px; background: #1d1d1d; font-size: 12px; display: inline-flex; align-items: center; justify-content: center">⏱</span>
+        <span style="font-size: 16px; font-weight: 700; color: #ffd100">Dungeon- und Raid-Läufe</span>
+        <span style="flex: 1"></span>
+        <a href="DungeonGuideV2.dc.html" title="Dungeon Guide dieser Instanz (nur mit Guide-Daten)" style="height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 4px; font-size: 13px; border: 1px solid #555; background: #1d1d1d; color: #f2f2f2; text-decoration: none">Guide</a>
+        <button type="button" title="Schließen (Esc)" style="width: 24px; height: 24px; border: 1px solid #555; background: #1d1d1d; color: #f2f2f2; border-radius: 4px; cursor: pointer">×</button>
+      </div>
+
+      <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr)">
+
+        <!-- Liste: Filter, nach Datum gruppiert, Zeile 32 -->
+        <div style="border-right: 1px solid #333; padding: 12px 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0">
+          <div style="display: flex; gap: 4px">
+            <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+              <button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; overflow-y: auto">
+            <sc-for list="{{runs}}" as="r" hint-placeholder-count="6">
+              <sc-if value="{{r.dayHead}}" hint-placeholder-val="false">
+                <span style="font-size: 12px; font-weight: 600; color: #9fb3a8; padding: 8px 8px 4px">{{r.day}}</span>
+              </sc-if>
+              <button type="button" class="lrow" title="{{r.tip}}" onClick="{{r.pick}}" style="{{r.style}}">
+                <span style="width: 16px; flex: none; text-align: center; font-size: 12px; font-weight: 700; color: {{r.markColor}}">{{r.mark}}</span>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{r.nameColor}}">{{r.name}}</span>
+                <span style="flex: none; font-variant-numeric: tabular-nums; color: #c8c8c8">{{r.time}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <!-- Detail -->
+        <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0">
+
+          <!-- Heldenband: Porträt, Name, Meta | Zeit, Abstand -->
+          <div style="display: flex; gap: 12px; align-items: center">
+            <span title="{{run.portraitTip}}" style="width: 48px; height: 48px; flex: none; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 1px solid #555; border-radius: 4px"></span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 16px; font-weight: 700; color: #ffd100; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{run.name}}</span>
+              <span style="font-size: 12px; color: #c8c8c8; display: flex; gap: 8px; flex-wrap: wrap"><span>{{run.date}}</span><span>Level {{run.level}}</span><span style="color: {{run.statusColor}}; font-weight: 600">{{run.status}}</span></span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums">
+              <span style="font-size: 20px; font-weight: 700">{{run.time}}</span>
+              <span style="font-size: 13px; font-weight: 700; color: {{hero.color}}; white-space: nowrap">{{hero.delta}}</span>
+            </div>
+          </div>
+
+          <!-- Werte-Zeile: 6 Kernwerte, Label über Wert, Trenner 1 px -->
+          <div style="display: flex; border-top: 1px solid #333; border-bottom: 1px solid #333">
+            <sc-for list="{{facts}}" as="fa" hint-placeholder-count="6">
+              <div title="{{fa.tip}}" style="flex: 1 1 0; min-width: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; border-left: 1px solid {{fa.sep}}">
+                <span style="font-size: 12px; color: #9fb3a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{fa.label}}</span>
+                <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{fa.color}}; white-space: nowrap">{{fa.value}}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <!-- Zeitachse: dieser Lauf gegen Bestzeit oder letzten Lauf -->
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600; color: #ffd100">Zeitachse</span>
+              <span style="font-size: 12px; color: #8a8a8a">{{axisNote}}</span>
+              <span style="flex: 1"></span>
+              <span style="font-size: 12px; color: #9fb3a8">Vergleich</span>
+              <div style="display: flex; border: 1px solid #555; border-radius: 4px; overflow: hidden">
+                <sc-for list="{{compares}}" as="c" hint-placeholder-count="2">
+                  <button type="button" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums">
+              <sc-for list="{{tracks}}" as="k" hint-placeholder-count="2">
+                <span style="color: #9fb3a8; white-space: nowrap">{{k.label}}</span>
+                <div style="position: relative; height: 16px">
+                  <div style="position: absolute; left: 0; right: 0; top: 5px; height: 6px; background: #333"></div>
+                  <div style="position: absolute; left: 0; top: 5px; height: 6px; width: {{k.fill}}%; background: {{k.fillColor}}"></div>
+                  <sc-for list="{{k.marks}}" as="m" hint-placeholder-count="5">
+                    <span title="{{m.tip}}" style="position: absolute; top: 0; left: calc({{m.x}}% - 8px); width: 16px; height: 16px; box-sizing: border-box; background: #111; border: 1px solid {{m.color}}; border-radius: 2px; color: {{m.color}}; font-size: 12px; line-height: 14px; text-align: center">{{m.n}}</span>
+                  </sc-for>
+                </div>
+                <span style="color: {{k.endColor}}; text-align: right; white-space: nowrap; font-weight: 600">{{k.end}}</span>
+              </sc-for>
+            </div>
+          </div>
+
+          <!-- Reiter: Bosse / Beute -->
+          <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; gap: 16px; border-bottom: 1px solid #333">
+              <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+                <button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}} <span style="color: #8a8a8a; font-weight: 400">{{t.count}}</span></button>
+              </sc-for>
+            </div>
+
+            <sc-if value="{{isBosses}}" hint-placeholder-val="true">
+              <div style="display: grid; grid-template-columns: {{cols}}; gap: 12px; font-size: 12px; font-weight: 600; color: #ffd100; padding: 0 8px 4px">
+                <span style="text-align: right">#</span><span>Boss</span><span style="text-align: right">Split</span><span style="text-align: right">Abstand</span><span></span><span style="text-align: right">{{xpHead}}</span><span>Beute</span>
+              </div>
+              <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column">
+                <sc-for list="{{bosses}}" as="b" hint-placeholder-count="8">
+                  <div class="brow" title="{{b.tip}}" style="display: grid; grid-template-columns: {{cols}}; gap: 12px; align-items: center; height: 32px; flex: none; padding: 0 8px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; background: {{b.bg}}; opacity: {{b.opacity}}">
+                    <span style="text-align: right; font-size: 12px; color: #8a8a8a">{{b.n}}</span>
+                    <span style="display: flex; align-items: center; gap: 8px; min-width: 0">
+                      <span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; background: radial-gradient(circle at 50% 40%, #6b5a48, #1a1410 70%); border: 1px solid #555; border-radius: 4px"></span>
+                      <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{b.nameColor}}; font-weight: {{b.weight}}">{{b.name}}</span>
+                      <sc-if value="{{b.hasTag}}" hint-placeholder-val="false"><span style="flex: none; font-size: 12px; padding: 0 4px; border: 1px solid #555; border-radius: 4px; color: #c8c8c8">{{b.tag}}</span></sc-if>
+                    </span>
+                    <span style="text-align: right; color: {{b.splitColor}}">{{b.split}}</span>
+                    <span style="text-align: right; font-weight: 600; color: {{b.diffColor}}">{{b.diff}}</span>
+                    <span title="Abstand als Balken: links blau = schneller, rechts orange = langsamer" style="position: relative; height: 6px; background: #111">
+                      <span style="position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: #555"></span>
+                      <span style="position: absolute; top: 0; bottom: 0; {{b.barStyle}}; background: {{b.diffColor}}"></span>
+                    </span>
+                    <span style="text-align: right; color: #c8c8c8">{{b.xp}}</span>
+                    <span style="display: flex; gap: 4px">
+                      <sc-for list="{{b.icons}}" as="i" hint-placeholder-count="0">
+                        <span title="{{i.name}}" style="width: 16px; height: 16px; box-sizing: border-box; background: #1d1d1d; border: 1px solid {{i.color}}; border-radius: 2px"></span>
+                      </sc-for>
+                    </span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{isLoot}}" hint-placeholder-val="false">
+              <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 12px; font-size: 12px; font-weight: 600; color: #ffd100; padding: 0 8px 4px">
+                <span></span><span>Gegenstand</span><span style="text-align: right">Dein Wurf</span><span>Ergebnis</span>
+              </div>
+              <div style="display: flex; flex-direction: column">
+                <sc-for list="{{loot}}" as="l" hint-placeholder-count="4">
+                  <div class="brow" title="{{l.tip}}" style="display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; height: 32px; padding: 0 8px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums">
+                    <span style="width: 24px; height: 24px; box-sizing: border-box; background: #1d1d1d; border: 1px solid {{l.color}}; border-radius: 4px"></span>
+                    <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="color: {{l.color}}">{{l.item}}</span> <span style="font-size: 12px; color: #8a8a8a">{{l.source}}</span></span>
+                    <span style="text-align: right; color: #c8c8c8">{{l.roll}}</span>
+                    <span style="color: {{l.resultColor}}; white-space: nowrap; min-width: 160px">{{l.result}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+
+          <!-- Fuß: Primärknopf unten rechts -->
+          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px">
+            <span style="font-size: 12px; color: #8a8a8a">{{moreBosses}}</span>
+            <span style="flex: 1"></span>
+            <a href="DungeonRecapV2.dc.html" title="{{run.recapTip}}" style="height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 4px; font-size: 13px; border: 1px solid #ffd100; background: #3a2e0c; color: #ffd100; text-decoration: none">Recap</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1352,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { run: 1, filter: 'Alle', compare: 'best', tab: 'bosses', tracker: 'run' };
+  }
+  renderVals() {
+    const s = this.state;
+    // Tokens (DESIGN.md); Zeitabstand: blau = schneller, orange = langsamer (Theme good/bad)
+    const GOOD = '#5fa8ff', BAD = '#ff9a3c', MUTED = '#8a8a8a', NOTE = '#c8c8c8', GOLD = '#ffd100', TEXT = '#f2f2f2';
+    const WON = '#40ff40', LOST = '#ff5050';
+    // Gegenstandsqualität in Spielfarben (GetItemQualityColor): weiß, selten, rar, episch
+    const Q = { common: '#ffffff', green: '#1eff00', blue: '#0070dd', epic: '#a335ee' };
+    const MAX_BOSS_ICONS = 4;
+    const chip = (on) => 'height: 28px; padding: 0 12px; border-radius: 4px; cursor: pointer; font-size: 13px; border: 1px solid ' +
+      (on ? '#ffd100; background: #3a2e0c; color: #ffd100' : '#555; background: #1d1d1d; color: #f2f2f2');
+    const seg = (on) => 'height: 28px; padding: 0 12px; border: 0; border-left: 1px solid #555; cursor: pointer; font-size: 13px; ' +
+      (on ? 'background: #3a2e0c; color: #ffd100; font-weight: 600' : 'background: #1d1d1d; color: #f2f2f2');
+    const tab = (on) => 'height: 28px; padding: 0; margin-bottom: -1px; background: transparent; border: 0; cursor: pointer; font-size: 13px; font-weight: 600; border-bottom: 2px solid ' +
+      (on ? '#ffd100; color: #ffd100' : 'transparent; color: #c8c8c8');
+    const EPICS = new Set(['[Grausamer Widerhaken]', '[Schattenfangs Klinge]', '[Arugals Stab]', '[Mutanus\' Halskette]', '[Helm der Wut]', '[Brustplatte der Wut]', '[Sulfuron-Hammer-Rezept]', '[Gesicht des Todes]', '[Klinge des Kriegshäuptlings]']);
+    const icon = (t) => ({ name: t, color: EPICS.has(t) ? Q.epic : Q.blue });
+    const DM_TIPS = { 'Rhahk\'Zor': ['[Rhahk\'Zors Hammer]'], 'Sneed': ['[Zuchtmeisteraxt]', '[Kobaltkrallen]'], 'Gilnid': ['[Gilnids Zahnrad]'],
+      'Mr. Smite': ['[Schmieds Hammer]', '[Thermaplugg-Hose]'], 'Kapitän Grünhaut': ['[Kapitänsmantel]', '[Kiellatte]'],
+      'Edwin VanCleef': ['[Grausamer Widerhaken]', '[Schmelzhose]', '[Blauer Gürtel]', '[Wams des Schurken]'] };
+
+    // Lauf: bosses = [Name, Split, Bestzeit-Split, Split letzter Lauf, XP, Zusatz]; '' = nicht getötet, '…' = läuft, '–' = übersprungen
+    // facts = [Tode, Kills, XP/h, Geld, Quests, Gruppe]; loot = [Gegenstand, Qualität, Quelle, Wurf, gewonnen, Ergebnis, Tooltip]
+    const RUNS = [
+      { name: 'Die Todesminen', kind: 'Dungeon', day: 'Heute, 20.11.', date: '20.11. 19:48', time: '24:18', best: '31:05', last: '35:52', mark: '›', markColor: GOLD, level: 22,
+        status: 'Läuft', statusColor: GOLD, live: true, tips: DM_TIPS,
+        facts: ['1', '58', '21.400', '2g 40s', '1', '5'],
+        bosses: [['Rhahk\'Zor', '2:44', '3:12', '4:01', '226'], ['Sneed', '9:05', '9:48', '11:20', '252'], ['Gilnid', '13:38', '14:20', '16:45', '252'],
+          ['Mr. Smite', '17:40', '19:57', '23:30', '265'], ['Kapitän Grünhaut', '…', '24:31', '28:50', ''], ['Edwin VanCleef', '', '29:40', '35:02', '', 'Endboss'], ['Krümel', '', '', '', '', 'optional']],
+        loot: [['[Schmieds Hammer]', Q.blue, 'Mr. Smite', 'Bedarf 41', false, '✗ Thorgrim (92)', 'Gewinner: Thorgrim 92'], ['[Kobaltkrallen]', Q.blue, 'Sneed', 'Gier 96', true, '✓ gewonnen', 'Lunaria 33, Shadowstep 8'],
+          ['[Gilnids Zahnrad]', Q.green, 'Gilnid', 'Gier 17', false, '✗ Thorgrim (64)', 'Gewinner: Thorgrim 64']] },
+      { name: 'Die Todesminen', kind: 'Dungeon', day: '13.11.', date: '13.11. 20:14', time: '31:05', best: '34:05', last: '35:52', mark: '★', markColor: GOLD, level: 21,
+        status: 'Abgeschlossen', statusColor: WON, tips: DM_TIPS, newBest: true,
+        facts: ['3', '93', '27.700', '4g 12s', '4', '5'],
+        bosses: [['Rhahk\'Zor', '3:12', '3:40', '4:01', '232'], ['Minenarbeiter Johnson', '5:05', '', '', '245', 'Rare'], ['Sneed', '9:48', '10:31', '11:20', '258'],
+          ['Gilnid', '14:20', '15:02', '16:45', '258'], ['Mr. Smite', '19:57', '22:14', '23:30', '271'], ['Kapitän Grünhaut', '24:31', '27:09', '28:50', '271'],
+          ['Edwin VanCleef', '29:40', '33:18', '35:02', '284', 'Endboss'], ['Krümel', '', '', '', '', 'optional']],
+        loot: [['[Kapitänsmantel]', Q.blue, 'Kapitän Grünhaut', 'Bedarf 87', true, '✓ gewonnen', 'Thorgrim 54, Eagleeye 12'], ['[Schmieds Hammer]', Q.blue, 'Mr. Smite', 'Bedarf 41', false, '✗ Thorgrim (92)', 'Gewinner: Thorgrim 92'],
+          ['[Grausamer Widerhaken]', Q.epic, 'Edwin VanCleef', 'Gier 23', false, '✗ Frostbyte (71)', 'Gewinner: Frostbyte 71'], ['[Kobaltkrallen]', Q.blue, 'Sneed', 'Gier 96', true, '✓ gewonnen', 'Lunaria 33, Shadowstep 8'],
+          ['[Gürtel des Defias-Schurken]', Q.green, 'Defias-Schurke', '', true, 'Beute', 'Beute von Defias-Schurke']] },
+      { name: 'Die Todesminen', kind: 'Dungeon', day: '12.11.', date: '12.11. 18:40', time: '35:52', best: '34:05', last: '38:12', mark: '', markColor: TEXT, level: 19,
+        status: 'Abgeschlossen', statusColor: WON, tips: DM_TIPS,
+        facts: ['5', '101', '26.600', '3g 58s', '3', '5'],
+        bosses: [['Rhahk\'Zor', '4:01', '3:40', '4:20', '248'], ['Sneed', '11:20', '10:31', '12:05', '275'], ['Gilnid', '16:45', '15:02', '17:30', '275'],
+          ['Mr. Smite', '23:30', '22:14', '24:10', '289'], ['Kapitän Grünhaut', '28:50', '27:09', '30:02', '289'], ['Edwin VanCleef', '35:02', '33:18', '36:40', '302', 'Endboss'], ['Krümel', '', '', '', '', 'optional']],
+        loot: [['[Zuchtmeisteraxt]', Q.blue, 'Sneed', 'Bedarf 12', false, '✗ Thorgrim (77)', 'Gewinner: Thorgrim 77'], ['[Wams des Schurken]', Q.blue, 'Edwin VanCleef', 'Bedarf 68', true, '✓ gewonnen', 'Shadowstep 51'],
+          ['[Kiellatte]', Q.blue, 'Kapitän Grünhaut', 'Gier 34', false, '✗ Eagleeye (88)', 'Gewinner: Eagleeye 88'], ['[Schwere Wollstoffe] x9', Q.common, 'Trash', '', true, 'Beute', 'Trash']] },
+      { name: 'Burg Schattenfang', kind: 'Dungeon', day: '12.11.', date: '12.11. 01:22', time: '1:39:41', best: '58:20', last: '1:04:12', mark: '!', markColor: BAD, level: 23,
+        status: 'Nicht beendet (4/8)', statusColor: BAD, aborted: true,
+        tips: { 'Rethilgore': ['[Seelenfänger-Gürtel]'], 'Baron Silberlein': ['[Silberleins Stiefel]', '[Schattenfangs Klinge]'], 'Kommandant Frühlingstal': ['[Frühlingstals Schild]'],
+          'Erzmagier Arugal': ['[Arugals Stab]', '[Robe des Erzmagiers]', '[Meteorschuppe]'] },
+        facts: ['7', '74', '7.900', '2g 91s', '1', '5'],
+        bosses: [['Rethilgore', '6:40', '5:55', '6:12', '342'], ['Klingenklaue der Schlächter', '14:22', '12:10', '13:05', '355'], ['Baron Silberlein', '31:08', '19:44', '22:30', '369'],
+          ['Kommandant Frühlingstal', '1:12:45', '27:02', '30:18', '382'], ['Odo der Blindseher', '', '33:40', '37:55', ''], ['Fenrus der Verschlinger', '', '41:12', '45:20', ''],
+          ['Wolfmeister Nandos', '', '49:30', '54:02', ''], ['Erzmagier Arugal', '', '58:20', '1:04:12', '', 'Endboss']],
+        loot: [['[Seelenfänger-Gürtel]', Q.blue, 'Rethilgore', 'Bedarf 91', true, '✓ gewonnen', 'Lunaria 40'], ['[Silberleins Stiefel]', Q.blue, 'Baron Silberlein', 'Gier 8', false, '✗ Dornbart (55)', 'Gewinner: Dornbart 55'],
+          ['[Frühlingstals Schild]', Q.blue, 'Kommandant Frühlingstal', 'Bedarf 63', false, '✗ Thorgrim (99)', 'Gewinner: Thorgrim 99']] },
+      { name: 'Die Höhlen des Wehklagens', kind: 'Dungeon', day: '10.11.', date: '10.11. 21:03', time: '48:10', best: '45:32', last: '52:40', mark: '', markColor: TEXT, level: 18,
+        status: 'Abgeschlossen', statusColor: WON,
+        tips: { 'Lady Anacondra': ['[Sternenstab]'], 'Lord Kobrahn': ['[Drachenhautgürtel]'], 'Lord Pythas': ['[Schlangenkrallenhandschuhe]'], 'Lord Serpentis': ['[Schlangenhautstiefel]', '[Zahnkranz]'],
+          'Mutanus der Verschlinger': ['[Mutanus\' Halskette]', '[Albtraumwams]'] },
+        facts: ['2', '138', '23.200', '3g 05s', '5', '5'],
+        bosses: [['Lady Anacondra', '7:15', '6:50', '8:02', '190'], ['Lord Kobrahn', '13:40', '12:55', '14:58', '190'], ['Kresh', '16:02', '15:30', '17:44', '182'],
+          ['Lord Pythas', '22:18', '21:05', '24:30', '198'], ['Skum', '27:45', '26:10', '29:12', '190'], ['Lord Serpentis', '33:50', '32:02', '36:25', '198'],
+          ['Verdan der Ewiglebende', '40:12', '38:40', '43:55', '206'], ['Mutanus der Verschlinger', '47:30', '44:58', '51:50', '214', 'Endboss']],
+        loot: [['[Sternenstab]', Q.blue, 'Lady Anacondra', 'Bedarf 74', true, '✓ gewonnen', 'Frostbyte 22'], ['[Mutanus\' Halskette]', Q.epic, 'Mutanus der Verschlinger', 'Bedarf 55', false, '✗ Lunaria (81)', 'Gewinner: Lunaria 81'],
+          ['[Drachenhautgürtel]', Q.blue, 'Lord Kobrahn', 'Gier 66', true, '✓ gewonnen', 'Eagleeye 61'], ['[Schlangenhautstiefel]', Q.blue, 'Lord Serpentis', 'Gier 19', false, '✗ Shadowstep (50)', 'Gewinner: Shadowstep 50']] },
+      { name: 'Geschmolzener Kern', kind: 'Raid', day: '08.11.', date: '08.11. 20:00', time: '2:14:33', best: '2:05:10', last: '2:31:48', mark: 'R', markColor: NOTE, level: 60,
+        status: 'Abgeschlossen', statusColor: WON,
+        tips: { 'Magmadar': ['[Helm der Wut]', '[Medaillon des Kerns]'], 'Golemagg der Verbrenner': ['[Brustplatte der Wut]', '[Sulfuron-Hammer-Rezept]'], 'Ragnaros': ['[Gesicht des Todes]', '[Band der Akkuranz]', '[Mantel des Feuerlords]'] },
+        facts: ['14', '212', '', '38g 20s', '0', '40'],
+        bosses: [['Lucifron', '14:20', '12:05', '16:40', ''], ['Magmadar', '27:55', '24:30', '31:02', ''], ['Gehennas', '41:10', '38:12', '45:30', ''],
+          ['Garr', '55:48', '51:40', '1:01:15', ''], ['Shazzrah', '1:04:30', '1:00:02', '1:10:44', ''], ['Baron Geddon', '1:18:12', '1:12:50', '1:26:30', ''],
+          ['Golemagg der Verbrenner', '1:32:40', '1:26:15', '1:42:02', ''], ['Sulfuronbote', '1:45:05', '1:38:30', '1:55:10', ''],
+          ['Majordomus Exekutus', '1:58:20', '1:50:44', '2:12:30', ''], ['Ragnaros', '2:12:10', '2:03:05', '2:29:40', '', 'Endboss']],
+        loot: [['[Helm der Wut]', Q.epic, 'Magmadar', 'Bedarf 37', false, '✗ Thorgrim (88)', 'Gewinner: Thorgrim 88 (Plündermeister)'], ['[Medaillon des Kerns]', Q.epic, 'Magmadar', 'Bedarf 94', true, '✓ gewonnen', 'Lunaria 60'],
+          ['[Band der Akkuranz]', Q.epic, 'Ragnaros', 'Bedarf 52', false, '✗ Eagleeye (97)', 'Gewinner: Eagleeye 97'], ['[Feuerkern] x3', Q.blue, 'Trash', '', true, 'Beute', 'Trash'],
+          ['[Lavakern]', Q.blue, 'Golemagg der Verbrenner', '', true, 'Beute', 'Golemagg der Verbrenner']] }
+    ];
+    const toSec = (t) => t.split(':').reduce((a, v) => a * 60 + Number(v), 0);
+    const clock = (sec) => { const a = Math.abs(sec), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), x = String(a % 60).padStart(2, '0');
+      return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+    // Abstand mit Pfeil und Vorzeichen (Farbe nie allein)
+    const delta = (d) => (d <= 0 ? '▲ −' : '▼ +') + clock(d);
+    const dColor = (d) => (d <= 0 ? GOOD : BAD);
+    const isKill = (split) => split !== '' && split !== '…' && split !== '–';
+
+    // ---------- Live-Tracker ----------
+    const UBRS = { name: 'Oberer Schwarzfelsturm', time: '19:48',
+      bosses: [['Feuerwache Glutseher', '6:10', '6:40'], ['Solakar Flammenkranz', '–', '11:20'], ['Goraluk Hammerbruch', '14:02', '15:30'],
+        ['Kriegshäuptling Rend Schwarzfaust', '…', '24:10'], ['Die Bestie', '', '31:00'], ['General Drakkisath', '', '40:12', '', '', 'Endboss']],
+      loot: ['[Klinge des Kriegshäuptlings]', '[Rends Schulterstücke]'] };
+    const TRACKER = {
+      run: { src: { ...RUNS[0] }, attempt: null, wipes: 0 },
+      fight: { src: { ...RUNS[0] }, attempt: '0:42', wipes: 1 },
+      rend: { src: UBRS, attempt: null, wipes: 0, rend: ['Rend-Event 3:12 · Welle 3/7', 'Ø 7:41 · Best 7:13'] },
+      done: { src: { ...RUNS[1] }, done: true }
+    };
+    const tc = TRACKER[s.tracker];
+    const src = tc.src;
+    const required = src.bosses.filter(([, , best, , , tag]) => best && tag !== 'Rare' && tag !== 'optional');
+    const elapsed = toSec(src.time);
+    const killedReq = required.filter(([, split]) => isKill(split));
+    const lastKill = killedReq[killedReq.length - 1];
+    const nextBoss = required.find(([, split]) => split === '…');
+    let prevBest = 0, prevSplit = 0;
+    const segs = required.map(([name, split, best]) => {
+      const b = toSec(best), dur = b - prevBest;
+      let pct = 0, fill = NOTE, bg = '#333', tip = name + ': Bestzeit-Split ' + best;
+      if (isKill(split)) { pct = 100; tip += ', besiegt ' + split + ' (' + delta(toSec(split) - b) + ')'; prevSplit = toSec(split); }
+      else if (split === '–') { bg = '#111'; tip += ', übersprungen'; }
+      else if (split === '…') {
+        const over = elapsed > b;
+        pct = over ? 100 : Math.max(0, Math.min(100, (elapsed - prevSplit) / Math.max(1, b - prevSplit) * 100));
+        fill = over ? BAD : GOLD; tip += over ? ', ▼ über dem Split' : ', läuft';
+      }
+      prevBest = b;
+      return { grow: Math.max(1, dur), pct, fill, bg, tip };
+    });
+    const lastD = lastKill ? toSec(lastKill[1]) - toSec(lastKill[2]) : 0;
+    const doneD = tc.done ? toSec(src.time) - toSec(src.best) : 0;
+    const nextBest = nextBoss ? toSec(nextBoss[2]) : 0;
+    const rest = nextBest - elapsed;
+    const nextLoot = tc.done ? [] : src === UBRS ? UBRS.loot : (src.tips[nextBoss[0]] || []);
+    const tr = {
+      name: src.name, time: src.time, count: killedReq.length + '/' + required.length,
+      delta: tc.done ? delta(doneD) + ' neue Bestzeit' : lastKill ? delta(lastD) : '',
+      deltaColor: dColor(tc.done ? doneD : lastD),
+      deltaTip: tc.done ? 'Neue Bestzeit: vorher ' + src.best : 'Abstand zum Split der Bestzeit beim letzten Boss',
+      segs, hasRend: !!tc.rend, rendMain: tc.rend ? tc.rend[0] : '', rendNote: tc.rend ? tc.rend[1] : '',
+      hasLast: !!lastKill, last: lastKill ? { name: lastKill[0], split: lastKill[1], delta: delta(lastD), color: dColor(lastD) } : { name: '', split: '', delta: '', color: TEXT },
+      hasNext: !!nextBoss && !tc.done, isDone: !!tc.done,
+      next: nextBoss ? { name: nextBoss[0], mark: tc.attempt ? '!' : '›', nameColor: tc.attempt ? BAD : GOLD, frame: tc.attempt ? BAD : '#555',
+        left: tc.attempt ? 'Versuch ' + tc.attempt + (tc.wipes ? ' · ' + tc.wipes + ' Wipe' + (tc.wipes > 1 ? 's' : '') : '') : 'Ziel ' + nextBoss[2],
+        rest: tc.attempt ? '' : rest >= 0 ? 'noch ' + clock(rest) : '▼ +' + clock(rest) + ' drüber', restColor: rest >= 0 ? GOOD : BAD } : { name: '', mark: '', nameColor: TEXT, frame: '#555', left: '', rest: '', restColor: TEXT },
+      loot: nextLoot.slice(0, 6).map(icon),
+      rares: src.bosses.filter(([, split, , , , tag]) => tag === 'Rare' && isKill(split)).map(([name, split]) => ({ name, split }))
+    };
+
+    // ---------- Run-Fenster ----------
+    const visible = RUNS.map((r, i) => ({ ...r, i })).filter((r) => s.filter === 'Alle' || (s.filter === 'Raids') === (r.kind === 'Raid'));
+    const run = RUNS[s.run];
+    const useBest = s.compare === 'best';
+    const refTotal = useBest ? run.best : run.last;
+    const refLabel = useBest ? 'Bestzeit' : 'Letzter Lauf';
+    const killed = run.bosses.filter(([, split]) => isKill(split));
+    const lastRow = killed[killed.length - 1];
+    const lastRef = lastRow && (useBest ? lastRow[2] : lastRow[3]);
+    // Heldenband: abgeschlossen = Gesamtzeit gegen Vergleich, läuft = Abstand beim letzten Boss, abgebrochen = Text
+    const heroD = run.live ? toSec(lastRow[1]) - toSec(lastRef) : toSec(run.time) - toSec(refTotal);
+    const hero = run.aborted ? { delta: '✗ abgebrochen', color: BAD }
+      : { delta: delta(heroD) + (run.live ? ' beim letzten Boss' : run.newBest && useBest ? ' neue Bestzeit' : useBest ? ' zur Bestzeit' : ' zum letzten Lauf'), color: dColor(heroD) };
+    // Zeitachse: Skala = längste Spur; Marker = Bossnummer an der Kill-Zeit
+    const numbered = run.bosses.map((b, i) => ({ b, n: i + 1 }));
+    const runEnd = toSec(run.time);
+    const scale = Math.max(runEnd, toSec(refTotal));
+    const pctOf = (sec) => Math.min(100, sec / scale * 100);
+    const runMarks = numbered.filter(({ b }) => isKill(b[1])).map(({ b, n }) => {
+      const ref = useBest ? b[2] : b[3];
+      const d = ref ? toSec(b[1]) - toSec(ref) : null;
+      return { n, x: pctOf(toSec(b[1])), color: d === null ? NOTE : dColor(d), tip: b[0] + ' ' + b[1] + (d === null ? ' (kein Vergleich, ' + (b[5] || 'Rare') + ')' : ' ' + delta(d)) };
+    });
+    const refMarks = numbered.filter(({ b }) => (useBest ? b[2] : b[3])).map(({ b, n }) => ({ n, x: pctOf(toSec(useBest ? b[2] : b[3])), color: MUTED, tip: b[0] + ' ' + (useBest ? b[2] : b[3]) }));
+    const tracks = [
+      { label: 'Dieser Lauf', fill: pctOf(runEnd), fillColor: run.live ? GOLD : NOTE, marks: runMarks, end: run.live ? run.time + ' läuft' : run.aborted ? run.time + ' ✗' : run.time, endColor: run.live ? GOLD : run.aborted ? BAD : TEXT },
+      { label: refLabel, fill: pctOf(toSec(refTotal)), fillColor: '#555', marks: refMarks, end: refTotal, endColor: NOTE }
+    ];
+    const showXp = run.bosses.some((b) => b[4]);
+    const maxAbs = Math.max(1, ...run.bosses.map((b) => { const r = useBest ? b[2] : b[3]; return isKill(b[1]) && r ? Math.abs(toSec(b[1]) - toSec(r)) : 0; }));
+    const [deaths, kills, xph, money, quests, group] = run.facts;
+    const reqOf = (b) => b[5] !== 'optional' && b[5] !== 'Rare';
+    const rareKills = killed.filter((b) => b[5] === 'Rare').length;
+    const FACTS = [['Bosse', killed.filter(reqOf).length + ' / ' + run.bosses.filter(reqOf).length, 'Besiegte Pflichtbosse' + (rareKills ? ', dazu ' + rareKills + ' Rare' : '') + '; optionale Bosse zählen nicht'],
+      ['Tode', deaths, 'Eigene Tode im Lauf, Ursache im Recap'], ['Kills', kills, 'Alle getöteten Gegner'],
+      ['XP/h', xph || '–', xph ? 'XP von Gegnern je Stunde' : 'Höchststufe: keine XP'], ['Geld', money, 'Beute und Verkauf'], ['Quests', quests, 'In der Instanz abgegeben'], ['Gruppe', group, 'Spieler in der Gruppe']];
+    return {
+      trStates: [['run', 'Läuft', 'Lauf mit Zwischenständen'], ['fight', 'Bosskampf', 'Boss im Kampf: ! und Versuchszeit, Wipes'], ['rend', 'Rend-Event', 'Oberer Schwarzfelsturm: übersprungener Boss und Rend-Event'], ['done', 'Abgeschlossen', 'Endboss besiegt']]
+        .map(([id, label, tip]) => ({ label, tip, style: chip(s.tracker === id), pick: () => this.setState({ tracker: id }) })),
+      ...Object.fromEntries(Object.entries(tr).map(([k, v]) => ['tr' + k[0].toUpperCase() + k.slice(1), v])),
+      trButtons: [['📜', 'Dungeon Guide'], ['⏱', 'Lauf-Fenster'], ['★', 'Recap']].map(([glyph, tip]) => ({ glyph, tip })),
+      filters: ['Alle', 'Dungeons', 'Raids'].map((label) => ({ label, style: chip(s.filter === label), pick: () => this.setState({ filter: label }) })),
+      runs: visible.map((r, k) => ({ name: r.name, time: r.time, mark: r.mark, markColor: r.markColor, day: r.day,
+        dayHead: k === 0 || visible[k - 1].day !== r.day,
+        nameColor: r.i === s.run ? GOLD : TEXT,
+        tip: r.date + ', ' + r.status + (r.mark === '★' ? ', Bestzeit' : '') + (r.kind === 'Raid' ? ', Schlachtzug' : ''),
+        pick: () => this.setState({ run: r.i }),
+        style: 'display: flex; align-items: center; gap: 8px; height: 32px; flex: none; text-align: left; padding: 0 8px; cursor: pointer; border-radius: 4px; font-size: 13px; color: #f2f2f2; border: 1px solid ' +
+          (r.i === s.run ? '#ffd100; background: #3a2e0c' : 'transparent; background: transparent') })),
+      run: { ...run,
+        portraitTip: run.live ? 'Nächster Boss als 3D-Porträt' : 'Endboss als 3D-Porträt',
+        recapTip: run.live ? 'Recap mit dem Zwischenstand des laufenden Laufs' : 'Recap dieses Laufs: Übersicht, Beute, Gruppe, Gegner' },
+      hero,
+      facts: FACTS.map(([label, value, tip], i) => ({ label, value, tip, sep: i ? '#333' : 'transparent', color: TEXT })),
+      axisNote: run.live ? 'Skala = ' + refLabel : run.aborted ? 'Gruppe aufgelöst' : '',
+      compares: [['best', 'Bestzeit'], ['last', 'Letzter Lauf']].map(([id, label], i) => ({ label, style: seg(s.compare === id) + (i ? '' : '; border-left: 0'), pick: () => this.setState({ compare: id }) })),
+      tracks,
+      tabs: [['bosses', 'Bosse', run.bosses.length], ['loot', 'Beute und Würfe', run.loot.length]].map(([id, label, n]) => ({ label, count: n, style: tab(s.tab === id), pick: () => this.setState({ tab: id }) })),
+      isBosses: s.tab === 'bosses', isLoot: s.tab === 'loot',
+      cols: '24px minmax(0, 1fr) 64px 80px 64px ' + (showXp ? '56px' : '0px') + ' 104px',
+      xpHead: showXp ? 'XP' : '',
+      moreBosses: s.tab === 'bosses' && run.bosses.length > 8 ? '+' + (run.bosses.length - 8) + ' Bosse per Bildlauf' : '',
+      bosses: run.bosses.map(([name, split, best, last, xp, tag], i) => {
+        const ref = useBest ? best : last;
+        const kill = isKill(split);
+        const d = kill && ref ? toSec(split) - toSec(ref) : null;
+        const tips = (run.tips && run.tips[name]) || [];
+        const icons = tips.slice(0, MAX_BOSS_ICONS).map(icon);
+        return { n: i + 1, name, tag: tag || '', hasTag: !!tag, icons,
+          tip: name + (ref ? '\n' + refLabel + ': ' + ref : '') + (tips.length ? '\nBekannte Beute: ' + tips.join(', ') : ''),
+          split: split === '…' ? 'läuft' : kill ? split : '–', splitColor: split === '…' ? GOLD : kill ? TEXT : MUTED,
+          diff: d === null ? '' : delta(d), diffColor: d === null ? MUTED : dColor(d),
+          barStyle: (d !== null && d <= 0 ? 'right' : 'left') + ': 50%; width: ' + (d === null ? 0 : Math.abs(d) / maxAbs * 50).toFixed(1) + '%',
+          xp: xp ? xp : '',
+          nameColor: split === '…' ? GOLD : kill ? TEXT : MUTED, weight: split === '…' ? 600 : 400,
+          opacity: kill || split === '…' ? 1 : 0.6, bg: split === '…' ? '#3a2e0c' : 'transparent' };
+      }),
+      loot: run.loot.map(([item, color, source, roll, won, result, tip]) => ({ item, color, source, roll, tip,
+        result, resultColor: result === 'Beute' ? NOTE : won ? WON : LOST }))
+    };
+  }
+}
+</script>
+</body>
+</html>

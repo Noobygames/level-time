@@ -1,5 +1,5 @@
 -- Aura-Bilder (Sprites) für Stapel-Auren (Assist/StackAuras.lua): Schadensarten, Stile, Formen und Dateipfade.
--- Je Schadensart fünf Stile, je Stil acht Formen mit je einem Bild für die Stufen 1..5 und Max:
+-- Je Art fünf Stile (Blitz +5 klassische, 6..10), je Stil acht Formen mit je einem Bild für die Stufen 1..5 und Max:
 -- Media\Auras\<Art>\<Stil>_<Form>_<Stufe>.tga (mit Alpha, für Blend-Modus ADD), eng zugeschnitten. Vier Formen wachsen
 -- entlang ihres Pfads (Kreis, Kapsel, Bogen oben, Seiten), vier in ganzen Schichten (Ringe, Kapseln und Bögen
 -- übereinander, Säulen nebeneinander); Schicht-Formen haben kein eigenes Max-Bild und nehmen das ihrer Grundform.
@@ -16,6 +16,9 @@ local Data = ns.AuraStyleData
 local FOLDER = "Interface\\AddOns\\CooldownTime_Core\\Media\\Auras\\"
 local ANCHOR_SIZE = 256  -- Kantenlänge des Ankers, in dem die Lagen aus AuraStyleData gelten
 local MAX_STEP = 6       -- Index der Stufe "Max" in AuraStyleData
+-- Dunkle Grundform unter dem Leuchten (LT-776): alle Bilder sind ADD und verschwinden auf hellem Grund (Schnee, helle
+-- Effekte); dieselbe Datei als schwarze Form mit BLEND darunter hält sie lesbar
+local SHADOW_ALPHA = 0.55
 
 -- Reihenfolge fest (Vertrag mit den Bilddateien)
 AuraSprites.THEMES = {
@@ -37,6 +40,16 @@ function AuraSprites.IsTheme(key)
   return Data.pieces[key or ""] ~= nil
 end
 
+-- Stile einer Art: 1..STYLES neu gezeichnet, danach klassische Stile (Blitz 6..10, ohne Säulen-Formen)
+function AuraSprites.StyleCount(themeKey)
+  return #Data.pieces[themeKey]
+end
+
+-- Hat der Stil Bilder für die Form? (klassische Stile haben keine Säulen: Sides, SideLayers)
+function AuraSprites.HasShape(themeKey, style, shape)
+  return Data.pieces[themeKey][style][shape] ~= nil
+end
+
 function AuraSprites.IsShape(key)
   return Data.mirrored[key or ""] ~= nil
 end
@@ -47,12 +60,26 @@ function AuraSprites.Path(themeKey, style, shape, step)
   return FOLDER .. themeKey .. "\\" .. style .. "_" .. shape .. "_" .. step .. ".tga"
 end
 
+-- Dunkle Zwillingstextur (texture.shadow) unter dem Leuchten: Show/Hide der Leuchttextur schaltet sie mit (so auch
+-- jeder Aufrufer, der nur texture:SetShown nutzt), das Pulsieren übernimmt AlertEffects.Pulse über texture.shadow.
+local function addShadow(texture, parent)
+  local shadow = parent:CreateTexture(nil, "ARTWORK", nil, -1)  -- Unterebene -1: unter jedem Leuchten der Ebene
+  shadow:SetBlendMode("BLEND")
+  shadow:SetVertexColor(0, 0, 0, SHADOW_ALPHA)
+  texture.shadow = shadow
+  local show, hide = texture.Show, texture.Hide
+  texture.Show = function(self) show(self); shadow:Show() end
+  texture.Hide = function(self) hide(self); shadow:Hide() end
+  texture.SetShown = function(self, shown) if shown then self:Show() else self:Hide() end end
+end
+
 -- Vorhandene Textur der Liste wiederverwenden (neu gestaltet) oder neu anlegen: so wächst ein Aufbau nie über das Maximum
 local function take(textures, i, parent)
   local texture = textures[i]
   if not texture then
     texture = parent:CreateTexture(nil, "ARTWORK")
     texture:SetBlendMode("ADD")
+    addShadow(texture, parent)
     textures[i] = texture
   end
   texture:ClearAllPoints()
@@ -74,7 +101,14 @@ function AuraSprites.Compose(parent, themeKey, style, shape, step, textures)
     texture:SetSize(width, height)
     local left = i == 1 and x or ANCHOR_SIZE - x - width  -- zweite Textur: an der senkrechten Mitte gespiegelt
     texture:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -y)
-    if i == 1 then texture:SetTexCoord(0, 1, 0, 1) else texture:SetTexCoord(1, 0, 0, 1) end
+    local u0, u1 = 0, 1
+    if i == 2 then u0, u1 = 1, 0 end
+    texture:SetTexCoord(u0, u1, 0, 1)
+    local shadow = texture.shadow
+    shadow:SetTexture(path)
+    shadow:SetTexCoord(u0, u1, 0, 1)
+    shadow:ClearAllPoints()
+    shadow:SetAllPoints(texture)
   end
   for i = count + 1, #textures do textures[i]:Hide() end
   return textures, count

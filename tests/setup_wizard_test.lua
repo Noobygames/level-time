@@ -71,6 +71,7 @@ expect("Auswahl bleibt Kacheln", LevelTimerDB.windowLayout, "tiles")
 wow.click(L.SETUP_NEXT)
 local dungeonShown = {}
 for _, check in ipairs(Wizard.State().toggles) do
+  expect("Schalter statt Haken (LT-800)", rawget(check, "_template"), nil)
   if check:IsShown() then dungeonShown[#dungeonShown + 1] = check.def.label end
 end
 expect("Retail: nur Recap", table.concat(dungeonShown, ","), "DUNGEON_RECAP_AUTO_OPEN_TOGGLE")

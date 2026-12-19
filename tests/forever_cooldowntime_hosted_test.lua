@@ -142,3 +142,12 @@ for key in pairs(missing) do names[#names + 1] = key end
 table.sort(names)
 expect("keine fehlenden Texte", table.concat(names, ","), "")
 expect("keine Fehler", #wow.errors, 0)
+
+-- Gehostet: eine Einstellung von Cooldown Time frischt Level Times Fenster auf (Auswahlfelder zeigen sonst den alten Wert)
+local hostBuilder = addon.OptionsCore.builder
+local hostRefreshes = { n = 0 }
+local realRefresh = hostBuilder.RefreshIfShown
+hostBuilder.RefreshIfShown = function(db) hostRefreshes.n = hostRefreshes.n + 1; return realRefresh(db) end
+cooldownTime.Set("cdGrow", cooldownTime.db.cdGrow == "left" and "right" or "left")
+expectTrue("Änderung in Cooldown Time frischt Level Times Fenster auf", hostRefreshes.n > 0)
+hostBuilder.RefreshIfShown = realRefresh

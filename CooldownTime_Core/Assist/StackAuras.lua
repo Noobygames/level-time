@@ -9,8 +9,8 @@
 -- (SetApplicationBar, min = max = k: Blizzard zeigt die Leiste ab k Stapeln, Blizzard_CustomAuraButton.lua,
 -- ApplyApplicationBar), die Stufe "Max" bei maxStacks. Die Motive sind KINDER der Leiste (deren eigene Füllung verträgt
 -- keine Texturkoordinaten). Gebaut wird nur ohne Sperre; im Kampf schaltet allein Blizzard (der Halter wechselt nur die
--- Deckkraft, nie Show/Hide: gleiche Gründe wie in AuraAlerts.lua). Pulsieren: AlertEffects.Pulse (wenige Durchgänge),
--- ohne Sperre neu beim Erreichen von "Max".
+-- Deckkraft, nie Show/Hide: gleiche Gründe wie in AuraAlerts.lua). Pulsieren: AlertEffects.Pulse (dauerhaft, solange Max gilt, oder wenige
+-- Durchgänge: saPulseEndless), ohne Sperre neu beim Erreichen von "Max".
 -- Nach /reload im Kampf fehlt der Container bis zum Kampfende (Bau nur ohne Sperre).
 -- Schadensart, Stil und Form wählt der Spieler (ns.db.saTheme/saStyle/saLayout je ruleId, sonst Vorgabe der Definition). Eine Änderung
 -- gestaltet die vorhandenen Texturen neu (AuraSprites.Compose mit Liste: überzählige versteckt, nie neue Container) und
@@ -40,26 +40,36 @@ local function chosenStyle(def)
   local db = ns.db
   local theme, style, layout = db and db.saTheme[def.ruleId], db and db.saStyle[def.ruleId], db and db.saLayout[def.ruleId]
   if not Sprites.IsTheme(theme) then theme = def.theme end
-  if type(style) ~= "number" or style < 1 or style > Sprites.STYLES or style % 1 ~= 0 then style = def.style end
+  if type(style) ~= "number" or style < 1 or style > Sprites.StyleCount(theme) or style % 1 ~= 0 then style = def.style end
   if not Sprites.IsShape(layout) then layout = def.layout end
+  -- klassische Stile haben keine Säulen: auf die erste vorhandene Form ausweichen
+  if not Sprites.HasShape(theme, style, layout) then layout = Sprites.SHAPES[1] end
   return theme, style, layout
 end
 
+local function pulseEndless() return ns.db and ns.db.saPulseEndless end
+
 -- Eine Schicht = Liste der Texturen einer Stufe (step = 1..max oder "Max"); layer.n = benutzte Texturen (der Rest ist
 -- Reserve für andere Anordnungen und versteckt). Mit layer wird sie neu gestaltet.
-local function composeLayer(parent, def, step, layer)
+local function composeLayer(parent, def, step, layer, lua)
   local theme, style, layout = chosenStyle(def)
   local count
   layer, count = Sprites.Compose(parent, theme, style, layout, step, layer)
   layer.n = count
   if step == "Max" then
-    for _, texture in ipairs(layer) do if not rawget(texture, "pulseGroup") then texture.pulseGroup = ns.AlertEffects.Pulse(texture) end end
+    -- Lua-Schichten: Play/Stop macht showLayers; Knöpfe in Blizzards Container: mit Show/Hide der Leiste (dort zeigt Blizzard)
+    for _, texture in ipairs(layer) do
+      if not rawget(texture, "pulseGroup") then
+        local frame, wanted = not lua and parent or nil, lua and function() return false end or nil
+        texture.pulseGroup = ns.AlertEffects.Pulse(texture, frame, wanted, pulseEndless, true)
+      end
+    end
   end
   return layer
 end
 
 local function newLayer(parent, def, step, lua)
-  local layer = composeLayer(parent, def, step)
+  local layer = composeLayer(parent, def, step, nil, lua)
   layer.parent, layer.lua = parent, lua
   return layer
 end
@@ -94,9 +104,13 @@ local function showLayers(entry, stacks)
   for step, layer in ipairs(entry.layers) do setLayerShown(layer, step <= stacks) end
   local full = stacks >= entry.def.maxStacks
   setLayerShown(entry.maxLayer, full)
-  -- Pulsieren nur beim Erreichen von "Max" neu starten, nicht bei jedem Aura-Ereignis (endet nach wenigen Durchgängen)
-  if full and not entry.full then
-    for i = 1, entry.maxLayer.n do entry.maxLayer[i].pulseGroup:Play() end
+  -- Pulsieren nur beim Erreichen von "Max" neu starten, nicht bei jedem Aura-Ereignis; es läuft, solange Max gilt (saPulseEndless),
+  -- sonst wenige Durchgänge; fallen die Stapel, endet es sofort
+  if full ~= (entry.full or false) then
+    for i = 1, entry.maxLayer.n do
+      local group = entry.maxLayer[i].pulseGroup
+      if full then group:Play() else group:Stop() end
+    end
   end
   entry.full = full
 end
@@ -140,7 +154,7 @@ local function restyle(entry)
   entry.style = style
   local function redo(layer, step)
     local shown = layer[1] and layer[1]:IsShown()
-    composeLayer(layer.parent, entry.def, step, layer)
+    composeLayer(layer.parent, entry.def, step, layer, layer.lua)
     if layer.lua then setLayerShown(layer, shown) end
   end
   for step, layer in ipairs(entry.layers) do redo(layer, step) end

@@ -301,18 +301,28 @@ function BossLoot.IsUnverifiedLink(link)
   return unverifiedIcons[tonumber((tostring(link):match("item:(%d+)")))] == true
 end
 
-function BossLoot.IconLinks(drops, size)
-  if not isEnabled() then return nil end
-  local icons = {}
+-- Die ersten MAX_LINES bekannten Drops mit Symbol als { itemID, quality, icon, unverified }; leer, wenn aus oder nichts
+-- bekannt. Merkt unbestätigte Items für IsUnverifiedLink.
+function BossLoot.IconItems(drops)
+  local items = {}
+  if not isEnabled() then return items end
   for _, drop in ipairs(drops) do
-    if #icons >= BossLoot.MAX_LINES then break end
+    if #items >= BossLoot.MAX_LINES then break end
     local itemID = drop[ITEM_ID]
-    local link = exists(itemMixin(itemID)) and Items.IconLink(itemID, drop[QUALITY], size)
-    if link then
+    local icon = exists(itemMixin(itemID)) and Items.GetIcon(itemID)
+    if icon then
       unverifiedIcons[itemID] = isUnverified(drop) or nil
-      if unverifiedIcons[itemID] then link = link .. ns.UnverifiedHint.Mark() end
+      items[#items + 1] = { itemID = itemID, quality = drop[QUALITY], icon = icon, unverified = unverifiedIcons[itemID] == true }
     end
-    if link then icons[#icons + 1] = link end
+  end
+  return items
+end
+
+function BossLoot.IconLinks(drops, size)
+  local icons = {}
+  for _, item in ipairs(BossLoot.IconItems(drops)) do
+    local link = Items.IconLink(item.itemID, item.quality, size)
+    if link then icons[#icons + 1] = item.unverified and (link .. ns.UnverifiedHint.Mark()) or link end
   end
   return #icons > 0 and table.concat(icons, " ") or nil
 end

@@ -21,6 +21,9 @@ local AVAILABLE = "available"
 local BUTTON_HEIGHT = 22
 local BUTTON_MIN_WIDTH = 80
 local BUTTON_GAP = 2
+-- Forever (Blizzard_TrainerUI/Mainline): Geldfeld endet bei x 153, Lernen-Knopf (80 breit) beginnt bei x 258;
+-- längere Texte werden gekürzt (Tooltip nennt den Namen)
+local BUTTON_MAX_WIDTH = 100
 
 local button
 
@@ -58,6 +61,7 @@ local function createButton()
   end)
   button:SetPoint("RIGHT", ClassTrainerTrainButton, "LEFT", -BUTTON_GAP, 0)
   ns.Widgets.SetButtonText(button, L.TRAIN_ALL, BUTTON_MIN_WIDTH)
+  button:SetWidth(math.min(button:GetWidth(), BUTTON_MAX_WIDTH))
   ns.Widgets.AttachTooltip(button, function() return L.TRAIN_ALL end, function()
     local count, cost = TrainAll.Available()
     if count == 0 then return L.TRAIN_ALL_NOTHING end

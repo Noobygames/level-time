@@ -7,7 +7,7 @@ local EARTH_SHOCK, FROST_SHOCK = 10414, 10473
 state.knownSpells = { [EARTH_SHOCK] = true, [FROST_SHOCK] = true, [8042] = true }  -- Rang 1 zählt nicht, höchster gilt
 wow.login({ class = "SHAMAN" })
 cooldownTime.db.cdGroups.SHAMAN = {}  -- Schocks hier einzeln; Gruppen: forever_cooldowntime_groups
-expect("Standard: nur laufende Abklingzeiten", cooldownTime.db.cdOnlyActive, true)
+expect("Standard: feste Plätze (V2), bereit = goldener Rand", cooldownTime.db.cdOnlyActive, false)
 cooldownTime.db.cdOnlyActive = false  -- hier zuerst alle Symbole
 cooldownTime.ApplySettings()
 wow.advance(1)
@@ -141,6 +141,18 @@ expect("Schmuck: Platz 13 als dritter Eintrag", snapshot.entries[3] and snapshot
 expect("Schmuck: ein Eintrag", #snapshot.entries, 3)
 expectTrue("Schmuck: Swipe aus Duration-Objekt", snapshot.buttons[3].cooldown._cdObject ~= nil)
 expectNear("Schmuck: Restzeit 80 s", snapshot.buttons[3].cooldown._cdObject._remaining, 80, 0.5)
+-- V2: Nebenzeile (Schmuck) kleiner und unter der Kern-Zeile, bereit = goldener Rand, Abklingzeit ohne Rand
+local core, side = snapshot.buttons[1], snapshot.buttons[3]
+expect("Kern-Symbol: eingestellte Größe", core:GetWidth(), 30)
+expect("Nebenzeile: acht kleiner", side:GetWidth(), 22)
+expectTrue("Nebenzeile liegt unter dem Kern", side._points[1][5] < core._points[1][5])
+expect("Erdschock bereit: goldener Rand", snapshot.buttons[1].ring:IsShown(), true)
+expect("Schmuck mit Abklingzeit: kein Rand", side.ring:IsShown(), false)
+state.cdFake[EARTH_SHOCK] = { remaining = 4, total = 6 }
+wow.fire("SPELL_UPDATE_COOLDOWN")
+expect("Erdschock läuft: kein Rand", core.ring:IsShown(), false)
+state.cdFake[EARTH_SHOCK] = nil
+wow.fire("SPELL_UPDATE_COOLDOWN")
 cooldownTime.db.cdTrinkets = false
 cooldownTime.ApplySettings()
 expect("Schmuck abgeschaltet", #bar.State().entries, 2)
@@ -192,13 +204,15 @@ cooldownTime.Set("cdReadyGlow", true)
 cooldownTime.db.cdIconSize, cooldownTime.db.cdSpacing, cooldownTime.db.cdGrow = 32, 4, "right"
 cooldownTime.ApplySettings()
 local view = barPreview.State(cooldownsView)
-expect("Vorschau: fünf Beispielsymbole", #view.buttons, 5)
+expect("Vorschau: fünf Kern-, zwei Neben- und drei Vorbereitungssymbole", #view.buttons, 10)
 expect("Vorschau: zweites Symbol rechts daneben", view.buttons[2].x, 36)
 expect("Vorschau: Symbolgröße", view.buttons[1].size, 32)
 expectTrue("Vorschau: Swipe auf dem zweiten", view.buttons[2].cooling and not view.buttons[1].cooling)
-expectTrue("Vorschau: bereites Symbol leuchtet", view.buttons[1].glow and not view.buttons[2].glow)
+expectTrue("Vorschau: bereites Symbol goldener Rand", view.buttons[1].ready and not view.buttons[2].ready)
+expect("Vorschau: Nebenzeile kleiner und darunter", view.buttons[6].size, 24)
+expect("Vorschau: Nebenzeile darunter y", view.buttons[6].y, -36)
 cooldownTime.Set("cdOnlyActive", true)
-expect("Vorschau: nur bei Abklingzeit zeigt zwei", #barPreview.State(cooldownsView).buttons, 2)
+expect("Vorschau: nur bei Abklingzeit zeigt drei plus Vorbereitung", #barPreview.State(cooldownsView).buttons, 6)
 cooldownTime.Set("cdOnlyActive", false)
 cooldownTime.db.cdGrow = "down"
 cooldownTime.db.cdIconSize, cooldownTime.db.cdSpacing = 48, 16

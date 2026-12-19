@@ -98,7 +98,7 @@ title:SetPoint("LEFT", icon, "RIGHT", Widgets.ICON_TEXT_GAP, 0)
 title:SetJustifyH("LEFT")
 
 local divider = frame:CreateTexture(nil, "ARTWORK")
-divider:SetHeight(1)
+ns.Theme.SetPixelSize(divider, nil, 1)
 
 local compactText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 compactText:SetJustifyH("LEFT")

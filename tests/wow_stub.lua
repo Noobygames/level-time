@@ -133,6 +133,8 @@ local frameMethods = {
   GetFont = function() return "Fonts\\FRIZQT__.TTF", 12, "" end,
   GetStringWidth = function(self) return #self._text * 6 end,
   GetStringHeight = function() return 12 end,
+  -- Umbruch nur, wenn der Test _wrapWidth setzt (6 px je Zeichen)
+  GetNumLines = function(self) return math.max(1, math.ceil(#self._text * 6 / (rawget(self, "_wrapWidth") or 1e9))) end,
   GetTextWidth = function(self) return #self._text * 6 end,
   GetWidth = function(self) return self._width end,
   SetWidth = function(self, width) self._width = width end,
@@ -205,7 +207,12 @@ local frameMethods = {
   SetPoint = function(self, ...) table.insert(self._points, { ... }) end,
   ClearAllPoints = function(self) self._points = {} end,
   GetCenter = function() return 0, 0 end,
-  GetEffectiveScale = function() return 1 end,
+  -- eigene Skalierung mal die der Eltern (Kartenaddons skalieren Leinwand oder Kartenfenster)
+  GetEffectiveScale = function(self)
+    local parent = rawget(self, "_parent")
+    local own = rawget(self, "_scale") or 1
+    return own * (parent and parent.GetEffectiveScale and parent:GetEffectiveScale() or 1)
+  end,
   IsShown = function(self) return self._shown end,
   -- Sichtbar = gezeigt samt aller Eltern (UIParent gilt als sichtbar)
   IsVisible = function(self)
@@ -348,6 +355,7 @@ local function newFrame()
   frame.CreateFontString = function(_, _, _, font)
     local fontString = newFrame()
     fontString._fontObject = font
+    fontString._parent = frame  -- GetParent wie im Client (Tests prüfen, an welchem Rahmen eine Beschriftung hängt)
     return fontString
   end
   frame.CreateTexture = function() return newFrame() end

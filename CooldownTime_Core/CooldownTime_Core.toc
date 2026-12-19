@@ -31,8 +31,10 @@ UI\AlertEffects.lua
 Assist\AuraAlerts.lua
 Assist\StackAuras.lua
 Assist\ActionGlow.lua
+Assist\IconFrame.lua
 Assist\CooldownSpells.lua
 Assist\CooldownBar.lua
+Assist\PrepBar.lua
 Assist\AuraBar.lua
 Assist\AuraSounds.lua
 UI\BarPreview.lua

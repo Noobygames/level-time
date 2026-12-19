@@ -8,7 +8,7 @@ local db = function() return LevelTimerDB end
 local function shownButton(text)
   return wow.findFrame(function(f)
     local label = rawget(f, "label")
-    return label and label._text == text and f:IsVisible() and f._scripts.OnClick ~= nil
+    return label and label._text and label._text:find(text, 1, true) == 1 and f:IsVisible() and f._scripts.OnClick ~= nil
   end)
 end
 

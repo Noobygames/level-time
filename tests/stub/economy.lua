@@ -246,6 +246,10 @@ C_Container = {
     return cd[1], cd[2], 1
   end,
   GetContainerNumSlots = function(bag) return state.bags[bag] and state.bagSlots or 0 end,
+  GetContainerItemID = function(bag, slot)
+    local item = state.bags[bag] and state.bags[bag][slot]
+    return item and item.itemID
+  end,
   GetContainerItemInfo = function(bag, slot)
     -- wie im Client: ohne Zahlen wirft die API einen Fehler
     assert(type(bag) == "number" and type(slot) == "number", "Usage: C_Container.GetContainerItemInfo(containerIndex, slotIndex)")

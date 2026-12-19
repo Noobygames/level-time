@@ -1,12 +1,12 @@
 -- Anzeigen der Schiffs- und Zeppelin-Zeiten (Assist/TransportTimes.lua, Roadmap 440):
---   Minimap   kleine Beschriftung (Frame LevelTimerTransport, Edit-Modus-ID "transport"), solange der Spieler an einem
---             gelernten Anleger steht: "Orgrimmar > Tirisfal Glades: Abfahrt in 1:23"
---   Plakette  über der Namensplakette des Transportmeisters je Strecke "Tirisfal Glades: Abfahrt in 1:23" (NPC-ID in
+--   Minimap   Symbole mit Countdown je Anleger: UI/TransportMinimap.lua
+--   Plakette  über der Namensplakette des Transportmeisters je Strecke "Tirisfal Glades: Abfahrt in 1m 23s" (NPC-ID in
 --             dock.npcIds; bekannte Zeppelinmeister und Meister mit Titel ordnet Transports.DockOfMaster selbst zu,
 --             sonst /lt transport master).
 --             Befreundete NPC-Namensplaketten müssen im Spiel eingeschaltet sein; die CVar ändern wir nicht.
 --   Tooltip   eine Zeile im Tooltip des Transportmeisters (Post-Call wie Assist/Tooltip.lua, kein Taint); ein Meister
 --             mit Titel ohne gelernte Zeiten bekommt den Hinweis, die Strecke einmal zu fahren
+-- Anleger werden über ihren Schlüssel "Pfad:Halt" angesprochen (Assist/TransportTimes.lua).
 -- Aktualisierung im Ein-Sekunden-Takt (ns.Every), Texte nur bei Änderung gesetzt.
 local _, ns = ...
 local L = ns.L
@@ -16,29 +16,9 @@ local TransportDisplay = {}
 ns.TransportDisplay = TransportDisplay
 
 local UPDATE_SECONDS = 1
-local MIN_LABEL_WIDTH = 120
-local MAX_LABEL_WIDTH = 360  -- breitere Zeilen brechen um
 local PLATE_WIDTH = 260
-local PADDING = 6
-local TITLE_GAP = 3
-local PANEL_ALPHA = 0.8
 local PLATE_OFFSET = 6
-local PREVIEW_LINES = { { "Orgrimmar > Tirisfal Glades", "departs", 83 }, { "Stranglethorn Vale > Orgrimmar", "unknown" } }
 
--- Kleines Fenster im Theme-Stil: Titel (was das ist) über den Zeilen
-local frame = CreateFrame("Frame", ns.GlobalName("Transport"), UIParent, "BackdropTemplate")
-frame:SetSize(MIN_LABEL_WIDTH + 2 * PADDING, 40)
-frame:Hide()
-ns.Theme.RegisterPanel(frame, PANEL_ALPHA)
-local title = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("body"))
-title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
-title:SetTextColor(ns.Theme.RGB("accent"))
-title:SetJustifyH("LEFT")
-local text = frame:CreateFontString(nil, "OVERLAY", ns.Theme.Font("body"))
-text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -TITLE_GAP)
-text:SetJustifyH("LEFT")
-
-local previewing = false
 local plates = {}  -- Einheit -> { frame, text }
 
 -- Wie die Flugzeit (UI/FlightDisplay.lua): "1m 23s" statt "1:23"
@@ -46,68 +26,114 @@ local function clock(seconds)
   return ns.Format.Duration(math.max(0, math.floor(seconds + 0.5)))
 end
 
-local function routeName(route)
-  return route.from .. " > " .. route.to
-end
-
--- Kurzer Name für die Plakette: wohin es geht (Abfahrt) bzw. woher es kommt (Ankunft)
+-- Kurzer Name für die Plakette: wohin es geht (Abfahrt) bzw. woher es kommt (Ankunft); der Zielname unterscheidet
+-- auch zwei Strecken ab Anlegern gleichen Zonennamens
 local function shortName(route, kind)
-  return kind == "arrives" and route.from or route.to
+  return Transports.DockName(Transports.StopKey(route.path, kind == "arrives" and route.from or route.to))
 end
 
-local function lineText(name, kind, seconds)
-  if kind == "departs" then return string.format(L.TRANSPORT_DEPARTS, name, clock(seconds)) end
-  if kind == "arrives" then return string.format(L.TRANSPORT_ARRIVES, name, clock(seconds)) end
+-- Kurzform ("Nach Tirisfal: 1m 23s") oder volle Strecke ("Durotar > Tirisfal: Abfahrt in 1m 23s")
+local FORMATS = {
+  short = { departs = "TRANSPORT_TO", arrives = "TRANSPORT_FROM" },
+  full = { departs = "TRANSPORT_DEPARTS", arrives = "TRANSPORT_ARRIVES" },
+}
+local function lineText(name, kind, seconds, short)
+  local key = FORMATS[short and "short" or "full"][kind]
+  if key then return string.format(L[key], name, clock(seconds)) end
   return string.format(L.TRANSPORT_UNKNOWN, name)
 end
 
--- Textzeilen für einen Anleger (Liste von Strings); short = nur Ziel bzw. Herkunft statt "Von > Nach"
-function TransportDisplay.TextsFor(dockName, short)
+-- Textzeilen für einen Anleger (Schlüssel "Pfad:Halt"; Liste von Strings); short = nur Ziel bzw. Herkunft statt
+-- "Von > Nach"
+function TransportDisplay.TextsFor(dockKey, short)
   local texts = {}
-  for _, line in ipairs(Transports.LinesFor(dockName)) do
-    local name = short and shortName(line.route, line.kind) or routeName(line.route)
-    table.insert(texts, lineText(name, line.kind, line.seconds))
+  for _, line in ipairs(Transports.LinesFor(dockKey)) do
+    local name = short and shortName(line.route, line.kind) or Transports.RouteName(line.route)
+    table.insert(texts, lineText(name, line.kind, line.seconds, short))
   end
   return texts
+end
+
+-- Eigene Plaketten (Media/Transport/<Art><Größe>.tga, Quelle tools/sprites/transport) in mehreren Größen: UI-Texturen
+-- haben keine Mipmaps, ein großes Bild stark verkleinert flimmert. Gewählt wird die kleinste Größe, die die
+-- tatsächliche Pixelgröße auf dem Bildschirm abdeckt.
+local ICON_FOLDER = "Interface\\AddOns\\LevelTimer\\Media\\Transport\\"
+local ICON_NAMES = { zeppelin = "Zeppelin", boat = "Ship" }
+local ICON_SIZES = { 32, 64, 128, 256 }
+local UI_HEIGHT = 768              -- Höhe des UI-Koordinatensystems bei Skalierung 1
+local FALLBACK_SCREEN_HEIGHT = 1080 -- ohne GetPhysicalScreenSize (Era)
+
+local function screenPixelsPerUnit()
+  local height
+  if GetPhysicalScreenSize then height = select(2, GetPhysicalScreenSize()) end
+  return (type(height) == "number" and height > 0 and height or FALLBACK_SCREEN_HEIGHT) / UI_HEIGHT
+end
+
+-- Textur für das Symbol eines Anlegers, size in Einheiten von frame (dessen effektive Skalierung zählt mit)
+function TransportDisplay.Icon(dockKey, frame, size)
+  local name = ICON_NAMES[ns.TransportPaths.Kind(Transports.PathOf(dockKey))]
+  local pixels = size * frame:GetEffectiveScale() * screenPixelsPerUnit()
+  local chosen = ICON_SIZES[#ICON_SIZES]
+  for _, candidate in ipairs(ICON_SIZES) do
+    if candidate >= pixels then chosen = candidate break end
+  end
+  return ICON_FOLDER .. name .. chosen
+end
+
+-- Anleger dicht beieinander (die zwei Zeppelintürme in Tirisfal) zu einem Symbol zusammenfassen, sonst liegen zwei
+-- Symbole übereinander und nur eines ist erreichbar. Jeder Punkt der Ergebnisliste bekommt dockKeys (sortiert);
+-- keyField/xField/yField benennen Schlüssel und Koordinaten, distanceX/distanceY gelten je Achse in deren Einheit.
+-- Türme eines Orts liegen laut Spieldaten bis rund 60 Yards auseinander (Tirisfal 58, Grom'gol 57, Durotar 51).
+TransportDisplay.MERGE_YARDS = 120
+function TransportDisplay.Merge(points, keyField, xField, yField, distanceX, distanceY)
+  local merged = {}
+  for _, point in ipairs(points) do
+    local into
+    for _, other in ipairs(merged) do
+      if math.abs(other[xField] - point[xField]) <= distanceX and math.abs(other[yField] - point[yField]) <= distanceY then
+        into = other
+        break
+      end
+    end
+    if into then
+      table.insert(into.dockKeys, point[keyField])
+      table.sort(into.dockKeys)
+    else
+      point.dockKeys = { point[keyField] }
+      table.insert(merged, point)
+    end
+  end
+  return merged
+end
+
+-- Sekunden bis zur nächsten bekannten Abfahrt an den Anlegern (Liste von Schlüsseln) oder nil
+function TransportDisplay.NextDeparture(dockKeys)
+  local soonest
+  for _, dockKey in ipairs(dockKeys) do
+    for _, line in ipairs(Transports.LinesFor(dockKey)) do
+      if line.kind == "departs" and (not soonest or line.seconds < soonest) then soonest = line.seconds end
+    end
+  end
+  return soonest
+end
+
+-- Tooltip eines Anleger-Symbols (Minimap-Rand, Weltkarte; dockKeys = zusammengefasste Anleger): Name, darunter je
+-- Strecke aller Anleger die Kurzform
+function TransportDisplay.ShowTooltip(owner, dockKeys)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(Transports.DockName(dockKeys[1]))
+  local texts = {}
+  for _, dockKey in ipairs(dockKeys) do
+    for _, text in ipairs(TransportDisplay.TextsFor(dockKey, true)) do table.insert(texts, text) end
+  end
+  if #texts == 0 then texts = { L.TRANSPORT_MASTER_UNLEARNED } end
+  for _, text in ipairs(texts) do GameTooltip:AddLine(text, ns.Theme.RGB("info")) end
+  GameTooltip:Show()
 end
 
 local function active()
   return Transports.IsEnabled()
 end
-
----------------------------------------------------------------------------
--- Minimap
----------------------------------------------------------------------------
-local function refreshMinimap()
-  local shown = {}
-  if previewing then
-    for _, entry in ipairs(PREVIEW_LINES) do table.insert(shown, lineText(entry[1], entry[2], entry[3])) end
-  elseif active() and ns.db.transportMinimap then
-    local dockName = Transports.NearestDock(Transports.PlayerPosition())
-    if dockName then shown = TransportDisplay.TextsFor(dockName) end
-  end
-  if #shown == 0 then
-    frame:Hide()
-    return
-  end
-  -- Breite folgt dem Text (natürliche Breite messen, dann begrenzen)
-  title:SetWidth(0)
-  text:SetWidth(0)
-  ns.Widgets.SetTextIfChanged(title, L.EDIT_FRAME_TRANSPORT)
-  ns.Widgets.SetTextIfChanged(text, table.concat(shown, "\n"))
-  local labelWidth = math.min(MAX_LABEL_WIDTH, math.max(MIN_LABEL_WIDTH, title:GetStringWidth() or 0,
-    text:GetStringWidth() or 0))
-  title:SetWidth(labelWidth)
-  text:SetWidth(labelWidth)
-  frame:SetWidth(labelWidth + 2 * PADDING)
-  -- Fenster umschließt Titel und alle (auch umgebrochenen) Zeilen
-  local height = (title:GetStringHeight() or 0) + TITLE_GAP + (text:GetStringHeight() or 0)
-  frame:SetHeight(height + 2 * PADDING)
-  frame:Show()
-end
-
-function TransportDisplay.Shown() return frame:IsShown() end
-function TransportDisplay.Text() return text._text or (text.GetText and text:GetText()) end
 
 ---------------------------------------------------------------------------
 -- Namensplakette des Transportmeisters
@@ -217,27 +243,9 @@ end
 ---------------------------------------------------------------------------
 -- Anbindung
 ---------------------------------------------------------------------------
-ns.Frames.Register({
-  id = "transport", frame = frame, label = "EDIT_FRAME_TRANSPORT",
-  default = { "TOPRIGHT", "TOPRIGHT", -20, -230 },  -- unter der Minimap
-  settingsPage = "COMFORT_PAGE_TRAVEL", clickable = true,
-  available = Transports.IsAvailable,
-  preview = function(on)
-    previewing = on and true or false
-    refreshMinimap()
-  end,
-  hide = function()
-    ns.SetBatch(function(db) db.transportMinimap = false end)
-  end,
-})
-
-ns.Every(UPDATE_SECONDS, function()
-  refreshMinimap()
-  refreshPlates()
-end, function() return Transports.IsEnabled() or frame:IsShown() end)
+ns.Every(UPDATE_SECONDS, refreshPlates, Transports.IsEnabled)
 
 ns.RegisterApply(function()
-  refreshMinimap()
   if not active() then
     for unit in pairs(plates) do hidePlate(unit) end
   end

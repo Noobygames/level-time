@@ -13,7 +13,8 @@ local TEXTS = {
     DEBUG_HELP = "/lt debug: logging on/off | state: internal state | levelup: test level-up summary, announcement and alert | alert " ..
       "<kind>: test an alert | remind: check buff reminders | death: check death cause | splits: reference times | log " ..
       "[clear/status]: debug log (always on) status/clear | check: run every check once and write it to the debug log | " ..
-      "pending: unconfirmed checks | lfgsearch: group finder search probe (debug log on, may show a blocked-action " ..
+      "pending: situational checks and their automatic runs | " ..
+      "lfgsearch: group finder search probe (debug log on, may show a blocked-action " ..
       "message) | " ..
       "perf " ..
       "[on/off/report/reset]: CPU usage per handler",
@@ -23,15 +24,8 @@ local TEXTS = {
     DEBUG_LOG_STATE_OFF = "off",
     DEBUG_CHECK_DONE = "Debug check: %d checks written to the debug log, %d with errors. /reload saves the file.",
     DEBUG_CHECK_RUNNING = "Debug check is still running, please wait for the result line.",
-    REMINDER_TITLE = "Open checks",
-    REMINDER_HINT = "Run /lt debug check, then confirm here.",
-    REMINDER_DONE = "Done",
-    REMINDER_ALL_DONE = "All done",
-    REMINDER_OFF = "Hints off",
-    REMINDER_LAST_RUN = "Last /lt debug check: %s",
-    REMINDER_NEVER = "never",
-    PENDING_NONE = "No unconfirmed checks for build %s.",
-    PENDING_LINE = "%s (when: %s)",
+    PENDING_NONE = "No situational checks.",
+    PENDING_LINE = "%s (when: %s, automatic runs: %s)",
     TODO_TITLE = "In-game checks",
     TODO_NOW = "Can be checked now: %s %s",
     TODO_MORE = " (+%d more)",
@@ -76,7 +70,8 @@ local TEXTS = {
     DEBUG_HELP = "/lt debug: Logging an/aus | state: Zustand | levelup: Level-Up-Zusammenfassung, Ansage und Einblendung testen | alert " ..
       "<art>: Einblendung testen | remind: Buff-Hinweise prüfen | death: Todesursache prüfen | splits: Vergleichszeiten | log " ..
       "[clear/status]: Debug-Log (immer an) Status/leeren | check: alles einmal prüfen und ins Debug-Log schreiben | " ..
-      "pending: unbestätigte Prüfungen | lfgsearch: Probe der Gruppensuche (Debug-Log an, kann eine Meldung " ..
+      "pending: Prüfungen mit Situation und ihre automatischen Läufe | " ..
+      "lfgsearch: Probe der Gruppensuche (Debug-Log an, kann eine Meldung " ..
       "„Aktion blockiert“ zeigen) | " ..
       "perf " ..
       "[on/off/report/reset]: CPU-Messung je Handler",
@@ -86,15 +81,8 @@ local TEXTS = {
     DEBUG_LOG_STATE_OFF = "aus",
     DEBUG_CHECK_DONE = "Debug-Prüfung: %d Prüfungen ins Debug-Log geschrieben, %d mit Fehler. /reload speichert die Datei.",
     DEBUG_CHECK_RUNNING = "Debug-Prüfung läuft noch, bitte auf die Ergebniszeile warten.",
-    REMINDER_TITLE = "Offene Prüfungen",
-    REMINDER_HINT = "/lt debug check ausführen, dann hier bestätigen.",
-    REMINDER_DONE = "Ausgeführt",
-    REMINDER_ALL_DONE = "Alle ausgeführt",
-    REMINDER_OFF = "Hinweise aus",
-    REMINDER_LAST_RUN = "Zuletzt /lt debug check: %s",
-    REMINDER_NEVER = "nie",
-    PENDING_NONE = "Keine unbestätigten Prüfungen für Build %s.",
-    PENDING_LINE = "%s (wenn: %s)",
+    PENDING_NONE = "Keine Prüfungen mit Situation.",
+    PENDING_LINE = "%s (wenn: %s, automatische Läufe: %s)",
     TODO_TITLE = "Prüfungen im Spiel",
     TODO_NOW = "Jetzt prüfbar: %s %s",
     TODO_MORE = " (+%d weitere)",

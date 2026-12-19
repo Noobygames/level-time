@@ -16,6 +16,28 @@ local function formatLevel(level)
   return string.format("%.1f", level)
 end
 
+-- Kennzahlen eines Diagramms aus den angezeigten Werten (keine eigene Auswertung): Säulen = hervorgehobener (sonst letzter)
+-- Wert, Durchschnitt, Höchstwert, Anzahl; Rangliste = Spitzenreiter und Anzahl. Heatmap und Linie: keine.
+local function chartKpis(kind, items, axis)
+  if not items or #items == 0 then return {} end
+  if kind == "rank" then
+    return { { value = items[1].text, label = items[1].label }, { value = tostring(#items), label = L.HISTORY_KPI_COUNT } }
+  end
+  if kind ~= "column" then return {} end
+  local current, sum, max = items[#items], 0, 0
+  for _, item in ipairs(items) do
+    if item.highlight then current = item end
+    sum = sum + item.value
+    max = math.max(max, item.value)
+  end
+  return {
+    { value = current.text, label = L.HISTORY_KPI_CURRENT },
+    { value = axis(sum / #items), label = L.HISTORY_KPI_AVERAGE },
+    { value = axis(max), label = L.HISTORY_KPI_MAX },
+    { value = tostring(#items), label = L.HISTORY_KPI_COUNT },
+  }
+end
+
 -- kind: Säulen (Verlauf), Rangliste oder Heatmap (data liefert dann ein Raster mit total); axis beschriftet bei
 -- Säulen den Maximalwert. revision (optional, z.B. Journal.RevisionOf(log)): die Daten hängen nur vom Journal ab; dann wird
 -- nur bei geändertem Stand, Charakter oder Sprache neu ausgewertet statt jede Sekunde (Ranglisten über das ganze
@@ -40,14 +62,20 @@ local function createChartView(tab, kind, data, axis, revision)
     local emptyText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     emptyText:SetPoint("CENTER")
 
-    local lastKey
+    local lastKey, lastItems
+    function frame:Kpis()
+      return chartKpis(kind, lastItems, axis)
+    end
+
     function frame:Render(characterKey)
+      if chart.SetTitle then chart:SetTitle(L[tab]) end
       if revision then
         local key = table.concat({ characterKey or "", ns.db and ns.db.language or "", revision() }, ":")
         if key == lastKey then return end
         lastKey = key
       end
       local items = data(characterKey)
+      lastItems = items
       local hasData
       if kind == "heatmap" then hasData = items.total > 0 else hasData = #items > 0 end  -- line: Liste der Reihen
       emptyText:SetText(L.CHART_EMPTY)

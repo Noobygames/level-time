@@ -504,7 +504,8 @@ function LootSparkle.Release()
   frame:SetParent(nil)
 end
 
-function LootSparkle.Preview(previewKind)
+-- persistent: bleibt stehen (Umschalter in den Einstellungen), sonst PREVIEW_DURATION
+function LootSparkle.Preview(previewKind, persistent)
   if not previewKind then
     previewIndex = (previewIndex % #PREVIEW_CYCLE) + 1
     previewKind = PREVIEW_CYCLE[previewIndex]
@@ -513,6 +514,7 @@ function LootSparkle.Preview(previewKind)
   local currentToken = previewToken
   local readyState = ns.LootTarget and ns.LootTarget.READY or "ready"
   LootSparkle.Attach(UIParent, readyState, previewKind)
+  if persistent then return end
   C_Timer.After(PREVIEW_DURATION, function()
     if previewToken == currentToken then
       LootSparkle.Release()

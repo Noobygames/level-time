@@ -60,15 +60,18 @@ expectTrue("erster Lauf abgeschlossen", Runs.IsCompleted(first))
 local tooltip = table.concat(Runs.TooltipLines(first), " | ")
 expectTrue("Tooltip: Zeit bis Boss 1", tooltip:find("Rhahk'Zor  " .. addon.Format.Duration(100), 1, true) ~= nil)
 
--- Zweiter Lauf schneller: Zeit zählt ab der ersten Bewegung (Roadmap 322), Vergleich mit der Bestzeit, Chat meldet
+-- Zweiter Lauf schneller: Zeit zählt ab dem ersten Kampf (LT-768), Vergleich mit der Bestzeit, Chat meldet
 -- die neue Bestzeit
 enter(DEADMINES)
 run = Instances.GetCurrentRun()
 wow.advance(15)
 wow.fire("PLAYER_STARTED_MOVING")
+expect("vor dem ersten Kampf: Uhr steht auf 0", Runs.Seconds(addon.History.GetInstanceLog(addon.characterKey)[1]), 0)
+wow.fire("PLAYER_REGEN_DISABLED")
+wow.fire("PLAYER_REGEN_ENABLED")
 wow.advance(5)
-wow.fire("PLAYER_STARTED_MOVING")
-expect("erste Bewegung gemerkt", run.moveAt, 15)
+wow.fire("PLAYER_REGEN_DISABLED")
+expect("erster Kampf gemerkt", run.moveAt, 15)
 wow.advance(75)
 wow.fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1)
 expect("Split roh ab Betreten", run.splits, "95")
@@ -82,7 +85,7 @@ addon.InstanceRunTracker.Refresh()
 local card = addon.InstanceRunTracker.Card()
 expectTrue("Tracker in der Instanz sichtbar", card.frame:IsShown())
 expectTrue("Tracker zeigt die Bosse", addon.InstanceRunTracker.Lines():find("Rhahk'Zor", 1, true) ~= nil)
-expect("Tracker: mehr als 4 Bosse eingeklappt", addon.InstanceRunTracker.Layout().expanded, false)
+expectTrue("Tracker: Split-Balken mit einem Segment je Pflichtboss", addon.InstanceRunTracker.Layout().segments >= 5)
 expectTrue("Tracker: Zeit ohne Abstand", not card.frame.time:GetText():find("-20", 1, true))
 expectTrue("Tracker zeigt den Abstand ab der Bewegung", select(2, addon.InstanceRunTracker.Lines()):find("-20", 1, true) ~= nil)
 -- v3.0.2: X blendet den Tracker für diesen Lauf aus
@@ -113,7 +116,7 @@ local Window = addon.InstanceRunWindow
 expectTrue("Fenster offen", Window.IsShown())
 local parts = Window.Parts()
 expect("offener Lauf gewählt", parts.selected, run.startedAt)
-expect("Kachel Bosse", parts.tiles[2].value:GetText(), "2/7")
+expect("Kachel Bosse", parts.tiles[1].value:GetText(), "2/7")
 -- LT-583: laufender Lauf: nächster Boss "läuft", übrige "-" (nicht "nicht getötet"), keine XP-Spalte ohne XP
 expectTrue("laufender Lauf: nächster Boss läuft", parts.bossRows[2].cells[2]:GetText():find(L.DUNGEON_RUNS_STATUS_RUNNING, 1, true) ~= nil)
 expectTrue("laufender Lauf: spätere Bosse mit Strich", parts.bossRows[3].cells[2]:GetText():find("-", 1, true) ~= nil
@@ -129,7 +132,8 @@ wow.state.inCombat = false
 trackerFrame:GetScript("OnEnter")(trackerFrame)
 expectTrue("Tracker außerhalb des Kampfs: Tooltip", #GameTooltip._lines > 0)
 expectTrue("Bosstabelle: schneller als die Bestzeit", parts.bossRows[1].cells[3]:GetText():find("-20", 1, true) ~= nil)
-expect("Kachel Zeit ab der Bewegung", parts.tiles[1].value:GetText(), addon.Format.Duration(295))
+expect("Heldenband: Zeit ab der Bewegung", parts.time:GetText(), addon.Format.Duration(295))
+expectTrue("Zeitachse: zwei Spuren mit Markern", #parts.tracks == 2 and parts.tracks[1].markers[1]:IsShown())
 expect("Porträt Rhahk'Zor (NPC 644)", parts.bossRows[1].portrait.npcID, 644)
 expect("Porträt-Modell bekommt die NPC-ID", parts.bossRows[1].portrait.model._creature, 644)
 expect("Endboss-Porträt im Kopf: Edwin van Cleef (NPC 639)", parts.endBossPortrait.npcID, 639)
@@ -141,19 +145,22 @@ expectTrue("ohne NPC-ID: Symbol", portrait.npcID == false and portrait.icon:IsSh
 CreatureModel.Set(portrait, 644)
 CreatureModel.Set(portrait, nil)
 expectTrue("zurück auf Symbol", portrait.icon:IsShown() and not portrait.model:IsShown())
-expectTrue("Beute mit Wurf", parts.loot:GetText():find("[Kapitänsmantel]", 1, true) ~= nil
-  and parts.loot:GetText():find(string.format(L.DUNGEON_RUNS_ROLL_WON, L.LOOT_ROLL_KIND_NEED), 1, true) ~= nil)
+Window.SetTab("loot")
+local lootRow = parts.lootRows[1]
+expectTrue("Beute mit Wurf", lootRow.text:GetText():find("[Kapitänsmantel]", 1, true) ~= nil
+  and lootRow.result:GetText():find(string.format(L.DUNGEON_RUNS_ROLL_WON, L.LOOT_ROLL_KIND_NEED), 1, true) ~= nil)
+Window.SetTab("bosses")
 
 -- Beendet: erste Bewegung im Journal, Bestzeit ab der Bewegung
 enter(SHADOWFANG)
-expect("Journal: erste Bewegung", log[#log].moveAt, 15)
+expect("Journal: erster Kampf", log[#log].moveAt, 15)
 records = addon.History.GetInstanceLog(addon.characterKey)
 expectTrue("zweiter Lauf ist Bestzeit", Runs.IsBest(records, 2))
 
 -- Älterer Lauf über die Liste: XP je Boss aus dem Kill-Journal, Geld-Kachel
 Window.Show(addon.characterKey, first.time)
 parts = Window.Parts()
-expectTrue("Notizzeile: Gruppe", parts.note:GetText():find(L.DUNGEON_RUNS_TILE_GROUP .. " 5", 1, true) ~= nil)
+expectTrue("Heldenband: Gruppe", parts.info:GetText():find(L.DUNGEON_RUNS_TILE_GROUP .. " 5", 1, true) ~= nil)
 local pending = parts.bossRows[2].cells[2]:GetText()
 expectTrue("abgeschlossener Lauf: nicht getötet bleibt", pending:find(L.DUNGEON_RUNS_NOT_KILLED, 1, true) ~= nil)
 expect("XP von Edwin", parts.bossRows[7].cells[4]:GetText(), "300")

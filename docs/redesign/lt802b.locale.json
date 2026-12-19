@@ -1,0 +1,5 @@
+{
+  "DUNGEON_COMBAT_HINTS_TOGGLE": { "deDE": "Hinweisleiste im Boss-Kampf", "enUS": "Hint bar in boss fights", "frFR": "Barre d'indices en combat de boss", "esES": "Barra de consejos en combates de jefe" },
+  "DUNGEON_COMBAT_HINTS_TOGGLE_TIP": { "deDE": "Zeigt im Kampf in einem Dungeon eine schmale Leiste mit den wichtigsten Tipps des Bosses, während der Dungeon Guide zugeklappt ist. Bei Trash bleibt sie weg.", "enUS": "Shows a slim bar with the boss's most important tips in combat inside a dungeon while the Dungeon Guide is collapsed. Hidden for trash.", "frFR": "Affiche en combat dans un donjon une barre fine avec les conseils les plus importants du boss pendant que le guide de donjon est replié. Masquée pour les groupes de monstres.", "esES": "Muestra en combate dentro de una mazmorra una barra fina con los consejos más importantes del jefe mientras la guía de mazmorras está plegada. Oculta con la basura." },
+  "EDIT_FRAME_DUNGEON_COMBAT_HINTS": { "deDE": "Dungeon-Hinweisleiste", "enUS": "Dungeon hint bar", "frFR": "Barre d'indices de donjon", "esES": "Barra de consejos de mazmorra" }
+}

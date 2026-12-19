@@ -5,7 +5,7 @@ import (
 	"math/rand"
 )
 
-// Natur: fünf Stile (Rankenwuchs, Dornenring, Blütenkranz, Windblätter, Irrlichter)
+// Natur: fünf Motive (Rankenwuchs, Dornenring, Blütenkranz, Windblätter, Irrlichter); Stil 1 in aura_motifs.go
 func init() {
 	green := auraPalette{rgb{0.1, 0.55, 0.12}, rgb{0.4, 0.85, 0.25}, rgb{0.9, 1, 0.7}}
 	thorn := auraPalette{rgb{0.25, 0.5, 0.08}, rgb{0.65, 0.85, 0.2}, rgb{1, 1, 0.75}}
@@ -14,7 +14,7 @@ func init() {
 	wisp := auraPalette{rgb{0.15, 0.55, 0.3}, rgb{0.6, 1, 0.5}, rgb{1, 1, 0.8}}
 	auraStyleSets["Nature"] = func() []auraStyle {
 		return []auraStyle{
-			{"Nature", "Rankenwuchs", green, natureVinePiece, natureVineMax},
+			{"Nature", "Rankenwuchs", green, motifVinePiece, motifVineMax},
 			{"Nature", "Dornenring", thorn, natureThornPiece, natureThornMax},
 			{"Nature", "Blütenkranz", bloom, natureBloomPiece, natureBloomMax},
 			{"Nature", "Windblätter", wind, natureWindPiece, natureWindMax},
@@ -23,114 +23,86 @@ func init() {
 	}
 }
 
-// natureLeaf: ein Blatt von p in Richtung a (leicht gebogen), Länge l, Breite w, mit Mittelrippe
-func natureLeaf(c *auraCanvas, p pt, a, l, w float64) {
-	mid := pt{p.x + math.Cos(a+0.25)*l*0.5, p.y + math.Sin(a+0.25)*l*0.5}
-	tip := pt{p.x + math.Cos(a)*l, p.y + math.Sin(a)*l}
-	c.stroke([]pt{p, mid, tip}, func(t float64) float64 { return w * math.Sin(math.Pi*math.Pow(t, 0.8)) }, w, 0.75, 0.6)
-	c.stroke([]pt{p, mid, tip}, constW(0.9), 1, 0.7, 1)
-}
+// 2 Dornenring: knorriger Ast mit großen Hakendornen nach beiden Seiten und Knoten
+var hookThorn = lobe(18, 4.5, 3, 7, thornProf)
 
-// 1 Rankenwuchs: durchgehende Ranke mit wechselständigen Blättern, Blätter wachsen mit der Stufe, Ende rollt sich ein
-func natureVinePiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	off := func(i int, t float64) float64 { return 5 * math.Sin(seg[i].t*32) }
-	c.stroke(along(seg, off), constW(3.2), 3.2, 0.8, 0.8)
-	for j := 0; j < 3; j++ {
-		i := (len(seg) - 1) * (2*j + 1) / 6
-		s := seg[i]
-		side := sgn(j + k)
-		natureLeaf(c, s.out(off(i, 0), 0), s.n+side*0.85, (14+2*float64(k))*growth(k), 8*growth(k))
-	}
-	e := seg[len(seg)-1]
-	curl := []pt{e.out(off(len(seg)-1, 0), 0)}
-	for j := 1; j <= 5; j++ { // Einrollen
-		a := e.n + float64(j)*0.9
-		curl = append(curl, pt{curl[j-1].x + math.Cos(a)*(4.5-0.6*float64(j)), curl[j-1].y + math.Sin(a)*(4.5-0.6*float64(j))})
-	}
-	c.stroke(curl, taper2(1.6), 2, 0.8, 1)
-}
-
-func natureVineMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, func(int, float64) float64 { return 0 }), constW(10), 10, 0.1, 0)
-	for i := 10; i < len(path); i += 25 { // Knospen
-		c.dot(path[i].out(11, 0), 2.2, 0.85)
-	}
-}
-
-// 2 Dornenring: dünner Grundring, je Stufe vier radiale Dornen mit Widerhaken; die Stufen unterscheiden sich in der Länge
 func natureThornPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	c.stroke(along(seg, func(int, float64) float64 { return 0 }), constW(2), 2, 0.6, 1)
-	for j := 0; j < 4; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/8]
-		l := (11 + 9*float64(j%2)) * growth(k)
-		c.stroke(ray(s.p, s.n, l), taper2(4.2), 4.2, 0.9, 1)
-		hook := s.out(l*0.4, 0)
-		c.stroke(ray(hook, s.n+sgn(j)*0.9, l*0.35), taper2(2.2), 2.2, 0.8, 1)
+	u := c.unit(k)
+	c.poly(band(seg, -2*u, func(t float64) float64 { return (2 + 1.5*math.Sin(t*math.Pi*3)) * u }), 0.6) // Ast
+	n := 1 + (k+1)/3
+	for i := 0; i < n; i++ {
+		s := spotAt(seg, (float64(i)+0.5)/float64(n))
+		c.emb(s, hookThorn, 2, 0, u*(1+0.15*float64(i%2)), false, 0.75)
+		c.emb(s, mirrorX(hookThorn), -2, math.Pi, u*0.7, false, 0.7) // kleiner Dorn nach innen
 	}
+	c.disc(spotAt(seg, 0.02).p, 3.2*u, 0.7) // Knoten am Anfang
 }
 
 func natureThornMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 6; i < len(path); i += 12 { // lange Dornen außen zwischen den kurzen
-		s := path[i]
-		c.stroke(ray(s.out(2, 0), s.n, 14+r.Float64()*6), taper2(2), 2, 0.9, 1)
-	}
-	c.stroke(along(path, func(int, float64) float64 { return 0 }), constW(9), 9, 0.1, 0)
+	repeat(path, 10, 20, func(s auraSpot, i int) {
+		c.emb(s, lobe(26, 5, 3.5, 9*sgn(i), thornProf), 2, 0, 1, false, 0.7)
+	})
 }
 
-// 3 Blütenkranz: je Stufe eine einzelne Blüte, die Zahl der geöffneten Blütenblätter wächst mit der Stufe (k+1)
+// 3 Blütenkranz: Blüte über einem Blattpaar; Stufe 1 Knospe, ab Stufe 2 offen, wächst mit der Stufe
 func natureBloomPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
+	u := c.unit(k)
 	s := midSpot(seg)
-	c.dot(s.p, 16, 0.14)
-	n := k + 1
-	for j := 0; j < n; j++ {
-		a := s.n + 2*math.Pi*float64(j)/float64(n)
-		c.stroke(ray(s.p, a, 17), taper(7), 7, 0.8, 0.6)
+	for _, a := range []float64{1.1, -1.1} {
+		c.put(s, leafBody, a, u*0.9, false, 0.5)
 	}
-	c.dot(s.p, 2.6, 1)
+	if k == 1 {
+		c.emb(s, dropPts(4, 12), 6, 0, u*1.2, false, 0.9)
+		return
+	}
+	blossom(c, s.out(14*u, 0), s.n, u*(0.95+0.08*float64(k)))
 }
 
 func natureBloomMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 8; i < len(path); i += 20 { // fallende Blütenblätter
-		s := path[i]
-		natureLeaf(c, s.out(14, 0), s.n+r.Float64()*2-1, 6, 3)
-	}
+	repeat(path, 20, 40, func(s auraSpot, _ int) { blossom(c, s.out(20, 0), s.n, 1.5) })
+	repeat(path, 0, 40, func(s auraSpot, i int) { c.put(s, leafBody, sgn(i)*0.9, 1.1, false, 0.5) })
 }
 
-// 4 Windblätter: tangential fliegende Blätter mit Wirbelstreifen, mehrere kleine je Stufe
+// 4 Windblätter: wirbelnde Blätter mit dunkler Mittelrippe und einem Windbogen
+var windLeaf = lensPts(13, 6)
+
+func tumbleLeaf(c *auraCanvas, s auraSpot, d, along, a, sc float64) {
+	p := auraSpot{p: s.out(d*sc, along*sc), n: s.n}
+	c.emb(p, windLeaf, 0, a, sc, false, 0.65)
+	c.cut(polyAt(p, rot([]pt{{-11, 0.6}, {11, 0.6}, {11, -0.6}, {-11, -0.6}}, a), sc, false), 0.35)
+	c.emb(p, rot([]pt{{-13, -1}, {-18, 0}, {-13, 1}}, a), 0, 0, sc, false, 0.6) // Stiel
+}
+
 func natureWindPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	for j := 0; j < 3; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/6]
-		d := (j - 1) * 9
-		base := s.out(float64(d), 0)
-		streak := []pt{s.out(float64(d), -16), s.out(float64(d)+3, -8), base}
-		c.stroke(streak, taper2(1.3), 1.6, 0.55, 1)
-		natureLeaf(c, base, s.tangent()+sgn(j)*0.5, 16*growth(k), 7)
+	u := c.unit(k)
+	s := midSpot(seg)
+	c.stroke(along(seg, func(_ int, t float64) float64 { return (4 + 8*math.Sin(t*math.Pi)) * u }), taper(1.4*u+0.3), 2*u+0.5, 0.55, 0.6)
+	tumbleLeaf(c, s, 14, -4, 0.5+0.4*float64(k), u)
+	if k >= 3 {
+		tumbleLeaf(c, s, 4, 14, -0.7, u*0.75)
 	}
 }
 
 func natureWindMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 0; i+30 < len(path); i += 40 { // lange Wirbelbahnen
-		pts := along(path[i:i+30], func(j int, t float64) float64 { return 16 + 6*math.Sin(t*2*math.Pi) })
-		c.stroke(pts, taper(2), 2, 0.6, 1)
-	}
+	repeat(path, 20, 40, func(s auraSpot, i int) { tumbleLeaf(c, s, 18, 0, 1.2*sgn(i), 1.3) })
+	repeat(path, 0, 40, func(s auraSpot, i int) { tumbleLeaf(c, s, 8, 0, 0.3, 0.9) })
 }
 
-// 5 Irrlichter: kleine Leuchtkugeln mit Schweif (Glühwürmchen), Zahl und Größe wachsen mit der Stufe
+// 5 Irrlichter: schwebende Flammentropfen, deren Spitze sich zur Seite dreht, mit hellem Kern
+func wispLight(c *auraCanvas, s auraSpot, d, sc, lean float64) {
+	c.emb(s, lobe(20, 6, 6, 7*lean, flameProf), d, 0, sc, false, 0.5)
+	c.disc(s.out((d+5)*sc, 0), 3.2*sc, 1)
+}
+
 func natureWispPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	n := 1 + k/2
-	for j := 0; j < n; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/(2*n)]
-		p := s.out(float64(j%2)*9-4, 0)
-		rad := (3 + float64(k)*0.5) * (1 - 0.15*float64(j%2))
-		tail := []pt{p, {p.x - math.Cos(s.n+0.6)*14, p.y - math.Sin(s.n+0.6)*14}, {p.x - math.Cos(s.n+1.2)*24, p.y - math.Sin(s.n+1.2)*24}}
-		c.stroke(tail, taper2(rad*0.9), rad, 0.35, 0.3)
-		c.dot(p, rad*2.3, 0.18)
-		c.dot(p, rad, 1)
+	u := c.unit(k)
+	n := 1 + k/3
+	for i := 0; i < n; i++ {
+		wispLight(c, spotAt(seg, (float64(i)+0.5)/float64(n)), 2+5*float64(i%2), u*(1.35-0.2*float64(i%2)), sgn(i+k))
 	}
 }
 
 func natureWispMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 3; i < len(path); i += 9 { // Funkenstaub
-		c.dot(path[i].out(6+r.Float64()*16, (r.Float64()-0.5)*8), 0.9+r.Float64(), 0.7)
-	}
+	repeat(path, 20, 40, func(s auraSpot, i int) { wispLight(c, s, 4, 1.4, sgn(i)) })
+	repeat(path, 0, 40, func(s auraSpot, _ int) { c.disc(s.out(16, 0), 2.5, 0.9) })
 }

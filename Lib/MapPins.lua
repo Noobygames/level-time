@@ -10,9 +10,12 @@
 -- -> { SetEnabled(enabled), Refresh(force) }.
 -- Mit mapIDs (alle Zonen mit Daten) erscheinen auch Punkte anderer Zonen, die auf der gezeigten Karte liegen (Nachbarzonen
 -- am Rand einer Zonenkarte, alle Zonen auf der Kontinentkarte, OpenMaps zusammengesetzte Karte); umgerechnet über
--- Lib/MapCompat.lua. Punkte behalten beim Hineinzoomen die Bildschirmgröße der ganz herausgezoomten Karte
--- (Skalierung minZoom/aktuell wie Blizzards Pins, MapCanvasScrollControllerMixin:GetScaleForMinZoom/GetCanvasScale in
--- classic_era und forever; Versatz durch die Skalierung geteilt wie MapCanvasPinMixin).
+-- Lib/MapCompat.lua. Punkte haben bei jedem Zoom dieselbe Bildschirmgröße, gemessen in Einheiten des Kartenfensters:
+-- Skalierung = effektive Skalierung von WorldMapFrame / effektive Skalierung der Ebene. Das folgt jeder Skalierung der
+-- Leinwand, auch der, die Kartenaddons selbst setzen (OpenMap skaliert die Leinwand in eigenen Ansichten direkt, Leatrix
+-- Maps skaliert das Kartenfenster), statt Blizzards Zoomwerten (GetCanvasScale) zu vertrauen. Geprüft wird jedes Bild
+-- bei offener Karte (ein Vergleich), neu verankert nur bei geänderter Skalierung; Versatz durch die Skalierung geteilt
+-- wie MapCanvasPinMixin.
 -- atlas hat Vorrang vor texture, wenn der Client ihn kennt (C_Texture.GetAtlasInfo); texture bleibt der Rückfall.
 -- Die Weltkarte kann später geladen werden (Blizzard_WorldMap): dann hängt sich jede eingeschaltete Karte an.
 local _, ns = ...
@@ -45,6 +48,16 @@ function MapPins.Paint(texture, point)
   end
 end
 
+-- Skalierung eines Rahmens auf der Leinwand, damit er in Einheiten des Kartenfensters gleich groß bleibt (auch für
+-- eigene Beschriftungen, UI/TransportWorldMap.lua): effektive Skalierung von WorldMapFrame / die des Rahmens darunter
+function MapPins.ScreenScale(parent)
+  local map = WorldMapFrame
+  if not (map and map.GetEffectiveScale and parent and parent.GetEffectiveScale) then return 1 end
+  local mapScale, parentScale = map:GetEffectiveScale(), parent:GetEffectiveScale()
+  if type(mapScale) ~= "number" or type(parentScale) ~= "number" or parentScale <= 0 then return 1 end
+  return mapScale / parentScale
+end
+
 local function newLayer(definition)
   local layer = { definition = definition, pins = {}, enabled = false }
 
@@ -68,19 +81,16 @@ local function newLayer(definition)
   local shown = {}
   local points = {}
 
-  -- Punktgröße unabhängig vom Zoom: 1 bei ganz herausgezoomter Karte
+  -- Punktgröße in Einheiten des Kartenfensters, unabhängig davon, wer die Leinwand skaliert
   local function pinScale()
-    local map = WorldMapFrame
-    local scroll = map.ScrollContainer
-    if not (map.GetCanvasScale and type(scroll) == "table" and scroll.GetScaleForMinZoom) then return 1 end
-    local current, minimum = map:GetCanvasScale(), scroll:GetScaleForMinZoom()
-    if type(current) ~= "number" or type(minimum) ~= "number" or current <= 0 then return 1 end
-    return math.min(1, minimum / current)
+    return MapPins.ScreenScale(layer.overlay)
   end
 
+  local placedScale
   local function place(width, height)
     local overlay = layer.overlay
     local scale = pinScale()
+    placedScale = scale
     for index, point in ipairs(points) do
       local pin = layer.pins[index]
       pin:SetScale(scale)
@@ -160,6 +170,8 @@ local function newLayer(definition)
     layer.overlay = overlay
     local sinceCheck = CHECK_SECONDS
     ns.SetUpdateScript(overlay, definition.label, function(_, elapsed)
+      -- Zoom eines Kartenaddons ohne Blizzards Zoom-Ereignis: jedes Bild nur die Skalierung vergleichen
+      if placedScale and pinScale() ~= placedScale then place(overlay:GetWidth(), overlay:GetHeight()) end
       sinceCheck = sinceCheck + elapsed
       if sinceCheck < CHECK_SECONDS then return end
       sinceCheck = 0

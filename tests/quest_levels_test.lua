@@ -105,6 +105,13 @@ function QuestLogQuests_Update() mainlineButton.Text:SetText("Drachen") end
 wow.fire("ADDON_LOADED", "Blizzard_WorldMap")
 QuestLogQuests_Update()
 expect("Retail-Questlog", mainlineButton.Text:GetText(), "[30] Drachen")
+-- Umbruch: Zeile würde mit "[30] " eine Zeile mehr brauchen als Blizzard berechnet hat, also bleibt der Originaltext
+mainlineButton.Text._wrapWidth = 50
+QuestLogQuests_Update()
+expect("Zeilenzahl bleibt, Zusatz entfällt", mainlineButton.Text:GetText(), "Drachen")
+mainlineButton.Text._wrapWidth = nil
+QuestLogQuests_Update()
+expect("ohne Umbruch wieder mit Level", mainlineButton.Text:GetText(), "[30] Drachen")
 C_QuestLog.GetInfo, C_QuestLog.GetNumQuestLogEntries = nil, nil
 
 -- Ausgeschaltet: beim nächsten Aufbau weg

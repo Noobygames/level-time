@@ -33,8 +33,10 @@ local unknownItems = wow.state.unknownItems
 wow.state.unknownItems = {}
 addon.InstanceRunTracker.Refresh()
 local cardText = addon.InstanceRunTracker.Lines()
-expectTrue("Symbol-Links auf der Live-Karte", cardText:find("|Hitem:%d+|h|T%d+:16|t|h") ~= nil)
-expectTrue("nicht Edwins Beute", not cardText:find("|Hitem:5191|h", 1, true))
+local lootIcons = addon.InstanceRunTracker.LootIcons()
+expectTrue("Beute-Symbole auf der Live-Karte", lootIcons[1] ~= nil and lootIcons[1]:IsShown() and lootIcons[1].itemID ~= nil)
+expectTrue("Symbol im Qualitätsrahmen", lootIcons[1].border ~= nil and lootIcons[1].icon:IsShown())
+expectTrue("nicht Edwins Beute", not cardText:find("5191", 1, true))
 wow.state.unknownItems = unknownItems
 wow.fire("ENCOUNTER_END", 2747, "Edwin van Cleef", 1, 5, 1)
 SlashCmdList.LEVELTIMER("runs")

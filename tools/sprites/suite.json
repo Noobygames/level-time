@@ -1,0 +1,46 @@
+{
+  "_comment": "Suite-Konfiguration für build_sprites.py. Blend-Regeln: erster passender Glob gewinnt (Pfad relativ zum Repo, '/' als Trenner). 'tiling' = Texturen, deren Rand absichtlich deckend ist (Balken; Lichtsäule und Schweif enden gewollt am Rand, gesichtet 2026-12-18). Belege für die Blend-Modi: CooldownTime_Core/UI/AuraSprites.lua:55 (ADD), UI/LootSparkle.lua:301/318 und UI/LootSparkleStyles.lua (BLEND-Schichten), StreamGoal/WheelDisplay.lua:92-106 (Standard BLEND).",
+  "addons": ["LevelTimer", "LevelTimer_Core", "LevelTimer_Archive", "LevelTimer_DataExtractor", "BattleTime", "CooldownTime_Core", "CooldownTime", "ShamanTimeForever", "StreamGoal"],
+  "addon_roots": {
+    "LevelTimer": ["Media"],
+    "BattleTime": ["BattleTime/Media"],
+    "CooldownTime": ["CooldownTime/Media"],
+    "CooldownTime_Core": ["CooldownTime_Core/Media"],
+    "StreamGoal": ["StreamGoal/Media"],
+    "ShamanTimeForever": ["ShamanTimeForever/Media"],
+    "LevelTimer_Core": ["LevelTimer_Core/Media"],
+    "LevelTimer_Archive": ["LevelTimer_Archive/Media"],
+    "LevelTimer_DataExtractor": ["LevelTimer_DataExtractor/Media"]
+  },
+  "blend_rules": [
+    ["CooldownTime_Core/Media/Auras/**", "ADD"],
+    ["Media/SparkleFlare.tga", "BLEND"],
+    ["Media/SparkleClockHands.tga", "BLEND"],
+    ["Media/SparkleSegments.tga", "BLEND"],
+    ["Media/SparkleHalo.tga", "BLEND"],
+    ["Media/SparkleMapInk.tga", "BLEND"],
+    ["Media/SparkleBlock.tga", "BLEND"],
+    ["Media/SparkleStar.tga", "BLEND"],
+    ["Media/Sparkle*.tga", "ADD"],
+    ["Media/Glint.tga", "ADD"],
+    ["**", "BLEND"]
+  ],
+  "tiling": ["Media/BarGloss.tga", "Media/BarSmooth.tga", "Media/SparkleColumn.tga", "Media/SparkleColumnCore.tga", "Media/SparkleColumnShade.tga", "Media/SparkleTrail.tga"],
+  "outline": ["Media/SparkleBlock.tga", "Media/SparkleStar.tga"],
+  "limits": {
+    "max_size": 1024,
+    "min_size": 8,
+    "flipbook_gutter_px": 2,
+    "dark_fringe_luma": 40,
+    "dark_fringe_share": 0.15,
+    "edge_alpha": 8,
+    "edge_share": 0.02,
+    "soft_alpha_levels_for_uncompressed": 48
+  },
+  "blp": {
+    "_comment": "Optionaler Hook für einen lokalen BLP-Konverter. 'command' ist eine Argumentliste; {in}, {out} und {format} werden ersetzt, {format} durch format_dxt5 bzw. format_uncompressed. OFFEN: im Repo ist kein BLP-Konverter vorhanden, die Schalter sind daher nicht belegt und vor dem ersten Einsatz aus der Hilfe des gewählten Konverters einzutragen. Leer = nur TGA (WoW lädt TGA direkt; reicht für alle heutigen Addon-Grafiken).",
+    "command": [],
+    "format_dxt5": "",
+    "format_uncompressed": ""
+  }
+}

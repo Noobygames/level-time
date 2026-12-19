@@ -198,6 +198,7 @@ local window = cooldownTime.OptionsWindow
 local shown
 local realOpen = cooldownTime.Dropdown.Open
 cooldownTime.Dropdown.Open = function(_, options) shown = options end
+window.ShowPage("CT_PAGE_EDITOR")  -- Bausteine sind nur auf ihrer gezeigten Seite sichtbar
 local function pick(label, key)
   shown = nil
   local found

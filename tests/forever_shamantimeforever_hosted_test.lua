@@ -1,4 +1,4 @@
--- Shaman Time Forever mit Level Time (und Cooldown Time): zwei Reiter in dessen Einstellungen, /stf öffnet seinen Reiter,
+-- Shaman Time Forever mit Level Time (und Cooldown Time): zwei eigene Reiter in dessen Einstellungen, /stf öffnet seinen Reiter,
 -- Einstellungen bleiben in ShamanTimeForeverDB; keine fehlenden Texte.
 local LT = addon.L
 local missing = {}
@@ -21,16 +21,25 @@ for _, entry in ipairs(addon.OptionsWindow.PageKeys()) do
 end
 local function position(tab) for i, t in ipairs(tabs) do if t == tab then return i end end end
 expectTrue("Reiter Cooldown Time", position("OPTIONS_TAB_COOLDOWNTIME") ~= nil)
-expectTrue("Reiter Shaman Time Forever", position("OPTIONS_TAB_SHAMANTIMEFOREVER") ~= nil)
-expect("Name des Reiters", LT.OPTIONS_TAB_SHAMANTIMEFOREVER, "Shaman Time Forever")
+expectTrue("eigener Reiter für Shaman Time Forever", position("OPTIONS_TAB_SHAMANTIMEFOREVER") ~= nil)
+expect("Reiter heißt wie das Addon", LT.OPTIONS_TAB_SHAMANTIMEFOREVER, "Shaman Time Forever")
+local stfPages = {}
+for _, entry in ipairs(addon.OptionsWindow.PageKeys()) do
+  if entry.tab == "OPTIONS_TAB_SHAMANTIMEFOREVER" and entry.sub then stfPages[#stfPages + 1] = entry end
+end
+expectTrue("Seiten von STF in der Seitenleiste", #stfPages >= 4)
+expectTrue("Seitentitel ohne Kürzel", not LT[stfPages[1].sub]:find("STF", 1, true))
 
 SlashCmdList.SHAMANTIMEFOREVER("")
 expectTrue("/stf öffnet Level Time", addon.OptionsWindow.panel:IsShown())
-expect("... auf dem Reiter", (addon.OptionsWindow.CurrentPage()), "OPTIONS_TAB_SHAMANTIMEFOREVER")
--- Fußknopf "Layout bearbeiten" auf dem Reiter: nur der Edit-Modus von Shaman Time Forever, unabhängig von Cooldown Time
-local footerEdit = addon.OptionsCore.editModeButton
-footerEdit._scripts.OnClick(footerEdit, "LeftButton")
-expectTrue("Fußknopf: Edit-Modus von STF", shamanTime.EditMode.IsActive())
+local openTab = addon.OptionsWindow.CurrentPage()
+expect("... auf dem Reiter Shaman Time Forever", openTab, "OPTIONS_TAB_SHAMANTIMEFOREVER")
+SlashCmdList.SHAMANTIMEFOREVER("")
+expectTrue("/stf schließt auf seiner Seite wieder", not addon.OptionsWindow.panel:IsShown())
+SlashCmdList.SHAMANTIMEFOREVER("")
+-- Edit-Modus: Knopf auf der Seite Alarme von STF (nur dessen Edit-Modus, unabhängig von Cooldown Time)
+shamanTime.EditMode.Enter()
+expectTrue("Edit-Modus von STF", shamanTime.EditMode.IsActive())
 expectTrue("... nicht der von Level Time oder Cooldown Time",
   not addon.EditMode.IsActive() and not cooldownTime.EditMode.IsActive())
 SlashCmdList.COOLDOWNTIME("edit")
@@ -47,11 +56,16 @@ expect("nicht in CooldownTimeDB", CooldownTimeDB.settings.cdSpacing ~= 7, true)
 -- Test-Knopf je Addon: geteilte Texttabelle von Level Time nennt im Tooltip den eigenen Befehl
 expectTrue("Vorschau-Tipp nennt /stf", LT.CT_PREVIEW_SHAMANTIMEFOREVER_TIP:find("/stf", 1, true) ~= nil)
 local tabIcons = addon.OptionsIcons
-expect("Reiter-Symbol Shaman Time Forever: Sturmschlag", tabIcons.OPTIONS_TAB_SHAMANTIMEFOREVER,
-  "Interface\\Icons\\Ability_Shaman_Stormstrike")
 expect("Reiter-Symbol Cooldown Time: eigenes Icon", tabIcons.OPTIONS_TAB_COOLDOWNTIME,
   "Interface\\AddOns\\CooldownTime\\Media\\Icon")
 expectTrue("Vorschau-Tipp nennt /ct", LT.CT_PREVIEW_COOLDOWNTIME_TIP:find("/ct", 1, true) ~= nil)
+
+-- Der STF-Reiter schließt seine Unterseiten ab: Komfort danach behält seine eigenen (vorher hingen sie an STF, Komfort war leer)
+local pageOf = {}
+for _, entry in ipairs(addon.OptionsWindow.PageKeys()) do if entry.sub then pageOf[entry.sub] = entry.tab end end
+expect("Komfort-Unterseite bei Komfort", pageOf.COMFORT_PAGE_AUTOMATION, "OPTIONS_TAB_COMFORT")
+addon.OptionsWindow.ShowPage("OPTIONS_TAB_COMFORT")
+expect("Komfort zeigt seine erste Unterseite", select(2, addon.OptionsWindow.CurrentPage()), "COMFORT_PAGE_AUTOMATION")
 
 local names = {}
 for key in pairs(missing) do names[#names + 1] = key end

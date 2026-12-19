@@ -72,6 +72,7 @@ Gilt nur für Anzeigen, die während des Spiels dauerhaft im Blick stehen (Schla
 - Farbe nur für Abweichung oder Status. Normwerte neutral.
 - Klassenfarbe nur für Spielernamen.
 - Status: grün `#40ff40`, rot `#ff5050`, orange `#ff9a3c`, blau `#5fa8ff`.
+- Laufzeit-Abweichung (`Lib/RunDelta.lua`, Dungeon-Fenster): blau mit Pfeil = schneller, orange mit Pfeil = langsamer (kein Grün/Rot, damit Farbsehschwäche passt).
 
 ## Lokalisierung
 
@@ -86,6 +87,7 @@ Gilt nur für Anzeigen, die während des Spiels dauerhaft im Blick stehen (Schla
 - Maximal 6 bis 7 Kernwerte je Ansicht sichtbar. Der Rest ist einklappbar oder im Tooltip.
 - Listen: 5 bis 6 Standardspalten, weitere Spalten wählbar.
 - Zeilenhöhe 32. Hover und Auswahl sind sichtbar.
+- Einstellungen: Zeile 28 (Schalter, Navigation), Abschnittskopf 32, Seitenkopf 56, Navigation 232 breit. HUD-Symbole: Kern 40, Nebenzeile 32 (Kompakt 32/24); Hauptfenster-Tabelle: Zeile 20, Gruppenkopf 16 mit Trennlinie.
 - Kommentare einzeilig, ellipsiert.
 
 ## Ablauf
@@ -103,8 +105,9 @@ Vorhanden, nutzen statt neu bauen:
 - Reiter: `Widgets.CreateTab`, `LevelTimer_Core/Lib/TabStrip.lua`
 - Button: `Widgets.CreateButton`, Primärbutton `button:SetPrimary(true)`
 - Hilfe "?": `Widgets.CreateHelpIcon`, `header:SetHelp(title, text)`
-- Abschnittskopf: `Widgets.CreateSectionHeader`
-- Checkbox / Slider: `Widgets.CreateCheckbox` / `Widgets.CreateSlider`, `OptionsBuilder`
+- Abschnittskopf: `Widgets.CreateSectionHeader` (Einstellungen: ohne Trennlinie, einklappbar mit Plus/Minus rechts im Kopf, nie ein führendes "-"/"+"; sonst Gruppenkopf mit Trennlinie)
+- Geändert-Punkt in der Navigation: rund (6 px, Gold), am rechten Rand des Eintrags (`V2.ROUND_MASK`)
+- Schalter (Einstellungen) / Checkbox / Slider: `Widgets.CreateSwitch` / `Widgets.CreateCheckbox` / `Widgets.CreateSlider`, `OptionsBuilder` (Navigation links mit Gruppen, Abschnitte als Karten, Seitenkopf mit "Seite zurücksetzen")
 - Dropdown: `LevelTimer_Core/Lib/Dropdown.lua`
 - Tabelle: `LevelTimer_Core/Lib/TableView.lua`
 - Scroll: `Widgets.CreateScrollArea`
@@ -129,7 +132,7 @@ Neu zu extrahieren (noch nicht vorhanden):
 
 ## Icons
 
-- Größen 16 (Zeile, Reiter), 20 (Fensterkopf), 24 (Schrittkopf im Assistenten), 32 (Symbole in HUD-Leisten, z. B. Cooldown Time; dort wählbar 24/32/40). Keine weiteren Zwischengrößen.
+- Größen 16 (Zeile, Reiter), 20 (Fensterkopf), 24 (Schrittkopf im Assistenten), 32 (Symbole in HUD-Leisten, z. B. Cooldown Time; dort Kern 40 und Nebenzeile 32, Kompakt 32/24). Keine weiteren Zwischengrößen.
 - Client-Symbole zuerst: `Interface\Icons\*` oder Atlas, die in Forever, Era und Retail existieren (Nachweis: Nutzung im Blizzard-UI-Code unter `.cache/wow-ui-source`). Eigene Grafiken nur, wenn der Client nichts Passendes hat.
 - Setzen nur über `Widgets.SetIcon(texture, quelle, größe)` / `header:SetIcon(quelle)`. Fehlt ein Atlas im Client, bleibt das Icon weg und das Layout rutscht nach (Fallback ohne Icon).
 - Ein Icon steht nie allein: immer neben Text oder mit Tooltip. Keine Farbe als Bedeutungsträger über das Icon.

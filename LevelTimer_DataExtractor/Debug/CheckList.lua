@@ -28,10 +28,10 @@ local FRAME_TRIGGERS = {
 
 local WIDTH, HEIGHT = 560, 520
 local PADDING = 12
-local HEADER = 44
+local HEADER = Widgets.HEADER_HEIGHT
 local BUTTON_W, BUTTON_H = 64, 24
 local TOAST_SECONDS = 12
-local LINE = 14
+local LINE = 16  -- Zeilenhöhe der Liste auf dem 4-Raster
 
 local fired = {}   -- Trigger, die in dieser Sitzung eingetreten sind
 local hinted = {}  -- Trigger, für die schon ein Hinweis kam
@@ -275,7 +275,6 @@ function CheckList.Command(argument)
   if not store then return X.Print(L.TODO_NOT_READY) end
   if argument == "off" or argument == "on" then
     store.checkList.hintsOff = argument == "off" or nil
-    X.CheckReminders.Refresh()  -- Fenster "Offene Prüfungen" folgt dem Schalter
     return X.Print(argument == "off" and L.TODO_HINTS_OFF or L.TODO_HINTS_ON)
   end
   CheckList.Show()

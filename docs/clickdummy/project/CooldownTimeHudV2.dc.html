@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Cooldown Time: Leisten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<!-- Cooldown Time: Leisten, umgesetzter Stand 5.0 (LT-798; CooldownTime_Core/Assist/IconFrame.lua, AuraBar.lua, CooldownBar.lua).
+     Texte deutsch, Werte Beispielwerte (Schamane Stufe 38), Zustände außerhalb des Kampfs und im Kampf (WoW Forever).
+     - Ein HUD-Block unter dem Charakter: oben Auren (links Buffs, rechts Debuffs am Ziel, 24 Abstand), Mitte Kern-Abklingzeiten
+       (Symbol 40, Kompakt 32), darunter die Nebenzeile (32, Kompakt 24; cdIconSize minus 8).
+     - Jedes Symbol: quadratisch, Zuschnitt 0.08 bis 0.92, 1 px schwarzer Rand, kein Kasten. Bereit = dauerhafter goldener
+       Innenrand, fehlt = entsättigt, auf 45 % abgedunkelt, roter Innenrand. Zahlen weiß mit Umriss (Kern 14, sonst 12; Stapel 12).
+     - Abklingzeiten zeigen die Zahl immer (kurz: 4, 58, 2m, 1h), Auren erst unter 60 s. Feste Plätze (cdOnlyActive aus).
+     - Im Kampf (Forever, Werte geheim): Swipe, Zahl und Stapel schreibt Blizzard über die Bindungen (SecretDisplay); der Gold-Rand
+       im Kampf hängt am Check LT798.cd.readyCurve (blaues ?), der Aura-Rahmen am Check LT798.auras.containerStyle.
+     Vorbereitungsleiste (Essen, Elixier, Waffenöl, nur ohne Kampf) und die Erinnerung oben beim Betreten eines Dungeons
+     sind umgesetzt (LT-801); das Waffenöl gilt für die Haupthand.
+     Abweichungen von DESIGN.md: kein Panel-Hintergrund, Symbolrand schwarz statt #555, farbige Platzhalter-Grafik statt Emoji. -->
+<div style="width: 1400px; height: 880px; box-sizing: border-box; background: #22302a; padding: 24px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #f2f2f2; display: flex; flex-direction: column; gap: 16px">
+
+  <!-- Kopf des Artboards: Zustand und Größe umschalten (nur Clickdummy) -->
+  <div style="display: flex; align-items: center; gap: 8px">
+    <span style="font-size: 16px; font-weight: 700; color: #ffd100">Cooldown Time: Leisten</span>
+    <span style="color: #8a8a8a; font-size: 12px">Umgesetzt in 5.0 (LT-798, LT-801)</span>
+    <span style="margin-left: auto; color: #9fb3a8">Zustand</span>
+    <sc-for list="{{states}}" as="z" hint-placeholder-count="2">
+      <button type="button" onClick="{{z.pick}}" title="{{z.tip}}" style="{{z.style}}">{{z.label}}</button>
+    </sc-for>
+    <span style="margin-left: 16px; color: #9fb3a8">Größe</span>
+    <sc-for list="{{sizes}}" as="z" hint-placeholder-count="2">
+      <button type="button" onClick="{{z.pick}}" title="{{z.tip}}" style="{{z.style}}">{{z.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1; min-height: 0; display: flex; gap: 24px">
+
+    <!-- Spielfeld-Ausschnitt: HUD unter dem Charakter, ohne Kästen -->
+    <div style="flex: 1; min-width: 0; position: relative; border: 1px solid {{stageBorder}}; border-radius: 6px; background: radial-gradient(ellipse at 50% 35%, #3b4a3c 0%, #2a3a30 45%, #1c2620 100%); overflow: hidden">
+      <span style="position: absolute; left: 16px; top: 12px; font-weight: 700; color: #ffd100">{{stageTitle}}</span>
+      <span style="position: absolute; right: 16px; top: 12px; color: {{stageBadgeColor}}; font-weight: 600" title="{{stageBadgeTip}}">{{stageBadge}}</span>
+
+      <!-- Erinnerung (LT-801; nur außerhalb des Kampfs, beim Betreten eines Dungeons) -->
+      <sc-if value="{{showToast}}" hint-placeholder-val="{{ true }}">
+        <div title="Erscheint beim Betreten eines Dungeons oder Schlachtzugs, nie im Kampf. Klick schließt." style="position: absolute; left: 50%; top: 48px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; white-space: nowrap; cursor: pointer">
+          <span style="width: 20px; height: 20px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #000; background: #3a2e4a; font-size: 12px">⚗</span>
+          <span style="color: #ff9a3c; font-weight: 600">⚠ Kein Elixier aktiv</span>
+          <span style="color: #c8c8c8">Scharlachrotes Kloster</span>
+        </div>
+      </sc-if>
+
+      <!-- Charakter als Platzhalter -->
+      <div style="position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #8a8a8a; font-size: 12px">
+        <div style="width: 56px; height: 120px; border-radius: 28px 28px 8px 8px; background: rgba(8,8,10,0.45)"></div>
+        <span>Charakter</span>
+      </div>
+
+      <!-- HUD-Block: drei Ebenen, mittig unter dem Charakter -->
+      <div style="position: absolute; left: 50%; top: 320px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+          <div style="position: relative; display: flex; gap: 24px; margin-top: {{r.top}}">
+            <span style="position: absolute; right: calc(100% + 16px); top: 50%; transform: translateY(-50%); white-space: nowrap; color: #8a8a8a; font-size: 12px">{{r.caption}}<span style="color: #ff9a3c">{{r.mark}}</span></span>
+            <sc-for list="{{r.groups}}" as="g" hint-placeholder-count="2">
+              <div style="display: flex; gap: 4px">
+                <sc-for list="{{g.icons}}" as="i" hint-placeholder-count="3">
+                  <div title="{{i.tip}}" style="{{i.box}}"><span style="{{i.art}}">{{i.emoji}}</span><span style="{{i.swipe}}"></span><span style="{{i.ring}}"></span><span style="{{i.textStyle}}">{{i.text}}</span><span style="{{i.countStyle}}">{{i.count}}</span><span style="{{i.checkStyle}}">?</span></div>
+                </sc-for>
+              </div>
+            </sc-for>
+            <span style="position: absolute; left: calc(100% + 16px); top: 50%; transform: translateY(-50%); white-space: nowrap; color: #8a8a8a; font-size: 12px">{{r.captionRight}}<span style="color: #ff9a3c">{{r.markRight}}</span></span>
+          </div>
+        </sc-for>
+      </div>
+
+      <span style="position: absolute; left: 16px; bottom: 12px; color: #8a8a8a; font-size: 12px">Graue Beschriftung nur im Clickdummy, im Spiel stehen nur die Symbole</span>
+    </div>
+
+    <!-- Erklärspalte: was die Leisten zeigen und was im Kampf möglich ist -->
+    <div style="width: 420px; flex: none; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px">
+        <span style="font-weight: 700; color: #ffd100">Was die Leisten zeigen</span>
+        <sc-for list="{{changes}}" as="c" hint-placeholder-count="7">
+          <div style="display: flex; gap: 8px; line-height: 18px"><span style="color: #9fb3a8; font-weight: 600; flex: none; width: 96px">{{c.label}}</span><span style="color: #c8c8c8; min-width: 0">{{c.text}}</span></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(8,8,10,0.95); border: 1px solid {{infoBorder}}; border-radius: 6px">
+        <span style="font-weight: 700; color: #ffd100">{{infoTitle}}</span>
+        <sc-for list="{{info}}" as="c" hint-placeholder-count="4">
+          <div style="display: flex; gap: 8px; line-height: 18px"><span style="font-weight: 600; flex: none; width: 96px; color: {{c.color}}">{{c.label}}</span><span style="color: #c8c8c8; min-width: 0">{{c.text}}</span></div>
+        </sc-for>
+      </div>
+      <!-- Legende der Symbol-Zustände -->
+      <div style="display: flex; flex-direction: column; gap: 8px; color: #c8c8c8">
+        <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px"><div style="{{l.box}}"><span style="{{l.art}}">{{l.emoji}}</span><span style="{{l.swipe}}"></span><span style="{{l.ring}}"></span><span style="{{l.textStyle}}">{{l.text}}</span><span style="{{l.countStyle}}">{{l.count}}</span><span style="{{l.checkStyle}}">?</span></div><span>{{l.label}}</span></div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":880}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { combat: false, size: 'std' };
+  }
+  static SIZES = {
+    compact: { core: 32, side: 24, label: 'Kompakt', tip: 'Kern-Abklingzeiten 32, alle anderen Symbole 24.' },
+    std: { core: 40, side: 32, label: 'Standard', tip: 'Kern-Abklingzeiten 40, alle anderen Symbole 32.' }
+  };
+  // Symbol: e = Platzhalter-Emoji, a = Farbe der Symbol-Grafik, n = Tooltip, t = Restzeit in s, d = Gesamtdauer in s,
+  // c = Stapel/Ladungen, ready = bereit (goldener Innenrand), missing = fehlt, check = Hinweis braucht Check im Spiel
+  static OOC = {
+    buffs: [
+      { e: '🛡', a: '#2f5f9e', n: 'Blitzschlagschild: 3 Ladungen, 8:12 (Zahl erst unter 60 s)', t: 492, d: 600, c: '3' },
+      { e: '🌊', a: '#2a7a8c', n: 'Wasseratmung: 54 s', t: 54, d: 60 },
+      { e: '🗿', a: '#7a5a32', n: 'Stärke der Erde (Totem-Buff) fehlt', missing: true }
+    ],
+    debuffs: [
+      { e: '🔥', a: '#9e3a1e', n: 'Flammenschock (eigener DoT): 9 s', t: 9, d: 12 },
+      { e: '❄', a: '#3a6e9e', n: 'Frostschock: 2,4 s', t: 2.4, d: 8 }
+    ],
+    core: [
+      { e: '⚡', a: '#2f4f9e', n: 'Erdschock: 1,6 s', t: 1.6, d: 6 },
+      { e: '🔥', a: '#a8461e', n: 'Feuernova-Totem: 4 s', t: 4, d: 15 },
+      { e: '🌍', a: '#5e7a2a', n: 'Erdungstotem: bereit (goldener Rand bleibt, solange bereit)', ready: true }
+    ],
+    side: [
+      { e: '💍', a: '#6a4a8c', n: 'Schmuckstück (oben): 1:45', t: 105, d: 120 },
+      { e: '🧪', a: '#8c2a3a', n: 'Heiltrank: 58 s', t: 58, d: 120 }
+    ],
+    prep: [
+      { e: '🍖', a: '#7a4a2a', n: 'Satt: 12:40 (Zahl erst unter 5 Min.)', t: 760, d: 900, prep: true },
+      { e: '⚗', a: '#3a2e4a', n: 'Elixier fehlt', missing: true },
+      { e: '🪓', a: '#5a5a5a', n: 'Waffenöl (Haupthand): 22:05', t: 1325, d: 1800, prep: true }
+    ]
+  };
+  // Im Kampf: gleiche Plätze; Auren zeigt Blizzards Container (Zahl immer, keine Farbe, kein "fehlt")
+  static COMBAT = {
+    buffs: [
+      { e: '🛡', a: '#2f5f9e', n: 'Blitzschlagschild: Ladungen und Restzeit schreibt Blizzard selbst (Zahl immer)', t: 420, d: 600, c: '2', blizzard: true },
+      { e: '🌊', a: '#2a7a8c', n: 'Wasseratmung: 50 s', t: 50, d: 60, blizzard: true }
+    ],
+    debuffs: [
+      { e: '🔥', a: '#9e3a1e', n: 'Flammenschock: 1 s (Blizzards Zahl, keine Farbe)', t: 1, d: 12, blizzard: true },
+      { e: '❄', a: '#3a6e9e', n: 'Frostschock: 6 s', t: 6, d: 8, blizzard: true }
+    ],
+    core: [
+      { e: '⚡', a: '#2f4f9e', n: 'Erdschock: 4,2 s (Swipe und Zahl von Blizzard)', t: 4.2, d: 6 },
+      { e: '🔥', a: '#a8461e', n: 'Feuernova-Totem: 1 s', t: 1, d: 15 },
+      { e: '🌍', a: '#5e7a2a', n: 'Erdungstotem: bereit. Goldener Rand über eine Alpha-Kurve, Check LT798.cd.readyCurve', ready: true, check: true }
+    ],
+    side: [
+      { e: '💍', a: '#6a4a8c', n: 'Schmuckstück (oben): 1:30 (Duration-Objekt, auch im Kampf)', t: 90, d: 120 },
+      { e: '🧪', a: '#8c2a3a', n: 'Heiltrank: 50 s', t: 50, d: 120 }
+    ],
+    prep: []
+  };
+  static CHANGES = [
+    { label: 'Ordnung', text: 'Ein Block: Auren, Kern groß, Nebenleiste.' },
+    { label: 'Rahmen', text: '1px schwarz, kein Kasten dahinter.' },
+    { label: 'Bereit', text: 'Goldener Innenrand, solange bereit.' },
+    { label: 'Zahlen', text: 'Kurz (4, 58, 2m); Auren erst unter 60 s.' },
+    { label: 'Plätze', text: 'Fest, nichts springt beim Pull.' },
+    { label: 'Fehlt', text: 'Entsättigt, roter Innenrand.' },
+    { label: 'Weniger', text: 'Ohne Ruhestein; Vorbereitung nur ohne Kampf.' }
+  ];
+  static INFO_OOC = [
+    { label: 'Lesbar', color: '#40ff40', text: 'Schwellen, fehlt-Symbole, Aufblitzen beim Bereitwerden.' },
+    { label: 'Erinnerung', color: '#ff9a3c', text: 'Eine Zeile oben, je Betreten eines Dungeons einmal.' }
+  ];
+  static INFO_COMBAT = [
+    { label: 'Blizzard', color: '#ff9a3c', text: 'Swipe, Zahl, Ladungen; Aura-Zeilen ganz.' },
+    { label: 'Check', color: '#5fa8ff', text: 'Gold-Rand per Alpha-Kurve, Aura-Rahmen.' },
+    { label: 'Entfällt', color: '#c8c8c8', text: 'Fehlt, 60-s-Schwelle, Aufblitzen.' },
+    { label: 'Gleich', color: '#c8c8c8', text: 'Plätze und Größen.' }
+  ];
+  // Kurzformat wie im Spiel: Sekunden, ab 60 s Minuten, ab 1 h Stunden
+  static fmt(sec) {
+    if (sec < 60) return String(Math.ceil(sec));
+    if (sec < 3600) return Math.ceil(sec / 60) + 'm';
+    return Math.ceil(sec / 3600) + 'h';
+  }
+  // Zahl: Abklingzeiten und Blizzard-Container immer; eigene Aura-Anzeige erst unter der Schwelle (Verbrauchsgüter 5 Min.)
+  static label(i, aura) {
+    if (i.t == null) return '';
+    if (aura && !i.blizzard && i.t >= (i.prep ? 300 : 60)) return '';
+    return Component.fmt(i.t);
+  }
+  icon(i, size, aura) {
+    const text = Component.label(i, aura);
+    const outline = 'text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000';
+    const ring = i.ready ? '#ffd100' : i.missing ? '#ff5050' : '';
+    return {
+      emoji: i.e, tip: i.n, text, count: i.c || '',
+      box: 'position: relative; width: ' + size + 'px; height: ' + size + 'px; flex: none; box-sizing: border-box; background: #000; cursor: help',
+      art: 'position: absolute; inset: 1px; display: flex; align-items: center; justify-content: center; font-size: ' + Math.round(size * 0.5) + 'px; background: radial-gradient(circle at 50% 35%, ' + i.a + ', #000 120%);' + (i.missing ? ' filter: grayscale(1); opacity: 0.45;' : ''),
+      swipe: i.t != null ? 'position: absolute; inset: 1px; background: conic-gradient(rgba(0,0,0,0.6) 0 ' + Math.round(i.t / i.d * 100) + '%, transparent 0); pointer-events: none' : 'display: none',
+      ring: ring ? 'position: absolute; inset: 1px; border: 1px solid ' + ring + '; pointer-events: none' : 'display: none',
+      textStyle: text ? 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: ' + Math.max(12, Math.round(size * 0.42)) + 'px; font-weight: 700; font-variant-numeric: tabular-nums; ' + outline + '; color: #f2f2f2' : 'display: none',
+      countStyle: i.c ? 'position: absolute; right: 2px; bottom: 1px; font-size: 12px; font-weight: 700; line-height: 12px; ' + outline + '; color: #f2f2f2' : 'display: none',
+      checkStyle: i.check ? 'position: absolute; top: -8px; right: -8px; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #5fa8ff; color: #000; font-size: 12px; font-weight: 700; line-height: 14px' : 'display: none'
+    };
+  }
+  chip(active, label, tip, pick) {
+    return {
+      label, tip, pick,
+      style: 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; background: ' + (active ? '#3a2e0c' : '#1d1d1d') + '; border: 1px solid ' + (active ? '#ffd100' : '#555') + '; color: ' + (active ? '#ffd100' : '#f2f2f2')
+    };
+  }
+  renderVals() {
+    const s = this.state, z = Component.SIZES[s.size], D = s.combat ? Component.COMBAT : Component.OOC;
+    const list = (items, size, aura) => items.map((i) => this.icon(i, size, aura));
+    const mark = s.combat ? ' ◆' : '';
+    const rows = [
+      { caption: 'Buffs (du)', mark, captionRight: 'Debuffs (Ziel)', markRight: mark, top: '0px',
+        groups: [{ icons: list(D.buffs, z.side, true) }, { icons: list(D.debuffs, z.side, true) }] },
+      { caption: 'Kern', mark, captionRight: '', markRight: '', top: '4px', groups: [{ icons: list(D.core, z.core, false) }] },
+      { caption: 'Neben', mark, captionRight: '', markRight: '', top: '0px', groups: [{ icons: list(D.side, z.side, false) }] }
+    ];
+    if (D.prep.length) {
+      rows.push({ caption: 'Vorbereitung', mark: '', captionRight: '', markRight: '', top: '12px', groups: [{ icons: list(D.prep, z.side, true) }] });
+    }
+    const L = z.side;
+    return {
+      states: [
+        this.chip(!s.combat, 'Außerhalb des Kampfs', 'Alle Werte lesbar, Logik erlaubt.', () => this.setState({ combat: false })),
+        this.chip(s.combat, 'Im Kampf (Forever)', 'Werte geheim: nur Anzeige über Blizzards Bindungen und Container.', () => this.setState({ combat: true }))
+      ],
+      sizes: Object.keys(Component.SIZES).map((k) => this.chip(k === s.size, Component.SIZES[k].label, Component.SIZES[k].tip, () => this.setState({ size: k }))),
+      stageTitle: s.combat ? 'Im Kampf (WoW Forever)' : 'Außerhalb des Kampfs',
+      stageBadge: s.combat ? '◆ nur Anzeige' : '✔ alle Werte lesbar',
+      stageBadgeColor: s.combat ? '#ff9a3c' : '#40ff40',
+      stageBadgeTip: s.combat ? 'Blizzard gibt Abklingzeiten und Auren im Kampf nur geheim heraus. Cooldown Time zeigt sie trotzdem an, kann aber nicht damit rechnen.' : 'Außerhalb des Kampfs liest Cooldown Time alle Werte selbst.',
+      stageBorder: s.combat ? '#ff9a3c' : '#333',
+      showToast: !s.combat,
+      rows,
+      changes: Component.CHANGES,
+      infoTitle: s.combat ? 'Im Kampf (Forever)' : 'Außerhalb des Kampfs',
+      infoBorder: s.combat ? '#ff9a3c' : '#555',
+      info: s.combat ? Component.INFO_COMBAT : Component.INFO_OOC,
+      legend: [
+        Object.assign(this.icon({ e: '🌍', a: '#5e7a2a', n: 'Bereit', ready: true }, L, false), { label: 'Bereit: goldener Innenrand' }),
+        Object.assign(this.icon({ e: '⚡', a: '#2f4f9e', n: 'Abklingzeit', t: 4, d: 6 }, L, false), { label: 'Abklingzeit: Swipe und Zahl' }),
+        Object.assign(this.icon({ e: '🗿', a: '#7a5a32', n: 'Fehlt', missing: true }, L, true), { label: 'Fehlt: entsättigt, rot (ohne Kampf)' }),
+        Object.assign(this.icon({ e: '🌍', a: '#5e7a2a', n: 'Check offen', ready: true, check: true }, L, false), { label: 'Blaues ?: Check im Spiel nötig' })
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

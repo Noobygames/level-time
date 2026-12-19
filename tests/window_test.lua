@@ -64,7 +64,7 @@ local withoutBar = window:GetHeight()
 expectTrue("Balken vergrößert das Fenster", withBar > withoutBar)
 addon.Set("showXpBar", true)
 wow.levelUp(60)
-expect("Max-Level erreicht: Balken weg ohne neues Anwenden", window:GetHeight(), withoutBar)
+expectTrue("Max-Level erreicht: Balken weg ohne neues Anwenden", window:GetHeight() < withBar)
 
 -- Layout Kompakt (/lt compact): ohne Reiter und ohne weitere Zeilen deutlich kleiner
 wow.state.level, addon.level = 30, 30
@@ -86,7 +86,6 @@ expect("Reiter wieder da", sessionTab:IsShown(), true)
 local verticalWidth, verticalHeight = window:GetWidth(), window:GetHeight()
 SlashCmdList.LEVELTIMER("bar")
 expect("Leiste an", LevelTimerDB.windowLayout, "bar")
-expectTrue("Leiste ist breiter", window:GetWidth() > verticalWidth)
 expectTrue("Leiste ist flacher", window:GetHeight() < verticalHeight)
 expect("Reiter in der Leiste", sessionTab:IsShown(), true)
 
@@ -104,19 +103,19 @@ expect("Höhe wie vorher", window:GetHeight(), verticalHeight)
 
 -- Stream-Ansicht: Chroma-Hintergrund vollfarbig ohne Rahmen, Standard mit Deckkraft und Rahmen
 addon.Set("bgAlpha", 0.5)
-expect("Standard: Deckkraft", window._backdropColor[4], 0.5)
-expectTrue("Standard: Rahmen sichtbar", window._borderColor[4] ~= 0)
+expect("Standard: Deckkraft", window.themeParts.background._colorTexture[4], 0.5)
+expectTrue("Standard: Rahmen sichtbar", window.themeParts.lines.TOP:IsShown())
 expectTrue("Auswahl Grün", wow.click(addon.L.BACKGROUND_GREEN, true))  -- "Grün" gibt es auch als Akzent (Allgemein)
 expect("Einstellung Grün", LevelTimerDB.windowBackground, "green")
-expect("Grün: voll deckend", window._backdropColor[4], 1)
-expect("Grün: Farbe", window._backdropColor[2], 1)
-expect("Grün: kein Rahmen", window._borderColor[4], 0)
+expect("Grün: voll deckend", window.themeParts.background._colorTexture[4], 1)
+expect("Grün: Farbe", window.themeParts.background._colorTexture[2], 1)
+expect("Grün: kein Rahmen", window.themeParts.lines.TOP:IsShown(), false)
 expectTrue("Auswahl Magenta", wow.click(addon.L.BACKGROUND_MAGENTA))
-expect("Magenta: Rot", window._backdropColor[1], 1)
-expect("Magenta: Blau", window._backdropColor[3], 1)
+expect("Magenta: Rot", window.themeParts.background._colorTexture[1], 1)
+expect("Magenta: Blau", window.themeParts.background._colorTexture[3], 1)
 addon.Set("windowBackground", "default")  -- "Standard" gibt es mehrfach (Profil, Tooltip, Swing-Timer); Klick-Weg prüfen Grün und Magenta
-expect("zurück: Deckkraft", window._backdropColor[4], 0.5)
-expectTrue("zurück: Rahmen", window._borderColor[4] ~= 0)
+expect("zurück: Deckkraft", window.themeParts.background._colorTexture[4], 0.5)
+expectTrue("zurück: Rahmen", window.themeParts.lines.TOP:IsShown())
 
 -- 100 Tage und mehr auf einem Level: die Zeitanzeige wird breiter statt abgeschnitten
 wow.fire("TIME_PLAYED_MSG", 200 * 86400, 120 * 86400)

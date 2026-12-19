@@ -65,9 +65,11 @@ addon.Experience.GetRatePerHour = function() return 1200 end
 addon.Forecast.AverageLevelXpRate = function() return 1000 end
 expect("aus: ungefärbt", xpRateRow.value(addon.Stats.LEVEL), Format.Number(1200))
 addon.Set("valueColors", true)
-expect("über dem Schnitt: gut", xpRateRow.value(addon.Stats.LEVEL), Theme.Hex("good") .. Format.Number(1200) .. "|r")
+expect("über dem Schnitt: besser, Marke mit Abstand in Prozent", xpRateRow.value(addon.Stats.LEVEL),
+  Format.Number(1200) .. " " .. addon.RunDelta.Decorate(-1, "20 %"))
 addon.Forecast.AverageLevelXpRate = function() return 1400 end
-expect("darunter: schlecht", xpRateRow.value(addon.Stats.LEVEL), Theme.Hex("bad") .. Format.Number(1200) .. "|r")
+expect("darunter: schlechter", xpRateRow.value(addon.Stats.LEVEL),
+  Format.Number(1200) .. " " .. addon.RunDelta.Decorate(1, "14 %"))
 addon.Forecast.AverageLevelXpRate = function() return 1250 end
 expect("im Band: ungefärbt", xpRateRow.value(addon.Stats.LEVEL), Format.Number(1200))
 addon.Forecast.AverageLevelXpRate = function() return nil end

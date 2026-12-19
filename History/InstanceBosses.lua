@@ -161,7 +161,7 @@ function InstanceBosses.IsEndBoss(record, encounterID)
 end
 
 -- Besiegte Rare ohne Encounter eines Laufs oder Journal-Eintrags in Kill-Reihenfolge: { { npcID, seconds, name } };
--- seconds ab der ersten Bewegung (moveAt, Instances.lua) wie die Splits
+-- seconds ab dem ersten Kampf (moveAt, Instances.lua) wie die Splits
 function InstanceBosses.Rares(record)
   local rares = {}
   for entry in string.gmatch(record.rares or "", "[^" .. RARE_SEPARATOR .. "]+") do
@@ -295,7 +295,10 @@ function InstanceBosses.TooltipLines(record, splits)
     local level = InstanceBosses.Level(id)
     if level then line = string.format("%s (%d)", line, level) end
     local split = killed[id] and splits and splits[id]
-    lines[#lines + 1] = split and (line .. "  " .. ns.Format.Duration(split)) or line
+    if split then line = line .. "  " .. ns.Format.Duration(split) end
+    local total = killed[id] and ns.BossKills.Count(id)
+    if total and total > 0 then line = line .. string.format(L.BOSS_KILLS_SUFFIX, ns.Format.Number(total)) end
+    lines[#lines + 1] = line
   end
   return lines
 end

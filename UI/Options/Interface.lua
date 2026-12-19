@@ -203,6 +203,7 @@ addToggles({
   advanced(toggle("TOOLTIP_HIDE_IN_COMBAT", "tooltipHideInCombat")),
   toggle("TOOLTIP_KILLS_TO_LEVEL_TOGGLE", "tooltipKillsToLevel"),
   advanced(toggle("TOOLTIP_KILL_COUNT_TOGGLE", "tooltipKillCount")),
+  advanced(toggle("TOOLTIP_BOSS_KILLS_TOGGLE", "tooltipBossKills")),
   advanced(toggle("TOOLTIP_GUILD_RANK_TOGGLE", "tooltipGuildRank")),
   toggle("INFO_CARDS", "infoCards"),
 })
@@ -343,7 +344,12 @@ if LootSparkles.HasQuestItemSparkle() or LootSparkles.CanSoftTarget() then
       set = function(value) ns.SetDeferred("lootSparkleScale", value / 100) end,
       format = percent,
     }, "lootSparkleOre", "lootSparkleHerbs", "lootSparkleChests", "lootSparkleBobber", "lootSparkleQuestObjects", "lootSparkleCorpses"))
-    addButton("LOOT_SPARKLE_PREVIEW", function() ns.LootSparkle.Preview() end)
+    -- Umschalter: bleibt an (Größe und Stil wirken live), bis erneut geklickt, Seitenwechsel oder Schließen
+    O.builder.AddPreviewButton("LOOT_SPARKLE_PREVIEW", {
+      start = function() ns.LootSparkle.Preview(nil, true) end,
+      stop = function() ns.LootSparkle.Release() end,
+      active = function() return ns.LootSparkle.IsPreviewing() end,
+    })
   end
 end
 finishSubPages()

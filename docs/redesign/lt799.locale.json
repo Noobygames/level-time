@@ -1,0 +1,6 @@
+{
+  "HISTORY_KPI_CURRENT": { "deDE": "Aktuell", "enUS": "Current", "frFR": "Actuel", "esES": "Actual" },
+  "HISTORY_KPI_AVERAGE": { "deDE": "Durchschnitt", "enUS": "Average", "frFR": "Moyenne", "esES": "Promedio" },
+  "HISTORY_KPI_MAX": { "deDE": "Höchstwert", "enUS": "Maximum", "frFR": "Maximum", "esES": "Máximo" },
+  "HISTORY_KPI_COUNT": { "deDE": "Einträge", "enUS": "Entries", "frFR": "Entrées", "esES": "Entradas" }
+}

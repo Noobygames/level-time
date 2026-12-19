@@ -127,6 +127,14 @@ local whispers = sent(Comm.PREFIX, "WHISPER")
 expect("Freund online", #whispers, 1)
 expect("an Freund", whispers[1].target, "Freund")
 expect("kein Fojji per Flüstern", #sent("FOJJICORE", "WHISPER"), 0)
+-- "Spieler nicht online" nach dem Flüstern versteckt; der Filter hängt nur kurz am Chat (verunreinigt sonst den Chat)
+ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."  -- Blizzard-String (globalstrings)
+local notFound = string.format(ERR_CHAT_PLAYER_NOT_FOUND_S, "Freund")
+expectTrue("Fehler zum Flüstern versteckt", wow.chatFiltered("CHAT_MSG_SYSTEM", notFound))
+expect("Filter angemeldet", #(wow.chatFilters.CHAT_MSG_SYSTEM or {}), 1)
+wow.advance(11)
+wow.runTimers()
+expect("Filter nach dem Fenster wieder ab", #(wow.chatFilters.CHAT_MSG_SYSTEM or {}), 0)
 
 -- Gleicher Stand: erst nach 75 Sekunden erneut
 wow.addonMessages = {}

@@ -57,14 +57,14 @@ local function ensureBadge()
   local parent = _G.TargetFrame or UIParent
   badgeFrame = CreateFrame("Frame", "LevelTimerTargetThreat", parent)
   badgeFrame:SetSize(48, 20)
-  badgeFrame:SetPoint("BOTTOM", parent, "TOP", -30, -22)
+  badgeFrame:SetPoint("BOTTOM", parent, "TOP", -30, -22)  -- grid-ok: am Blizzard-Zielfenster ausgerichtet
   if badgeFrame.SetFrameStrata then
     badgeFrame:SetFrameStrata("HIGH")
   end
 
   badgeGlow = badgeFrame:CreateTexture(nil, "BACKGROUND")
-  badgeGlow:SetPoint("TOPLEFT", badgeFrame, "TOPLEFT", -3, 3)
-  badgeGlow:SetPoint("BOTTOMRIGHT", badgeFrame, "BOTTOMRIGHT", 3, -3)
+  badgeGlow:SetPoint("TOPLEFT", badgeFrame, "TOPLEFT", -4, 4)
+  badgeGlow:SetPoint("BOTTOMRIGHT", badgeFrame, "BOTTOMRIGHT", 4, -4)
   badgeGlow:SetColorTexture(ns.Theme.COLORS.warning[1], ns.Theme.COLORS.warning[2], ns.Theme.COLORS.warning[3], 0.85)
   badgeGlow:Hide()
 
@@ -125,7 +125,7 @@ function ThreatDisplay.UpdateTarget()
   if frame:GetParent() ~= parent then
     frame:SetParent(parent)
     frame:ClearAllPoints()
-    frame:SetPoint("BOTTOM", parent, "TOP", -30, -22)
+    frame:SetPoint("BOTTOM", parent, "TOP", -30, -22)  -- grid-ok: am Blizzard-Zielfenster ausgerichtet
   end
 
   if blizzardIndicatorShown() then

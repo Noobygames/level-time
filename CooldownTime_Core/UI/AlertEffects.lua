@@ -13,7 +13,9 @@ local GLOW_SCALE = 1.7
 local GLOW_TEXTURE = "Interface\\Buttons\\UI-ActionButton-Border"
 local PULSE_SECONDS = 0.9  -- eine Richtung (hell -> gedämpft)
 local PULSE_LOW_ALPHA = 0.6
-local PULSE_CYCLES = 3  -- danach steht das Leuchten ruhig bei voller Deckkraft, bis es wieder gezeigt wird
+local SCALE_PULSE_SECONDS = 0.5  -- Blizzard (SpellActivationOverlay.xml): Scale 1.08 und zurück, je 0,5 s, IN_OUT
+local SCALE_PULSE_UP = 1.08
+local PULSE_CYCLES = 3  -- danach (ohne endless) steht das Leuchten ruhig bei voller Deckkraft, bis es wieder gezeigt wird
 Effects.EDGE_WIDTH = 90  -- Streifenbreite des Leuchtrands am Bildschirm (die Vorschau zeigt ihn verkleinert)
 local EDGE_ALPHA = 0.55
 local TEXT_INSET = 2
@@ -74,31 +76,50 @@ end
 
 -- Sanftes Pulsieren (Alpha hin und her) für einen Rahmen oder eine Textur, nach PULSE_CYCLES Durchgängen Schluss
 -- (Stop setzt die volle Deckkraft zurück); jedes Play beginnt neu. Auch für die Stufe "Max" der Stapel-Auren.
--- frame: startet bei jedem Show neu; wanted(): nur pulsieren, solange es true liefert. Rückgabe: Animationsgruppe.
-function Effects.Pulse(region, frame, wanted)
+-- frame: startet bei jedem Show neu und endet mit Hide; wanted(): nur pulsieren, solange es true liefert;
+-- endless(): solange es true liefert, pulsiert es ohne Ende (bis Stop). Hat die Textur einen Zwilling (region.shadow, die
+-- dunkle Grundform der Stapel-Auren), pulsiert er im Gleichschritt. scale: statt der Deckkraft pulsiert die Größe wie
+-- Blizzards Aktivierungsleuchten (SetScale ist relativ: erst 1,08, dann 1/1,08). Rückgabe: Animationsgruppe.
+function Effects.Pulse(region, frame, wanted, endless, scale)
   local group = region:CreateAnimationGroup()
   -- REPEAT mit zwei Schritten (gedämpft, dann wieder hell): ein OnLoop = ein ganzer Durchgang (bei BOUNCE ist nicht
   -- dokumentiert, ob OnLoop je Richtung kommt)
   group:SetLooping("REPEAT")
-  for order, range in ipairs({ { 1, PULSE_LOW_ALPHA }, { PULSE_LOW_ALPHA, 1 } }) do
-    local alpha = group:CreateAnimation("Alpha")
-    alpha:SetFromAlpha(range[1])
-    alpha:SetToAlpha(range[2])
-    alpha:SetDuration(PULSE_SECONDS)
-    alpha:SetOrder(order)
+  local twin = rawget(region, "shadow")
+  local steps = scale and { SCALE_PULSE_UP, 1 / SCALE_PULSE_UP } or { { 1, PULSE_LOW_ALPHA }, { PULSE_LOW_ALPHA, 1 } }
+  for order, step in ipairs(steps) do
+    for _, target in ipairs({ region, twin or false }) do
+      if target then
+        local anim = group:CreateAnimation(scale and "Scale" or "Alpha")
+        if target ~= region then anim:SetTarget(target) end
+        if scale then
+          anim:SetScale(step, step)
+          anim:SetSmoothing("IN_OUT")
+          anim:SetDuration(SCALE_PULSE_SECONDS)
+        else
+          anim:SetFromAlpha(step[1])
+          anim:SetToAlpha(step[2])
+          anim:SetDuration(PULSE_SECONDS)
+        end
+        anim:SetOrder(order)
+      end
+    end
   end
   local cycles = 0
   group:SetScript("OnPlay", function() cycles = 0 end)
   group:SetScript("OnLoop", function(self)
     cycles = cycles + 1
-    if cycles >= PULSE_CYCLES then self:Stop() end
+    if cycles >= PULSE_CYCLES and not (endless and endless()) then self:Stop() end
   end)
   local function start()
     group:Stop()  -- ein laufendes Play würde nicht neu beginnen
     if not wanted or wanted() then group:Play() end
   end
   start()
-  if frame then pcall(frame.HookScript, frame, "OnShow", start) end
+  if frame then
+    pcall(frame.HookScript, frame, "OnShow", start)
+    pcall(frame.HookScript, frame, "OnHide", function() group:Stop() end)
+  end
   return group
 end
 

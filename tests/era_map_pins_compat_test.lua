@@ -10,7 +10,7 @@ C_QuestLog.IsQuestFlaggedCompleted = function(questID) return completed[questID]
 local shownMap = 1453
 local canvasScale = 1
 WorldMapFrame = CreateFrame("Frame", "WorldMapFrame")
-local canvas = CreateFrame("Frame")
+local canvas = CreateFrame("Frame", nil, WorldMapFrame)  -- Leinwand liegt im Kartenfenster
 canvas:SetSize(1000, 600)
 WorldMapFrame.GetCanvas = function() return canvas end
 WorldMapFrame.GetMapID = function() return shownMap end
@@ -69,11 +69,24 @@ local x, y = addon.MapCoords.Translate(1453, 0.5, 0.5, 1429)
 expectTrue("Sturmwind in Elwynn", x > 0 and x < 1 and y > 0 and y < 1)
 expect("verschiedene Kontinente", addon.MapCoords.Translate(1453, 0.5, 0.5, 1411), nil)
 
--- Zoom: Punkte halten ihre Bildschirmgröße (Skalierung minZoom / aktuell)
+-- Zoom: Punkte halten ihre Bildschirmgröße in Einheiten des Kartenfensters (effektive Skalierung)
 showMap(1453)
 canvasScale = 2
+canvas:SetScale(2)  -- Blizzard skaliert beim Zoomen die Leinwand (ScrollContainer.Child)
 WorldMapFrame:OnCanvasScaleChanged()
 expectNear("hineingezoomt: halbe Skalierung", shownPins()[1]._scale, 0.5)
+-- OpenMap-Ansicht skaliert die Leinwand selbst, ohne Blizzards Zoom-Ereignis: das nächste Bild gleicht aus
+canvas:SetScale(8)
+wow.update(0.02)
+expectNear("Leinwand von Kartenaddon skaliert: Punkt gleicht aus", shownPins()[1]._scale, 1 / 8)
+-- Leatrix Maps verkleinert das Kartenfenster: Punkte werden mit ihm kleiner (gleiches Verhältnis zur Karte)
+WorldMapFrame:SetScale(0.5)
+canvas:SetScale(1)
+wow.update(0.02)
+expectNear("Kartenfenster halb: Punkt in Kartenfenster-Einheiten", shownPins()[1]._scale, 1)
+WorldMapFrame:SetScale(1)
+canvasScale = 1
+wow.update(0.02)
 
 -- OpenMap: zusammengesetzte Karte, Kunst bis Ebene 500, eigene Umrechnung
 wow.state.combatLockdown = false

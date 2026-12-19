@@ -272,7 +272,8 @@ func renderGuide(b *strings.Builder, entries []entry) {
 	}
 	sort.Ints(maps)
 	b.WriteString(`
--- Dungeon Guide: ns.MechanicGuide = { [Karten-ID] = { bosses = { { NPC-ID, Name }, ... }, trash = { ... } } }
+-- Dungeon Guide: ns.MechanicGuide = { [Karten-ID] = { bosses = { { NPC-ID, Name }, ... }, trash = { ... },
+--   parts = { { "Recherche-Datei", { NPC-ID, ... } }, ... } } }; parts nur bei Karten aus mehreren Dateien (Flügel)
 ns.MechanicGuide = {
 `)
 	for _, mapID := range maps {
@@ -288,7 +289,33 @@ ns.MechanicGuide = {
 			}
 			b.WriteString(" },\n")
 		}
+		renderParts(b, list)
 		b.WriteString("  },\n")
 	}
 	b.WriteString("}\n")
+}
+
+// renderParts schreibt für Karten aus mehreren Recherche-Dateien (Flügel wie Untere/Obere Schwarzfelsspitze) je Datei
+// deren NPC-IDs, damit der Dungeon Guide Bosse und Trash nach Flügel trennen kann; list ist nach seq sortiert
+func renderParts(b *strings.Builder, list []entry) {
+	var names []string
+	ids := map[string][]int{}
+	for _, e := range list {
+		if ids[e.instance] == nil {
+			names = append(names, e.instance)
+		}
+		ids[e.instance] = append(ids[e.instance], e.NpcID)
+	}
+	if len(names) < 2 {
+		return
+	}
+	b.WriteString("    parts = {\n")
+	for _, name := range names {
+		fmt.Fprintf(b, "      { %s, {", luaString(name))
+		for _, id := range ids[name] {
+			fmt.Fprintf(b, " %d,", id)
+		}
+		b.WriteString(" } },\n")
+	}
+	b.WriteString("    },\n")
 }

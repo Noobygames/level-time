@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Cooldown Time: Stapel-Auren Vorschau</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+@keyframes sapulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+</style>
+</helmet>
+<!-- Planung LT-792 (Cooldown Time, Stapel-Auren): Vorschau mit den ECHTEN Bildern aus CooldownTime_Core/Media/Auras (Sprite-Sheets project/auras/<Art>.png, erzeugt von gen/auras.py).
+     Aufbau wie im Spiel (Assist/StackAuras.lua, UI/AuraSprites.lua): Stufen 1..n liegen additiv übereinander (ADD), bei vollem Stapel kommt das Max-Bild dazu und pulsiert (Skalierung 1,08, 0,5 s hin und zurück);
+     darunter die dunkle Zwillingsform (dasselbe Bild schwarz, Deckkraft 0,55, BLEND), damit es auf hellem Grund lesbar bleibt. Die Bilder sind auf 128 px verkleinert (Anker 256 halbiert).
+     Reine Vorschau-Zeile, kein Spielfenster: Steuerung oben, Höhe der Controls 28 (kompakt). -->
+<div style="width: 1100px; height: 800px; box-sizing: border-box; background: rgba(8,8,10,0.95); padding: 24px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #f2f2f2; display: flex; flex-direction: column; gap: 16px">
+
+  <span style="font-size: 16px; font-weight: 700; color: #ffd100">Cooldown Time: Stapel-Auren</span>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #333; padding-bottom: 16px">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="width: 72px; color: #9fb3a8; font-weight: 600">Art</span>
+      <sc-for list="{{themes}}" as="o" hint-placeholder-count="10"><button type="button" onClick="{{o.pick}}" title="Schadensart der Aura (Bilder je Art)." style="{{o.style}}">{{o.label}}</button></sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="width: 72px; color: #9fb3a8; font-weight: 600">Stil</span>
+      <sc-for list="{{styles}}" as="o" hint-placeholder-count="5"><button type="button" onClick="{{o.pick}}" title="Stil der gewählten Art; Blitz hat zusätzlich 5 klassische Stile." style="{{o.style}}">{{o.label}}</button></sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="width: 72px; color: #9fb3a8; font-weight: 600">Form</span>
+      <sc-for list="{{shapes}}" as="o" hint-placeholder-count="8"><button type="button" onClick="{{o.pick}}" title="{{o.tip}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="width: 72px; color: #9fb3a8; font-weight: 600">Stapel</span>
+      <sc-for list="{{stackBtns}}" as="o" hint-placeholder-count="6"><button type="button" onClick="{{o.pick}}" title="{{o.tip}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+      <span style="width: 24px"></span>
+      <span style="color: #9fb3a8; font-weight: 600">Hintergrund</span>
+      <sc-for list="{{bgs}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" title="Auf hellem Grund zeigt sich der dunkle Zwilling unter dem Leuchten." style="{{o.style}}">{{o.label}}</button></sc-for>
+      <span style="width: 24px"></span>
+      <button type="button" onClick="{{togglePulse}}" title="Pulsieren bei vollem Stapel (Einstellung: Pulsieren)." style="{{pulseStyle}}">{{pulseLabel}}</button>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 24px; flex: 1; min-height: 0">
+    <!-- Große Vorschau -->
+    <div style="display: flex; flex-direction: column; gap: 8px; flex: none">
+      <span style="color: #9fb3a8; font-weight: 600">{{bigTitle}}</span>
+      <div style="{{bigBox}}">
+        <sc-for list="{{bigLayers}}" as="l" hint-placeholder-count="6"><div style="{{l.style}}"></div></sc-for>
+      </div>
+      <span style="color: #8a8a8a; font-size: 12px; max-width: 288px">{{bigNote}}</span>
+    </div>
+    <!-- Übersicht: alle fünf Stile der gewählten Art bei gewählter Form und Stapelzahl -->
+    <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0">
+      <span style="color: #9fb3a8; font-weight: 600">Alle Stile von {{themeLabel}}, Form {{shapeLabel}}, {{stackText}}</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <sc-for list="{{overview}}" as="t" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 4px; align-items: center">
+            <div style="{{t.box}}"><sc-for list="{{t.layers}}" as="l" hint-placeholder-count="3"><div style="{{l.style}}"></div></sc-for></div>
+            <span style="{{t.labelStyle}}">{{t.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: 'Fire', style: 1, shape: 0, stacks: 5, bg: 0, pulse: true };
+  }
+  static THEMES = [['Lightning', 'Blitz'], ['Fire', 'Feuer'], ['Frost', 'Frost'], ['Arcane', 'Arkan'], ['Nature', 'Natur'], ['Holy', 'Heilig'], ['Shadow', 'Schatten'], ['Fel', 'Teufel'], ['Blood', 'Blut'], ['Lunar', 'Mond']];
+  // Reihenfolge = Zeilen im Sheet (gen/auras.py); Schicht-Formen nehmen das Max-Bild ihrer Grundform (Spalte 5 der Grundform)
+  static SHAPES = [['Ring', 'Kreis', 0], ['Capsule', 'Kapsel', 1], ['Top', 'Bogen oben', 2], ['Sides', 'Seiten', 3], ['RingLayers', 'Kreis-Schichten', 0], ['CapsuleLayers', 'Kapsel-Schichten', 1], ['TopLayers', 'Bogen-Schichten', 2], ['SideLayers', 'Säulen', 3]];
+  // Hintergründe: dunkel, hell (Schnee, helle Effekte), spielnah (Gras mit Himmel)
+  static BGS = [['Dunkel', '#111'], ['Hell', '#e8e8ee'], ['Spielnah', 'linear-gradient(#7fa9d6 0 45%, #5d7f3c 45% 70%, #3f5a2a 70%)']];
+  static CELL = 128;
+  // Blitz hat zusätzlich die klassischen Stile 6 bis 10 (Namen wie im Spiel), ohne Säulen-Formen (Seiten, Säulen)
+  static CLASSIC = { 6: 'Kettenblitz', 7: 'Kugelblitz', 8: 'Zackenkrone', 9: 'Totem-Runen', 10: 'Sturmband' };
+  styleCount(theme) { return theme === 'Lightning' ? 10 : 5; }
+  hasShape(theme, style, shapeIdx) { return !(theme === 'Lightning' && style > 5 && Component.SHAPES[shapeIdx][2] === 3); }
+  btn(label, active, pick, tip) {
+    return {
+      label, pick, tip: tip || '',
+      style: 'height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; color: ' + (active ? '#ffd100' : '#f2f2f2') + '; background: ' + (active ? '#3a2e0c' : '#1d1d1d') + '; border: 1px solid ' + (active ? '#ffd100' : '#555')
+    };
+  }
+  // Schichten einer Aura: zuerst die dunklen Zwillinge (BLEND), dann je Stufe das Leuchten (ADD); bei vollem Stapel zusätzlich Max (pulsiert)
+  layers(theme, style, shapeIdx, stacks, size, pulse) {
+    const C = Component.CELL, k = size / C, row = (style - 1) * 8 + shapeIdx;
+    const baseRow = (style - 1) * 8 + Component.SHAPES[shapeIdx][2];
+    const steps = [];
+    for (let i = 0; i < Math.min(stacks, 5); i++) steps.push({ col: i, row: row });
+    if (stacks >= 5) steps.push({ col: 5, row: baseRow, max: true });
+    const bg = (s) => 'background: url(auras/' + theme + '.png) -' + (s.col * size) + 'px -' + (s.row * size) + 'px / ' + (6 * size) + 'px ' + (8 * this.styleCount(theme) * size) + 'px no-repeat;';
+    const base = 'position: absolute; inset: 0; width: ' + size + 'px; height: ' + size + 'px; ';
+    const anim = (s) => (s.max && pulse) ? 'animation: sapulse 0.5s ease-in-out infinite alternate; ' : '';
+    const shadows = steps.map((s) => ({ style: base + bg(s) + anim(s) + 'filter: brightness(0); opacity: 0.55;' }));
+    const glows = steps.map((s) => ({ style: base + bg(s) + anim(s) + 'mix-blend-mode: plus-lighter;' }));
+    return shadows.concat(glows);
+  }
+  box(size, bg) {
+    return 'position: relative; isolation: isolate; width: ' + size + 'px; height: ' + size + 'px; border: 1px solid #555; border-radius: 6px; overflow: hidden; flex: none; background: ' + bg;
+  }
+  renderVals() {
+    const s0 = this.state, T = Component.THEMES, S = Component.SHAPES, bg = Component.BGS[s0.bg][1];
+    const count = this.styleCount(s0.theme);
+    // wie im Spiel: Stil über dem Maximum der Art oder Form ohne Bild im Stil weicht auf Stil 1 bzw. die erste Form aus
+    const s = Object.assign({}, s0, { style: s0.style > count ? 1 : s0.style });
+    if (!this.hasShape(s.theme, s.style, s.shape)) s.shape = 0;
+    const themeLabel = T.find((t) => t[0] === s.theme)[1], shape = S[s.shape];
+    const stackText = s.stacks === 0 ? 'keine Stapel' : s.stacks >= 5 ? '5 Stapel (Max)' : s.stacks + (s.stacks === 1 ? ' Stapel' : ' Stapel');
+    return {
+      themes: T.map((t) => this.btn(t[1], t[0] === s.theme, () => this.setState({ theme: t[0] }))),
+      styles: Array.from({ length: count }, (_, i) => i + 1).map((n) => this.btn(n > 5 ? n + ' (klassisch)' : String(n), n === s.style, () => this.setState({ style: n }), n > 5 ? Component.CLASSIC[n] + ': alter Blitz-Stil, ohne Säulen-Formen.' : 'Stil 1 bis 5 der gewählten Art.')),
+      shapes: S.map((p, i) => i).filter((i) => this.hasShape(s.theme, s.style, i)).map((i) => this.btn(S[i][1], i === s.shape, () => this.setState({ shape: i }), i < 4 ? 'Wächst entlang des Pfads (Bild je Stufe).' : 'Ganze Schichten übereinander, Max-Bild der Grundform.')),
+      stackBtns: [0, 1, 2, 3, 4, 5].map((n) => this.btn(n === 5 ? '5 (Max)' : String(n), n === s.stacks, () => this.setState({ stacks: n }), n === 5 ? 'Voller Stapel: zusätzlich das Max-Bild, pulsierend.' : 'Anzahl Stapel.')),
+      bgs: Component.BGS.map((b, i) => this.btn(b[0], i === s.bg, () => this.setState({ bg: i }))),
+      togglePulse: () => this.setState({ pulse: !s.pulse }),
+      pulseLabel: s.pulse ? 'Pulsieren: an' : 'Pulsieren: aus',
+      pulseStyle: this.btn('', s.pulse, null).style,
+      themeLabel, shapeLabel: shape[1], stackText,
+      bigTitle: themeLabel + ', Stil ' + s.style + ', ' + shape[1] + ', ' + stackText,
+      bigBox: this.box(288, bg),
+      bigLayers: this.layers(s.theme, s.style, s.shape, s.stacks, 288, s.pulse),
+      bigNote: 'Jede Stufe liegt additiv über der vorigen; der dunkle Zwilling darunter hält die Aura auf hellem Grund lesbar. Bilder hier auf 128 px verkleinert und gestreckt.',
+      overview: Array.from({ length: count }, (_, i) => i + 1).filter((n) => this.hasShape(s.theme, n, s.shape)).map((n) => ({
+        label: 'Stil ' + n + (n > 5 ? ' (klassisch)' : ''), labelStyle: 'color: ' + (n === s.style ? '#ffd100' : '#c8c8c8'),
+        box: this.box(128, bg) + (n === s.style ? '; border-color: #ffd100' : ''),
+        layers: this.layers(s.theme, n, s.shape, s.stacks, 128, s.pulse)
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

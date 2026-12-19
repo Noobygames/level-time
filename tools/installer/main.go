@@ -28,6 +28,8 @@ type options struct {
 	// -checkresults: Ergebnisse der Spiel-Checkliste (/lte todo) ausgeben, json = je Zeile ein JSON-Objekt
 	checkResults bool
 	json         bool
+	// -predictions: Vorhersagen (Schiffe, Flüge, Flügel) gegen die Beobachtung aus dem Debug-Log auswerten
+	predictions bool
 }
 
 func main() {
@@ -44,10 +46,13 @@ func main() {
 	flag.BoolVar(&o.checkResults, "checkresults", false, "Ergebnisse der Spiel-Checkliste (/lte todo) aus den SavedVariables ausgeben, nur lesen; -flavors filtert")
 	flag.BoolVar(&o.json, "json", false, "Mit -checkresults: je Ergebnis eine JSON-Zeile statt Text")
 	flag.IntVar(&o.tail, "tail", 0, "Mit -debuglog: nur die letzten N Zeilen je Log")
+	flag.BoolVar(&o.predictions, "predictions", false, "Vorhersagen (Schiffe, Flüge, Flügel) gegen die Beobachtung aus dem Debug-Log auswerten, nur lesen; -flavors filtert")
 	flag.Parse()
 
 	var err error
-	if o.checkResults {
+	if o.predictions {
+		err = runPredictions(o, os.Stdout, os.Stderr)
+	} else if o.checkResults {
 		err = runCheckResults(o, os.Stdout, os.Stderr)
 	} else if o.debugLog {
 		err = runDebugLog(o, os.Stdout, os.Stderr)
@@ -158,6 +163,15 @@ func (w *wizard) run() error {
 	for _, j := range jobs {
 		w.printPlan(j)
 		anyChanges = anyChanges || j.plan.HasChanges()
+	}
+	if !w.opts.dryRun {
+		for _, j := range jobs {
+			if !j.plan.HasChanges() && j.plan.ManifestStale {
+				if err := j.plan.RefreshManifest(); err != nil {
+					return fmt.Errorf("%s %s: %w", j.addon.Name, j.plan.Flavor.Name, err)
+				}
+			}
+		}
 	}
 	if !anyChanges {
 		w.printf("Alles aktuell, nichts zu tun.\n")

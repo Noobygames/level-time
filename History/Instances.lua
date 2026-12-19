@@ -5,8 +5,9 @@
 -- Offener Lauf: ns.character.currentRun = { name, instanceType, startedAt, seconds, level, mapID, difficultyID,
 -- stats = alle Zähler wie bei Level und Session (Bereich Stats.INSTANCE), zoneUID, unconfirmed, bosses, splits, groupSize,
 -- rares, moveAt }. bosses = besiegte Bosse, splits = Laufzeit je Boss-Kill, rares = besiegte Rare (InstanceBosses.lua),
--- groupSize = größte gesehene Gruppe, moveAt = Laufzeit bei der ersten Bewegung in der Instanz (Roadmap 322: Splits und
--- Bestzeiten zählen ab da, InstanceRuns.lua; seconds bleibt die ganze Zeit in der Instanz)
+-- groupSize = größte gesehene Gruppe, moveAt = Laufzeit beim ersten Kampf in der Instanz (Startpunkt der Laufuhr: Splits,
+-- Bestzeiten und Tracker zählen ab da, InstanceRuns.lua; Läufe vor LT-768: erste Bewegung; seconds bleibt die ganze Zeit
+-- in der Instanz)
 -- (Betreten und Boss-Kills).
 -- unconfirmed = Stand vor einem Wiedereintritt, dessen Kopie noch nicht bestätigt ist (mit bosses, splits, rares);
 -- zeigt sich eine andere Kopie (zoneUID oder ein Boss, der vor dem Wiedereintritt schon fiel, siehe InstanceCopy.lua),
@@ -118,10 +119,20 @@ local function pause()
   runningSince = nil
 end
 
+-- Ersten Kampf bei laufender Uhr merken: ab da läuft die Laufuhr (Einlaufen, Buffen, Warten zählen nicht)
+local function noteFirstCombat()
+  local run = currentRun()
+  if not run or run.moveAt or not runningSince then return end
+  run.moveAt = math.floor(Instances.GetRunSeconds(run))
+  ns.Debug("instances", "first combat: %s at %s s", run.name, run.moveAt)
+end
+
 local function resume()
   if runningSince then return end
   ns.TimeBreakdown.Flush()  -- Zeit von draußen gehört nicht in den Lauf
   runningSince = GetTime()
+  local inCombat = UnitAffectingCombat("player")
+  if not ns.IsSecret(inCombat) and inCombat then noteFirstCombat() end  -- im Kampf hineingelaufen: kein REGEN_DISABLED
   ns.Debug("instances", "clock started: %s, %s s so far", currentRun().name, currentRun().seconds)
 end
 
@@ -338,13 +349,7 @@ end)
 
 ns.OnLogout(pause)
 
--- Erste Bewegung bei laufender Uhr merken (PLAYER_STARTED_MOVING gibt es in Retail, Classic und Forever)
-ns.RegisterEvent("PLAYER_STARTED_MOVING", function()
-  local run = currentRun()
-  if not run or run.moveAt or not runningSince then return end
-  run.moveAt = math.floor(Instances.GetRunSeconds(run))
-  ns.Debug("instances", "first move: %s at %s s", run.name, run.moveAt)
-end)
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", noteFirstCombat)
 
 ns.RegisterEvent("PLAYER_ALIVE", onPossiblyAlive)
 ns.RegisterEvent("PLAYER_UNGHOST", onPossiblyAlive)

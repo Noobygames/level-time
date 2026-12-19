@@ -102,7 +102,10 @@ local function onItemTooltip(tooltip)
   local owner = tooltip:GetOwner()
   if type(owner) ~= "table" or not owner.GetBagID or not owner.GetID then return end
   local setList = BagSetMarks.SetsOf(owner:GetBagID(), owner:GetID())
-  if setList then tooltip:AddLine(string.format(ns.L.BAG_SET_TOOLTIP, setList), ns.Theme.RGB("note")) end
+  if setList then
+    local r, g, b = ns.Theme.RGB("note")
+    tooltip:AddLine(string.format(ns.L.BAG_SET_TOOLTIP, setList), r, g, b, true)
+  end
 end
 
 local hooked = false

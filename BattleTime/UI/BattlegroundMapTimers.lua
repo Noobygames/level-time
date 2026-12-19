@@ -10,8 +10,8 @@ local BattlegroundMapTimers = {}
 ns.BattlegroundMapTimers = BattlegroundMapTimers
 
 local UPDATE_SECONDS = 1
-local BAR_HEIGHT = 14  -- klein: nur Wappen und Zeit, der Kartenpunkt daneben nennt das Ziel
-local OFFSET_X = 14  -- Abstand rechts vom Kartensymbol
+local BAR_HEIGHT = 16  -- klein: nur Wappen und Zeit, der Kartenpunkt daneben nennt das Ziel
+local OFFSET_X = 16  -- Abstand rechts vom Kartensymbol
 local MAP_FRAMES = { "WorldMapFrame", "BattlefieldMapFrame" }
 
 ns.RegisterDefaults({ settings = { bgMapTimers = true } })

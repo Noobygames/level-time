@@ -3,8 +3,9 @@
 -- Lauf vorne), Felder siehe Instances.lua.
 -- Splits: record.splits = Laufzeit je Boss-Kill parallel zu record.bosses (InstanceBosses.lua); passt die Zahl nicht
 -- (Lauf aus einer älteren Version), gibt es keine Splits.
--- Laufzeit (Roadmap 322): Splits, Bestzeit und Anzeige zählen ab der ersten Bewegung in der Instanz (record.moveAt,
--- Instances.lua); ohne moveAt (ältere Läufe, noch nicht bewegt) ab dem Betreten. Ein abgeschlossener Lauf endet mit
+-- Laufzeit (Roadmap 322, LT-768): Splits, Bestzeit und Anzeige zählen ab dem ersten Kampf in der Instanz (record.moveAt,
+-- Instances.lua; ältere Läufe: erste Bewegung); der offene Lauf steht vor dem ersten Kampf auf 0, abgeschlossene Läufe
+-- ohne moveAt zählen ab dem Betreten. Ein abgeschlossener Lauf endet mit
 -- dem Kill des Endbosses (sein Split), nicht erst beim Verlassen: so nennen Chatzeile, Bestzeit und Liste dieselbe Zeit.
 -- Gleiche Instanz: Karte, Schwierigkeit und Flügel (Route, InstanceBosses.Wing), ohne Karten-ID (Läufe vor
 -- Roadmap 460) der Name.
@@ -27,7 +28,7 @@ InstanceRuns.DUNGEON = "party"
 InstanceRuns.RAID = "raid"
 local LOOT_MIN_QUALITY = 2  -- ab "selten" (grün)
 
--- { [encounterID] = Sekunden ab der ersten Bewegung } eines Laufs (leer ohne passende Splits)
+-- { [encounterID] = Sekunden ab dem ersten Kampf } eines Laufs (leer ohne passende Splits)
 function InstanceRuns.Splits(record)
   local ids, seconds, splits = {}, {}, {}
   for id in string.gmatch(record.bosses or "", "%d+") do ids[#ids + 1] = tonumber(id) end
@@ -38,7 +39,7 @@ function InstanceRuns.Splits(record)
   return splits
 end
 
--- Zeit bis zum Endboss-Kill ab der ersten Bewegung; nil, solange kein Endboss gefallen ist oder Splits fehlen.
+-- Zeit bis zum Endboss-Kill ab dem ersten Kampf; nil, solange kein Endboss gefallen ist oder Splits fehlen.
 -- Gemerkt je Lauf, bis sich seine Splits ändern (Vergleiche fragen jeden Lauf viele Male)
 local endBossSeconds = setmetatable({}, { __mode = "k" })  -- record -> { Splits-Text, Sekunden oder false }
 
@@ -53,8 +54,9 @@ local function endBossSplit(record)
   return found or nil
 end
 
--- Laufzeit ab der ersten Bewegung: bis zum Endboss-Kill, sonst (nicht abgeschlossen) bis zum Verlassen bzw. bis jetzt
+-- Laufzeit ab dem ersten Kampf: bis zum Endboss-Kill, sonst (nicht abgeschlossen) bis zum Verlassen bzw. bis jetzt
 function InstanceRuns.Seconds(record)
+  if record.isCurrent and not record.moveAt then return 0 end  -- Uhr wartet auf den ersten Kampf
   return endBossSplit(record) or math.max(0, (record.seconds or 0) - (record.moveAt or 0))
 end
 

@@ -26,12 +26,9 @@ local function checkOptions(language)
   addon.Set("language", language)
   SlashCmdList.LEVELTIMER("config")
 
-  -- Schalterpaare in einer Zeile, je Reiter eins: links und rechts überlappen nicht. Schalter auf Unterseiten stehen
-  -- rechts neben der Seitenleiste (Versatz der Unterseite)
-  local function subPageOffset(frame)
-    local parent = frame:GetParent()
-    return parent and parent._points[1] and anchorX(parent) or 0
-  end
+  -- Schalterpaare: stehen zwei in verschiedenen Spalten (spaltenweise gefüllt), überlappen sie nicht und passen ins
+  -- Fenster; die Seiten stehen rechts neben der Navigation (Breite 232)
+  local NAV_WIDTH = 232
   for _, pair in ipairs({
     { "SHOW_XP_BAR", "AUTO_INSTANCE_TAB" },
     { "STAT_XP_RATE", "STAT_RECENT_XP_RATE" },
@@ -40,27 +37,30 @@ local function checkOptions(language)
     { "AUTO_ACCEPT_QUESTS", "AUTO_ACCEPT_SHARED" },
   }) do
     local left, right = findByLabel(L[pair[1]]), findByLabel(L[pair[2]])
-    local leftEnd = anchorX(left) + left:GetWidth() + addon.Widgets.CHECKBOX_LABEL_GAP + left.label:GetStringWidth()
-    expectTrue(language .. ": " .. pair[2] .. " beginnt hinter " .. pair[1], anchorX(right) > leftEnd)
-    expectTrue(language .. ": " .. pair[2] .. " passt ins Fenster",
-      subPageOffset(right) + anchorX(right) + right:GetWidth() + right.label:GetStringWidth() <= options:GetWidth())
-  end
-
-  -- Seitenleisten: jede Unterseite beginnt rechts neben dem breitesten Eintrag aller Leisten
-  local offset = subPageOffset(findByLabel(L.SHOW_XP_BAR))
-  expectTrue(language .. ": Fenster-Schalter auf einer Unterseite", offset > 0)
-  for _, page in ipairs(addon.OptionsWindow.PageKeys()) do
-    if page.sub then
-      local entry = findByLabel(L[page.sub])
-      expectTrue(language .. ": Leiste " .. page.sub, entry and entry:GetWidth() < offset)
+    for _, switch in ipairs({ left, right }) do
+      expectTrue(language .. ": " .. switch.label._text .. " passt ins Fenster",
+        NAV_WIDTH + anchorX(switch) + switch:GetWidth() + addon.Widgets.CHECKBOX_LABEL_GAP + switch.label:GetStringWidth()
+          <= options:GetWidth())
+    end
+    if anchorX(right) ~= anchorX(left) then
+      local first, second = left, right
+      if anchorX(second) < anchorX(first) then first, second = right, left end
+      local firstEnd = anchorX(first) + first:GetWidth() + addon.Widgets.CHECKBOX_LABEL_GAP + first.label:GetStringWidth()
+      expectTrue(language .. ": " .. pair[2] .. " beginnt hinter " .. pair[1], anchorX(second) > firstEnd)
     end
   end
 
-  -- Suchfeld links und Titel in der Mitte überlappen nicht
+  -- Navigation: jede Unterseite hat einen Eintrag, der in die Navigation passt
+  for _, page in ipairs(addon.OptionsWindow.PageKeys()) do
+    if page.sub then
+      local entry = findByLabel(L[page.sub])
+      expectTrue(language .. ": Eintrag " .. page.sub, entry and entry:GetWidth() <= NAV_WIDTH)
+    end
+  end
+
+  -- Suchfeld steht in der Navigation
   local search = LevelTimerOptionsSearch
-  local titleWidth = (addon.DISPLAY_NAME .. " - " .. L.SETTINGS):len() * 6
-  expectTrue(language .. ": Suchfeld neben dem Titel",
-    16 + search:GetWidth() + 6 <= (options:GetWidth() - titleWidth) / 2)
+  expectTrue(language .. ": Suchfeld in der Navigation", search:GetWidth() < NAV_WIDTH)
 
   -- Sprachwahl (Automatisch + vier Sprachen = Auswahlliste): Beschriftung und Knopf mit der gewählten Sprache
   addon.OptionsWindow.ShowPage("SECTION_LANGUAGE")  -- verborgene Seiten beschriften sich erst beim Zeigen
@@ -80,73 +80,32 @@ checkOptions("frFR")
 checkOptions("esES")
 
 ---------------------------------------------------------------------------
--- Historie: Unterreiter (hier Speedrun) bleiben in der Breite, der Inhalt rückt nach unten
+-- Historie: Navigationsliste links (LT-795): jeder Eintrag bleibt in seiner Spalte, auch mit langen Beschriftungen;
+-- die gewählte Gruppe klappt auf, die Ansichten rücken ein, der Inhalt liegt rechts daneben
 ---------------------------------------------------------------------------
-addon.Set("language", "deDE")
-SlashCmdList.LEVELTIMER("history")
-local history = LevelTimerHistory
-expectTrue("Reiter Speedrun", wow.click(L.HISTORY_GROUP_SPEEDRUN))
--- lange Beschriftungen der Unterreiter erzwingen den Umbruch (das Fenster ist breit genug für die normalen)
-local speedrunKeys = { "HISTORY_TAB_RUNS", "HISTORY_TAB_RECORDS", "HISTORY_TAB_PERSONAL_RECORDS",
-  "HISTORY_TAB_WORLD_RECORDS", "HISTORY_TAB_QUEST_SPLITS" }
-local savedLabels = {}
-for _, key in ipairs(speedrunKeys) do
-  savedLabels[key] = addon.locales.deDE[key]
-  addon.locales.deDE[key] = string.rep("Sehr langer Unterreiter ", 3)
-end
-addon.ApplySettings()
-
-local SUBTABS_TOP = addon.HistoryWindow.SubtabsTop()
-local SINGLE_ROW_HEIGHT = -SUBTABS_TOP + 22 + addon.HistoryWindow.CONTENT_HEIGHT + 16  -- eine Unterreiter-Zeile
-local contentRight = 16 + addon.HistoryWindow.CONTENT_WIDTH
-
-local mainTabs = {}
-for _, tab in ipairs(addon.HistoryWindow.MainTabs()) do mainTabs[tab] = true end
-
--- Unterreiter: sichtbare Buttons mit Anker "TOPLEFT", x, y ab der Unterreiter-Zeile (ohne Hauptreiter)
-local subtabs = {}
-wow.findFrame(function(frame)
-  local label = rawget(frame, "label")
-  local point = frame._points[1]
-  if label and not mainTabs[frame] and frame:IsShown() and point and point[1] == "TOPLEFT" and #point == 3
-    and type(point[3]) == "number" and point[3] <= SUBTABS_TOP then
-    table.insert(subtabs, frame)
-  end
-  return false
-end)
-expectTrue("Unterreiter gefunden", #subtabs >= #speedrunKeys)
-
-local wrapped = false
-for _, subtab in ipairs(subtabs) do
-  local x, y = subtab._points[1][2], subtab._points[1][3]
-  expectTrue("Unterreiter " .. subtab.label._text .. " in der Breite", x + subtab:GetWidth() <= contentRight)
-  if y < SUBTABS_TOP then wrapped = true end
-end
-expectTrue("Unterreiter brechen in eine zweite Zeile um", wrapped)
-expectTrue("Fenster wächst mit den Zeilen", history:GetHeight() > SINGLE_ROW_HEIGHT)
-for _, key in ipairs(speedrunKeys) do addon.locales.deDE[key] = savedLabels[key] end
-addon.ApplySettings()
-
--- Hauptreiter: in jeder Sprache innerhalb der Inhaltsbreite (umbrechen statt über den Rand), die Unterreiter
--- beginnen unter der letzten Hauptreiter-Zeile
 for _, language in ipairs({ "deDE", "enUS", "frFR", "esES" }) do
   addon.Set("language", language)
-  local lowestMain = 0
-  for _, tab in ipairs(addon.HistoryWindow.MainTabs()) do
-    local x, y = tab._points[1][2], tab._points[1][3]
-    expectTrue(language .. ": Hauptreiter " .. tab.label._text .. " in der Breite", x + tab:GetWidth() <= contentRight)
-    lowestMain = math.min(lowestMain, y)
+  if not LevelTimerHistory:IsShown() then SlashCmdList.LEVELTIMER("history") end
+  expectTrue(language .. ": Reiter Speedrun", wow.click(L.HISTORY_GROUP_SPEEDRUN))
+  local navRight = 16 + addon.HistoryWindow.NAV_WIDTH
+  local lastY = 0
+  for _, entry in ipairs(addon.HistoryWindow.Entries()) do
+    local buttons = { entry.tabButton }
+    for _, view in ipairs(entry.members) do table.insert(buttons, view.subtabButton) end
+    for _, button in ipairs(buttons) do
+      if button:IsShown() then
+        local point = button._points[1]
+        expectTrue(language .. ": Eintrag " .. button.label._text .. " in der Spalte", point[4] + button:GetWidth() <= navRight)
+        expectTrue(language .. ": Einträge untereinander", point[5] < lastY)
+        lastY = point[5]
+      end
+    end
   end
-  expectTrue(language .. ": Unterreiter unter den Hauptreitern", addon.HistoryWindow.SubtabsTop() < lowestMain)
+  local speedrun = addon.HistoryWindow.Entries()[6]
+  expectTrue(language .. ": gewählte Gruppe zeigt ihre Ansichten", speedrun.members[1].subtabButton:IsShown())
+  expectTrue(language .. ": Fenster nicht höher als 680", LevelTimerHistory:GetHeight() <= 680)
+  expectTrue(language .. ": Fenster nicht breiter als 1000", LevelTimerHistory:GetWidth() <= 1000)
 end
--- Lange Beschriftungen erzwingen den Umbruch: mehrere Zeilen, Unterreiter rücken nach unten
-local chartsLabel = addon.locales.enUS.HISTORY_TAB_CHARTS
-addon.locales.enUS.HISTORY_TAB_CHARTS = string.rep("Long chart tab name ", 12)
-addon.Set("language", "enUS")
-addon.ApplySettings()
-expectTrue("Hauptreiter brechen um", addon.HistoryWindow.SubtabsTop() < SUBTABS_TOP)
-addon.locales.enUS.HISTORY_TAB_CHARTS = chartsLabel
-addon.Set("language", "deDE")
 
 -- Buttons mit übersetztem Text werden so breit wie ihr Text (Historie: Charakter-Dropdown, Profil speichern)
 for _, language in ipairs({ "frFR", "esES", "deDE", "enUS" }) do

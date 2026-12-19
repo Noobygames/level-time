@@ -14,7 +14,11 @@ O.editModeButton = addFooterButton("EDIT_MODE", function()
 end)
 O.editModeButton:SetPrimary(true)
 -- Die Zusammenfassung hat sonst nur /lt recap als Weg (und die Auto-Anzeige bei Tod und Maximalstufe)
-addFooterButton("RECAP_TITLE", function() ns.ToggleRecap() end)
+-- gehört zu Level Time: nicht auf den Reitern eingebetteter Addons (Cooldown Time, Battle Time)
+local function isLevelTimerTab(tabKey)
+  return O.tabEditModes[tabKey] == nil and tabKey ~= "OPTIONS_TAB_BATTLETIME"
+end
+addFooterButton("RECAP_TITLE", function() ns.ToggleRecap() end, isLevelTimerTab)
 
 builder.Finish()
 ns.RegisterApply(builder.RefreshIfShown)

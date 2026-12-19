@@ -45,21 +45,39 @@ local function anyEnabled()
 end
 
 local readable = ns.Readable
+local MAX_WATCH_GROWTH = 60  -- Era-Tracker: höchstens so viel breiter als von Blizzard berechnet
 
--- Text eines Knopfs oder einer Schrift durch alle eingeschalteten Ergänzer; true, wenn geändert
+-- Zeilenzahl der Schrift hinter einem Widget (FontString selbst oder Button); nil, wenn nicht lesbar
+local function lineCount(widget)
+  local fontString = widget.GetNumLines and widget or (widget.GetFontString and widget:GetFontString())
+  local lines = fontString and fontString.GetNumLines and fontString:GetNumLines()
+  if type(lines) ~= "number" or ns.IsSecret(lines) then return nil end
+  return lines
+end
+
+-- Text eines Knopfs oder einer Schrift durch alle eingeschalteten Ergänzer; true, wenn geändert.
+-- Blizzard hat die Zeilenhöhe vor dem Ergänzen berechnet, eine zusätzliche Umbruchzeile würde die nächste Zeile
+-- überlappen (Höhen nie ändern: Taint, LT-604). Wird der Text länger als vorher (mehr Zeilen), fällt er Ergänzer für
+-- Ergänzer zurück: erst ohne den letzten (z. B. Dungeon-Zusatz), dann ohne den vorletzten, zuletzt der Originaltext.
 local function decorateWidget(widget, quest)
   if not widget or not widget.GetText then return false end
-  local text = readable(widget:GetText())
-  if type(text) ~= "string" then return false end
-  local changed = false
+  local original = readable(widget:GetText())
+  if type(original) ~= "string" then return false end
+  local steps = { original }  -- steps[i] = Text nach den ersten i-1 wirksamen Ergänzern
   for _, decorator in ipairs(decorators) do
     if decorator.enabled(ns.db) then
-      local result = decorator.decorate(text, quest)
-      if result then text, changed = result, true end
+      local result = decorator.decorate(steps[#steps], quest)
+      if result then table.insert(steps, result) end
     end
   end
-  if changed then widget:SetText(text) end
-  return changed
+  if #steps == 1 then return false end
+  local linesBefore = lineCount(widget)
+  for i = #steps, 2, -1 do
+    widget:SetText(steps[i])
+    if not linesBefore or (lineCount(widget) or linesBefore) <= linesBefore then return true end
+  end
+  widget:SetText(original)
+  return false
 end
 
 -- Eintrag im Questlog (Lib/QuestLog.lua) als quest-Tabelle
@@ -160,14 +178,16 @@ local function onQuestWatch()
       line = line + objectives + 1
     end
   end
-  -- Blizzard hat die Breite vor dem Ergänzen berechnet
-  if QuestWatchFrame and widest > 0 and widest + 10 > (QuestWatchFrame:GetWidth() or 0) then
-    QuestWatchFrame:SetWidth(widest + 10)
+  -- Blizzard hat die Breite vor dem Ergänzen berechnet; der Rahmen wächst nur begrenzt, sonst frisst ein langer Titel
+  -- mit Dungeon-Zusatz den Bildschirmrand
+  local current = QuestWatchFrame and QuestWatchFrame:GetWidth() or 0
+  if QuestWatchFrame and widest > 0 and widest + 10 > current then
+    QuestWatchFrame:SetWidth(math.min(widest + 10, current + MAX_WATCH_GROWTH))
   end
 end
 
 -- Forever-Tracker: Kopfzeile der Quest nach Blizzards UpdateSingle. Level fehlt absichtlich (Blizzard zeigt es schon).
--- shortcut: Höhe hat Blizzard vor dem Ergänzen berechnet; bricht die längere Zeile um, überlappt sie (im Spiel prüfen)
+-- Umbruch-Rückfall wie in decorateWidget.
 local function onTrackerQuest(module, quest)
   if not anyEnabled() or type(quest) ~= "table" or not quest.GetID then return end
   local questID = readable(quest:GetID())

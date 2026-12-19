@@ -129,6 +129,10 @@ func (m mask) shadedImage(bright []float64) *image.NRGBA {
 	return img
 }
 
+// bevelFloor: dunkelste Helligkeit des Körpers; darunter wird die halbtransparente Kante fast schwarz und zeichnet
+// auf hellem Grund einen Saum (tools/sprites: DARK_FRINGE)
+const bevelFloor = 0.3
+
 // bevelLight: Licht von links oben auf die gewölbte Maske (Höhe = weichgezeichnete Maske) plus Verlauf von
 // hell oben nach dunkler unten. Die Helligkeit liegt zwischen etwa 0.5 und 1.
 func (m mask) bevelLight(radius int, vertical float64) []float64 {
@@ -140,7 +144,7 @@ func (m mask) bevelLight(radius int, vertical float64) []float64 {
 			gy := (height.at(x, y+1) - height.at(x, y-1)) / 2
 			lit := 0.6*gx + 0.8*gy // Normale zeigt gegen den Anstieg: Kanten links oben sind hell
 			v := 1 - vertical*float64(y)/float64(m.h)
-			out[y*m.w+x] = (0.86 + 2.4*float64(radius)*lit) * v
+			out[y*m.w+x] = math.Max(bevelFloor, (0.86+2.4*float64(radius)*lit)*v)
 		}
 	}
 	return out

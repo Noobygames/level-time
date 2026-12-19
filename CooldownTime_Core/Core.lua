@@ -46,6 +46,64 @@ function CooldownTimeCore.ClassOwner(class)
   return claims[class]
 end
 
+-- Einstellungsfenster eines Gastgebers (Level Time oder das eigene Fenster von Cooldown Time): Klassen-Addons hängen ihre
+-- Seiten mit dem Addon-Namen im Titel an die Seitenleiste des eigenen Fensters von Cooldown Time ("Shaman Time Forever: Alarme").
+-- In Level Time hat jedes Klassen-Addon dagegen einen eigenen Reiter.
+
+-- Addon ist bereit für Seiten im Fenster eines anderen (nicht still gelegt, mit Seiten und Anbindung)
+function CooldownTimeCore.Usable(entry)
+  local api = entry.ns
+  return not rawget(api, "INERT") and api.OptionsPages and api.AttachHost and true or false
+end
+
+-- Texte des Addons ergänzen die des Gastgebers (nur fehlende Schlüssel), damit dessen Fenster sie anzeigt
+local function mergeTexts(consumer, hostNs)
+  for language, own in pairs(hostNs.locales) do
+    for _, source in ipairs({ consumer.locales[language] or {}, consumer.engineLocales[language] or {} }) do
+      for key, text in pairs(source) do
+        if own[key] == nil then own[key] = text end
+      end
+    end
+  end
+end
+
+local function sidebarKey(api, key)
+  return key .. "_" .. api.CT_OPTS.slashId
+end
+
+-- Anbindung eines Addons an den Gastgeber (hostApi: db, Language, OptionsWindow, ShowOptionsPage); ein Klassen-Addon
+-- öffnet danach die erste seiner Seiten in der Seitenleiste (sidebar; /stf, Minimap-Knopf)
+function CooldownTimeCore.AttachHost(entry, hostApi, sidebar)
+  local api = entry.ns
+  api.AttachHost(hostApi)
+  if sidebar then api.OptionsPages.TAB = sidebarKey(api, api.OptionsPages.FIRST_PAGE) end
+end
+
+-- Seiten des Addons in das Fenster base bauen. sidebar (Klassen-Addon in der Seitenleiste von Cooldown Time): keine eigene Seite,
+-- Unterseiten mit Addon-Namen (die Schlüssel der Seiten sind in beiden Addons gleich); Abschließen (base.FinishSubPages)
+-- übernimmt der Gastgeber nach allen Addons.
+function CooldownTimeCore.BuildPages(entry, base, hostNs, sidebar)
+  local api = entry.ns
+  mergeTexts(api, hostNs)
+  local target
+  if sidebar then
+    target = setmetatable({
+      AddPage = function() end,
+      FinishSubPages = function() end,
+      AddSubPage = function(key)
+        local derived = sidebarKey(api, key)
+        for _, own in pairs(hostNs.locales) do
+          if own[key] then own[derived] = api.DISPLAY_NAME .. ": " .. own[key] end
+        end
+        base.AddSubPage(derived)
+      end,
+    }, { __index = base })
+  else
+    target = setmetatable({ FinishSubPages = function() end }, { __index = base })
+  end
+  api.OptionsPages.Build(target, true)
+end
+
 -- Warnt schon ein Addon mit der Engine vor knappem Bestand dieses Gegenstands (eingeschaltete, verfügbare
 -- Regel mit condition "item")? Level Times Reagenzien-Hinweis (Assist/Reagents.lua) schweigt dann für ihn.
 function CooldownTimeCore.CoversItem(itemID)

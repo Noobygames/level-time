@@ -131,14 +131,19 @@ for _, id in ipairs({ "bar", "table", "tiles" }) do
   addon.Set("windowLayout", id)
   local before = rebuiltWidth()
   local row, nextRow, rowIndex = moneyRow()
-  local value = id == "tiles" and elements.tiles[rowIndex + 1].value or row.value
+  local value = row.value
+  if id == "tiles" then
+    for tileIndex, tileRow in ipairs(elements.tileRows) do
+      if tileRow == rowIndex then value = elements.tiles[tileIndex].value end
+    end
+  end
   expectTrue(id .. ": Platz nach Beispiel (breiter als 0g)", Layouts.ValueWidth(value) > value:GetStringWidth())
   local nextAnchor = id == "bar" and select(4, nextRow.label:GetPoint(1))
   Stats.Increment(Stats.MONEY_EARNED, 1000000)
   wow.update(0.3)
   expect(id .. ": Breite bleibt bei 100g", window:GetWidth(), before)
   expect(id .. ": Breite bleibt nach Neuaufbau", rebuiltWidth(), before)
-  if id == "bar" then expect("Leiste: nächste Bezeichnung bleibt", select(4, nextRow.label:GetPoint(1)), nextAnchor) end
+  if id == "bar" then expect("Leiste: nächste Spalte bleibt", select(4, nextRow.label:GetPoint(1)), nextAnchor) end
   Stats.Increment(Stats.MONEY_EARNED, -1000000)
 end
 addon.Set("windowLayout", "bar")
@@ -148,20 +153,20 @@ local slot = elements.barSlots[rowIndex]
 Stats.Increment(Stats.MONEY_EARNED, 999990000)  -- länger als das Beispiel
 wow.update(0.3)
 expectTrue("Leiste: Platz wächst mit dem Wert", elements.barSlots[rowIndex] > slot)
-expect("Leiste: nächste Bezeichnung rückt nach", select(4, nextRow.label:GetPoint(1)), elements.barSlots[rowIndex] + 12)
+expect("Leiste: nächste Spalte rückt nach", select(4, nextRow.label:GetPoint(1)), elements.barSlots[rowIndex] + 16)
 expectTrue("Leiste: Fenster wächst mit", window:GetWidth() >= Layouts.Get("bar").Measure(elements, addon.TimerWindow.Model(), db))
 Stats.Increment(Stats.MONEY_EARNED, -999990000)
 addon.Set("showIncome", false)
 
 -- Text: ohne Grund und Rand, Bezeichnungen abschaltbar; Chroma bleibt
 addon.Set("windowLayout", "text")
-expect("Text: kein Grund", window._backdropColor[4], 0)
+expect("Text: kein Grund", window.themeParts.background._colorTexture[4], 0)
 expect("Text: Kontur", elements.rows[1].value._fontObject, addon.Theme.Font("small", true))
 addon.Set("textLabels", false)
 expect("Text: ohne Bezeichnung", elements.rows[1].label:IsShown(), false)
 addon.Set("textLabels", true)
 addon.Set("windowBackground", "green")
-expect("Text mit Chroma: deckend", window._backdropColor[4], 1)
+expect("Text mit Chroma: deckend", window.themeParts.background._colorTexture[4], 1)
 addon.Set("windowBackground", "default")
 
 -- Kacheln: Spalten aus der Einstellung
@@ -170,12 +175,14 @@ addon.Set("tileColumns", 2)
 local twoColumns = window:GetWidth()
 addon.Set("tileColumns", 4)
 expectTrue("mehr Spalten = breiter", window:GetWidth() > twoColumns)
-expect("erste Kachel = Zeit mit Bereich", elements.tiles[1].label:GetText(), string.format(L.TAB_LEVEL, 20))
+expect("Kacheln: Zeit im Kopfblock", elements.time:IsShown(), true)
+local firstTile = addon.TimerWindow.Model().rows[elements.tileRows[1]]
+expect("Kacheln: erste Kachel = erste Zeile", elements.tiles[1].label:GetText(), firstTile.shortLabel)
 expectTrue("Kacheln: Reiter sichtbar", elements.tabs[2]:IsShown())
 elements.tabs[2]._scripts.OnClick(elements.tabs[2], "LeftButton")
 expect("Kacheln: Reiter wählt Session", addon.db.windowScope, "session")
 wow.advance(1)
-expect("Kacheln: erste Kachel zeigt Session", elements.tiles[1].label:GetText(), L.TAB_SESSION)
+expect("Kacheln: Session gewählt", addon.TimerWindow.Model().scopeText, L.TAB_SESSION)
 addon.Set("windowScope", "level")
 
 -- XP-Balken-Layout: Texte immer / bei Mauskontakt / nie
@@ -207,6 +214,28 @@ expect("nochmal: Instanz", addon.db.windowScope, "instance")
 elements.scopeButton._scripts.OnClick(elements.scopeButton)
 expect("nochmal: Level", addon.db.windowScope, "level")
 addon.Set("bigTime", false)
+
+-- 5.0-Aufbau der übrigen Layouts: Zeit als Hero links, Bezeichnungen in Bezeichnungsgrün, Werte rechts (Kompakt, Text)
+local labelColor = { addon.Theme.RGB("labelText") }
+for _, id in ipairs({ "compact", "text" }) do
+  addon.Set("windowLayout", id)
+  local x = select(4, elements.time:GetPoint(1))
+  expect(id .. ": Zeit links", x, Layouts.PADDING_X)
+  expect(id .. ": Wert rechts", (elements.rows[1].value:GetPoint(1)), "TOPRIGHT")
+  expectTrue(id .. ": Breite mindestens 240", window:GetWidth() >= 240)
+end
+addon.Set("windowLayout", "compact")
+expect("Kompakt: Bezeichnung grün", elements.rows[1].label._textColor[1], labelColor[1])
+addon.Set("windowLayout", "tiles")
+expect("Kacheln: Beschriftung grün", elements.tiles[1].label._textColor[1], labelColor[1])
+expectTrue("Kacheln: Breite mindestens 340", window:GetWidth() >= 340)
+expect("Kacheln: XP-Balken 12 hoch", elements.xpBar.background:GetHeight(), 12)
+addon.Set("windowLayout", "bar")
+expect("Leiste: Beschriftung grün", elements.rows[1].label._textColor[1], labelColor[1])
+expect("Leiste: Wert rechts neben der Bezeichnung", select(2, elements.rows[1].value:GetPoint(1)), elements.rows[1].label)
+expect("Leiste: Wert auf derselben Höhe", select(5, elements.rows[1].value:GetPoint(1)), 0)
+expect("Leiste: Zeit hängt in der Zeile am letzten Reiter", select(2, elements.time:GetPoint(1)), elements.tabs[#elements.tabs])
+expect("Leiste: keine Trennlinie unter den Reitern", elements.tabRule:IsShown(), false)
 expect("normale Zeit", elements.time:IsShown(), true)
 expect("große Zeit weg", elements.big:IsShown(), false)
 
@@ -334,6 +363,42 @@ expect("Split-Liste im Kampf da", LevelTimerSplits:IsShown(), true)
 wow.state.inCombat = false
 wow.fire("PLAYER_REGEN_ENABLED")
 addon.Set("splitListVisibility", "always")
+
+---------------------------------------------------------------------------
+-- LT-795: Tabelle nach MainV2: Reiter mit Trennlinie, Hero-Zeit, "Level-Up in" rechts oben, Gruppen mit Kopf
+---------------------------------------------------------------------------
+addon.Set("windowLayout", "table")
+addon.Set("language", "deDE")
+addon.ApplyStatPreset(addon.STAT_PRESETS[2])
+addon.Set("showXpBar", true)
+wow.update(0.3)
+do
+  local el = addon.TimerWindow.Elements()
+  local tableModel = addon.TimerWindow.Model()
+  expectTrue("Tabelle: Fenster mindestens klein (340)", window:GetWidth() >= 340)
+  expect("Tabelle: Trennlinie unter den Reitern", el.tabRule:IsShown(), true)
+  expect("Tabelle: Kopf der ersten Gruppe", el.headers[1].label:IsShown(), true)
+  expectTrue("Tabelle: Gruppenkopf trägt den Gruppennamen", el.headers[1].label._text == L[tableModel.rows[1].group])
+  local heroIndex
+  for index, row in ipairs(tableModel.rows) do
+    if row.key == "ROW_LEVEL_ETA" then heroIndex = index end
+  end
+  expectTrue("Tabelle: Level-Up in als Zeile im Modell", heroIndex ~= nil)
+  local hero = el.rows[heroIndex]
+  expect("Tabelle: Level-Up in steht rechts oben (TOPRIGHT, im Kopfblock)", hero.value._points[#hero.value._points][1], "TOPRIGHT")
+  local y = -hero.value._points[#hero.value._points][5]
+  local timeY = -el.time._points[#el.time._points][5]
+  expect("Tabelle: Level-Up in auf Höhe der Zeit", y, timeY)
+  -- Zeilen gleicher Gruppe liegen beieinander: Y steigt in der Reihenfolge der Anordnung
+  local lastY = timeY
+  for index, row in ipairs(el.rows) do
+    if index ~= heroIndex and row.value:IsShown() then
+      local rowY = -row.value._points[#row.value._points][5]
+      expectTrue("Tabelle: Zeile " .. index .. " unter dem Kopfblock", rowY > lastY - 20)
+    end
+  end
+  expectTrue("Tabelle: XP-Text unter dem Balken", el.xpLeft:IsShown() and el.xpRight:IsShown())
+end
 
 -- Auf der Höchststufe ausgeblendet (früher die Regel "nur beim Leveln")
 addon.Set("windowVisibility", "always")

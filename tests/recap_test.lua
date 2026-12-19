@@ -53,10 +53,10 @@ expect("Fenster per Button", LevelTimerRecap:IsShown(), true)
 
 -- Roadmap 209: Chroma-Hintergrund wie das Zeitfenster, offene Karte zählt mit
 addon.Set("windowBackground", "green")
-expect("Chroma-Grün", LevelTimerRecap._backdropColor[2], 1)
-expect("Chroma deckend", LevelTimerRecap._backdropColor[4], 1)
+expect("Chroma-Grün", LevelTimerRecap.themeParts.background._colorTexture[2], 1)
+expect("Chroma deckend", LevelTimerRecap.themeParts.background._colorTexture[4], 1)
 addon.Set("windowBackground", "default")
-expect("eigener dunkler Hintergrund", LevelTimerRecap._backdropColor[4], 0.95)
+expect("eigener dunkler Hintergrund", LevelTimerRecap.themeParts.background._colorTexture[4], 0.95)
 local function shownValue(text)
   return wow.findFrame(function(frame) return frame._text == text end) ~= nil
 end

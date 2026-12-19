@@ -5,7 +5,7 @@ std = "lua51"
 max_line_length = 140
 -- Methoden (obj:Name()) behalten self, auch wenn sie es nicht nutzen (Schnittstelle wie bei Blizzard-Mixins).
 self = false
-exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**", ".cache/**" }
+exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**", ".cache/**", "ux-audit-clickdummy-wow/**" }
 
 -- Eigene Globals: SavedVariables, Slash-Befehle, Keybinding-Texte, vom Client gerufene Funktionen,
 -- und WoW-Tabellen, in die Addons eintragen (SlashCmdList, StaticPopupDialogs, UISpecialFrames).
@@ -62,7 +62,7 @@ read_globals = {
   "GetBattlefieldScore", "GetBattlefieldWinner", "GetBuildInfo",
   "GetBuybackItemLink", "GetChatWindowInfo", "GetCoinTextureString", "GetCreatureDifficultyColor",
   "GetCurrentKeyBoardFocus", "GetCursorPosition", "GetCVar", "GetCVarBool", "GetDetailedItemLevelInfo",
-  "geterrorhandler", "GetFactionInfo", "GetFactionInfoByID", "GetFileIDFromPath", "GetGuildBankWithdrawMoney", "GetGuildInfo",
+  "geterrorhandler", "seterrorhandler", "EventRegistry", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage", "GetFactionInfo", "GetFactionInfoByID", "GetFileIDFromPath", "GetGuildBankWithdrawMoney", "GetGuildInfo",
   "GetInboxHeaderInfo", "GetSendMailMoney", "GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCooldown", "GetInventoryItemCount", "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemDurability",
   "GetInventoryItemLink", "GetLFGBootProposal", "GetItemCount", "GetItemIcon", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
   "GetLocale", "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GetLootSlotInfo",
@@ -83,7 +83,7 @@ read_globals = {
   "GetTitleText", "GetTotalAchievementPoints", "GetTrainerServiceCost", "GetTrainerServiceIcon",
   "GetTrainerServiceInfo", "GetTrainerServiceLevelReq", "GetTrainerServiceSkillReq", "GetUnitName",
   "GetWeaponEnchantInfo", "GetXPExhaustion", "GetZoneText", "GuildInviteFrame", "HandleModifiedItemClick",
-  "hooksecurefunc", "InitiateRolePoll", "issecurevariable", "InboxFrame", "InCombatLockdown", "PlaceAction", "InterfaceOptions_AddCategory", "InviteUnit", "INVSLOT_AMMO",
+  "hooksecurefunc", "GetPhysicalScreenSize", "InitiateRolePoll", "issecurevariable", "InboxFrame", "InCombatLockdown", "PlaceAction", "InterfaceOptions_AddCategory", "InviteUnit", "INVSLOT_AMMO",
   "INVSLOT_LAST_EQUIPPED", "INVSLOT_TABARD", "IsAddOnLoaded", "IsAltKeyDown", "IsControlKeyDown", "IsMetaKeyDown", "IsFalling",
   "IsIndoors", "IsInGroup", "IsInGuild", "IsInInstance", "IsInRaid", "IsModifiedClick",
   "IsPlayerAtEffectiveMaxLevel", "IsPlayerMoving", "IsPlayerSpell", "IsQuestCompletable", "IsQuestFlaggedCompleted",
@@ -98,7 +98,7 @@ read_globals = {
   "NUM_CHAT_WINDOWS", "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "NumberFontNormal", "NumTaxiNodes", "OPEN_LOCK_SELF",
   "OpenWorldMap", "PaperDollFrame", "PetHitIndicator", "PickupContainerItem", "PlayerFrame",
   "PlayerFrame_GetAlternatePowerBar", "PlayerFrameManaBar", "PlayerFrameTexture", "PlayerHitIndicator", "PlayerName",
-  "PlayerRestGlow", "PlayerRestIcon", "PlaySound", "PlaySoundFile", "StopSound", "QuestFlagsPVP", "QuestFrameGreetingPanel", "QuestGetAutoAccept",
+  "PlayerRestGlow", "PlayerRestIcon", "PixelUtil", "PlaySound", "PlaySoundFile", "StopSound", "QuestFlagsPVP", "QuestFrameGreetingPanel", "QuestGetAutoAccept",
   "QuestInfo_Display", "QuestInfoFrame", "QuestLogListScrollFrame", "QuestLogQuests_Update",
   "QuestLogTitleButton_OnClick", "QuestLogTitleButton_OnEnter", "QuestMapLogTitleButton_OnEnter", "QUESTS_DISPLAYED",
   "QuestScrollFrame", "QuestWatchFrame", "RAID_CLASS_COLORS", "ReadyCheckFrame", "RepairAllItems", "RepopMe",
@@ -116,7 +116,7 @@ read_globals = {
   "UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGroupRolesAssigned", "UnitGUID",
   "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "CurveConstants", "C_CurveUtil", "C_DurationUtil", "UnitIsAFK", "UnitIsDead", "UnitIsDeadOrGhost", "UnitIsFeignDeath",
   "UnitInParty", "UnitInRaid", "UnitIsGameObject", "UnitIsGhost", "UnitIsGroupAssistant", "UnitIsGroupLeader", "UnitIsInInteractRange",
-  "UnitIsPlayer", "UnitIsUnit", "UnitQuestTrivialLevelRange", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPlayerControlled", "UnitPower",
+  "UnitIsEnemy", "UnitIsPlayer", "UnitIsUnit", "UnitQuestTrivialLevelRange", "UnitLevel", "UnitName", "UnitNameFromGUID", "UnitOnTaxi", "UnitPlayerControlled", "UnitPower",
   "UnitPowerMax", "UnitPowerType", "UnitRace", "UnitRangedDamage", "UnitReaction", "UnitSelectionColor", "UnitStat",
   "UnitThreatSituation", "UnitTokenFromGUID", "UnitUsesAmmo", "UnitXP", "UnitXPMax", "UnmuteSoundFile",
   "WillAcceptInviteRemoveQueues", "WorldMapFrame", "WOW_PROJECT_ID", "YES", "ZoneTextFrame",

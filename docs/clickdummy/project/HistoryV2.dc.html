@@ -1,0 +1,606 @@
+<!doctype html>
+<!--
+  Verlauf, umgesetzter Stand 5.0 (LT-795, UI/HistoryWindow.lua): Fenster 1000 breit, Kopf 40 mit Symbol und Titel, darunter
+  die Charakter-Auswahl (Dropdown in Klassenfarbe, Knopf "..." für Löschen und Doppel-Eintrag), links eine Navigationsliste
+  (176 breit, Zeilen 32, Gruppen klappen auf und zeigen ihre Ansichten eingerückt, aktive Ansicht mit Auswahlhintergrund),
+  rechts die Ansicht (752 x 560): Tabellen mit Zeilen 32 und Summenzeile, Säulendiagramme mit Durchschnittslinie.
+  Umgesetzt (LT-799): Kennzahlen-Leiste über jeder Ansicht (Tabellen aus der Summenzeile, Säulen und Rangliste aus ihren Werten),
+  "Exportieren" und Charakter-Auswahl samt "..." im Kopf, Spaltenwahl in der Werkzeugzeile, Säulen mit Titel, Skala (Maximum)
+  und Wert der hervorgehobenen Säule. Noch offen: Rangliste, Heatmap und Linie als eigene Diagrammarten in dieser Form,
+  Kennzahlen für Heatmap und Linie.
+  Baubar mit TableView (Zeilenhöhe 32), Charts.CreateColumnChart, einfarbigen Texturen.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Level Time: Verlauf</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffd100}a:hover{color:#fff1a8}
+button{font-family:inherit}
+.row-v2:hover{background:#1d1d1d}
+.nav-v2:hover{color:#fff1a8 !important}
+.btn-v2:hover{border-color:#ffd100 !important}
+</style>
+</helmet>
+<div style="width: 1040px; height: 720px; box-sizing: border-box; background: #22302a; padding: 20px; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
+  <div style="width: 100%; height: 100%; box-sizing: border-box; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; padding: 0 16px 12px">
+
+    <!-- Kopf (WindowHeader): Symbol, Titel, Charakter, Daten | Exportieren, Schließen -->
+    <div style="flex: none; height: 40px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #333; position: relative">
+      <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px">📜</span>
+      <span style="flex: none; font-size: 16px; font-weight: 700; color: #ffd100; margin-right: 8px">Verlauf</span>
+      <button type="button" class="btn-v2" onClick="{{toggleCharacterMenu}}" title="Charakter wählen: zeigt dessen Verlauf" style="height: 28px; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; font-size: 13px; cursor: pointer">
+        <span style="color: {{charColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{charName}}</span>
+        <span style="flex: none; color: #8a8a8a">Level {{charLevel}}</span>
+        <span style="flex: none; color: #c8c8c8">▾</span>
+      </button>
+      <sc-if value="{{hasDuplicate}}" hint-placeholder-val="{{ true }}">
+        <button type="button" class="btn-v2" onClick="{{toggleDataMenu}}" title="Für diesen Charakter gibt es einen alten Eintrag unter anderem Namen. Zusammenführen oder verwerfen." style="height: 28px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 12px; background: #1d1d1d; border: 1px solid #ff9a3c; border-radius: 4px; color: #ff9a3c; font-size: 13px; font-weight: 600; cursor: pointer">⚠ Doppel-Eintrag</button>
+      </sc-if>
+      <button type="button" class="btn-v2" onClick="{{toggleDataMenu}}" title="Daten dieses Charakters verwalten" style="height: 28px; flex: none; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Daten ▾</button>
+      <button type="button" class="btn-v2" title="Aktuelle Ansicht als Text kopieren (Tabelle wie gefiltert)" style="margin-left: auto; height: 28px; flex: none; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Exportieren</button>
+      <a href="MainV2.dc.html" aria-label="Schließen" title="Schließen (Esc)" style="flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid #555; border-radius: 4px; color: #c8c8c8; text-decoration: none">
+        <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"></path></svg>
+      </a>
+
+      <sc-if value="{{characterMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 40px; left: 112px; z-index: 3; min-width: 260px; box-sizing: border-box; padding: 4px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; font-size: 13px">
+          <sc-for list="{{chars}}" as="c" hint-placeholder-count="3">
+            <button type="button" onClick="{{c.pick}}" style="{{c.style}}"><span style="color: {{c.color}}">{{c.name}}</span><span style="margin-left: auto; color: #8a8a8a">Level {{c.level}}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{dataMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; top: 40px; left: 360px; z-index: 3; min-width: 240px; box-sizing: border-box; padding: 4px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; font-size: 13px">
+          <sc-if value="{{hasDuplicate}}" hint-placeholder-val="{{ true }}">
+            <span style="padding: 4px 8px; font-size: 12px; font-weight: 600; color: #ff9a3c">⚠ Doppel-Eintrag</span>
+            <button type="button" onClick="{{closeMenus}}" style="height: 28px; text-align: left; padding: 0 8px; background: none; border: 0; color: #f2f2f2; font-size: 13px; cursor: pointer">Alten Eintrag zusammenführen</button>
+            <button type="button" onClick="{{closeMenus}}" style="height: 28px; text-align: left; padding: 0 8px; background: none; border: 0; color: #f2f2f2; font-size: 13px; cursor: pointer">Alten Eintrag verwerfen</button>
+            <span style="height: 1px; margin: 4px 0; background: #333"></span>
+          </sc-if>
+          <button type="button" onClick="{{closeMenus}}" title="Löscht alle Verlaufsdaten dieses Charakters (mit Rückfrage)" style="height: 28px; text-align: left; padding: 0 8px; background: none; border: 0; color: #ff5050; font-size: 13px; cursor: pointer">✕ Daten löschen …</button>
+        </div>
+      </sc-if>
+    </div>
+
+    <!-- Körper: Navigation links, Ansicht rechts -->
+    <div style="flex: 1; min-height: 0; display: flex; gap: 16px; padding-top: 12px">
+
+      <!-- Navigation: Gruppen klappen auf, aktive Ansicht mit Auswahlhintergrund und Goldkante -->
+      <div style="flex: none; width: 176px; display: flex; flex-direction: column; padding-right: 12px; border-right: 1px solid #333; overflow: auto">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="12">
+          <button type="button" class="nav-v2" title="{{n.tip}}" onClick="{{n.pick}}" style="{{n.style}}">
+            <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{n.label}}</span>
+            <span style="flex: none; color: #8a8a8a; font-weight: 400">{{n.caret}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; color: {{loadColor}}">{{loadText}}</span>
+        </sc-if>
+
+        <!-- Kennzahlen: erste als Hero-Zahl in Gold (LT-799) -->
+        <sc-if value="{{hasKpis}}" hint-placeholder-val="{{ true }}">
+          <div style="flex: none; display: flex; background: #111; border: 1px solid #333; border-radius: 4px">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+              <div title="{{k.label}}" style="flex: 1; min-width: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; border-left: {{k.sep}}">
+                <span style="font-size: 20px; font-weight: 700; line-height: 1.1; color: {{k.color}}; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{k.value}}</span>
+                <span style="font-size: 12px; color: #9fb3a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{k.label}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Tabellen-Ansicht -->
+        <sc-if value="{{isTable}}" hint-placeholder-val="{{ true }}">
+          <div style="flex: none; display: flex; align-items: center; gap: 8px; position: relative">
+            <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+              <button type="button" onClick="{{p.pick}}" title="{{p.tip}}" style="{{p.style}}">{{p.label}}</button>
+            </sc-for>
+            <input type="search" placeholder="Filtern …" value="{{query}}" onInput="{{onQuery}}" title="Zeigt nur Zeilen, die den Text enthalten" style="margin-left: auto; width: 180px; min-width: 120px; height: 28px; box-sizing: border-box; padding: 0 8px; background: #111; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; font-family: inherit">
+            <button type="button" class="btn-v2" onClick="{{toggleColsMenu}}" title="Wählt, welche Spalten die Tabelle zeigt. Die erste Spalte bleibt immer sichtbar." style="flex: none; height: 28px; padding: 0 12px; background: #1d1d1d; border: 1px solid #555; border-radius: 4px; color: #f2f2f2; font-size: 13px; cursor: pointer">Spalten ▾</button>
+            <span title="Zeile anklicken: Details, Shift+Klick: Link in den Chat. Spaltenkopf anklicken sortiert." style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #555; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffd100; font-size: 12px; font-weight: 700; cursor: help">?</span>
+            <sc-if value="{{colsMenu}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 32px; right: 28px; z-index: 3; width: 240px; max-height: 360px; overflow: auto; box-sizing: border-box; padding: 4px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; font-size: 13px">
+                <sc-for list="{{colItems}}" as="c" hint-placeholder-count="8">
+                  <button type="button" onClick="{{c.toggle}}" style="{{c.style}}"><span style="flex: none; width: 16px; color: #ffd100">{{c.mark}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.label}}</span></button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+
+          <div style="flex: 1; min-height: 0; overflow: auto; border: 1px solid #333; border-radius: 4px">
+            <div style="display: flex; flex-direction: column; min-width: {{tableMinWidth}}">
+              <div style="{{headRowStyle}}">
+                <sc-for list="{{head}}" as="h" hint-placeholder-count="7">
+                  <button type="button" onClick="{{h.sort}}" title="{{h.tip}}" style="{{h.style}}">{{h.label}}{{h.arrow}}</button>
+                </sc-for>
+              </div>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+                <button type="button" class="row-v2" onClick="{{r.pick}}" title="{{r.tip}}" style="{{r.style}}">
+                  <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7">
+                    <span style="{{c.style}}">{{c.text}}</span>
+                  </sc-for>
+                </button>
+              </sc-for>
+              <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+                <span style="padding: 16px 12px; font-size: 13px; color: #c8c8c8">Keine Zeile enthält „{{query}}“. Filter leeren zeigt wieder alle.</span>
+              </sc-if>
+              <sc-if value="{{hasFooter}}" hint-placeholder-val="{{ true }}">
+                <div style="{{footRowStyle}}">
+                  <sc-for list="{{footer}}" as="f" hint-placeholder-count="7">
+                    <span style="{{f.style}}">{{f.text}}</span>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+
+          <div style="flex: none; display: flex; align-items: center; gap: 16px; font-size: 12px; color: #8a8a8a">
+            <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{legend}}</span>
+            <span style="margin-left: auto; flex: none; font-variant-numeric: tabular-nums">{{rowCount}}</span>
+          </div>
+        </sc-if>
+
+        <!-- Diagramm-Ansicht -->
+        <sc-if value="{{isChart}}" hint-placeholder-val="{{ false }}">
+          <div style="flex: none; display: flex; align-items: center; gap: 8px">
+            <span style="font-size: 13px; font-weight: 600">{{chartTitle}}</span>
+            <span title="{{chartHelp}}" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid #555; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffd100; font-size: 12px; font-weight: 700; cursor: help">?</span>
+            <span style="margin-left: auto; font-size: 13px; color: #c8c8c8; font-variant-numeric: tabular-nums">{{chartSelection}}</span>
+          </div>
+
+          <!-- Säulen: Skala links (Max, Ø, 0), Gitterlinien, Ø gestrichelt, ein Wert hervorgehoben -->
+          <sc-if value="{{isColumn}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 8px">
+              <div style="flex: none; width: 64px; position: relative; height: {{plotHeight}}px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums">
+                <sc-for list="{{yTicks}}" as="t" hint-placeholder-count="3">
+                  <span style="position: absolute; right: 0; bottom: {{t.bottom}}px; transform: translateY(50%); color: {{t.color}}; white-space: nowrap">{{t.label}}</span>
+                </sc-for>
+              </div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <div style="position: relative; height: {{plotHeight}}px; border-bottom: 1px solid #555">
+                  <div style="position: absolute; left: 0; right: 0; bottom: {{maxBottom}}px; height: 1px; background: #333"></div>
+                  <div style="position: absolute; left: 0; right: 0; bottom: {{halfBottom}}px; height: 1px; background: #333"></div>
+                  <div style="position: absolute; left: 0; right: 0; bottom: {{avgBottom}}px; border-top: 1px dashed #c8c8c8"></div>
+                  <div style="position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 8px; padding: 0 8px">
+                    <sc-for list="{{bars}}" as="b" hint-placeholder-count="12">
+                      <button type="button" title="{{b.tip}}" onClick="{{b.pick}}" style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer">
+                        <span style="font-size: 12px; color: #ffd100; white-space: nowrap; font-variant-numeric: tabular-nums; visibility: {{b.labelVisibility}}">{{b.value}}</span>
+                        <span style="width: 100%; max-width: 40px; height: {{b.height}}px; background: {{b.color}}"></span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; padding: 0 8px">
+                  <sc-for list="{{bars}}" as="b" hint-placeholder-count="12">
+                    <span style="flex: 1; min-width: 0; text-align: center; font-size: 12px; color: {{b.labelColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{b.x}}</span>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- Rangliste: Rang, Name, Balken auf Spur, Wert -->
+          <sc-if value="{{isRank}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <sc-for list="{{rankRows}}" as="r" hint-placeholder-count="8">
+                <button type="button" class="row-v2" onClick="{{r.pick}}" title="{{r.tip}}" style="display: grid; grid-template-columns: 24px minmax(120px, 220px) minmax(0, 1fr) 64px; gap: 12px; align-items: center; height: 32px; padding: 0 8px; background: {{r.bg}}; border: 0; border-left: 2px solid {{r.edge}}; color: #f2f2f2; font-size: 13px; cursor: pointer; text-align: left">
+                  <span style="text-align: right; color: #8a8a8a; font-variant-numeric: tabular-nums">{{r.rank}}</span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span>
+                  <span style="height: 12px; background: #1d1d1d"><span style="display: block; height: 100%; width: {{r.pct}}%; background: {{r.color}}"></span></span>
+                  <span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">{{r.value}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <!-- Heatmap: Wochentag x Stunde, Kachel von schwacher Spur bis Gold -->
+          <sc-if value="{{isHeatmap}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: grid; grid-template-columns: 32px repeat(24, minmax(0, 1fr)); gap: 4px; font-size: 12px">
+                <sc-for list="{{heatCells}}" as="h" hint-placeholder-count="200">
+                  <span title="{{h.tip}}" style="{{h.style}}">{{h.text}}</span>
+                </sc-for>
+              </div>
+              <div style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: #8a8a8a">
+                <span style="margin-right: 4px">wenig</span>
+                <sc-for list="{{heatLegend}}" as="l" hint-placeholder-count="5">
+                  <span style="width: 16px; height: 12px; background: {{l}}"></span>
+                </sc-for>
+                <span style="margin-left: 4px">viel</span>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- Linie: deine Kurve gegen die Bestzeit (gestrichelt). Punkte fest eingetragen (aus chartVals berechnet): Bindungen in SVG-Attributen sind in keinem Board erprobt -->
+          <sc-if value="{{isLine}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; gap: 16px; font-size: 12px; color: #c8c8c8">
+                <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 2px; background: #ffd100"></span>Du ({{charName}})</span>
+                <span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; border-top: 1px dashed #c8c8c8"></span>Bestzeit (Beispiel-Jäger)</span>
+              </div>
+              <div style="position: relative; width: 700px; height: 320px">
+                <svg width="700" height="300" viewBox="0 0 700 300" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+                  <line x1="56" y1="20" x2="700" y2="20" stroke="#333" stroke-width="1"></line>
+                  <line x1="56" y1="150" x2="700" y2="150" stroke="#333" stroke-width="1"></line>
+                  <line x1="56" y1="280" x2="700" y2="280" stroke="#555" stroke-width="1"></line>
+                  <polyline points="56,278 86,275 116,272 147,267 177,262 207,256 237,250 267,242 298,234 328,225 358,215 388,205 418,194 448,182 479,169 509,155 539,141 569,125 599,109 630,93 660,75 690,57" fill="none" stroke="#c8c8c8" stroke-width="1" stroke-dasharray="4 4"></polyline>
+                  <polyline points="56,278 86,274 116,270 147,265 177,259 207,252 237,244 267,236 298,226 328,216 358,204 388,192 418,179 448,165 479,150 509,134 539,117 569,100 599,81 630,62 660,41 690,20" fill="none" stroke="#ffd100" stroke-width="2"></polyline>
+                  <circle cx="690" cy="20" r="4" fill="#ffd100"></circle>
+                </svg>
+                <sc-for list="{{lineYLabels}}" as="t" hint-placeholder-count="3">
+                  <span style="position: absolute; left: 0; width: 48px; top: {{t.top}}px; transform: translateY(-50%); text-align: right; font-size: 12px; color: #8a8a8a; font-variant-numeric: tabular-nums">{{t.label}}</span>
+                </sc-for>
+                <sc-for list="{{lineXLabels}}" as="t" hint-placeholder-count="6">
+                  <span style="position: absolute; top: 284px; left: {{t.left}}px; transform: translateX(-50%); font-size: 12px; color: #8a8a8a">{{t.label}}</span>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":720}}'>
+class Component extends DCLogic {
+  // Reiter, Unterreiter und Spalten aus history-data.json (erzeugt von docs/clickdummy/gen/history.py)
+  constructor(props) {
+    super(props);
+    this.state = { data: null, error: false, group: 0, sub: 0, sortCol: -1, sortDesc: false, preset: 0, custom: null,
+      query: '', sel: -1, bar: -1, char: 0, characterMenu: false, dataMenu: false, colsMenu: false };
+  }
+  componentDidMount() {
+    fetch('./history-data.json')
+      .then((r) => r.json())
+      .then((data) => this.setState({ data }))
+      .catch(() => this.setState({ error: true }));
+  }
+  // Beispielwert je Spaltenname und Zeile
+  sample(header, row) {
+    const h = header.toLowerCase();
+    const n = (base, step) => base + ((row * step) % (base + 7));
+    const CHARS = ['Beispiel-Krieger', 'Beispiel-Magier', 'Beispiel-Jäger'];
+    const TEXT = {
+      charakter: CHARS, gewinner: CHARS, 'läufer': CHARS, klasse: ['Krieger', 'Magier', 'Jäger'], art: ['Normal', 'Elite', 'Selten'],
+      fraktion: ['Allianz', 'Horde'], ergebnis: ['Sieg', 'Niederlage'], status: ['Offen', 'Abgegeben', 'Abgabebereit'],
+      quelle: ['Defias-Schläger', 'Truhe', 'Quest'], kategorie: ['Any %', 'Nur Quests'], npc: ['Gryan Starkmantel', 'Marschall Dughan', 'Wachmann Thomas'],
+      schlachtfeld: ['Warsongschlucht', 'Arathibecken', 'Alteractal'], zeitraum: ['Heute', 'Gestern', 'Diese Woche', 'Letzte Woche'],
+      bereich: ['Level 1 bis 10', 'Level 10 bis 20', 'Level 1 bis 60'], rekord: ['Meiste XP/h', 'Längste Session', 'Meiste Kills an einem Tag']
+    };
+    if (TEXT[h]) return TEXT[h][row % TEXT[h].length];
+    if (h === 'saldo') return (1 + row % 3) + 'g ' + (10 + row * 5 % 90) + 's';
+    if (h === 'level' || h.startsWith('level')) return String(18 + row);
+    if (h.includes('xp/h')) return (12000 + row * 640).toLocaleString('de-DE');
+    if (h.includes('gold') || h.includes('geld') || h.includes('einnahmen') || h.includes('ausgaben')) return (2 + row % 3) + 'g ' + (10 + row * 7 % 90) + 's';
+    if (h.includes('wann') || h.includes('datum') || h.includes('start') || h.includes('zeitpunkt')) return (8 + row) + '.11. ' + (17 + row % 5) + ':' + String(10 + row * 7 % 50);
+    if (h.includes('zone') || h.includes('ort')) return ['Westfall', 'Rotkammgebirge', 'Dämmerwald', 'Schlingendorntal', 'Brachland', 'Sumpfland'][row % 6];
+    if (h.includes('zeit') || h.includes('dauer') || h.includes('kampf') || h.includes('flug') || h.includes('afk') || h.includes('leerlauf') || h.includes('split') || h.includes('bestzeit') || h.includes('rekord')) return '1:' + String(4 + row * 3).padStart(2, '0') + ':' + String(10 + row * 13 % 50);
+    if (h.includes('%') || h.includes('anteil')) return (20 + row * 9 % 60) + ' %';
+    if (h.includes('name') || h.includes('gegner') || h.includes('ursache')) return ['Defias-Schläger', 'Wildschwein', 'Gnoll-Brecher', 'Murloc-Jäger', 'Harvest Golem', 'Kobold-Tunnelgräber'][row % 6];
+    if (h.includes('instanz')) return ['Die Todesminen', 'Die Höhlen des Wehklagens', 'Burg Schattenfang', 'Das Verlies', 'Gnomeregan', 'Kloster'][row % 6];
+    if (h.includes('quest')) return h === 'quests' ? String(n(6, 3)) : ['Die Volksmiliz', 'Wildes Wolfsfleisch', 'Ein drohendes Unheil', 'Gnolle im Wald', 'Rote Bandanas', 'Die Defias-Bruderschaft'][row % 6];
+    if (h.includes('gegenstand') || h.includes('item') || h.includes('beute')) return ['[Zähes Wolfsfleisch]', '[Grober Faden]', '[Schwert des Kriegers]', '[Leinenstoff]', '[Kupfererz]', '[Heiltrank]'][row % 6];
+    if (h.includes('xp')) return (8000 + row * 1210).toLocaleString('de-DE');
+    if (h.includes('tod') || h.includes('tode')) return String(row % 3);
+    return String(n(40, 17));
+  }
+  // Spalten-Vorlagen (Chips) der Tabellen mit allen Spalten: Gruppe/Tabelle -> [ [Name, Spalten], ... ]; erste = Standard
+  static PRESETS = {
+    'Level/Übersicht': [
+      ['Kern', ['Zeit', 'XP/h', 'Kills', 'Tode', 'Quests', 'Gold']],
+      ['Kills & Items', ['Zeit', 'Kills', 'Kills/h', 'Items', 'Items/h', 'PvP-Siege', 'Ehre']],
+      ['Zeitaufteilung', ['Zeit', 'Kampf', 'Flug', 'AFK', 'Leerlauf', 'Tot', 'Sonstiges', 'Satt']],
+      ['XP-Quellen', ['XP', 'XP Kills', 'XP Quests', 'XP Entdeckt', 'XP Sammeln', 'XP Welt', 'XP Dungeon', 'XP Raid', 'XP BG']]
+    ],
+    'Sessions/Übersicht': [
+      ['Kern', ['Zeit', 'Level', 'XP/h', 'Kills', 'Tode', 'Quests', 'Gold']],
+      ['Kills & Items', ['Zeit', 'Level', 'Kills', 'Kills/h', 'Items', 'Items/h', 'Beutewert', 'PvP-Siege', 'Ehre']]
+    ],
+    'Charaktere/Charaktere': [
+      ['Twinks', ['Level', 'Erholt', 'Gold', '/played', 'Zuletzt']],
+      ['Vergleich', ['Level', 'Erholt', 'Gelevelt', 'Ø Zeit/Level', 'XP/h', 'Kills', 'Tode', 'Einnahmen', 'Erfasst %']]
+    ]
+  };
+  static CHARS = [['Beispiel-Krieger', 18, '#c79c6e'], ['Beispiel-Magier', 12, '#3fc7eb'], ['Beispiel-Jäger', 31, '#abd473']];
+  // Zahl aus einem Beispielwert: Zeit (h:mm:ss), Gold, Prozent oder Zahl mit Tausenderpunkt; Text = null
+  static parse(v) {
+    let m = /^(\d+):(\d{2}):(\d{2})$/.exec(v);
+    if (m) return { kind: 'time', n: +m[1] * 3600 + +m[2] * 60 + +m[3] };
+    m = /^(\d+)g (\d+)s$/.exec(v);
+    if (m) return { kind: 'gold', n: +m[1] * 100 + +m[2] };
+    m = /^(\d+) %$/.exec(v);
+    if (m) return { kind: 'pct', n: +m[1] };
+    if (/^\d{1,3}(\.\d{3})*$/.test(v)) return { kind: 'num', n: +v.replace(/\./g, '') };
+    return null;
+  }
+  static fmt(kind, value) {
+    const n = Math.round(value);
+    if (kind === 'time') return Math.floor(n / 3600) + ':' + String(Math.floor(n / 60) % 60).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    if (kind === 'gold') return Math.floor(n / 100) + 'g ' + (n % 100) + 's';
+    if (kind === 'pct') return n + ' %';
+    return n.toLocaleString('de-DE');
+  }
+  // Diagramme je Ansicht wie in UI/HistoryCharts.lua: column, rank, heatmap, line
+  static chartSpec(label) {
+    const VAR = [62, 70, 58, 75, 81, 66, 72, 79, 64, 85, 77, 90];
+    const BAR = [9, 14, 19, 26, 31, 38, 44, 52, 58, 64, 70, 81];
+    const day = (i) => (6 + i) + '.12.';
+    const SPECS = {
+      'Zeit je Level': { kind: 'column', x: (i) => String(12 + i), tip: (i) => 'Level ' + (12 + i), values: BAR.map((v) => v * 60 + 30), fmt: 'time', emphasis: 'last',
+        help: 'Spielzeit auf jedem Level. Gold: laufendes Level oder dein Klick. Gestrichelt: Durchschnitt.' },
+      'XP/h je Level': { kind: 'column', x: (i) => String(12 + i), tip: (i) => 'Level ' + (12 + i), values: VAR.map((v) => v * 200), fmt: 'num', emphasis: 'max',
+        help: 'XP pro Stunde auf jedem Level. Gold: bester Wert oder dein Klick. Gestrichelt: Durchschnitt.' },
+      'Kills je Tag': { kind: 'column', x: day, tip: day, values: VAR.map((v) => v * 2), fmt: 'num', emphasis: 'max',
+        help: 'Getötete Gegner je Spieltag. Gold: bester Tag oder dein Klick.' },
+      'Spielzeit je Tag': { kind: 'column', x: day, tip: day, values: VAR.map((v) => v * 120), fmt: 'time', emphasis: 'max',
+        help: 'Spielzeit je Kalendertag. Gold: längster Tag oder dein Klick.' },
+      'Spielzeit je Woche': { kind: 'column', x: (i) => 'KW ' + (40 + i), tip: (i) => 'KW ' + (40 + i), values: VAR.map((v) => v * 600), fmt: 'time', emphasis: 'max',
+        help: 'Spielzeit je Kalenderwoche. Gold: längste Woche oder dein Klick.' },
+      'XP der Session': { kind: 'column', x: (i) => (i + 1) * 10 + ' min', tip: (i) => 'nach ' + (i + 1) * 10 + ' min', values: BAR.map((v) => v * 460), fmt: 'num', emphasis: 'last',
+        help: 'Gesammelte XP der laufenden Session, alle 10 Minuten. Gold: jetzt oder dein Klick.' },
+      'Häufigste Gegner': { kind: 'rank', items: [['Defias-Schläger', 87], ['Murloc-Jäger', 64], ['Gnoll-Brecher', 51], ['Wildschwein', 40], ['Kobold-Tunnelgräber', 33], ['Harvest Golem', 25], ['Defias-Schmuggler', 19], ['Flusspfotengnoll', 12]],
+        total: 'Kills gesamt', top: 'Häufigster Gegner', help: 'Die meistgetöteten Gegner dieses Charakters. Balken: Anteil am Spitzenreiter.' },
+      'Todesursachen': { kind: 'rank', items: [['Sturz', 4], ['Defias-Schläger', 3], ['Ertrinken', 2], ['Murloc-Jäger', 1], ['Gnoll-Brecher', 1]],
+        total: 'Tode gesamt', top: 'Häufigste Ursache', help: 'Woran dieser Charakter gestorben ist. Balken: Anteil an der häufigsten Ursache.' },
+      'Spielzeiten (Tag × Stunde)': { kind: 'heatmap', help: 'Wann du spielst: Wochentag und Uhrzeit. Je heller das Gold, desto mehr Spielzeit.' },
+      'Levelkurve': { kind: 'line', help: 'Gesamtzeit bis zu jedem Level. Gold: du, gestrichelt: deine Bestzeit (anderer Charakter).' }
+    };
+    return SPECS[label] || SPECS['Zeit je Level'];
+  }
+  renderVals() {
+    const s = this.state;
+    const groups = s.data || [];
+    const group = groups[s.group] || { label: '', subs: [] };
+    const sub = group.subs[s.sub] || group.subs[0] || { label: '', cols: [] };
+    const char = Component.CHARS[s.char];
+    const closeMenus = () => this.setState({ characterMenu: false, dataMenu: false, colsMenu: false });
+    const pickView = (gi, ui) => this.setState({ group: gi, sub: ui, sortCol: -1, sortDesc: false, preset: 0, custom: null,
+      query: '', sel: -1, bar: -1, characterMenu: false, dataMenu: false, colsMenu: false });
+
+    // Navigation: Gruppe (aufklappbar) und Ansichten der aktiven Gruppe
+    const nav = [];
+    groups.forEach((g, gi) => {
+      const active = gi === s.group;
+      const multi = g.subs.length > 1;
+      const selected = active && !multi;
+      nav.push({ label: g.label, caret: multi ? (active ? '▾' : '▸') : '', tip: multi ? g.subs.map((u) => u.label).join(', ') : g.label,
+        pick: () => pickView(gi, active && multi ? s.sub : 0),
+        style: 'display: flex; align-items: center; gap: 8px; flex: none; width: 100%; height: 28px; box-sizing: border-box; margin-top: ' + (gi ? 4 : 0) +
+          'px; padding: 0 8px; border: 0; border-left: 2px solid ' + (selected ? '#ffd100' : 'transparent') + '; background: ' + (selected ? '#3a2e0c' : 'none') +
+          '; cursor: pointer; font-size: 13px; font-weight: 600; text-align: left; color: ' + (active ? '#ffd100' : '#f2f2f2') });
+      if (active && multi) {
+        g.subs.forEach((u, ui) => {
+          const on = ui === s.sub;
+          nav.push({ label: u.label, caret: '', tip: u.label, pick: () => pickView(gi, ui),
+            style: 'display: flex; align-items: center; flex: none; width: 100%; height: 28px; box-sizing: border-box; padding: 0 8px 0 24px; border: 0; border-left: 2px solid ' +
+              (on ? '#ffd100' : 'transparent') + '; background: ' + (on ? '#3a2e0c' : 'none') + '; cursor: pointer; font-size: 13px; text-align: left; color: ' + (on ? '#ffd100' : '#c8c8c8') });
+        });
+      }
+    });
+
+    const base = {
+      loading: !s.data, loadText: s.error ? 'history-data.json konnte nicht geladen werden. Clickdummy über den Canvas öffnen.' : 'Lädt …',
+      loadColor: s.error ? '#ff5050' : '#8a8a8a',
+      nav, charName: char[0], charLevel: char[1], charColor: char[2], hasDuplicate: s.char === 0,
+      chars: Component.CHARS.map(([name, level, color], i) => ({ name, level, color, pick: () => this.setState({ char: i, characterMenu: false }),
+        style: 'display: flex; align-items: center; gap: 16px; height: 28px; padding: 0 8px; border: 0; border-left: 2px solid ' + (i === s.char ? '#ffd100; background: #3a2e0c' : 'transparent; background: none') + '; font-size: 13px; cursor: pointer; text-align: left' })),
+      characterMenu: s.characterMenu, dataMenu: s.dataMenu, colsMenu: s.colsMenu, closeMenus,
+      toggleCharacterMenu: () => this.setState({ characterMenu: !s.characterMenu, dataMenu: false, colsMenu: false }),
+      toggleDataMenu: () => this.setState({ dataMenu: !s.dataMenu, characterMenu: false, colsMenu: false }),
+      toggleColsMenu: () => this.setState({ colsMenu: !s.colsMenu, characterMenu: false, dataMenu: false }),
+      isTable: false, isChart: false, isColumn: false, isRank: false, isHeatmap: false, isLine: false, hasKpis: false, kpis: [],
+      presets: [], query: s.query, onQuery: (e) => this.setState({ query: e.target.value, sel: -1 }), colItems: [],
+      tableMinWidth: '0px', headRowStyle: '', head: [], rows: [], isEmpty: false, hasFooter: false, footRowStyle: '', footer: [],
+      legend: '', rowCount: '',
+      chartTitle: '', chartHelp: '', chartSelection: '', plotHeight: 0, yTicks: [], maxBottom: 0, halfBottom: 0, avgBottom: 0, bars: [],
+      rankRows: [], heatCells: [], heatLegend: [], lineYLabels: [], lineXLabels: []
+    };
+    if (!s.data) return base;
+    const kpiList = (list) => list.slice(0, 4).map((k, i) => ({ value: k.value, label: k.label, color: k.color || (i === 0 ? '#ffd100' : '#f2f2f2'),
+      sep: i === 0 ? '0' : '1px solid #333' }));
+    return group.chart ? Object.assign(base, this.chartVals(sub, kpiList)) : Object.assign(base, this.tableVals(group, sub, kpiList));
+  }
+  tableVals(group, sub, kpiList) {
+    const s = this.state;
+    const presetList = Component.PRESETS[group.label + '/' + sub.label] || [];
+    const active = s.custom ? null : (presetList[s.preset] || presetList[0]);
+    const DEFAULT_COLS = 7;  // DESIGN.md: 5 bis 6 Standardspalten plus die erste
+    let cols;
+    if (s.custom) cols = sub.cols.filter((c, i) => i === 0 || s.custom.includes(c));
+    else if (active) cols = sub.cols.filter((c, i) => i === 0 || active[1].includes(c));
+    else cols = sub.cols.slice(0, DEFAULT_COLS);
+    const numeric = cols.map((c, i) => i > 0 && !!Component.parse(this.sample(c, 0)));
+    const ROWS = 12;
+    let rows = [];
+    for (let r = 0; r < ROWS; r++) rows.push({ id: r, cells: cols.map((c) => this.sample(c, r)) });
+    const q = s.query.trim().toLowerCase();
+    if (q) rows = rows.filter((r) => r.cells.some((t) => t.toLowerCase().includes(q)));
+    if (s.sortCol >= 0 && s.sortCol < cols.length) {
+      const key = (v) => { const p = Component.parse(v); return p ? p.n : v.toLowerCase(); };
+      rows = rows.slice().sort((a, b) => {
+        const x = key(a.cells[s.sortCol]), y = key(b.cells[s.sortCol]);
+        return (x > y ? 1 : x < y ? -1 : 0) * (s.sortDesc ? -1 : 1);
+      });
+    }
+    // Summe bzw. Schnitt je Spalte aus den sichtbaren Zeilen; Zeitpunkte, Level und Vergleichswerte nicht
+    const SKIP = /^(level|zeitpunkt|start|erreicht|zuletzt|wurf|du|reset|gr\.|\*|% level|bestzeit|abweichung|deine zeit|gemessen|bis dein level|wert|\/played|erholt)$/i;
+    const AVG = /\/h|\/min|\/std|%|ø|quote|serie/i;
+    const MEASURE = /zeit|dauer|xp|kills|tode|quests|gold|einnahmen|ausgaben|saldo|ehre|items|anzahl|partien|kampf|flug|afk|leerlauf|^tot$|sonstiges|satt|beutewert|siege|schaden|heilung|marken|^hk$|^kb$|bosse|abgaben|quote/i;
+    const aggs = cols.map((c, i) => {
+      if (i === 0 || SKIP.test(c) || !MEASURE.test(c) || !rows.length) return null;
+      const parsed = rows.map((r) => Component.parse(r.cells[i]));
+      if (parsed.some((p) => !p)) return null;
+      const avg = AVG.test(c);
+      const total = parsed.reduce((sum, p) => sum + p.n, 0);
+      const value = Component.fmt(parsed[0].kind, avg ? total / parsed.length : total);
+      const mean = avg && !c.startsWith('Ø') ? 'Ø ' : '';  // Spalten wie "Ø Dauer" tragen das Ø schon
+      return { label: avg ? mean + c : c + ' gesamt', value, foot: (avg ? 'Ø ' : '') + value };
+    });
+    const COUNT_LABEL = { Level: 'Level erfasst', Sessions: 'Sessions', Charaktere: 'Charaktere' };
+    const kpis = aggs.filter(Boolean).slice(0, 3);
+    kpis.push({ value: String(rows.length), label: COUNT_LABEL[group.label] || 'Einträge', color: kpis.length ? '#f2f2f2' : '#ffd100' });
+
+    const FIRST_COL = 120, COL = 68;  // 10 Spalten passen in die Inhaltsbreite neben der Navigation (ca. 750 px)
+    const grid = 'minmax(' + FIRST_COL + 'px, 1.6fr)' + ' minmax(' + COL + 'px, 1fr)'.repeat(Math.max(0, cols.length - 1));
+    const rowBase = 'display: grid; grid-template-columns: ' + grid + '; align-items: center; height: 32px; box-sizing: border-box; font-size: 13px; font-variant-numeric: tabular-nums; ';
+    const cellStyle = (i) => 'padding: 0 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: ' +
+      (numeric[i] ? 'right' : 'left') + '; color: ' + (i === 0 || numeric[i] ? '#f2f2f2' : '#c8c8c8');
+    const setCols = (next) => this.setState({ custom: next, sortCol: -1, sel: -1 });
+    const shown = cols.slice(1);
+    return {
+      isTable: cols.length > 0,
+      hasKpis: rows.length > 0, kpis: kpiList(kpis),
+      presets: presetList.map((p, i) => ({
+        label: p[0], tip: 'Spalten: ' + p[1].join(', '), pick: () => this.setState({ preset: i, custom: null, sortCol: -1, sel: -1 }),
+        style: 'flex: none; height: 28px; padding: 0 12px; border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; background: ' +
+          (p === active ? '#3a2e0c' : '#1d1d1d') + '; border: 1px solid ' + (p === active ? '#ffd100' : '#555') + '; color: ' + (p === active ? '#ffd100' : '#f2f2f2')
+      })),
+      colItems: sub.cols.map((c, i) => {
+        const on = i === 0 || shown.includes(c);
+        return { label: c, mark: on ? '✓' : '', style: 'display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; background: none; border: 0; font-size: 13px; text-align: left; cursor: ' +
+          (i === 0 ? 'default; color: #8a8a8a' : 'pointer; color: #f2f2f2'),
+          toggle: () => { if (i > 0) setCols(on ? shown.filter((x) => x !== c) : shown.concat([c])); } };
+      }),
+      tableMinWidth: (FIRST_COL + COL * Math.max(0, cols.length - 1) + 2) + 'px',
+      headRowStyle: rowBase + 'position: sticky; top: 0; z-index: 1; background: #111; border-bottom: 1px solid #555; border-left: 2px solid transparent',
+      head: cols.map((label, i) => ({
+        label, arrow: s.sortCol === i ? (s.sortDesc ? ' ▼' : ' ▲') : '', tip: 'Nach ' + label + ' sortieren',
+        style: 'height: 32px; min-width: 0; padding: 0 8px; background: none; border: 0; color: #ffd100; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: ' + (numeric[i] ? 'right' : 'left'),
+        sort: () => this.setState({ sortCol: i, sortDesc: s.sortCol === i ? !s.sortDesc : numeric[i] })
+      })),
+      rows: rows.map((r) => {
+        const sel = r.id === s.sel;
+        return { tip: 'Klick: Details, Shift+Klick: Link in den Chat', pick: () => this.setState({ sel: sel ? -1 : r.id }),
+          style: rowBase + 'width: 100%; padding: 0; border: 0; text-align: left; color: #f2f2f2; font-family: inherit; cursor: pointer; border-bottom: 1px solid #333; border-left: 2px solid ' + (sel ? '#ffd100; background: #3a2e0c' : 'transparent; background: none'),
+          cells: r.cells.map((text, i) => ({ text, style: cellStyle(i) })) };
+      }),
+      isEmpty: rows.length === 0,
+      hasFooter: aggs.some(Boolean) && rows.length > 0,
+      footRowStyle: rowBase + 'position: sticky; bottom: 0; background: #111; border-top: 1px solid #555; border-left: 2px solid transparent; font-weight: 600',
+      footer: cols.map((c, i) => ({ text: i === 0 ? 'Gesamt' : (aggs[i] ? aggs[i].foot : ''), style: cellStyle(i) })),
+      legend: group.label === 'Level' && sub.label === 'Übersicht' ? '* = nur teilweise erfasst, zählt nicht als Bestzeit.' : '',
+      rowCount: rows.length === ROWS ? ROWS + ' Zeilen' : rows.length + ' von ' + ROWS + ' Zeilen'
+    };
+  }
+  chartVals(sub, kpiList) {
+    const s = this.state;
+    const spec = Component.chartSpec(sub.label);
+    const out = { isChart: true, hasKpis: true, chartTitle: sub.label, chartHelp: spec.help };
+    if (spec.kind === 'column') {
+      const PLOT = 340, LABEL_ROOM = 24;  // Platz über der höchsten Säule für ihren Wert
+      const vals = spec.values;
+      const max = Math.max(...vals), min = Math.min(...vals);
+      const avg = vals.reduce((a, v) => a + v, 0) / vals.length;
+      const scale = (v) => Math.round(v / max * (PLOT - LABEL_ROOM));
+      const fmt = (v) => Component.fmt(spec.fmt, v);
+      const auto = spec.emphasis === 'last' ? vals.length - 1 : vals.indexOf(max);
+      const em = s.bar >= 0 ? s.bar : auto;
+      return Object.assign(out, {
+        isColumn: true, plotHeight: PLOT,
+        kpis: kpiList([
+          { value: fmt(vals[em]), label: spec.tip(em) + (s.bar >= 0 ? ' (gewählt)' : spec.emphasis === 'last' ? ' (aktuell)' : ' (Höchstwert)') },
+          { value: fmt(avg), label: 'Durchschnitt' },
+          { value: fmt(max), label: 'Höchstwert: ' + spec.tip(vals.indexOf(max)) },
+          { value: fmt(min), label: 'Tiefstwert: ' + spec.tip(vals.indexOf(min)) }
+        ]),
+        chartSelection: spec.tip(em) + ': ' + fmt(vals[em]),
+        maxBottom: scale(max), halfBottom: scale(max / 2), avgBottom: scale(avg),
+        yTicks: [
+          { label: fmt(max), bottom: scale(max), color: '#8a8a8a' },
+          { label: 'Ø ' + fmt(avg), bottom: scale(avg), color: '#c8c8c8' },
+          { label: '0', bottom: 0, color: '#8a8a8a' }
+        ],
+        bars: vals.map((v, i) => ({
+          x: spec.x(i), value: fmt(v), tip: spec.tip(i) + ': ' + fmt(v), height: scale(v),
+          color: i === em ? '#ffd100' : '#8a8a8a', labelColor: i === em ? '#ffd100' : '#8a8a8a',
+          labelVisibility: i === em ? 'visible' : 'hidden', pick: () => this.setState({ bar: i === s.bar ? -1 : i })
+        }))
+      });
+    }
+    if (spec.kind === 'rank') {
+      const top = spec.items[0][1];
+      const total = spec.items.reduce((a, it) => a + it[1], 0);
+      const em = s.bar >= 0 ? s.bar : 0;
+      return Object.assign(out, {
+        isRank: true,
+        kpis: kpiList([
+          { value: String(total), label: spec.total },
+          { value: spec.items[0][0], label: spec.top },
+          { value: String(spec.items.length), label: 'Verschiedene' }
+        ]),
+        chartSelection: spec.items[em][0] + ': ' + spec.items[em][1] + ' (' + Math.round(spec.items[em][1] / total * 100) + ' %)',
+        rankRows: spec.items.map(([name, value], i) => ({
+          rank: i + 1, name, value, pct: Math.round(value / top * 100), tip: name + ': ' + value,
+          color: i === em ? '#ffd100' : '#8a8a8a', bg: i === s.bar ? '#3a2e0c' : 'none', edge: i === s.bar ? '#ffd100' : 'transparent',
+          pick: () => this.setState({ bar: i === s.bar ? -1 : i })
+        }))
+      });
+    }
+    if (spec.kind === 'heatmap') {
+      const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+      // Beispiel: abends viel, am Wochenende mehr, nachts nichts (Minuten je Kachel)
+      const minutes = (d, h) => {
+        const curve = h >= 18 ? 40 : h >= 12 ? 15 : h < 2 ? 12 : h < 8 ? 0 : 6;
+        return curve ? Math.min(60, Math.round(curve * (d >= 5 ? 1.4 : 1) + (d * 7 + h * 13) % 11)) : 0;
+      };
+      let max = 0, total = 0, peak = [0, 0];
+      DAYS.forEach((_, d) => { for (let h = 0; h < 24; h++) { const m = minutes(d, h); total += m; if (m > max) { max = m; peak = [d, h]; } } });
+      const gold = (share) => (share <= 0 ? '#1d1d1d' : 'rgba(255,209,0,' + (0.12 + 0.88 * share).toFixed(2) + ')');
+      const cells = [];
+      DAYS.forEach((day, d) => {
+        cells.push({ text: day, tip: day, style: 'height: 28px; display: flex; align-items: center; color: #c8c8c8' });
+        for (let h = 0; h < 24; h++) {
+          const m = minutes(d, h);
+          cells.push({ text: '', tip: day + ' ' + h + ' Uhr: ' + Component.fmt('time', m * 60), style: 'height: 28px; background: ' + gold(m / max) });
+        }
+      });
+      cells.push({ text: '', tip: '', style: '' });
+      for (let h = 0; h < 24; h++) cells.push({ text: h % 3 === 0 ? String(h) : '', tip: h + ' Uhr', style: 'color: #8a8a8a; text-align: center' });
+      return Object.assign(out, {
+        isHeatmap: true,
+        kpis: kpiList([
+          { value: Component.fmt('time', total * 60), label: 'Spielzeit gesamt' },
+          { value: DAYS[peak[0]] + ' ' + peak[1] + ' Uhr', label: 'Meiste Spielzeit' },
+          { value: Component.fmt('time', total * 60 / 7), label: 'Ø je Wochentag' }
+        ]),
+        chartSelection: '',
+        heatCells: cells,
+        heatLegend: [0, 0.25, 0.5, 0.75, 1].map(gold)
+      });
+    }
+    // Linie: Gesamtzeit bis Level 2..23, du gegen Bestzeit
+    const LEVELS = 22, X0 = 56, X1 = 690, Y0 = 280, Y1 = 20;
+    let tYou = 0, tBest = 0;
+    for (let l = 1; l <= LEVELS; l++) { tYou += (l * 3 + 5) * 60; tBest += (l * 2.6 + 4) * 60; }
+    const maxT = Math.max(tYou, tBest);
+    const px = (i) => Math.round(X0 + i / (LEVELS - 1) * (X1 - X0));
+    const shortTime = (sec) => Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0');
+    return Object.assign(out, {
+      isLine: true,
+      kpis: kpiList([
+        { value: Component.fmt('time', tYou), label: 'Du bis Level 23' },
+        { value: Component.fmt('time', tBest), label: 'Bestzeit bis Level 23' },
+        { value: '▼ ' + Component.fmt('time', tYou - tBest), label: 'langsamer als die Bestzeit', color: '#ff9a3c' }
+      ]),
+      chartSelection: '',
+      lineYLabels: [{ label: shortTime(maxT), top: Y1 }, { label: shortTime(maxT / 2), top: (Y0 + Y1) / 2 }, { label: '0', top: Y0 }],
+      lineXLabels: [2, 5, 10, 15, 20, 23].map((lvl) => ({ label: String(lvl), left: px(lvl - 2) }))
+    });
+  }
+}
+</script>
+</body>
+</html>

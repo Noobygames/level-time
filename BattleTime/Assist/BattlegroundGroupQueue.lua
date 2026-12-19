@@ -242,13 +242,30 @@ local function hideWhisperError(_, _, text)
   local at = args and args[1] and whispered[shortName(args[1])]
   return at ~= nil and GetTime() - at <= WHISPER_ERROR_WINDOW
 end
--- erst beim ersten Flüstern anmelden (ohne Teilen an Freunde hängt kein Filter am Chat)
-local filterAdded = false
+-- Filter nur WHISPER_ERROR_WINDOW Sekunden nach dem letzten Flüstern am Chat: Blizzard liest die Rückgabe jedes Filters
+-- (ChatFrameFilters.lua ProcessFilters), danach läuft der Chat-Handler verunreinigt und speichert die Zeile so; beim
+-- Melden eines Spielers (PLAYER_REPORT_SUBMITTED, RemoveMessagesByPredicate) bricht Blizzard dann am geheimen lineID ab
+local filterUntil  -- GetTime(), bis zu der der Filter hängt; nil = nicht angemeldet
+local function setWhisperFilter(on)
+  local change = on and (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter)
+    or (ChatFrameUtil and ChatFrameUtil.RemoveMessageEventFilter or ChatFrame_RemoveMessageEventFilter)
+  if change then change("CHAT_MSG_SYSTEM", hideWhisperError) end
+end
+
+local function removeWhisperFilterWhenDue()
+  if not filterUntil then return end
+  local left = filterUntil - GetTime()
+  if left > 0 then return C_Timer.After(left, removeWhisperFilterWhenDue) end
+  filterUntil = nil
+  setWhisperFilter(false)
+end
+
 local function addWhisperFilter()
-  if filterAdded then return end
-  filterAdded = true
-  local addFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter or ChatFrame_AddMessageEventFilter
-  if addFilter then addFilter("CHAT_MSG_SYSTEM", hideWhisperError) end
+  local due = filterUntil
+  filterUntil = GetTime() + WHISPER_ERROR_WINDOW
+  if due then return end
+  setWhisperFilter(true)
+  C_Timer.After(WHISPER_ERROR_WINDOW, removeWhisperFilterWhenDue)
 end
 
 -- Freunde online (Namen), höchstens MAX_FRIENDS

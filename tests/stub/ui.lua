@@ -22,9 +22,19 @@ do
 end
 
 -- Benannte Frames landen wie im Client als Global (z.B. LevelTimerFrame)
+-- Text-Methoden gibt es im Client nur an FontStrings (und EditBox/SimpleHTML), nicht an Frame/Button: dort fehlen sie
+-- (nil wie im Client, ein Aufruf bricht ab)
+local TEXT_ONLY = { "SetJustifyH", "SetJustifyV", "SetWordWrap", "GetStringWidth" }
+local WITHOUT_TEXT = { Frame = true, Button = true, CheckButton = true, StatusBar = true }
+
 CreateFrame = function(kind, name, parent)
   local frame = newFrame()
   frame._type = kind or "Frame"
+  if WITHOUT_TEXT[frame._type] then
+    for _, method in ipairs(TEXT_ONLY) do
+      rawset(frame, method, function() error("attempt to call a nil value (" .. method .. " on " .. frame._type .. ")", 2) end)
+    end
+  end
   frame._name = name
   frame._parent = parent
   if name then _G[name] = frame end
@@ -66,7 +76,13 @@ if state.interface == 16001 then
           local button = createPlain("AuraButton", nil, self)
           restrict(button)
           button.SetIcon = function(b, texture) b._icon = texture end
-          button.SetApplicationBar = function(b, bar, barOptions) b._applicationBar, b._applicationBarOptions = bar, barOptions end
+          button.SetApplicationBar = function(b, bar, barOptions)
+            b._applicationBar, b._applicationBarOptions = bar, barOptions
+            -- wie Forever: die Leiste trägt danach geheime Aspekte, Skript-Hooks darauf sind gesperrt
+            rawset(bar, "HookScript", function(_, script)
+              error("StatusBar:HookScript(): Cannot assign script handler for '" .. script:lower() .. "' (blocked by secret aspects)")
+            end)
+          end
           self._groups[key].button = button
           options.initializeFrame(button)
         end

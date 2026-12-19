@@ -39,12 +39,20 @@ Collect\BossDeaths.lua
 Collect\BossBattleground.lua
 
 Debug\DebugProbes.lua
+Debug\ErrorProbe.lua
 Debug\Profiler.lua
 Debug\DebugChecks.lua
 Debug\ChecksUI.lua
 Debug\ChecksQuests.lua
 Debug\ChecksRuns.lua
 Debug\CheckReminders.lua
+Debug\AutoShaman.lua
+Debug\AutoBosses.lua
+Debug\AutoBattleground.lua
+Debug\SecretProbe.lua
+Debug\LayoutProbe.lua
+Debug\PredictionProbe.lua
+Debug\AutoProfiler.lua
 Debug\CheckListData.lua
 Debug\CheckList.lua
 Debug\DebugTools.lua

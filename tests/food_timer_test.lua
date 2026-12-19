@@ -136,6 +136,11 @@ expect("Vorschau zeigt Anzeige", food:IsShown(), true)
 wow.advance(10)
 tick()
 expect("Vorschau abgelaufen", food:IsShown(), false)
+expectTrue("Vorschau erneut", wow.clickOption("FOOD_PREVIEW"))
+expect("Vorschau läuft", addon.FoodDisplay.IsPreviewing(), true)
+addon.OptionsWindow.ShowPage("OPTIONS_PAGE_WINDOW")
+expect("Seitenwechsel beendet Vorschau", food:IsShown(), false)
+addon.OptionsWindow.ShowPage("COMFORT_PAGE_TIMERS")
 
 ---------------------------------------------------------------------------
 -- Roadmap 250: Abbruch bei Kampf, Bewegen oder Tod (auch mit gesperrten Auren)

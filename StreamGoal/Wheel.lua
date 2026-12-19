@@ -78,7 +78,7 @@ end
 local function showCard(goal)
   card.Set({ color = LT.Theme.COLORS.success, icon = ICON, title = L.SG_WHEEL, body = Goals.Title(goal) })
   card.frame:ClearAllPoints()
-  card.frame:SetPoint("TOP", WheelDisplay.frame, "BOTTOM", 0, -6)
+  card.frame:SetPoint("TOP", WheelDisplay.frame, "BOTTOM", 0, -LT.Widgets.GROUP_GAP)
   card.frame:Show()
 end
 

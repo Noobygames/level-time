@@ -13,4 +13,5 @@ ns.locales.enUS = {
   STF_RULE_SHIELD = "Shield missing (Lightning, Water)",
   STF_ANKH_TIP = "Reincarnation needs an Ankh – %d left in your bags.",
   STF_RULE_ANKH = "Ankh low",
+  STF_INTRO = "Ready-made set for shamans in WoW Forever: warns about a missing shield or weapon imbue and shows procs, Maelstrom stacks and cooldowns as icons and bars.",
 }

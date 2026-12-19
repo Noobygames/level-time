@@ -20,7 +20,7 @@ ns.Tracker = Tracker
 Tracker.FRAME_ID = "streamGoal"
 Tracker.SETTINGS_PAGE = ns.SETTINGS_PAGES.TRACKER
 
-local CARD_GAP = 6
+local CARD_GAP = LT.Widgets.GROUP_GAP
 local MORE_GAP = 4
 local DEFAULT_POSITION = { "TOPRIGHT", "TOPRIGHT", -40, -220 }
 local TOOLTIP_ANCHOR = "ANCHOR_LEFT"  -- Karten stehen meist am rechten Rand

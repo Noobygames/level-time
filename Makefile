@@ -12,7 +12,7 @@ RUN       := go -C $(INSTALLER) run . -src "$(CURDIR)" -version "$(VERSION)"
 # Zusätzliche Flags, z.B. make install ARGS="-flavors retail -wow 'D:/Games/World of Warcraft'"
 ARGS ?=
 
-.PHONY: install update dry-run debuglog checkresults extract extract-check package artwork records flights locale mechanics test test-addon test-fast test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site vet lint api-docs
+.PHONY: sprites-check install update dry-run debuglog checkresults predictions extract extract-check package artwork records flights locale mechanics test test-addon test-fast test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site vet lint gridlint api-docs
 
 # Interaktiver Wizard: Flavors wählen, Plan ansehen, bestätigen
 install:
@@ -46,6 +46,10 @@ debuglog:
 checkresults:
 	$(RUN) -checkresults $(ARGS)
 
+# Vorhersagen (Schiffe, Flüge, Flügel) gegen die Beobachtung aus dem Debug-Log, nur lesen
+predictions:
+	$(RUN) -predictions $(ARGS)
+
 # Spieldaten des Data Extractors (LevelTimerExtractorDB) je Flavor nach dist/extractor/<flavor>.json, mit Übersicht
 extract:
 	go -C $(EXTRACTOR) run . -out "$(CURDIR)/dist/extractor" $(ARGS)
@@ -77,7 +81,7 @@ locale:
 mechanics:
 	go -C $(MECHANICS) run . -dir "$(CURDIR)/docs/research/mechanics" -lua "$(CURDIR)/Assist/InstanceData/mechanics.lua" $(ARGS)
 
-test: test-addon test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site
+test: test-addon test-installer test-artwork test-records test-flights test-locale test-extractor test-mechanics test-site sprites-check
 
 # Lua-Szenarien aus tests/ gegen eine nachgebaute WoW-API.
 # -count=1: Go kennt die Lua-Dateien nicht und würde sonst veraltete Ergebnisse aus dem Cache zeigen.
@@ -91,6 +95,13 @@ test-fast:
 
 test-installer:
 	go -C $(INSTALLER) test ./...
+
+# Sprite-Prüfung aller Addon-Texturen (Python, Pillow + numpy): Selbsttest, dann Befunde (abgeschnittene Auren, Saum) streng
+# Windows: python; Linux/CI: System-python3 (dort liegen python3-pil/python3-numpy aus apt)
+PYTHON ?= $(if $(filter Windows_NT,$(OS)),python,python3)
+sprites-check:
+	$(PYTHON) tools/sprites/build_sprites.py selftest
+	$(PYTHON) tools/sprites/build_sprites.py validate --strict
 
 test-artwork:
 	go -C $(ARTWORK) test ./...
@@ -143,6 +154,7 @@ api-docs:
 # Statische Prüfung aller Lua-Dateien mit luacheck 0.23.0 (Regeln in .luacheckrc)
 lint:
 	luacheck . -q
+	git ls-files '*.lua' | grep -v '^tests/\|/Locales/' | $(PYTHON) tools/gridlint/grid_lint.py -
 
 code-graph-build:
 	code-review-graph build 			# parse the codebase
@@ -155,3 +167,6 @@ code-graph-changes:
 
 code-graph-update:
 	code-review-graph update  # update the code graph with the latest changes
+# Offsets außerhalb des 4-px-Rasters in allen Addon-Lua-Dateien (Treffer mit "grid-ok" im Kommentar ausnehmen); Exit 1 bei Treffern
+gridlint:
+	git ls-files '*.lua' | grep -v '^tests/\|/Locales/' | $(PYTHON) tools/gridlint/grid_lint.py -

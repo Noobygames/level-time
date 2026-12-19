@@ -600,11 +600,12 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     header.iconTexture = false  -- erst SetIcon legt die Textur an
 
     local line = header:CreateTexture(nil, "ARTWORK")
-    line:SetHeight(1)
-    line:SetPoint("LEFT", header.label, "RIGHT", 6, 0)
+    Theme.SetPixelSize(line, nil, 1)
+    line:SetPoint("LEFT", header.label, "RIGHT", 8, 0)
     line:SetPoint("RIGHT")
     local r, g, b = unpack(Widgets.COLORS.border)
     line:SetColorTexture(r, g, b, 0.6)
+    header.line = line  -- Karten (OptionsBuilder) blenden sie aus: die Karte trennt schon
 
     function header:SetText(text)
       self.label:SetText(text)
@@ -685,7 +686,7 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
     header.actions:SetPoint("BOTTOMRIGHT", header.close, "BOTTOMLEFT", -HEADER_GAP, 0)
     header.actions:SetWidth(1)
     header.divider = header:CreateTexture(nil, "ARTWORK")
-    header.divider:SetHeight(1)
+    Theme.SetPixelSize(header.divider, nil, 1)
     header.divider:SetPoint("BOTTOMLEFT")
     header.divider:SetPoint("BOTTOMRIGHT")
     setTextureColor(header.divider, "divider")
@@ -926,5 +927,145 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
       end)
     end
     return area
+  end
+
+  -- Schalter statt Haken (Einstellungen V2, DESIGN.md): Spur 28 x 16 mit 1-px-Rand, Knopf 12 x 12; an = Akzent, aus =
+  -- Knopffläche. Gleiche Schnittstelle wie CreateCheckbox (label, SetChecked/GetChecked, onToggle(checked)), nur mit
+  -- Frames und Farbtexturen gebaut (kein Template, in allen Clients gleich).
+  Widgets.SWITCH_TRACK_WIDTH, Widgets.SWITCH_TRACK_HEIGHT, Widgets.SWITCH_KNOB_SIZE = 28, 16, 12
+  function Widgets.CreateSwitch(parent, onToggle)
+    local switch = CreateFrame("CheckButton", nil, parent)
+    local trackWidth, trackHeight, knobSize = Widgets.SWITCH_TRACK_WIDTH, Widgets.SWITCH_TRACK_HEIGHT, Widgets.SWITCH_KNOB_SIZE
+    switch:SetSize(trackWidth, Widgets.ROW_COMPACT)
+    switch.label = switch:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    switch.label:SetPoint("LEFT", switch, "RIGHT", Widgets.CHECKBOX_LABEL_GAP, 0)
+    local edge = switch:CreateTexture(nil, "BACKGROUND")
+    edge:SetSize(trackWidth, trackHeight)
+    edge:SetPoint("CENTER")
+    local track = switch:CreateTexture(nil, "BORDER")
+    track:SetSize(trackWidth - 2, trackHeight - 2)
+    track:SetPoint("CENTER")
+    local knob = switch:CreateTexture(nil, "ARTWORK")
+    knob:SetSize(knobSize, knobSize)
+    local hovered = false
+    local setChecked = switch.SetChecked
+
+    local function paint()
+      local on = switch:GetChecked() and true or false
+      local colors = Theme.COLORS
+      local edgeColor = (hovered or on) and colors.accent or Theme.NEUTRAL.border -- Fenster ist neutral, auch unter Preset bronze
+      edge:SetColorTexture(edgeColor[1], edgeColor[2], edgeColor[3], 1)
+      local fill = on and colors.accent or Theme.NEUTRAL.buttonFace
+      track:SetColorTexture(fill[1], fill[2], fill[3], 1)
+      local knobColor = on and colors.background or colors.textSecondary
+      knob:SetColorTexture(knobColor[1], knobColor[2], knobColor[3], 1)
+      knob:ClearAllPoints()
+      local inset = (trackHeight - knobSize) / 2
+      if on then
+        knob:SetPoint("RIGHT", track, "RIGHT", -inset + 1, 0)
+      else
+        knob:SetPoint("LEFT", track, "LEFT", inset - 1, 0)
+      end
+    end
+
+    function switch:SetChecked(checked)
+      setChecked(self, checked)
+      paint()
+    end
+    switch:SetScript("OnClick", function(self)
+      paint()
+      onToggle(self:GetChecked() and true or false)
+    end)
+    switch:HookScript("OnEnter", function() hovered = true; paint() end)
+    switch:HookScript("OnLeave", function() hovered = false; paint() end)
+    paint()
+    return switch
+  end
+
+  -- Marke mit 1-px-Rahmen und Text in einer Themefarbe (Recap: "Bestzeit", "läuft"); badge:SetBadge(colorName, text)
+  local OUTLINE_BADGE_HEIGHT = 20
+  function Widgets.CreateOutlineBadge(parent)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge.border = badge:CreateTexture(nil, "ARTWORK")
+    badge.border:SetAllPoints()
+    badge.inner = badge:CreateTexture(nil, "ARTWORK", nil, 1)
+    badge.inner:SetPoint("TOPLEFT", 1, -1)
+    badge.inner:SetPoint("BOTTOMRIGHT", -1, 1)
+    badge.inner:SetColorTexture(Theme.RGB("background"))
+    badge.label = badge:CreateFontString(nil, "OVERLAY", Theme.Font("label"))
+    badge.label:SetPoint("CENTER")
+    function badge:SetBadge(colorName, text)
+      self.label:SetText(text)
+      self.label:SetTextColor(Theme.RGB(colorName))
+      self.border:SetColorTexture(Theme.RGB(colorName))
+      self:SetSize(math.ceil(self.label:GetStringWidth()) + 2 * Widgets.GROUP_GAP, OUTLINE_BADGE_HEIGHT)
+    end
+    return badge
+  end
+
+  -- Gegenstandssymbol im Qualitätsrahmen (Lauf-Beuteliste, Tracker): icon:SetItem(texture, color); color = { r, g, b }
+  -- der Qualität, nil = neutraler Rahmen (Theme "border"); ohne texture bleibt das Symbol leer
+  Widgets.QUALITY_BORDER = 1
+  function Widgets.CreateItemIcon(parent, size)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetSize(size, size)
+    frame.border = frame:CreateTexture(nil, "ARTWORK")
+    frame.border:SetAllPoints()
+    frame.icon = frame:CreateTexture(nil, "ARTWORK", nil, 1)
+    frame.icon:SetPoint("TOPLEFT", Widgets.QUALITY_BORDER, -Widgets.QUALITY_BORDER)
+    frame.icon:SetPoint("BOTTOMRIGHT", -Widgets.QUALITY_BORDER, Widgets.QUALITY_BORDER)
+    function frame:SetItem(texture, color)
+      self.icon:SetShown(texture ~= nil)
+      if texture then self.icon:SetTexture(texture) end
+      color = color or Theme.COLORS.border
+      self.border:SetColorTexture(color[1], color[2], color[3], 1)
+    end
+    return frame
+  end
+  -- Kennzahlen-Leiste (Verlauf): bar:SetKpis({ { value, label }, ... }); die erste Kennzahl ist die Hauptzahl in Gold, die
+  -- übrigen stehen kompakt daneben; die Breite teilen sich die Kennzahlen, zu lange Texte werden gekürzt. Ohne Kennzahlen
+  -- bleibt die Leiste leer. bar.slots für Tests.
+  local KPI_SLOTS = 5
+  local KPI_BACKGROUND = { 0, 0, 0, 0.3 }
+  function Widgets.CreateKpiBar(parent, width, height)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetSize(width, height)
+    local background = bar:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints()
+    background:SetColorTexture(unpack(KPI_BACKGROUND))
+    bar.slots = {}
+    for i = 1, KPI_SLOTS do
+      local slot = {}
+      slot.value = bar:CreateFontString(nil, "OVERLAY", Theme.Font(i == 1 and "number" or "body"))
+      slot.label = bar:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
+      slot.label:SetTextColor(Theme.RGB("textSecondary"))
+      for _, text in ipairs({ slot.value, slot.label }) do
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(false)
+      end
+      slot.value:SetTextColor(Theme.RGB(i == 1 and "gold" or "text"))
+      bar.slots[i] = slot
+    end
+    function bar:SetKpis(kpis)
+      local count = math.min(#kpis, KPI_SLOTS)
+      local slotWidth = (width - 2 * Widgets.GROUP_GAP) / math.max(1, count)
+      for i, slot in ipairs(self.slots) do
+        local kpi = kpis[i]
+        slot.value:SetShown(kpi ~= nil)
+        slot.label:SetShown(kpi ~= nil)
+        if kpi then
+          local left = Widgets.GROUP_GAP + (i - 1) * slotWidth
+          slot.value:SetText(kpi.value)
+          slot.label:SetText(kpi.label)
+          slot.value:ClearAllPoints()
+          slot.value:SetPoint("TOPLEFT", self, "TOPLEFT", left, -Widgets.GROUP_GAP)
+          slot.value:SetWidth(slotWidth - Widgets.GROUP_GAP)
+          slot.label:ClearAllPoints()
+          slot.label:SetPoint("TOPLEFT", slot.value, "BOTTOMLEFT", 0, -Widgets.LINE_GAP / 2)
+          slot.label:SetWidth(slotWidth - Widgets.GROUP_GAP)
+        end
+      end
+    end
+    return bar
   end
 end)

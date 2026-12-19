@@ -47,3 +47,30 @@ local summary = addon.History.Summarize({
 })
 expect("Gesamt-XP", summary.xp, 6000)
 expectNear("XP/h nur aus Einträgen mit Dauer", addon.Experience.RecordRate(summary), 1000)
+
+-- Summenzeile der Tabellen: Summen je Spalte, Raten gewichtet aus Summen (nicht Mittel der Zeilen), vorne "Gesamt"
+local function cellsByHeader(columns, rows)
+  local cells, byHeader = addon.HistoryTables.SummaryCells(columns, rows), {}
+  for index, column in ipairs(columns) do byHeader[column.header] = cells[index] end
+  return byHeader, cells
+end
+local footer, footerCells = cellsByHeader(addon.HistoryTables.LEVEL_COLUMNS, {
+  { level = 10, seconds = 3600, xp = 1000, counters = { pveKills = 30, deaths = 1, quests = 4, moneyEarned = 10000 } },
+  { level = 11, seconds = 7200, xp = 3000, counters = { pveKills = 90, deaths = 2, quests = 6, moneyEarned = 20000 } },
+})
+expect("Summe: erste Zelle", footerCells[1], addon.L.HISTORY_TOTAL)
+expect("Summe: Kills", footer.HISTORY_PVE, 120)
+expect("Summe: Tode", footer.HISTORY_DEATHS, 3)
+expect("Summe: Quests", footer.HISTORY_QUESTS, 10)
+expect("Summe: Zeit", footer.HISTORY_TIME, addon.Format.Duration(10800))
+expect("Summe: XP", footer.HISTORY_XP, addon.Format.Number(4000))
+expect("XP/h aus Summen: 4000 XP in 3 h", footer.HISTORY_XP_RATE, addon.Format.Number(1333.33333333))
+expect("Kills/h aus Summen: 120 in 3 h", footer.HISTORY_KILL_RATE, addon.Format.Number(40))
+expect("Summe: Gold", footer.HISTORY_GOLD, addon.Format.Gold(30000))
+-- Eintrag ohne Dauer (/played fehlte): Kills zählen in die Summe, nicht in Kills/h
+local partial = cellsByHeader(addon.HistoryTables.LEVEL_COLUMNS, {
+  { level = 10, seconds = 3600, xp = 1000, counters = { pveKills = 30 } },
+  { level = 11, xp = 3000, counters = { pveKills = 90 } },
+})
+expect("ohne Dauer: Kills gesamt", partial.HISTORY_PVE, 120)
+expect("ohne Dauer: Kills/h nur aus Einträgen mit Dauer", partial.HISTORY_KILL_RATE, addon.Format.Number(30))

@@ -1,62 +1,53 @@
--- LT-290: Erinnerung an Prüfungen mit Situation: Auslöser -> offen -> bestätigt -> weg; neuer Build -> wieder offen
--- (/lt debug check bestätigt nicht von selbst)
+-- LT-290/LT-808: Prüfungen mit Situation laufen beim Auslöser von selbst und schreiben ins Debug-Log (Zeile mit trigger);
+-- je Prüfung höchstens alle 300 s; ohne Fenster, ohne Bestätigung.
 local extractor = wow.loadExtractor()
 wow.login()
 local Reminders = extractor.CheckReminders
 expectTrue("Erinnerung geladen", Reminders ~= nil)
 
-local function names(list)
-  local result = {}
-  for _, check in ipairs(list) do result[#result + 1] = check.name end
-  return table.concat(result, ",")
+local function autoLines(name, trigger)
+  local found = 0
+  for _, line in ipairs(addon.DebugLog.Lines()) do
+    if line:find('"name":"' .. name .. '"', 1, true) and line:find('"trigger":"' .. trigger .. '"', 1, true) then
+      found = found + 1
+    end
+  end
+  return found
 end
-local function panelShown() return _G.LevelTimerCheckReminder ~= nil and _G.LevelTimerCheckReminder:IsShown() end
+local function settle() for _ = 1, 20 do wow.runTimers() end end
 
-expect("ohne Auslöser nichts gezeigt", panelShown(), false)
+expect("ohne Auslöser kein Lauf", autoLines("LT273.questmarks.instance", "instance"), 0)
 
--- Instanz betreten: die Prüfungen dieser Situation werden offen
+-- Instanz betreten: Prüfung der Situation läuft sofort
 wow.state.instance = { type = "party", name = "Test" }
 wow.fire("PLAYER_ENTERING_WORLD")
-expectTrue("Fenster nach Instanz", panelShown())
-expectTrue("Instanz-Prüfung offen", names(Reminders.Pending("instance")):find("LT273.questmarks.instance", 1, true) ~= nil)
+settle()
+expect("Instanz-Prüfung lief", autoLines("LT273.questmarks.instance", "instance"), 1)
+expect("kein Fenster mehr", _G.LevelTimerCheckReminder, nil)
 
--- /lt debug check bestätigt nicht
-SlashCmdList.LEVELTIMER("debug check")
-expectTrue("nach check noch offen", panelShown())
-
--- Einzeln bestätigen, dann alle
-Reminders.Confirm("LT273.questmarks.instance")
-expect("eine bestätigt", names(Reminders.Pending("instance")), "")
-Reminders.Confirm(nil)
-expect("alles bestätigt", names(Reminders.Pending("instance")), "")
-expect("Fenster weg", panelShown(), false)
-
--- Neuer Build: wieder offen
-local realBuildInfo = GetBuildInfo
-GetBuildInfo = function() return "1.60.2", "99999", "2026-12-01", 16001 end
+-- Gleich nochmal: gesperrt bis MIN_SECONDS vorbei
 wow.fire("PLAYER_ENTERING_WORLD")
-expectTrue("neuer Build wieder offen", panelShown())
-Reminders.Confirm(nil)
-GetBuildInfo = realBuildInfo
+settle()
+expect("nicht doppelt", autoLines("LT273.questmarks.instance", "instance"), 1)
+wow.advance(301)
+wow.fire("PLAYER_ENTERING_WORLD")
+settle()
+expect("nach 5 min wieder", autoLines("LT273.questmarks.instance", "instance"), 2)
 
 -- Bosskill zählt erst nach dem Kampf
 wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
-expect("vor Kampfende nichts", panelShown(), false)
+settle()
+expect("vor Kampfende nichts", autoLines("LT321.bossKills.sources", "bossKill"), 0)
 wow.fire("PLAYER_REGEN_ENABLED")
-expectTrue("Bosskill nach Kampf", panelShown())
-expect("Schadensmesser und Recap offen", names(Reminders.Pending("bossKill")),
-  "LT285.damageMeter.api,LT321.bossKills.sources")
+settle()
+expect("Bosskill nach Kampf", autoLines("LT321.bossKills.sources", "bossKill"), 1)
+expect("Kampf in Instanz", autoLines("LT279.kills.events", "afterCombat"), 1)
 
--- Offene Situation übersteht /reload
-wow.logout()
-wow.login()
-expectTrue("nach Reload noch gezeigt", panelShown())
-
--- Manuell abschaltbar: /lte todo off blendet aus, Situation bleibt gemerkt, /lte todo on zeigt sie wieder
-SlashCmdList.LEVELTIMEREXTRACTOR("todo off")
-expect("aus: Fenster weg", panelShown(), false)
-wow.fire("PLAYER_ENTERING_WORLD")
-expect("aus: Auslöser zeigt nichts", panelShown(), false)
-SlashCmdList.LEVELTIMEREXTRACTOR("todo on")
-expectTrue("an: Fenster wieder da", panelShown())
+-- Nur-Instanz-Prüfung läuft draußen nicht
+wow.state.instance = nil
+wow.advance(301)
+wow.fire("PLAYER_REGEN_ENABLED")
+settle()
+expect("draußen keine Instanz-Prüfung", autoLines("LT279.kills.events", "afterCombat"), 1)
+expect("draußen allgemeine Prüfung", autoLines("LT267.combatlog.api", "afterCombat"), 2)
 expect("keine Lua-Fehler", #wow.errors, 0)

@@ -33,7 +33,7 @@ for _, id in ipairs({ "shamanShield", "shamanImbue", "elementalMastery", "nature
 end
 expect("Freizaubern leuchtet ohne Ton", rules.GlowOn(byId.clearcasting) and not rules.SoundOn(byId.clearcasting), true)
 expect("Mahlstrom leuchtet mit Ton", rules.GlowOn(byId.maelstrom) and rules.SoundOn(byId.maelstrom), true)
-expect("Abklingzeit-Leiste: nur laufende", shamanTime.db.cdOnlyActive, true)
+expect("Abklingzeit-Leiste: feste Plätze (V2)", shamanTime.db.cdOnlyActive, false)
 
 -- Schild fehlt: Alarm; Wasserschild (Forever) löst ihn
 expect("Schild fehlt: aktiv", entry("shamanShield").active, true)
@@ -92,7 +92,7 @@ expect("Vorschau: ungelernte Regel (Kampfrausch) bleibt aus", entry("bloodlust")
 expect("Vorschau: gelernte Regel sichtbar", entry("clearcasting").viewIconShown, true)
 -- Standardlagen: keine Anzeige überlappt eine andere bei Größe 1 (senkrecht, alle mittig übereinander)
 local spans = {}
-for _, id in ipairs({ "alerts", "stackAuras", "cooldowns", "auras" }) do
+for _, id in ipairs({ "alerts", "stackAuras", "auras", "cooldowns" }) do
   local point, _, x, y = shamanTime.Frames.GetPosition(id)
   local height = shamanTime.Frames.Get(id).frame:GetHeight()
   expect("Standardlage mittig: " .. id, point .. x, "CENTER0")

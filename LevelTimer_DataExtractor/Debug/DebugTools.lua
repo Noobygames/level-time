@@ -111,7 +111,7 @@ function actions.check()
   X.DebugLog.CheckCommand()
 end
 
--- Prüfungen, die für diesen Build noch nicht bestätigt sind (CheckReminders.lua)
+-- Prüfungen mit Situation und ihre automatischen Läufe dieser Sitzung (CheckReminders.lua)
 function actions.pending()
   X.CheckReminders.PrintPending()
 end

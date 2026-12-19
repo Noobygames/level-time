@@ -17,14 +17,6 @@
       "x": 0,
       "y": 880
     },
-    "DungeonGuide.dc.html": {
-      "h": 560,
-      "is_interactive": true,
-      "title": "Dungeon Guide (Trash- und Bossseiten)",
-      "w": 1000,
-      "x": 5070,
-      "y": 1080
-    },
     "DungeonQuestHints.dc.html": {
       "h": 760,
       "is_interactive": true,
@@ -33,52 +25,12 @@
       "x": 3540,
       "y": 880
     },
-    "DungeonRecap.dc.html": {
-      "h": 600,
-      "is_interactive": true,
-      "title": "Dungeon-Recap nach dem Endboss (Planung)",
-      "w": 760,
-      "x": 3540,
-      "y": 1740
-    },
-    "DungeonRun.dc.html": {
-      "h": 760,
-      "is_interactive": true,
-      "title": "Dungeon- und Raid-Runs (Planung)",
-      "w": 1412,
-      "x": 2080,
-      "y": 880
-    },
-    "History.dc.html": {
-      "h": 760,
-      "is_interactive": true,
-      "title": "Verlauf (Shift+Klick Minimap)",
-      "w": 1100,
-      "x": 2540,
-      "y": 0
-    },
     "LFG.dc.html": {
       "h": 1002,
       "is_interactive": true,
       "title": "Gruppensuche: Blizzard-Ergänzungen und eigenes Fenster (Planung)",
       "w": 1800,
       "x": 5070,
-      "y": 0
-    },
-    "Main.dc.html": {
-      "h": 760,
-      "is_interactive": true,
-      "title": "Spielszene: Hauptfenster, Minimap, Einblendung",
-      "w": 1280,
-      "x": 0,
-      "y": 0
-    },
-    "Options.dc.html": {
-      "h": 760,
-      "is_interactive": true,
-      "title": "Einstellungen (/lt)",
-      "w": 1100,
-      "x": 1360,
       "y": 0
     },
     "Battleground.dc.html": {
@@ -89,20 +41,84 @@
       "x": 0,
       "y": 2440
     },
-    "CooldownTimeHud.dc.html": {
-      "h": 760,
-      "is_interactive": true,
-      "title": "Cooldown Time: Leisten im und außerhalb des Kampfs (Planung)",
-      "w": 1400,
-      "x": 0,
-      "y": 3740
-    },
     "CooldownTimeOptions.dc.html": {
-      "h": 760,
+      "h": 1850,
       "is_interactive": true,
       "title": "Cooldown Time: Einstellungen (Reiter in Level Time, eigenes Fenster, Töne)",
       "w": 1740,
       "x": 1500,
+      "y": 3740
+    },
+    "StackAuras.dc.html": {
+      "h": 800,
+      "is_interactive": true,
+      "title": "Stapel-Auren: echte Texturen (Thema, Stil, Form, Stapel)",
+      "w": 1100,
+      "x": 3300,
+      "y": 3740
+    },
+    "MainV2.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "Spielszene: Hauptfenster, Minimap, Einblendung",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "OptionsV2.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "title": "Einstellungen (/lt)",
+      "w": 1040,
+      "x": 1360,
+      "y": 0
+    },
+    "HistoryV2.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "title": "Verlauf (Shift+Klick Minimap)",
+      "w": 1040,
+      "x": 2540,
+      "y": 0
+    },
+    "DungeonRunV2.dc.html": {
+      "h": 800,
+      "is_interactive": true,
+      "title": "Dungeon- und Raid-Runs: Live-Tracker und Run-Fenster",
+      "w": 1352,
+      "x": 2080,
+      "y": 880
+    },
+    "DungeonRecapV2.dc.html": {
+      "h": 640,
+      "is_interactive": true,
+      "title": "Dungeon-Recap nach dem Endboss",
+      "w": 688,
+      "x": 3540,
+      "y": 1740
+    },
+    "DungeonGuideV2.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "Dungeon Guide (Trash- und Bossseiten)",
+      "w": 832,
+      "x": 5070,
+      "y": 1080
+    },
+    "CooldownTimeHudV2.dc.html": {
+      "h": 880,
+      "is_interactive": true,
+      "title": "Cooldown Time: Leisten im und außerhalb des Kampfs",
+      "w": 1400,
+      "x": 0,
+      "y": 3740
+    },
+    "TransportPins.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Schiffe und Zeppeline: Kartensymbole (Weltkarte, Minimap, Tooltip)",
+      "w": 1100,
+      "x": 4500,
       "y": 3740
     }
   },
@@ -137,19 +153,21 @@
     }
   },
   "order": [
-    "Main.dc.html",
-    "Options.dc.html",
-    "History.dc.html",
+    "MainV2.dc.html",
+    "OptionsV2.dc.html",
+    "HistoryV2.dc.html",
     "Displays.dc.html",
-    "DungeonRun.dc.html",
+    "DungeonRunV2.dc.html",
     "LFG.dc.html",
-    "DungeonGuide.dc.html",
-    "DungeonRecap.dc.html",
+    "DungeonGuideV2.dc.html",
+    "DungeonRecapV2.dc.html",
     "DungeonQuestHints.dc.html",
     "Battleground.dc.html",
     "BattleTime.dc.html",
-    "CooldownTimeHud.dc.html",
-    "CooldownTimeOptions.dc.html"
+    "CooldownTimeHudV2.dc.html",
+    "CooldownTimeOptions.dc.html",
+    "StackAuras.dc.html",
+    "TransportPins.dc.html"
   ],
   "pages": [],
   "title": "Level Time Clickdummy",

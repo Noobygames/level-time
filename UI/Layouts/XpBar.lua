@@ -30,10 +30,9 @@ Layouts.XpBar = XpBarLayout
 
 local FIELD_INSET = 6
 local FIELD_GAP = 12    -- Mindestabstand zwischen den Textfeldern (links/Mitte/rechts)
-local TEXT_PADDING = 4  -- Balken höher als die Schrift
+local BAR_HEIGHT = 24   -- Balken mit Text darauf (Board MainV2)
 local EMPTY = { shown = true, xp = 0, max = 1, rested = 0 }
 local setText = ns.WindowElements.SetText
-local fontSize = Layouts.FontSize
 
 local layout = { label = "LAYOUT_XPBAR", source = WindowModel.CHOSEN, alwaysXpBar = true }
 
@@ -46,7 +45,7 @@ end
 
 function layout.Build(el, model, db)
   local bar = el.xpBar
-  local height = fontSize(el.fields[1]) + 2 * TEXT_PADDING
+  local height = BAR_HEIGHT
   bar:SetHeight(height)
   bar:Place(0, 0)
   bar:SetShown(true, model.xpBar.quests ~= nil)

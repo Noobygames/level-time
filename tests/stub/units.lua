@@ -22,7 +22,8 @@ function debugprofilestop() return state.now * 1000 + wow.profileMs end
 -- Aufrufstapel wie im Client ("Datei.lua:Zeile: in function ...", ab dem Aufrufer), aus gopher-luas traceback
 function debugstack()
   local trace = debug and debug.traceback and debug.traceback() or ""
-  return (trace:gsub("^stack traceback:%s*[^\n]*\n", ""))
+  trace = trace:gsub("^stack traceback:%s*[^\n]*\n", "")
+  return (trace:gsub("[^\n]*stub/units%.lua[^\n]*\n?", ""))  -- wie im Client: debugstack selbst steht nicht darin
 end
 -- Geheime Werte (Retail/Forever): Tests setzen wow.SECRET als Rückgabe einer API
 -- Wie im Client: Rechnen, Vergleichen, Verketten und Formatieren eines geheimen Werts wirft einen Fehler (nur ==
@@ -44,7 +45,10 @@ if (SCENARIO or ""):match("^native_xpcall") then
 end
 -- Fehler-Handler des Clients: merkt sich Fehler, statt sie anzuzeigen
 wow.errors = {}
-function geterrorhandler() return function(message) table.insert(wow.errors, message) end end
+local function defaultErrorHandler(message) table.insert(wow.errors, message) end
+local errorHandler = defaultErrorHandler
+function geterrorhandler() return errorHandler end
+function seterrorhandler(handler) errorHandler = handler or defaultErrorHandler end
 function GetCursorPosition() return state.cursorX, state.cursorY end
 function UnitGUID(unit)
   if state.units[unit] and state.units[unit].guid then return state.units[unit].guid end
@@ -81,6 +85,7 @@ function UnitName(unit)
 end
 function UnitExists(unit) return unit == "player" or state.units[unit] ~= nil end
 function UnitIsPlayer(unit) return unit == "player" or (state.units[unit] and state.units[unit].isPlayer) or false end
+function UnitIsEnemy(_, unit) return state.units[unit] ~= nil and state.units[unit].isEnemy == true end
 function UnitClassification(unit) return state.units[unit] and state.units[unit].classification or "normal" end
 function GetRaidTargetIndex(unit) return state.units[unit] and state.units[unit].mark end
 function GetRealmName() return state.realm end
@@ -181,8 +186,8 @@ function SitStandOrDescendStart() end
 -- Bekannte Zauber (IsPlayerSpell): state.knownSpells[spellId] = true
 function IsPlayerSpell(spellId) return (state.knownSpells or {})[spellId] == true end
 function UnitIsDead(unit) return state.units[unit] ~= nil and state.units[unit].dead == true end
--- Temporäre Waffen-Verzauberung der Haupthand: state.mainHandEnchant = true
-function GetWeaponEnchantInfo() return state.mainHandEnchant == true end
+-- Temporäre Waffen-Verzauberung der Haupthand: state.mainHandEnchant = true, Restzeit state.mainHandMs (ms)
+function GetWeaponEnchantInfo() return state.mainHandEnchant == true, state.mainHandMs end
 -- Forever: das globale liegt in Blizzard_Deprecated (Ersatz C_Item.GetWeaponEnchantInfo in social.lua)
 if state.interface == 16001 then
   GetWeaponEnchantInfo = nil

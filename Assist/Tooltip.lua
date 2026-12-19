@@ -8,6 +8,8 @@
 --                        nach der Formel geschätzt.
 --   tooltipKillCount     Zeile "12-mal getötet" an Gegnern (keine Spieler), die dieser Charakter schon getötet hat
 --                        (MobKills.lua, gleicher Name; Roadmap 499).
+--   tooltipBossKills     Zeile "23-mal besiegt · schnellster Kill 7:41" an Bossen (BossKills.lua, LT-771); ersetzt dort
+--                        die Zeile "x-mal getötet".
 --   tooltipAnchor        Welt-Tooltips (Standardanker mit UIParent als Besitzer: Einheiten und Objekte der Spielwelt)
 --                        am Mauszeiger statt in der Ecke: "cursor", "cursorLeft", "cursorRight"; "default" = Blizzard.
 --                        Post-Hook auf GameTooltip_SetDefaultAnchor (SharedTooltipTemplates.lua in allen Clients,
@@ -34,6 +36,7 @@ ns.RegisterDefaults({
     tooltipHideInCombat = false,
     tooltipKillsToLevel = false,
     tooltipKillCount = false,
+    tooltipBossKills = true,
     tooltipGuildRank = false,
     tooltipScale = 1,
     tooltipAnchor = "default",
@@ -104,6 +107,27 @@ function Tooltip.KillCountLine(unit)
   return string.format(L.TOOLTIP_KILL_COUNT, ns.Format.Number(count))
 end
 
+-- Zeile "23-mal besiegt · schnellster Kill 7:41 (alle Charaktere: 61)" für Bosse (GUID -> NPC-ID -> Boss), sonst nil.
+-- Geheime GUIDs und Gegner, die kein Boss sind oder noch nie fielen, bekommen keine Zeile.
+function Tooltip.BossKillsLine(unit)
+  local guid = UnitGUID(unit)
+  local npcID = readable(guid) and ns.InstanceBosses.NpcIDOf(guid)
+  local boss = npcID and ns.BossKills.EncounterOfNpc(npcID)
+  local count = boss and ns.BossKills.Count(boss) or 0
+  if count == 0 then return nil end
+  local fastest = ns.BossKills.Fastest(boss)
+  local text = fastest and string.format(L.TOOLTIP_BOSS_KILLS_FASTEST, ns.Format.Number(count), ns.Format.Duration(fastest))
+    or string.format(L.TOOLTIP_BOSS_KILLS, ns.Format.Number(count))
+  local all = ns.BossKills.CountAll(boss)
+  if all > count then text = text .. string.format(L.TOOLTIP_BOSS_KILLS_ALL, ns.Format.Number(all)) end
+  return text
+end
+
+-- Zeile mit Umbruch, damit lange Texte den Tooltip nicht über den Bildschirm verbreitern
+local function addWrapped(tooltip, text, color)
+  tooltip:AddLine(text, color[1], color[2], color[3], true)
+end
+
 local function onUnitTooltip(tooltip)
   if tooltip ~= GameTooltip or not ns.db then return end
   local unit = unitOf(tooltip)
@@ -116,24 +140,29 @@ local function onUnitTooltip(tooltip)
   if ns.db.tooltipGuildRank and readable(isPlayer) and isPlayer then Tooltip.AddGuildRank(tooltip, unit) end
   if ns.db.tooltipTarget then
     local text, color = Tooltip.TargetLine(unit)
-    if text then tooltip:AddLine(text, unpack(color)) end
+    if text then addWrapped(tooltip, text, color) end
   end
   -- Spieler bekommen keine Kills-Zeile: gar nicht erst rechnen und loggen (Roadmap 400)
   if ns.db.tooltipKillsToLevel and not (readable(isPlayer) and isPlayer) then
     local text, color = Tooltip.KillsLine(unit)
-    if text then tooltip:AddLine(text, unpack(color)) end
+    if text then addWrapped(tooltip, text, color) end
     if ns.DebugActive() then
       local name = UnitName(unit)
       ns.DebugOnChange("tooltip", "killsLine", "kills line for %s (level %s): %s", name, UnitLevel(unit), text)
     end
   end
-  if ns.db.tooltipKillCount and readable(isPlayer) and not isPlayer then
-    local text = Tooltip.KillCountLine(unit)
-    if text then tooltip:AddLine(text, unpack(NEUTRAL_COLOR)) end
+  if readable(isPlayer) and not isPlayer then
+    local bossText = ns.db.tooltipBossKills and Tooltip.BossKillsLine(unit)
+    if bossText then
+      addWrapped(tooltip, bossText, NEUTRAL_COLOR)
+    elseif ns.db.tooltipKillCount then  -- bei Bossen nur die Boss-Zeile, nie beide
+      local text = Tooltip.KillCountLine(unit)
+      if text then addWrapped(tooltip, text, NEUTRAL_COLOR) end
+    end
   end
   if ns.db.questLearning then
     local text = Tooltip.LearnedQuestLine(unit)
-    if text then tooltip:AddLine(text, unpack(QUEST_COLOR)) end
+    if text then addWrapped(tooltip, text, QUEST_COLOR) end
   end
   if ns.db.dungeonQuestGivers then ns.DungeonQuestGivers.AddUnitLines(tooltip, unit) end
   if ns.db.bagHints then ns.BagQuestMarks.AddUnitLines(tooltip, unit) end
@@ -243,7 +272,7 @@ ns.RegisterApply(function(db)
   if Tooltip.ANCHORS[db.tooltipAnchor] then hookAnchor() end
   Tooltip.ApplyScale(db.tooltipScale)
   if db.tooltipClassColors or db.tooltipTarget or db.tooltipGuildRank or db.tooltipHideInCombat or db.tooltipKillsToLevel
-    or db.tooltipKillCount or db.questLearning or (db.dungeonQuestGivers and ns.DungeonQuestGivers.IsAvailable())
+    or db.tooltipKillCount or db.tooltipBossKills or db.questLearning or (db.dungeonQuestGivers and ns.DungeonQuestGivers.IsAvailable())
     or (db.bagHints and ns.BagQuestMarks.IsAvailable())
     or (db.tooltipMechanics and ns.MechanicTips.IsAvailable()) then
     hook()

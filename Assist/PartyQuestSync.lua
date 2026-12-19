@@ -319,7 +319,7 @@ function PartyQuestSync.AppendToTooltip(tooltip, questID)
   local lines = PartyQuestSync.TooltipLines(questID)
   if not lines or #lines == 0 then return end
   for _, line in ipairs(lines) do
-    tooltip:AddLine(line, 0.6, 0.8, 1)
+    tooltip:AddLine(line, 0.6, 0.8, 1, true)
   end
   if tooltip.Show then tooltip:Show() end
 end

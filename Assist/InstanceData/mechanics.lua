@@ -2680,7 +2680,8 @@ for npcID, list in pairs(ns.Mechanics) do
   if #list == 0 then ns.Mechanics[npcID] = nil end
 end
 
--- Dungeon Guide: ns.MechanicGuide = { [Karten-ID] = { bosses = { { NPC-ID, Name }, ... }, trash = { ... } } }
+-- Dungeon Guide: ns.MechanicGuide = { [Karten-ID] = { bosses = { { NPC-ID, Name }, ... }, trash = { ... },
+--   parts = { { "Recherche-Datei", { NPC-ID, ... } }, ... } } }; parts nur bei Karten aus mehreren Dateien (Flügel)
 ns.MechanicGuide = {
   [33] = {
     bosses = { { 3914, "Rethilgore" }, { 3886, "Razorclaw the Butcher" }, { 3887, "Baron Silverlaine" }, { 4278, "Commander Springvale" }, { 4279, "Odo the Blindwatcher" }, { 4274, "Fenrus the Devourer" }, { 3927, "Wolf Master Nandos" }, { 4275, "Archmage Arugal" }, },
@@ -2725,6 +2726,12 @@ ns.MechanicGuide = {
   [189] = {
     bosses = { { 3975, "Herod" }, { 4542, "High Inquisitor Fairbanks" }, { 3976, "Scarlet Commander Mograine" }, { 3977, "High Inquisitor Whitemane" }, { 3983, "Interrogator Vishas" }, { 4543, "Bloodmage Thalnos" }, { 3974, "Houndmaster Loksey" }, { 6487, "Arcanist Doan" }, },
     trash = { { 4297, "Scarlet Conjuror" }, { 4292, "Scarlet Protector" }, { 4295, "Scarlet Myrmidon" }, { 4303, "Scarlet Abbot" }, { 4294, "Scarlet Sorcerer" }, { 4300, "Scarlet Wizard" }, { 4302, "Scarlet Champion" }, { 6427, "Haunting Phantasm" }, { 6426, "Anguished Dead" }, { 4306, "Scarlet Torturer" }, { 4293, "Scarlet Scryer" }, { 4299, "Scarlet Chaplain" }, { 4296, "Scarlet Adept" }, { 4291, "Scarlet Diviner" }, { 4288, "Scarlet Beastmaster" }, { 4287, "Scarlet Gallant" }, { 4540, "Scarlet Monk" }, },
+    parts = {
+      { "Scarlet Monastery: Armory", { 3975, 4297, 4292, 4295, } },
+      { "Scarlet Monastery: Cathedral", { 4542, 3976, 3977, 4303, 4294, 4300, 4302, } },
+      { "Scarlet Monastery: Graveyard", { 3983, 4543, 6427, 6426, 4306, 4293, } },
+      { "Scarlet Monastery: Library", { 3974, 6487, 4299, 4296, 4291, 4288, 4287, 4540, } },
+    },
   },
   [209] = {
     bosses = { { 8127, "Antu'sul" }, { 7272, "Theka the Martyr" }, { 7271, "Witch Doctor Zum'rah" }, { 7274, "Sandfury Executioner" }, { 7796, "Nekrum Gutchewer" }, { 7275, "Shadowpriest Sezz'ziz" }, { 7273, "Gahz'rilla" }, { 7795, "Hydromancer Velratha" }, { 7797, "Ruuzlu" }, { 7267, "Chief Ukorz Sandscalp" }, { 7604, "Sergeant Bly" }, },
@@ -2733,6 +2740,10 @@ ns.MechanicGuide = {
   [229] = {
     bosses = { { 9196, "Highlord Omokk" }, { 9236, "Shadow Hunter Vosh'gajin" }, { 9237, "War Master Voone" }, { 16080, "Mor Grayhoof" }, { 10596, "Mother Smolderweb" }, { 10584, "Urok Doomhowl" }, { 9736, "Quartermaster Zigris" }, { 10220, "Halycon" }, { 10268, "Gizrul the Slavener" }, { 9568, "Overlord Wyrmthalak" }, { 9816, "Pyroguard Emberseer" }, { 10264, "Solakar Flamewreath" }, { 10899, "Goraluk Anvilcrack" }, { 10429, "Warchief Rend Blackhand" }, { 10339, "Gyth" }, { 10430, "The Beast" }, { 16042, "Lord Valthalak" }, { 10363, "General Drakkisath" }, },
     trash = { { 9217, "Spirestone Lord Magus" }, { 10263, "Burning Felguard" }, { 9596, "Bannok Grimaxe" }, { 10376, "Crystal Fang" }, { 9718, "Ghok Bashguud" }, { 9257, "Scarshield Warlock" }, { 9098, "Scarshield Spellbinder" }, { 9258, "Scarshield Raider" }, { 9240, "Smolderthorn Shadow Priest" }, { 9266, "Smolderthorn Witch Doctor" }, { 9263, "Firebrand Dreadweaver" }, { 9262, "Firebrand Invoker" }, { 9264, "Firebrand Pyromancer" }, { 9693, "Bloodaxe Evoker" }, { 9717, "Bloodaxe Summoner" }, { 9198, "Spirestone Mystic" }, { 9201, "Spirestone Ogre Magus" }, { 10374, "Spire Spider" }, { 10509, "Jed Runewatcher" }, { 9818, "Blackhand Summoner" }, { 9817, "Blackhand Dreadweaver" }, { 9819, "Blackhand Veteran" }, { 10316, "Blackhand Incarcerator" }, { 10318, "Blackhand Assassin" }, { 10742, "Blackhand Dragon Handler" }, { 10372, "Rage Talon Fire Tongue" }, { 10083, "Rage Talon Flamescale" }, { 10371, "Rage Talon Captain" }, { 10683, "Rookery Hatcher" }, { 10814, "Chromatic Elite Guard" }, { 9096, "Rage Talon Dragonspawn" }, },
+    parts = {
+      { "Lower Blackrock Spire", { 9217, 10263, 9196, 9236, 9237, 16080, 9596, 10596, 10376, 10584, 9736, 10220, 10268, 9718, 9568, 9257, 9098, 9258, 9240, 9266, 9263, 9262, 9264, 9693, 9717, 9198, 9201, 10374, } },
+      { "Upper Blackrock Spire", { 9816, 10264, 10509, 10899, 10429, 10339, 10430, 16042, 10363, 9818, 9817, 9819, 10316, 10318, 10742, 10372, 10083, 10371, 10683, 10814, 9096, } },
+    },
   },
   [230] = {
     bosses = { { 9025, "Lord Roccor" }, { 9018, "High Interrogator Gerstahn" }, { 9319, "Houndmaster Grebmar" }, { 9027, "Gorosh the Dervish" }, { 9028, "Grizzle" }, { 9029, "Eviscerator" }, { 9030, "Ok'thor the Breaker" }, { 9031, "Anub'shiah" }, { 9032, "Hedrum the Creeper" }, { 9024, "Pyromancer Loregrain" }, { 9041, "Warder Stilgiss" }, { 9476, "Watchman Doomgrip" }, { 9056, "Fineous Darkvire" }, { 9017, "Lord Incendius" }, { 9016, "Bael'Gar" }, { 9033, "General Angerforge" }, { 8983, "Golem Lord Argelmach" }, { 9537, "Hurley Blackbreath" }, { 9502, "Phalanx" }, { 9499, "Plugger Spazzring" }, { 9156, "Ambassador Flamelash" }, { 9039, "The Seven" }, { 9938, "Magmus" }, { 8929, "Princess Moira Bronzebeard" }, { 9019, "Emperor Dagran Thaurissan" }, },

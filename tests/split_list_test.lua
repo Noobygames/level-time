@@ -32,7 +32,7 @@ expect("nur vorhandene Level", #SplitList.BuildLines(), 5)
 addon.Frames.SetScale("main", 1.5)
 expect("Größe wie Fenster", list:GetScale(), 1.5)
 addon.Set("windowBackground", "green")
-expect("Chroma wie Fenster", list._backdropColor[2], 1)
+expect("Chroma wie Fenster", list.themeParts.background._colorTexture[2], 1)
 
 -- Anzeige rendert ohne Fehler und lässt sich ausschalten
 list._scripts.OnUpdate(list, 1)

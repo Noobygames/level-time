@@ -32,6 +32,13 @@ expect("erste graue", gray[1].questID, 1)
 
 -- Knopf am Questlog mit Anzahl
 addon.Set("questCleanupButton", true)
+-- Langer Text (fr/es): Knopf wächst nicht über die Höchstbreite
+local cleanupButton = wow.findFrame(function(frame) return frame._text == string.format(L.QUEST_CLEANUP_BUTTON, 2) end)
+L.QUEST_CLEANUP_BUTTON = string.rep("Misiones grises ", 8) .. "(%d)"
+addon.Set("questCleanupButton", false)
+addon.Set("questCleanupButton", true)
+cleanupButton = cleanupButton or wow.findFrame(function(frame) return frame._text == string.format(L.QUEST_CLEANUP_BUTTON, 2) end)
+expectTrue("Knopf nicht breiter als die Höchstbreite", cleanupButton ~= nil and cleanupButton:GetWidth() <= 220)
 -- Klick: nur Rückfrage, noch nichts abgebrochen
 wow.popup = nil
 expectTrue("Knopf mit Anzahl", wow.click(string.format(L.QUEST_CLEANUP_BUTTON, 2)))

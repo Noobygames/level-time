@@ -104,7 +104,7 @@ showTooltip = function(pin, point)
     if index > 1 then GameTooltip:AddLine(" ") end
     GameTooltip:AddLine(ns.InstanceInfo.MapName(mapID), unpack(TITLE_COLOR))
     local description = ns.InstanceInfo.Describe(mapID)
-    if description then GameTooltip:AddLine(description, unpack(TEXT_COLOR)) end
+    if description then GameTooltip:AddLine(description, TEXT_COLOR[1], TEXT_COLOR[2], TEXT_COLOR[3], true) end
     addQuestLines(GameTooltip, mapID)
     ns.Attunements.AddLines(GameTooltip, mapID)
     ns.BossLoot.AddLines(GameTooltip, ns.BossLoot.ForInstance(mapID), reload)

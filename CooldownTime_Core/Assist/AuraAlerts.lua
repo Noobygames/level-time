@@ -462,7 +462,7 @@ end
 
 -- Standardlagen der vier Anzeigen untereinander, ohne Überlappung bei Größe 1: Stapel-Aura 256 hoch um die Mitte
 -- (±128), darüber mit 16 Abstand die Alarme (Symbol 56; Platz für ihr Leuchten), darunter mit je 8 Abstand
--- Abklingzeiten (32) und Aura-Leiste (bis zwei Zeilen, 68)
+-- Aura-Leiste (eine Zeile, 32) und Abklingzeiten (Kern 40 plus Nebenzeile 32)
 ns.Frames.Register({
   id = "alerts", frame = anchor, label = "CT_ALERTS_FRAME", default = { "CENTER", "CENTER", 0, 172 },
   preview = function(on) AuraAlerts.Preview(on) end,

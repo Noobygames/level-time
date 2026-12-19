@@ -1,45 +1,48 @@
 -- Schiffe und Zeppeline (Roadmap 440, Einstellung transportTimers, nicht in Retail): lernt aus eigenen Fahrten, wann
 -- ein Transport an einem Anleger abfährt. Es gibt in keinem Client eine Abfahrtszeit-API, und die Annahme "feste
 -- Schleifen, 3-5 Minuten, gleicher Takt seit dem Serverstart" ist UNGEPRÜFT. Darum steckt keine Zahl im Code, die
--- nicht beobachtet wurde; die Tabelle ROUTES nennt nur bekannte Strecken (Quelle: method.gg "All Travel Routes in WoW
--- Forever" und warcraft.wiki.gg "Travel guide to zeppelins and boats") und hat bewusst keine Periode, solange es keine
--- belastbare Quelle gibt (NauticusClassic-Daten waren nicht abrufbar). Perioden, Anleger und Phase werden gelernt.
+-- nicht beobachtet wurde. Perioden und Phase werden gelernt (oder aus den Spieldaten geschätzt).
+--
+-- Anleger sind Halte der Spieldaten (LT-806, Assist/TransportPaths.lua, TaxiPath-Halte): eine Position gilt nur als
+-- Anleger, wenn sie innerhalb TransportPaths.MATCH_YARDS eines Halts liegt. Das schließt Reittiere, Aufzüge und Flüge
+-- aus. Schlüssel eines Anlegers: "Pfad:Halt-Index" (zwei Anleger in einer Zone bleiben getrennt), einer Strecke:
+-- "Pfad:von>nach" mit den Halt-Indizes.
 --
 -- Beobachtung einer Fahrt (Zustandsautomat im Ein-Sekunden-Takt, ns.Every):
---   1. Stehen: Der Spieler steht (IsPlayerMoving false, nicht im Flug, nicht tot, keine Instanz) auf der Karte: die
---      Stehposition gilt als möglicher Anleger.
+--   1. Stehen: Der Spieler steht (IsPlayerMoving false, nicht im Flug, nicht tot, keine Instanz): die Stehposition und
+--      die Halte in ihrer Reichweite werden gemerkt.
 --   2. Abfahrt: Steht er weiter still und die Kartenposition ändert sich dauerhaft (> DEPART_DISTANCE), fährt der
---      Transport los. Dieser Zeitpunkt (Serverzeit) ist ein Punkt im Takt der Strecke.
---   3. Ankunft: Der Spieler steht und die Position bleibt STAND_MIN_SECONDS ruhig (angelegt) auf einer möglichen
---      Zielkarte: zwischen Kontinenten (PLAYER_LEAVING_WORLD zeigt das Ladebild) jede andere Karte, auf demselben
---      Kontinent mind. SAME_MAP_MIN_RIDE Sekunden unterwegs und >= SAME_MAP_MIN_DISTANCE vom Abfahrtsort (ungeprüft in
---      Forever). Das gibt die Fahrzeit rideTime von Anleger zu Anleger und daraus über die Spieldaten eine geschätzte
---      Periode, mit der auch Fahrten im Stundenabstand die genaue Periode ergeben (Roadmap 482).
--- Eine Fahrt wird nur gespeichert, wenn Start- und Zielanleger verschiedene Karten-Namen haben und sie höchstens
--- MAX_RIDE_SECONDS dauerte.
+--      Transport los, aber nur, wenn die Stehposition an einem Halt lag. Dieser Zeitpunkt (Serverzeit) ist ein Punkt im
+--      Takt der Strecke.
+--   3. Ankunft: Der Spieler steht und die Position bleibt STAND_MIN_SECONDS ruhig (angelegt) an einem anderen Halt
+--      DESSELBEN Pfads, frühestens SAME_MAP_MIN_RIDE Sekunden nach der Abfahrt. Das gibt die Fahrzeit rideTime von
+--      Anleger zu Anleger und daraus über die Spieldaten eine geschätzte Periode (Roadmap 482).
+--   Taxi, Tod und Instanzen brechen die laufende Fahrt ab, ebenso MAX_RIDE_SECONDS.
+-- Bei jeder Ankunft steht im Debug-Log, wie nah die Vorhersage an der beobachteten Abfahrt lag.
 --
--- Speicher: LevelTimerStatsDB.transports[Flavor][Realm] = { docks = { [Name] = { mapID, x, y, npcIds = {...} } },
--- routes = { ["Von>Nach"] = { from, to, kind, syncAt, period, samples = { Abfahrten... }, rideTime, sharedAt } } }
--- (das alte Feld travel maß nur bis zum Ladebild und wird ignoriert).
--- Namen sind die Kartennamen in der Clientsprache (geteilte Daten passen daher nur zwischen gleichen Sprachen).
+-- Speicher: LevelTimerStatsDB.transports[Flavor][Realm] = { version, docks = { ["Pfad:Index"] = { mapID, x, y, name,
+-- npcIds = {...} } }, routes = { ["Pfad:von>nach"] = { path, from, to, kind, syncAt, period, samples = { Abfahrten... },
+-- rideTime, sharedAt } } }. name ist der Kartenname in der Clientsprache. Daten der alten Namensschlüssel (version
+-- fehlt) setzt Transports.Migrate beim Einloggen um; was keinem Pfad zuzuordnen ist, entfällt.
 -- Takt: period aus den Abfahrten (Abstände sind Vielfache der Periode, Median je Zyklus), Vorhersage
 -- nächste Abfahrt = syncAt + k * period >= jetzt. Ohne Periode: "unbekannt".
--- Teilen: Addon-Nachrichten wie Speedrun/FriendRace.lua (eigenes Präfix, Warteschlange, GroupChat.Locked).
--- Gesendet wird nach jeder eigenen Fahrt sowie ein Abgleich aller frischen Phasen (jünger als SHARE_MAX_AGE, auch
--- geteilte) beim Einloggen (Gruppe, Gilde) und wenn die Gruppe wächst (neue Mitglieder kennen sie sonst nicht).
--- Spieldaten (Roadmap 459, Assist/TransportPaths.lua): Sobald eine Strecke des Realms eine Periode hat, liefern die
--- Rundkurse Periode und Fahrzeit jeder zugeordneten Strecke; eine beobachtete Abfahrt gibt auch der Gegenrichtung
--- ihre Phase (Abfahrt + Fahrzeit + Liegezeit am Ziel). Gelernte Werte gehen vor.
+-- Teilen: Addon-Nachrichten wie Speedrun/FriendRace.lua (eigenes Präfix, Warteschlange, GroupChat.Locked), sprachfrei:
+-- "Q:<Pfad>:<von>:<nach>:<Serverzeit>:<Periode>". Gesendet wird nach jeder eigenen Fahrt sowie ein Abgleich aller
+-- frischen Phasen (jünger als SHARE_MAX_AGE, auch geteilte) beim Einloggen (Gruppe, Gilde) und wenn die Gruppe wächst.
+-- Spieldaten (Roadmap 459): Sobald eine Strecke des Realms eine Periode hat, liefern die Rundkurse Periode und Fahrzeit
+-- jeder Strecke; eine beobachtete Abfahrt gibt auch der Gegenrichtung ihre Phase (Abfahrt + Fahrzeit + Liegezeit am
+-- Ziel). Gelernte Werte gehen vor.
 local _, ns = ...
 
 local Transports = {
   PREFIX = ns.ADDON_ID .. "T",
+  DATA_VERSION = 2,             -- Schlüsselformat der gespeicherten Daten (1 = Zonennamen)
   DOCK_RADIUS = 0.03,           -- Karten-Einheiten (0..1): ab hier gilt man als am Anleger
+  DOCK_MOVED = 0.002,           -- so weit weg gilt ein gelernter Anleger als verschoben
   DEPART_DISTANCE = 0.006,      -- so weit muss sich ein stehender Spieler bewegen, damit es eine Abfahrt ist
   DEPART_MAX_STEP = 0.05,       -- ein größerer Sprung in einer Sekunde ist keine Abfahrt (Teleport, Karte gewechselt)
   STAND_MIN_SECONDS = 3,        -- so lange muss die Stehposition ruhig sein, bevor eine Bewegung als Abfahrt zählt
-  SAME_MAP_MIN_RIDE = 40,       -- Sekunden: früheste Ankunft auf derselben Karte
-  SAME_MAP_MIN_DISTANCE = 0.03,
+  SAME_MAP_MIN_RIDE = 40,       -- Sekunden: früheste Ankunft
   MAX_RIDE_SECONDS = 900,
   MIN_PERIOD = 60,              -- Grenzen für eine glaubwürdige Periode (Sekunden)
   MAX_PERIOD = 1800,
@@ -49,31 +52,10 @@ local Transports = {
   MAX_SAMPLES = 8,
   SHARE_MAX_AGE = 2 * 86400,    -- geteilte Phasen älter als 2 Tage zählen nicht
   SHARE_MAX_FUTURE = 60,
-  MAX_NAME = 40,
   MAX_QUEUE = 40,              -- reicht für einen Abgleich aller Strecken an Gruppe und Gilde
   SEND_INTERVAL = 1,
 }
 ns.Transports = Transports
-
--- Bekannte Strecken (nur Namen und Art; period = nil heißt: nur lernen). Quellen siehe Dateikopf, alle Strecken
--- stehen für WoW Forever laut method.gg; "ungeprüft in Forever" gilt für alles, bis jemand sie dort fährt.
--- Kartennamen wie der Client sie liefert (englisch); in anderen Sprachen greift nur das Lernen.
-Transports.ROUTES = {
-  { from = "Orgrimmar", to = "Tirisfal Glades", kind = "zeppelin" },
-  { from = "Tirisfal Glades", to = "Orgrimmar", kind = "zeppelin" },
-  { from = "Orgrimmar", to = "Stranglethorn Vale", kind = "zeppelin" },
-  { from = "Stranglethorn Vale", to = "Orgrimmar", kind = "zeppelin" },
-  { from = "Tirisfal Glades", to = "Stranglethorn Vale", kind = "zeppelin" },
-  { from = "Stranglethorn Vale", to = "Tirisfal Glades", kind = "zeppelin" },
-  { from = "The Barrens", to = "Stranglethorn Vale", kind = "boat" },   -- Ratchet <> Booty Bay
-  { from = "Stranglethorn Vale", to = "The Barrens", kind = "boat" },
-  { from = "Darkshore", to = "Wetlands", kind = "boat" },               -- Auberdine <> Menethil
-  { from = "Wetlands", to = "Darkshore", kind = "boat" },
-  { from = "Wetlands", to = "Dustwallow Marsh", kind = "boat" },        -- Menethil <> Theramore
-  { from = "Dustwallow Marsh", to = "Wetlands", kind = "boat" },
-  { from = "Teldrassil", to = "Darkshore", kind = "boat" },             -- Rut'theran <> Auberdine
-  { from = "Darkshore", to = "Teldrassil", kind = "boat" },
-}
 
 -- Bekannte Zeppelinmeister (NPC-IDs laut Wowhead Classic, Titel "Zeppelin Master"; Boote haben in Classic keinen
 -- Meister): Durotar 9564 Frezza, 12136 Snurk Bucksquick; Tirisfal 3150 Hin Denburg, 9566 Zapetta; Schlingendorntal
@@ -84,7 +66,6 @@ Transports.ROUTES = {
 Transports.KNOWN_MASTERS = { [3149] = true, [3150] = true, [9564] = true, [9566] = true, [12136] = true,
   [12137] = true }
 
-local KIND_UNKNOWN = "unknown"
 local notMasters = {}  -- NPC-IDs mit gelesenem Titel, der kein Meistertitel ist (Sitzung; spart Tooltip-Abfragen)
 -- Kartentyp Zone (Enum.UIMapType, Retail und Classic); Kontinent- und Weltkarten taugen nicht als Anleger
 local MAP_TYPE_ZONE = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
@@ -96,6 +77,7 @@ local function isCoarseMap(info)
   return mapType < MAP_TYPE_ZONE
 end
 local queue = ns.GroupChat.NewAddonQueue(Transports.PREFIX, Transports.MAX_QUEUE, "transport")
+
 
 ---------------------------------------------------------------------------
 -- Speicher
@@ -111,33 +93,19 @@ function Transports.Data()
   all[flavor] = all[flavor] or {}
   local realm = all[flavor][realmKey()]
   if not realm then
-    realm = { docks = {}, routes = {} }
+    realm = { docks = {}, routes = {}, version = Transports.DATA_VERSION }
     all[flavor][realmKey()] = realm
   end
   return realm
 end
 
--- Anleger auf Kontinentkarten (vor dem Fix gespeichert) samt ihren Strecken entfernen
-local function pruneCoarseDocks()
-  if not (C_Map and C_Map.GetMapInfo) then return end
-  local data = Transports.Data()
-  for name, dock in pairs(data.docks) do
-    if isCoarseMap(C_Map.GetMapInfo(dock.mapID)) then
-      ns.Debug("transport", "dropped dock %s (continent map %s)", name, dock.mapID)
-      data.docks[name] = nil
-      for key, route in pairs(data.routes) do
-        if route.from == name or route.to == name then data.routes[key] = nil end
-      end
-    end
-  end
-end
-
-ns.OnLogin(function()
-  if Transports.IsAvailable() then pruneCoarseDocks() end
-end)
+-- Zähler, der bei jeder Änderung von Anlegern oder Strecken steigt (Minimap baut ihre Pins dann neu auf)
+local revision = 0
+local function touch() revision = revision + 1 end
+function Transports.Revision() return revision end
 
 function Transports.IsAvailable()
-  return not ns.Client.IsRetail()
+  return not ns.Client.IsRetail() and ns.TransportPaths.IsAvailable()
 end
 
 function Transports.IsEnabled()
@@ -150,16 +118,89 @@ function Transports.Now()
   return time()
 end
 
-function Transports.RouteKey(from, to)
-  return from .. ">" .. to
+function Transports.StopKey(path, index)
+  return path .. ":" .. index
 end
 
-local function routeDefaults(from, to)
-  for _, route in ipairs(Transports.ROUTES) do
-    if route.from == from and route.to == to then return route end
+function Transports.RouteKey(path, from, to)
+  return path .. ":" .. from .. ">" .. to
+end
+
+-- Pfad-ID aus einem Anlegerschlüssel
+function Transports.PathOf(dockKey)
+  return tonumber((dockKey:match("^(%d+):")))
+end
+
+-- Kartenname des Anlegers (Clientsprache); "?" für einen Halt, an dem man noch nie stand (geteilte Strecke)
+function Transports.DockName(dockKey)
+  local dock = Transports.Data().docks[dockKey]
+  return dock and dock.name or "?"
+end
+
+-- "Von > Nach" einer Strecke
+function Transports.RouteName(route)
+  return Transports.DockName(Transports.StopKey(route.path, route.from)) .. " > "
+    .. Transports.DockName(Transports.StopKey(route.path, route.to))
+end
+
+local function newRoute(path, from, to)
+  return { path = path, from = from, to = to, kind = ns.TransportPaths.Kind(path), samples = {} }
+end
+
+-- Erster gemeinsamer Pfad zweier Haltelisten (StopsNear): Pfad, Index in der ersten, Index in der zweiten Liste
+local function commonPath(fromStops, toStops)
+  for _, to in ipairs(toStops) do
+    for _, from in ipairs(fromStops) do
+      if from.path == to.path and from.index ~= to.index then return to.path, from.index, to.index end
+    end
   end
   return nil
 end
+
+-- Alte Daten (Schlüssel = Zonenname) umsetzen: Strecken, deren Start und Ziel Halte eines Pfads sind, behalten Proben,
+-- Phase, Periode und Fahrzeit; alles andere entfällt. Anleger behalten ihre Transportmeister.
+local KEPT_ROUTE_FIELDS = { "samples", "syncAt", "period", "rideTime", "sharedAt" }
+
+local function adoptDock(docks, key, old, name)
+  if docks[key] then return end
+  local npcIds = {}
+  for _, id in ipairs(type(old.npcIds) == "table" and old.npcIds or {}) do npcIds[#npcIds + 1] = id end
+  docks[key] = { mapID = old.mapID, x = old.x, y = old.y, name = name, npcIds = npcIds }
+end
+
+local function stopsOf(dock)
+  if type(dock) ~= "table" then return {} end
+  return ns.TransportPaths.StopsNear(dock.mapID, dock.x, dock.y)
+end
+
+function Transports.Migrate()
+  local realm = Transports.Data()
+  if realm.version == Transports.DATA_VERSION or not ns.TransportPaths.IsAvailable() then return end
+  local oldDocks, oldRoutes = realm.docks, realm.routes
+  realm.docks, realm.routes, realm.version = {}, {}, Transports.DATA_VERSION
+  touch()
+  for oldKey, old in pairs(oldRoutes) do
+    local path, fromIndex, toIndex = commonPath(stopsOf(oldDocks[old.from]), stopsOf(oldDocks[old.to]))
+    if path then
+      local route = newRoute(path, fromIndex, toIndex)
+      for _, field in ipairs(KEPT_ROUTE_FIELDS) do route[field] = old[field] end
+      realm.routes[Transports.RouteKey(path, fromIndex, toIndex)] = route
+      adoptDock(realm.docks, Transports.StopKey(path, fromIndex), oldDocks[old.from], old.from)
+      adoptDock(realm.docks, Transports.StopKey(path, toIndex), oldDocks[old.to], old.to)
+      ns.Debug("transport", "migrated route %s to path %s (%s > %s)", oldKey, path, fromIndex, toIndex)
+    else
+      ns.Debug("transport", "dropped old route %s: no common path", oldKey)
+    end
+  end
+  for name, old in pairs(oldDocks) do
+    local first = stopsOf(old)[1]
+    if first then adoptDock(realm.docks, Transports.StopKey(first.path, first.index), old, name) end
+  end
+end
+
+ns.OnLogin(function()
+  if Transports.IsAvailable() then Transports.Migrate() end
+end)
 
 ---------------------------------------------------------------------------
 -- Position
@@ -187,24 +228,30 @@ local function distance(a, b)
   return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
 end
 
--- Anleger in Reichweite der Position (nächster) oder nil
+-- Gelernter Anleger in Reichweite der Position (nächster): Schlüssel, Anleger oder nil
 function Transports.NearestDock(position)
   if not position then return nil end
   local best, bestDistance
-  for name, dock in pairs(Transports.Data().docks) do
+  for key, dock in pairs(Transports.Data().docks) do
     local d = distance(position, dock)
-    if d <= Transports.DOCK_RADIUS and (not bestDistance or d < bestDistance) then best, bestDistance = name, d end
+    if d <= Transports.DOCK_RADIUS and (not bestDistance or d < bestDistance) then best, bestDistance = key, d end
   end
   return best, best and Transports.Data().docks[best]
 end
 
-local function rememberDock(position)
+-- Anleger am Halt (Position mit Feld index) anlegen oder nachführen (wandert er, steigt die Revision)
+local function rememberDock(key, position)
   local docks = Transports.Data().docks
-  local dock = docks[position.name]
-  if not dock or distance(position, dock) > Transports.DOCK_RADIUS then
-    dock = { mapID = position.mapID, x = position.x, y = position.y, npcIds = dock and dock.npcIds or {} }
-    docks[position.name] = dock
+  local dock = docks[key]
+  if not dock then
+    dock = { npcIds = {} }
+    docks[key] = dock
   end
+  if dock.mapID ~= position.mapID or distance(position, dock) > Transports.DOCK_MOVED then
+    dock.mapID, dock.x, dock.y = position.mapID, position.x, position.y
+    touch()
+  end
+  dock.name = position.name
   return dock
 end
 
@@ -240,18 +287,21 @@ function Transports.EstimatePeriod(samples, seed, maxCycles)
   return math.floor(period + 0.5)
 end
 
--- Periode: gelernt, sonst aus ROUTES, sonst die gelernte der Gegenrichtung (derselbe Rundkurs, exakt), zuletzt aus den
--- Spieldaten (geschätztes Tempo: der Fehler wächst mit der Zahl der Zyklen seit der Phase)
+-- Periode: gelernt, sonst die gelernte der Gegenrichtung (derselbe Rundkurs, exakt), zuletzt aus den Spieldaten
+-- (geschätztes Tempo: der Fehler wächst mit der Zahl der Zyklen seit der Phase)
+local function reverseOf(route)
+  return Transports.Data().routes[Transports.RouteKey(route.path, route.to, route.from)]
+end
+
 local function periodOf(route)
-  local known = routeDefaults(route.from, route.to)
-  local reverse = Transports.Data().routes[Transports.RouteKey(route.to, route.from)]
-  return route.period or (known and known.period) or (reverse and reverse.period) or ns.TransportPaths.Period(route)
+  local reverse = reverseOf(route)
+  return route.period or (reverse and reverse.period) or ns.TransportPaths.Period(route)
 end
 
 -- Phase (Serverzeit einer Abfahrt): eigene, sonst aus der Gegenrichtung über Fahrzeit und Liegezeit
 local function phaseOf(route)
   if route.syncAt then return route.syncAt end
-  local reverse = Transports.Data().routes[Transports.RouteKey(route.to, route.from)]
+  local reverse = reverseOf(route)
   if not (reverse and reverse.syncAt) then return nil end
   local travel, wait = ns.TransportPaths.Travel(reverse), ns.TransportPaths.WaitAtDestination(reverse)
   if not (travel and wait) then return nil end
@@ -263,27 +313,33 @@ local function travelOf(route)
   return ns.TransportPaths.Travel(route) or route.rideTime
 end
 
-local function newRoute(from, to)
-  local known = routeDefaults(from, to)
-  return { from = from, to = to, kind = known and known.kind or KIND_UNKNOWN, samples = {} }
+-- Vorhersage-Güte ins Log: so weit lag die beobachtete Abfahrt neben der vorhergesagten (Sekunden, + = später)
+local function logPrediction(route, departedAt)
+  local seconds, period = Transports.SecondsToDeparture(route, departedAt), periodOf(route)
+  if not (seconds and period) then
+    ns.Debug("transport", "no prediction for %s before this departure", Transports.RouteKey(route.path, route.from, route.to))
+    return
+  end
+  local predicted = departedAt + (seconds > period / 2 and seconds - period or seconds)
+  ns.Debug("transport", "predicted departure %s, observed %s, diff %s for %s", predicted, departedAt, departedAt - predicted,
+    Transports.RouteKey(route.path, route.from, route.to))
 end
 
--- Eine beobachtete Abfahrt (Serverzeit) einer Strecke verbuchen
-function Transports.Record(fromPosition, toPosition, departedAt, arrivedAt)
-  local fromName, toName = fromPosition.name, toPosition.name
-  if fromName == toName then return nil end
+-- Eine beobachtete Abfahrt (Serverzeit) einer Strecke verbuchen; from/to = Position mit Feld index (Halt auf dem Pfad)
+function Transports.Record(path, from, to, departedAt, arrivedAt)
+  if not ns.TransportPaths.IsValid(path, from.index, to.index) then return nil end
   local data = Transports.Data()
-  rememberDock(fromPosition)
-  rememberDock(toPosition)
-  local key = Transports.RouteKey(fromName, toName)
+  rememberDock(Transports.StopKey(path, from.index), from)
+  rememberDock(Transports.StopKey(path, to.index), to)
+  local key = Transports.RouteKey(path, from.index, to.index)
   local route = data.routes[key]
   if not route then
-    route = newRoute(fromName, toName)
+    route = newRoute(path, from.index, to.index)
     data.routes[key] = route
   end
   -- Gegenrichtung anlegen, damit ihre Phase aus den Spieldaten angezeigt wird
-  local reverseKey = Transports.RouteKey(toName, fromName)
-  if not data.routes[reverseKey] then data.routes[reverseKey] = newRoute(toName, fromName) end
+  if not reverseOf(route) then data.routes[Transports.RouteKey(path, to.index, from.index)] = newRoute(path, to.index, from.index) end
+  logPrediction(route, departedAt)
   -- Abfahrten, die kein Vielfaches ergeben, ersetzen die alte Liste (Neustart des Servers, Fahrplanwechsel)
   table.insert(route.samples, departedAt)
   table.sort(route.samples)
@@ -303,6 +359,7 @@ function Transports.Record(fromPosition, toPosition, departedAt, arrivedAt)
   route.syncAt, route.sharedAt = departedAt, nil
   ns.Debug("transport", "learned %s: departure %s, samples %s, period %s (estimate %s), ride time %s", key,
     departedAt, #route.samples, route.period or "unknown", estimate or "none", route.rideTime or "unknown")
+  touch()
   Transports.Share(route)
   return route
 end
@@ -327,24 +384,32 @@ function Transports.SecondsToArrival(route, now)
   local cycles = math.max(0, math.ceil((now - syncAt - travel) / period))
   return syncAt + travel + cycles * period - now
 end
-
--- Zeilen für einen Anleger: { { route, kind = "departs"|"arrives"|"unknown", seconds } ... }
-function Transports.LinesFor(dockName, now)
+-- Zeilen für einen Anleger (Schlüssel): { { route, kind = "departs"|"arrives"|"unknown", seconds } ... }
+function Transports.LinesFor(dockKey, now)
   local lines = {}
   for key, route in pairs(Transports.Data().routes) do
-    if route.from == dockName then
+    if Transports.StopKey(route.path, route.from) == dockKey then
       local seconds = Transports.SecondsToDeparture(route, now)
       -- Gegenrichtung ohne eigene Messung (bei Record angelegt) nur zeigen, wenn die Spieldaten eine Zeit liefern
       if seconds or #route.samples > 0 or route.syncAt then
         table.insert(lines, { key = key, route = route, kind = seconds and "departs" or "unknown", seconds = seconds })
       end
-    elseif route.to == dockName then
+    elseif Transports.StopKey(route.path, route.to) == dockKey then
       local seconds = Transports.SecondsToArrival(route, now)
       if seconds then table.insert(lines, { key = key, route = route, kind = "arrives", seconds = seconds }) end
     end
   end
   table.sort(lines, function(a, b) return a.key < b.key end)
   return lines
+end
+
+-- Pfade, für die irgendeine Strecke eine bekannte nächste Abfahrt hat: { [Pfad] = true }
+function Transports.CountdownPaths()
+  local found = {}
+  for _, route in pairs(Transports.Data().routes) do
+    if not found[route.path] and Transports.SecondsToDeparture(route) then found[route.path] = true end
+  end
+  return found
 end
 
 -- Anleger, an dem der Transportmeister mit dieser NPC-ID steht (oder nil)
@@ -417,21 +482,21 @@ end
 function Transports.MarkMaster(unit)
   local npcId = Transports.NpcId(UnitGUID(unit or "target"))
   if not npcId then return false, "no-npc" end
-  local name, dock = Transports.NearestDock(Transports.PlayerPosition())
-  if not name then return false, "no-dock" end
+  local key, dock = Transports.NearestDock(Transports.PlayerPosition())
+  if not key then return false, "no-dock" end
   for _, id in ipairs(dock.npcIds) do
-    if id == npcId then return true, name end
+    if id == npcId then return true, Transports.DockName(key) end
   end
   table.insert(dock.npcIds, npcId)
-  ns.Debug("transport", "master npc %s marked at dock %s", npcId, name)
-  return true, name
+  ns.Debug("transport", "master npc %s marked at dock %s", npcId, key)
+  return true, Transports.DockName(key)
 end
 
 ---------------------------------------------------------------------------
 -- Fahrt beobachten
 ---------------------------------------------------------------------------
-local standing   -- Stehposition { mapID, x, y, name, since }
-local ride       -- { from, departedAt, startedAt, leftAt, arrivalFrom }
+local standing   -- Stehposition { mapID, x, y, name, since, stops }
+local ride       -- { from = Stehposition, departedAt, startedAt, leftAt, still, moving }
 
 function Transports.Ride() return ride end
 
@@ -443,27 +508,37 @@ local function cannotObserve()
   return taxi == true or dead == true or instance == true
 end
 
+-- Position mit den Halten in ihrer Reichweite (stops) und dem Zeitpunkt, seit dem man dort steht
+local function standAt(position)
+  return { mapID = position.mapID, x = position.x, y = position.y, name = position.name, since = GetTime(),
+    stops = ns.TransportPaths.StopsNear(position.mapID, position.x, position.y) }
+end
+
+-- Position als Halt eines Pfads (Feld index) für Record
+local function atStop(position, index)
+  return setmetatable({ index = index }, { __index = position })
+end
+
+-- Ziel dieser Position? Ein anderer Halt desselben Pfads wie der Start, frühestens SAME_MAP_MIN_RIDE Sekunden nach
+-- der Abfahrt. Gibt Pfad, Start-Index, Ziel-Index zurück.
+local function destination(spot, elapsed)
+  if elapsed < Transports.SAME_MAP_MIN_RIDE then return nil end
+  spot.stops = spot.stops or ns.TransportPaths.StopsNear(spot.mapID, spot.x, spot.y)
+  return commonPath(ride.from.stops, spot.stops)
+end
+
 -- arrivedAt = Serverzeit des Anlegens am Ziel oder nil (unbekannt, dann keine Fahrzeit)
-local function finishRide(position, arrivedAt)
+local function finishRide(spot, arrivedAt, path, fromIndex, toIndex)
   local current = ride
   ride = nil
-  if position.name == current.from.name then
-    ns.Debug("transport", "ride from %s dropped: arrival on the same map", current.from.name)
-    return
-  end
-  ns.Debug("transport", "arrival at %s, docked at server time %s", position.name, arrivedAt or "unknown")
-  Transports.Record(current.from, position, current.departedAt, arrivedAt)
+  ns.Debug("transport", "arrival at %s (path %s stop %s), docked at server time %s", spot.name, path, toIndex,
+    arrivedAt or "unknown")
+  Transports.Record(path, atStop(current.from, fromIndex), atStop(spot, toIndex), current.departedAt, arrivedAt)
 end
 
--- Mögliches Ziel? Nach dem Ladebild jede andere Karte, ohne Ladebild genug Fahrzeit und Abstand zum Start
-local function atDestination(position, elapsed)
-  if ride.leftAt then return position.mapID ~= ride.from.mapID end
-  return elapsed >= Transports.SAME_MAP_MIN_RIDE and distance(position, ride.from) >= Transports.SAME_MAP_MIN_DISTANCE
-end
-
--- Ankunft: Spieler steht, Position bleibt STAND_MIN_SECONDS ruhig (Transport hat angelegt). So zählt die Fahrzeit von
--- Anleger zu Anleger und nicht bis zum Ladebild (danach fliegt der Zeppelin noch eine Weile). Läuft der Spieler vorher
--- los, gilt der letzte ruhige Punkt am Ziel, sonst die aktuelle Position ohne Ankunftszeit.
+-- Ankunft: Spieler steht, Position bleibt STAND_MIN_SECONDS ruhig (Transport hat angelegt) an einem Halt des Pfads. So
+-- zählt die Fahrzeit von Anleger zu Anleger und nicht bis zum Ladebild (danach fliegt der Zeppelin noch eine Weile).
+-- Läuft der Spieler vorher los, gilt der letzte ruhige Punkt am Ziel, sonst die aktuelle Position ohne Ankunftszeit.
 local function observeRide(position, moving)
   local elapsed = GetTime() - ride.startedAt
   if elapsed > Transports.MAX_RIDE_SECONDS then
@@ -472,11 +547,6 @@ local function observeRide(position, moving)
     return
   end
   if not position then return end
-  if ride.leftAt and position.mapID == ride.from.mapID then
-    ns.Debug("transport", "ride from %s dropped: same map after the loading screen", ride.from.name)
-    ride = nil
-    return
-  end
   -- Zeigt im Log, ob IsPlayerMoving auf dem fahrenden Transport true liefert (Check 222)
   if moving ~= ride.moving then
     ride.moving = moving
@@ -484,28 +554,37 @@ local function observeRide(position, moving)
   end
   local still = ride.still
   if moving then
-    if still and atDestination(still, elapsed) then finishRide(still, still.at)
-    elseif atDestination(position, elapsed) then finishRide(position, nil) end
+    if still then
+      local path, fromIndex, toIndex = destination(still, elapsed)
+      if path then return finishRide(still, still.at, path, fromIndex, toIndex) end
+    end
+    local path, fromIndex, toIndex = destination(position, elapsed)
+    if path then finishRide(position, nil, path, fromIndex, toIndex) end
     return
   end
   if not still or distance(position, still) > Transports.DEPART_DISTANCE then
-    ride.still = { mapID = position.mapID, x = position.x, y = position.y, name = position.name, since = GetTime(),
-      at = Transports.Now() }
-  elseif GetTime() - still.since >= Transports.STAND_MIN_SECONDS and atDestination(still, elapsed) then
-    finishRide(still, still.at)
+    ride.still = standAt(position)
+    ride.still.at = Transports.Now()
+  elseif GetTime() - still.since >= Transports.STAND_MIN_SECONDS then
+    local path, fromIndex, toIndex = destination(still, elapsed)
+    if path then finishRide(still, still.at, path, fromIndex, toIndex) end
   end
 end
 
 local function observe()
   if not Transports.IsEnabled() then standing, ride = nil, nil return end
-  if cannotObserve() then standing = nil return end
+  if cannotObserve() then
+    if ride then ns.Debug("transport", "ride from %s dropped: taxi, dead or instance", ride.from.name) end
+    standing, ride = nil, nil
+    return
+  end
   local position = Transports.PlayerPosition()
   local moving = IsPlayerMoving and IsPlayerMoving() == true
   if ride then observeRide(position, moving) return end
   if not position then return end
   if moving then standing = nil return end
   if not standing or standing.mapID ~= position.mapID then
-    standing = { mapID = position.mapID, x = position.x, y = position.y, name = position.name, since = GetTime() }
+    standing = standAt(position)
     return
   end
   local step = distance(position, standing)
@@ -514,8 +593,13 @@ local function observe()
   if step > Transports.DEPART_MAX_STEP or (step > Transports.DEPART_DISTANCE and not settled) then
     ns.Debug("transport", "no departure at %s: moved %s while standing %s s", position.name, step,
       GetTime() - standing.since)
-    standing = { mapID = position.mapID, x = position.x, y = position.y, name = position.name, since = GetTime() }
+    standing = standAt(position)
   elseif step > Transports.DEPART_DISTANCE then
+    if #standing.stops == 0 then
+      -- Kein Halt in Reichweite (Reittier, Aufzug, Fahrstuhl): keine Abfahrt
+      standing = standAt(position)
+      return
+    end
     ride = { from = standing, departedAt = Transports.Now() - 1, startedAt = GetTime() }
     ns.Debug("transport", "departure from %s at %.3f,%.3f (server time %s)", standing.name, standing.x, standing.y,
       ride.departedAt)
@@ -536,16 +620,12 @@ end)
 ---------------------------------------------------------------------------
 -- Teilen
 ---------------------------------------------------------------------------
-local function clean(name)
-  return type(name) == "string" and #name > 0 and #name <= Transports.MAX_NAME and not name:find("[:%c|]")
-end
-
 local enqueue, flush = queue.Push, queue.Flush
 
--- Nachricht "P:<von>:<nach>:<Serverzeit>:<Periode oder 0>"
+-- Nachricht "Q:<Pfad>:<von>:<nach>:<Serverzeit>:<Periode oder 0>" (Halt-Indizes, sprachfrei)
 local function messageFor(route)
-  if not (route.syncAt and clean(route.from) and clean(route.to)) then return nil end
-  return string.format("P:%s:%s:%d:%d", route.from, route.to, route.syncAt, route.period or 0)
+  if not (route.syncAt and route.path) then return nil end
+  return string.format("Q:%d:%d:%d:%d:%d", route.path, route.from, route.to, route.syncAt, route.period or 0)
 end
 
 local function shareEnabled()
@@ -578,21 +658,22 @@ function Transports.ShareAll(chatType)
 end
 
 
--- Fremde Phase prüfen und übernehmen. Gibt true zurück, wenn die Strecke geändert wurde.
+-- Fremde Phase prüfen und übernehmen. Gibt true zurück, wenn die Strecke geändert wurde. Neue Strecken nur für Pfade
+-- und Halte der Spieldaten: Fremde sollen die SavedVariables nicht aufblähen.
 function Transports.Receive(body)
-  local from, to, syncText, periodText = body:match("^([^:]+):([^:]+):(%d+):(%d+)$")
-  if not (from and clean(from) and clean(to)) or from == to then return false end
+  local pathText, fromText, toText, syncText, periodText = body:match("^(%d+):(%d+):(%d+):(%d+):(%d+)$")
+  if not pathText then return false end
+  local path, from, to = tonumber(pathText), tonumber(fromText), tonumber(toText)
+  if not ns.TransportPaths.IsValid(path, from, to) then return false end
   local syncAt, period = tonumber(syncText), tonumber(periodText)
   local now = Transports.Now()
   if syncAt > now + Transports.SHARE_MAX_FUTURE or syncAt < now - Transports.SHARE_MAX_AGE then return false end
   if period ~= 0 and (period < Transports.MIN_PERIOD or period > Transports.MAX_PERIOD) then return false end
   local data = Transports.Data()
-  local key = Transports.RouteKey(from, to)
+  local key = Transports.RouteKey(path, from, to)
   local route = data.routes[key]
   if not route then
-    -- Nur Strecken aus ROUTES neu anlegen: Fremde sollen die SavedVariables nicht aufblähen
-    if not routeDefaults(from, to) then return false end
-    route = newRoute(from, to)
+    route = newRoute(path, from, to)
     data.routes[key] = route
   end
   if route.syncAt and route.syncAt >= syncAt then return false end
@@ -602,6 +683,7 @@ function Transports.Receive(body)
   route.syncAt, route.sharedAt = syncAt, now
   -- Eine eigene Periode bleibt; eine fremde füllt nur die Lücke
   if not route.period and period ~= 0 then route.period = period end
+  touch()
   ns.Debug("transport", "shared phase for %s: %s, period %s", key, syncAt, route.period or "unknown")
   return true
 end
@@ -615,7 +697,7 @@ ns.RegisterEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
   if prefix ~= Transports.PREFIX or type(text) ~= "string" or type(sender) ~= "string" then return end
   if not shareEnabled() or ns.GroupChat.IsOwnSender(sender) then return end
   local kind, body = text:match("^(%u):(.*)$")
-  if kind == "P" then Transports.Receive(body) end
+  if kind == "Q" then Transports.Receive(body) end
 end)
 
 -- Gruppengröße beim letzten Abgleich: nur wenn sie wächst, wird erneut gesendet
@@ -647,7 +729,7 @@ ns.Every(Transports.SEND_INTERVAL, flush, function() return ns.db ~= nil and ns.
 ns.Database.RegisterDefaults({
   settings = {
     transportTimers = false,     -- Hauptschalter (nicht in Retail)
-    transportMinimap = true,     -- Beschriftung an der Minimap, solange man an einem Anleger steht
+    transportMinimap = true,     -- Anleger-Symbole mit Countdown auf der Minimap
     transportNameplate = true,   -- Text über dem Transportmeister (befreundete NPC-Namensplaketten nötig)
     transportTooltip = true,     -- Zeile im Tooltip des Transportmeisters
     transportShare = true,       -- Phasen mit Gruppe und Gilde teilen

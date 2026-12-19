@@ -16,11 +16,13 @@ local _, ns = ...
 local L = ns.L
 local Widgets = ns.Widgets
 local Theme = ns.Theme
+if ns.CORE_MISSING then return end  -- veraltete Basis (Core/Bootstrap.lua)
 local Format = ns.Format
 local InstanceBosses = ns.InstanceBosses
 local InstanceRuns = ns.InstanceRuns
 local InstanceRecap = ns.InstanceRecap
 local CreatureModel = ns.CreatureModel
+local RunDelta = ns.RunDelta
 
 ns.RegisterDefaults({ settings = { dungeonRecapAutoOpen = true } })
 
@@ -33,16 +35,16 @@ local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
 local GAP, SMALL_GAP = Widgets.GROUP_GAP, Widgets.LINE_GAP
 local CARD_PADDING = Widgets.CARD_PADDING
 local PORTRAIT_SIZE = 32
-local TAB_HEIGHT = 24
+local TAB_HEIGHT = 28
+local RESULT_HEIGHT = 80
 local SECTION_HEIGHT = 18
 local FOOTER_HEIGHT = Widgets.ROW_COMPACT
 local ROW_HEIGHT = Widgets.ROW_LIST
-local TILE_HEIGHT = 56
-local TILE_COLUMNS = 3
 local TILE_COUNT = 5
 local AWARD_COLUMNS = 2
-local AWARD_HEIGHT = 36
+local AWARD_HEIGHT = 48
 local ICON_SIZE = 24
+local AWARD_ICON_SIZE = 32
 local MARK_SIZE = 16
 local MAX_PLAYERS = 8
 local MAX_BOSS_ROWS = 12
@@ -51,13 +53,15 @@ local SCROLL_STEP = 40
 local UPDATE_INTERVAL = 2
 local SECONDS_PER_HOUR = 3600
 local ROW_ALPHA = 0.25
-local ARROW_SIZE = 14
-local ARROW_UP = "|TInterface\\Buttons\\Arrow-Up-Up:" .. ARROW_SIZE .. "|t"      -- besser als zuvor
-local ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:" .. ARROW_SIZE .. "|t"  -- schlechter als zuvor
 -- Symbol, das Blizzards Forever-UI selbst nutzt (Gruppensuche, Gemeinschaften); die Gruppenleiter-Krone wäre irreführend
 local MVP_TEXTURE = "Interface\\Icons\\Achievement_General_StayClassy"
 local BUTTON_PADDING = Widgets.BUTTON_TEXT_PADDING
 local COLUMN_COUNT = 4  -- Gruppe: Schaden, Heilung, Unterbrechungen, Tode
+local BAR_COLUMNS = 2  -- davon mit Balken: Schaden und Heilung
+local BAR_HEIGHT = 20
+local BOSS_PORTRAITS = 8  -- Porträts nur in den ersten Bosszeilen
+local DIFF_BAR_WIDTH = 64
+local MOB_BAR_WIDTH = 200
 
 local TAB_OVERVIEW, TAB_LOOT, TAB_GROUP, TAB_ENEMIES = "overview", "loot", "group", "enemies"
 local TABS = {
@@ -91,11 +95,9 @@ local function classColored(class, text)
     math.floor(color[3] * 255 + 0.5), text)
 end
 
--- Pfeil und Text in der Farbe der Abweichung: weniger = besser (▲ grün), mehr = schlechter (▼ rot), 0 neutral
+-- Pfeil und Text in der Farbe der Abweichung (RunDelta): weniger = besser (blau ▲), mehr = schlechter (orange ▼)
 local function deviation(delta, text)
-  if delta < 0 then return ARROW_UP .. " " .. colored("good", text) end
-  if delta > 0 then return ARROW_DOWN .. " " .. colored("bad", text) end
-  return colored("muted", text)
+  return RunDelta.Decorate(delta, text)
 end
 
 ---------------------------------------------------------------------------
@@ -111,26 +113,38 @@ panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 panel:Hide()
 table.insert(UISpecialFrames, panelName)  -- mit ESC schließen
 
--- Kopf wie im Klickdummy: Porträt, darüber Titel, darunter Infozeile; rechts Laufzeit und Abweichung, ganz rechts X
+-- Kopf 40 wie im Klickdummy: Porträt, Instanzname (Auslassung), darunter was passiert ist; ganz rechts X
 local header = Widgets.CreateWindowHeader(panel, "")
 local bossPortrait = CreatureModel.Create(header, PORTRAIT_SIZE)
 bossPortrait:SetPoint("LEFT", PADDING_X - SMALL_GAP, 0)
-local durationText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-durationText:SetPoint("RIGHT", header.close, "LEFT", -GAP, SMALL_GAP * 2)
-durationText:SetJustifyH("RIGHT")
-local deltaText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-deltaText:SetPoint("TOPRIGHT", durationText, "BOTTOMRIGHT", 0, 0)
-deltaText:SetJustifyH("RIGHT")
 header.title:ClearAllPoints()
 header.title:SetPoint("TOPLEFT", bossPortrait, "TOPRIGHT", GAP, 0)
-header.title:SetPoint("RIGHT", deltaText, "LEFT", -GAP, 0)
+header.title:SetPoint("RIGHT", header.close, "LEFT", -GAP, 0)
 header.title:SetJustifyH("LEFT")
 header.title:SetWordWrap(false)
-local infoText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local infoText = panel:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
 infoText:SetPoint("BOTTOMLEFT", bossPortrait, "BOTTOMRIGHT", GAP, 0)
-infoText:SetPoint("RIGHT", deltaText, "LEFT", -GAP, 0)
+infoText:SetPoint("RIGHT", header.close, "LEFT", -GAP, 0)
 infoText:SetJustifyH("LEFT")
 infoText:SetWordWrap(false)
+
+-- Ergebnisleiste auf jedem Reiter: Laufzeit, Marke ("Bestzeit" / "läuft") und Abstand links, fünf Kernwerte rechts
+local resultBar = CreateFrame("Frame", nil, panel)
+resultBar:SetPoint("TOPLEFT", 0, -HEADER_HEIGHT)
+resultBar:SetSize(WIDTH, RESULT_HEIGHT)
+local durationText = resultBar:CreateFontString(nil, "OVERLAY", Theme.Font("huge"))
+durationText:SetPoint("TOPLEFT", PADDING_X, -CARD_PADDING)
+durationText:SetTextColor(unpack(Theme.COLORS.text))
+local badge = Widgets.CreateOutlineBadge(resultBar)  -- Marke mit 1-px-Rahmen in der Farbe des Textes
+badge:SetPoint("LEFT", durationText, "RIGHT", GAP, 0)
+local deltaText = resultBar:CreateFontString(nil, "OVERLAY", Theme.Font("title"))
+deltaText:SetPoint("TOPLEFT", durationText, "BOTTOMLEFT", 0, -SMALL_GAP)
+deltaText:SetJustifyH("LEFT")
+local resultLine = resultBar:CreateTexture(nil, "ARTWORK")
+resultLine:SetColorTexture(Theme.RGB("divider"))
+resultLine:SetPoint("BOTTOMLEFT")
+resultLine:SetPoint("BOTTOMRIGHT")
+resultLine:SetHeight(1)
 
 local refresh
 local tabButtons = {}
@@ -143,7 +157,7 @@ for index, tab in ipairs(TABS) do
   tabButtons[index] = button
 end
 
-local TABS_TOP = HEADER_HEIGHT + GAP
+local TABS_TOP = HEADER_HEIGHT + RESULT_HEIGHT
 
 local body = Widgets.CreateScrollArea(panel, { step = SCROLL_STEP, keepInRange = true })
 body:SetPoint("TOPLEFT", PADDING_X, -TABS_TOP - TAB_HEIGHT - GAP)
@@ -222,34 +236,47 @@ local function fitColumns(rows, columnCount, cellOf)
   end
 end
 
--- Kachel (Beschriftung, Wert, Zusatz)
-local function createTile(page, index)
-  local tile = CreateFrame("Frame", nil, page, "BackdropTemplate")
-  local width = (BODY_WIDTH - (TILE_COLUMNS - 1) * GAP) / TILE_COLUMNS
-  tile:SetSize(width, TILE_HEIGHT)
-  local column, line = (index - 1) % TILE_COLUMNS, math.floor((index - 1) / TILE_COLUMNS)
-  tile:SetPoint("TOPLEFT", column * (width + GAP), -line * (TILE_HEIGHT + GAP))
-  Theme.RegisterCard(tile)
+-- Kernwert in der Ergebnisleiste (Beschriftung, Wert, Zusatz); x und Breite setzt layoutResult
+local function createTile(index)
+  local tile = CreateFrame("Frame", nil, resultBar)
   tile:EnableMouse(true)
+  tile:SetPoint("TOP", 0, -CARD_PADDING)
+  tile:SetHeight(RESULT_HEIGHT - 2 * CARD_PADDING)
   tile.label = createText(tile, "GameFontHighlightSmall")
-  tile.label:SetPoint("TOPLEFT", CARD_PADDING, -GAP)
-  tile.value = createText(tile, "GameFontHighlightLarge")
-  tile.value:SetPoint("LEFT", CARD_PADDING, 0)
+  tile.label:SetTextColor(Theme.RGB("labelText"))
+  tile.label:SetPoint("TOPLEFT", GAP, 0)
+  tile.label:SetPoint("RIGHT", -SMALL_GAP, 0)
+  tile.value = createText(tile, "GameFontHighlight")
+  tile.value:SetPoint("TOPLEFT", tile.label, "BOTTOMLEFT", 0, -SMALL_GAP)
+  tile.value:SetPoint("RIGHT", -SMALL_GAP, 0)
   tile.note = createText(tile, "GameFontHighlightSmall")
-  tile.note:SetPoint("BOTTOMLEFT", CARD_PADDING, GAP)
-  tile.note:SetPoint("RIGHT", -GAP, 0)
+  tile.note:SetPoint("TOPLEFT", tile.value, "BOTTOMLEFT", 0, -SMALL_GAP)
+  tile.note:SetPoint("RIGHT", -SMALL_GAP, 0)
+  if index > 1 then
+    tile.separator = tile:CreateTexture(nil, "ARTWORK")
+    tile.separator:SetColorTexture(Theme.RGB("divider"))
+    tile.separator:SetPoint("TOPLEFT")
+    tile.separator:SetPoint("BOTTOMLEFT")
+    tile.separator:SetWidth(1)
+  end
   Widgets.AttachTruncatedTooltip(tile, tile.note)
   return tile
 end
 
 local tiles = {}
-for index = 1, TILE_COUNT do tiles[index] = createTile(pages[TAB_OVERVIEW], index) end
-local TILES_HEIGHT = 2 * TILE_HEIGHT + GAP
+for index = 1, TILE_COUNT do tiles[index] = createTile(index) end
+
+-- Zeitachse der Übersicht (UI/RunTimeline.lua) unter ihrer Überschrift
+local axisTitle = createSection(pages[TAB_OVERVIEW])
+local timeline = ns.RunTimeline.Create(pages[TAB_OVERVIEW], BODY_WIDTH)
+local AXIS_TOP = SECTION_HEIGHT + SMALL_GAP
+local TIMELINE_HEIGHT = AXIS_TOP + ns.RunTimeline.HEIGHT
 
 local awardsTitle = createSection(pages[TAB_OVERVIEW])
-awardsTitle:SetPoint("TOPLEFT", 0, -TILES_HEIGHT - GAP)
-awardsTitle:SetPoint("TOPRIGHT", 0, -TILES_HEIGHT - GAP)
-local AWARDS_TOP = TILES_HEIGHT + GAP + SECTION_HEIGHT + SMALL_GAP
+awardsTitle:ClearAllPoints()
+awardsTitle:SetPoint("TOPLEFT", 0, -TIMELINE_HEIGHT - GAP)
+awardsTitle:SetPoint("TOPRIGHT", 0, -TIMELINE_HEIGHT - GAP)
+local AWARDS_TOP = TIMELINE_HEIGHT + GAP + SECTION_HEIGHT + SMALL_GAP
 
 local function createAwardRow(index)
   local page = pages[TAB_OVERVIEW]
@@ -261,13 +288,14 @@ local function createAwardRow(index)
   Theme.RegisterCard(row)
   row:EnableMouse(true)
   row.icon = row:CreateTexture(nil, "ARTWORK")
-  row.icon:SetSize(ICON_SIZE, ICON_SIZE)
+  row.icon:SetSize(AWARD_ICON_SIZE, AWARD_ICON_SIZE)
   row.icon:SetPoint("LEFT", GAP, 0)
   row.label = createText(row, "GameFontHighlightSmall")
-  row.label:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", GAP, 2)
+  row.label:SetTextColor(Theme.RGB("labelText"))
+  row.label:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", GAP, 0)
   row.label:SetPoint("RIGHT", -GAP, 0)
   row.text = createText(row, "GameFontHighlight")
-  row.text:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", GAP, -2)
+  row.text:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", GAP, 0)
   row.text:SetPoint("RIGHT", -GAP, 0)
   Widgets.AttachTooltip(row, function() return row.tipTitle end, function() return row.tipText end)
   return row
@@ -278,25 +306,8 @@ local awardRows = {}
 local noDataText = createText(pages[TAB_OVERVIEW], "GameFontHighlight")
 noDataText:SetWordWrap(true)
 
--- Reiter Beute: Abschnitte "Gewürfelt" und "Erhalten", je Gegenstand eine Zeile mit Gegenstands-Tooltip
-local lootRows, lootSections = {}, {}
-local lootEmptyText = createText(pages[TAB_LOOT], "GameFontHighlight")
-lootEmptyText:SetPoint("TOPLEFT")
-
-local function createLootRow(index)
-  local row = Widgets.CreateListRow(pages[TAB_LOOT], ROW_HEIGHT)
-  row:SetWidth(BODY_WIDTH)
-  row.text:SetWordWrap(false)
-  row:HookScript("OnEnter", function(self)
-    if not (self.link and self.link:find("|H", 1, true)) then return end  -- Platzhaltertexte ohne Link: kein Tooltip
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetHyperlink(self.link)
-    GameTooltip:Show()
-  end)
-  row:HookScript("OnLeave", function() GameTooltip:Hide() end)
-  lootRows[index] = row
-  return row
-end
+-- Reiter Beute: eine Liste, je Gegenstand eine Zeile (UI/RunLootList.lua)
+local lootList = ns.RunLootList.Create(pages[TAB_LOOT], BODY_WIDTH)
 
 -- Reiter Gruppe: Kopfzeile und Spielerzeilen
 local function createColumns(row, headerStyle)
@@ -345,6 +356,13 @@ local function createPlayerRow(index)
   row.portrait:SetSize(ICON_SIZE, ICON_SIZE)
   row.portrait:SetPoint("LEFT", 2 * GAP + MARK_SIZE, 0)
   Widgets.AttachTruncatedTooltip(row, row.name)
+  -- Balken hinter Schaden und Heilung (Füllung divider, Anteil am besten Wert der Gruppe)
+  row.bars = {}
+  for column = 1, BAR_COLUMNS do
+    row.bars[column] = row:CreateTexture(nil, "ARTWORK")
+    row.bars[column]:SetColorTexture(Theme.RGB("divider"))
+    row.bars[column]:SetHeight(BAR_HEIGHT)
+  end
   playerRows[index] = row
   return row
 end
@@ -354,20 +372,44 @@ local bossesTitle = createSection(pages[TAB_ENEMIES])
 local mobsTitle = createSection(pages[TAB_ENEMIES])
 local mobRows, bossRows = {}, {}
 
--- withFirst: Spalte mit der Boss-Zeit; Gegnerzeilen haben nur den Schaden rechts
+-- withFirst: Boss-Zeile mit Porträt, Split und Abstand samt Balken; sonst Gegner-Zeile mit Schaden auf einem Balken
 local function createListRow(rows, index, top, withFirst)
   local row = createRow(pages[TAB_ENEMIES], index, top)
   row.name = row.text
   row.second = createText(row, "GameFontHighlight", "RIGHT")
   row.second:SetPoint("RIGHT", -GAP, 0)
-  local nameRight = row.second
+  local nameRight, nameLeft = row.second, GAP
   if withFirst then
+    row.barBack = row:CreateTexture(nil, "ARTWORK")  -- Abstand als Balken: links blau = schneller, rechts orange = langsamer
+    row.barBack:SetColorTexture(Theme.RGB("surface"))
+    row.barBack:SetSize(DIFF_BAR_WIDTH, BAR_HEIGHT / 2)
+    row.barBack:SetPoint("RIGHT", -GAP, 0)
+    row.barFill = row:CreateTexture(nil, "ARTWORK", nil, 1)
+    row.barFill:SetHeight(BAR_HEIGHT / 2)
+    row.barMid = row:CreateTexture(nil, "ARTWORK", nil, 2)
+    row.barMid:SetColorTexture(Theme.RGB("border"))
+    row.barMid:SetSize(1, ROW_HEIGHT / 2)
+    row.barMid:SetPoint("CENTER", row.barBack, "CENTER")
+    row.second:ClearAllPoints()
+    row.second:SetPoint("RIGHT", row.barBack, "LEFT", -GAP, 0)
     row.first = createText(row, "GameFontHighlight", "RIGHT")
     row.first:SetPoint("RIGHT", row.second, "LEFT", -GAP, 0)
     nameRight = row.first
+    if index <= BOSS_PORTRAITS then
+      row.portrait = CreatureModel.Create(row, ICON_SIZE)
+      row.portrait:SetPoint("LEFT", GAP, 0)
+      nameLeft = 2 * GAP + ICON_SIZE
+    end
+  else
+    row.bar = row:CreateTexture(nil, "ARTWORK")  -- Schaden auf einem Balken (Füllung divider, Anteil am größten Wert)
+    row.bar:SetColorTexture(Theme.RGB("divider"))
+    row.bar:SetHeight(BAR_HEIGHT)
+    row.bar:SetPoint("RIGHT", -GAP, 0)
+    row.second:SetWidth(MOB_BAR_WIDTH - GAP)
+    row.second:SetPoint("RIGHT", -GAP - GAP / 2, 0)
   end
   row.name:ClearAllPoints()
-  row.name:SetPoint("LEFT", GAP, 0)
+  row.name:SetPoint("LEFT", nameLeft, 0)
   row.name:SetPoint("RIGHT", nameRight, "LEFT", -GAP, 0)
   Widgets.AttachTruncatedTooltip(row, row.name)
   rows[index] = row
@@ -407,25 +449,38 @@ local function latestCompleted(records)
   end
 end
 
+-- Kernwerte rechts neben Zeit und Abstand: so breit, wie die Leiste nach dem linken Block noch Platz hat
+local function layoutResult()
+  local left = math.max(durationText:GetStringWidth() + (badge:IsShown() and badge:GetWidth() + GAP or 0),
+    deltaText:GetStringWidth() or 0)
+  local start = PADDING_X + left + 2 * GAP
+  local width = (WIDTH - PADDING_X - start) / TILE_COUNT
+  for index, tile in ipairs(tiles) do
+    tile:SetWidth(width)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", resultBar, "TOPLEFT", start + (index - 1) * width, -CARD_PADDING)
+  end
+end
+
+-- Kopf (Instanz, was passiert ist) und Ergebnisleiste (Zeit, Marke, Abstand); layoutResult setzt die Kernwerte daneben
 local function fillHeader(record, records, index)
   local running = isRunning(record)
-  local name = record.name or "?"
   local lastID = lastBossID(record)
-  local portraitID, title = lastID, name
+  local portraitID, what = lastID, nil
   if running then
-    -- Zwischenstand: Porträt des nächsten Bosses (sonst des letzten), Titel mit dem Fortschritt
+    -- Zwischenstand: Porträt des nächsten Bosses (sonst des letzten), dazu der Fortschritt
     portraitID = nextBossID(record) or lastID
     local progress = InstanceBosses.ProgressText(record)
-    if progress then title = string.format(L.DUNGEON_RECAP_HEADER_LIVE, name, progress) end
+    if progress then what = string.format(L.DUNGEON_RECAP_PROGRESS, progress) end
   elseif lastID and InstanceBosses.Name(lastID) then
-    title = string.format(L.DUNGEON_RECAP_HEADER, name, InstanceBosses.Name(lastID))
+    what = string.format(L.DUNGEON_RECAP_KILLED, InstanceBosses.Name(lastID))
   end
   CreatureModel.Set(bossPortrait, portraitID and InstanceBosses.NpcID(portraitID))
-  header:SetTitle(title)
+  header:SetTitle(record.name or "?")
   local status = running and colored("accent", L.DUNGEON_RUNS_STATUS_RUNNING) or colored("good", L.DUNGEON_RUNS_STATUS_DONE)
   local info = string.format(L.DUNGEON_RUNS_INFO, date(L.DATE_FORMAT, record.time), record.level or "?", status)
   if record.groupSize then info = info .. " · " .. string.format(L.DUNGEON_RECAP_GROUP_SIZE, record.groupSize) end
-  infoText:SetText(info)
+  infoText:SetText(what and (what .. " · " .. info) or info)
   durationText:SetText(Format.Duration(InstanceRuns.Seconds(record)))
   local delta = InstanceRecap.TimeDelta(records, index)
   if delta then
@@ -433,6 +488,13 @@ local function fillHeader(record, records, index)
   else
     deltaText:SetText(colored("muted", L.DUNGEON_RECAP_FIRST_RUN))
   end
+  -- Marke: läuft (Gold) oder neue Bestzeit (Blau wie ein schnellerer Abstand)
+  local badgeColor = running and "accent" or (delta and delta < 0) and "info" or nil
+  badge:SetShown(badgeColor ~= nil)
+  if badgeColor then
+    badge:SetBadge(badgeColor, running and L.DUNGEON_RUNS_STATUS_RUNNING or L.DUNGEON_RUNS_BADGE_BEST)
+  end
+  layoutResult()
 end
 
 local function setTile(index, label, value, note)
@@ -484,6 +546,13 @@ local function highlights(record, loot)
   return list
 end
 
+-- Zeitachse der Übersicht: dieser Lauf gegen die Bestzeit (nummerierte Bossmarken wie im Run-Fenster)
+local function fillTimeline(record, records, index)
+  axisTitle:SetText(L.DUNGEON_RUNS_AXIS)
+  local reference = InstanceRuns.Reference(records, index, InstanceRuns.BEST)
+  timeline:Set(record, reference, L.DUNGEON_RUNS_COMPARE_BEST, ns.InstanceRunWindow.BossOrder(record), 0, AXIS_TOP)
+end
+
 local function fillAwards(record, loot)
   local awards = highlights(record, loot)
   for index, entry in ipairs(awards) do
@@ -509,39 +578,10 @@ local function fillAwards(record, loot)
   return AWARDS_TOP + lines * (AWARD_HEIGHT + SMALL_GAP) + (noDataText:GetStringHeight() or 0)
 end
 
--- Beute: gewürfelte und erhaltene Gegenstände in zwei Abschnitten; Rückgabe: Höhe
+-- Beute: eine Liste aller Würfe und Gegenstände; Rückgabe: Höhe
 local function fillLoot(loot)
-  local sections = { { key = "DUNGEON_RECAP_LOOT_ROLLED", items = {} }, { key = "DUNGEON_RECAP_LOOT_RECEIVED", items = {} } }
-  for _, item in ipairs(loot) do table.insert(sections[item.roll and 1 or 2].items, item) end
-  local ownName = Format.NameWithoutRealm(state.characterKey)
-  local top, rowCount, sectionCount = 0, 0, 0
-  for _, section in ipairs(sections) do
-    if #section.items > 0 then
-      sectionCount = sectionCount + 1
-      local title = lootSections[sectionCount] or createSection(pages[TAB_LOOT])
-      lootSections[sectionCount] = title
-      placeSection(title, top)
-      title:SetText(L[section.key])
-      title:Show()
-      top = top + SECTION_HEIGHT + SMALL_GAP
-      for _, item in ipairs(section.items) do
-        rowCount = rowCount + 1
-        local row = lootRows[rowCount] or createLootRow(rowCount)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -top)
-        row.link = item.link
-        row.text:SetText(ns.InstanceRunWindow.LootLines({ item }, ownName))
-        row:Show()
-        top = top + ROW_HEIGHT
-      end
-      top = top + GAP
-    end
-  end
-  for index = sectionCount + 1, #lootSections do lootSections[index]:Hide() end
-  for index = rowCount + 1, #lootRows do lootRows[index]:Hide() end
-  lootEmptyText:SetText(rowCount == 0 and colored("muted", L.DUNGEON_RUNS_NO_LOOT) or "")
-  lootEmptyText:SetShown(rowCount == 0)
-  return math.max(top, TAB_HEIGHT)
+  local bottom = lootList:Set(loot, Format.NameWithoutRealm(state.characterKey), 0, 0)
+  return math.max(bottom, TAB_HEIGHT)
 end
 
 -- Gruppen-Einheit mit diesem Kurznamen (für das Porträt) oder nil
@@ -595,10 +635,36 @@ local function fillGroup(record)
   end
   for index = shown + 1, #playerRows do playerRows[index]:Hide() end
   fitColumns(rows, COLUMN_COUNT, function(row, column) return row.cells[column] end)
+  local best = { 0, 0 }
+  for index = 1, shown do
+    best[1], best[2] = math.max(best[1], players[index].damage), math.max(best[2], players[index].healing)
+  end
+  for index = 1, shown do
+    local row, player = playerRows[index], players[index]
+    for column, value in ipairs({ player.damage, player.healing }) do
+      local cell, bar = row.cells[column], row.bars[column]
+      bar:ClearAllPoints()
+      bar:SetPoint("RIGHT", cell, "RIGHT", GAP / 2, 0)
+      bar:SetWidth(math.max(1, (cell:GetWidth() + GAP) * (best[column] > 0 and value / best[column] or 0)))
+      bar:SetShown(value > 0)
+    end
+  end
   groupNote:ClearAllPoints()
   groupNote:SetPoint("TOPLEFT", 0, -TAB_HEIGHT - shown * ROW_HEIGHT - GAP)
   groupNote:SetText(shown > 0 and "" or L.DUNGEON_RECAP_NO_METER)
   return TAB_HEIGHT + shown * ROW_HEIGHT + GAP + (groupNote:GetStringHeight() or 0)
+end
+
+-- Abstand als Balken: nach links (schneller, info) oder rechts (langsamer, warning), Länge nach dem größten Abstand
+local function setDiffBar(row, difference, maxDifference)
+  row.barBack:SetShown(difference ~= nil)
+  row.barMid:SetShown(difference ~= nil)
+  row.barFill:SetShown(difference ~= nil and difference ~= 0)
+  if not difference or difference == 0 then return end
+  row.barFill:ClearAllPoints()
+  row.barFill:SetPoint(difference < 0 and "RIGHT" or "LEFT", row.barBack, "CENTER")
+  row.barFill:SetWidth(math.max(1, DIFF_BAR_WIDTH / 2 * math.abs(difference) / maxDifference))
+  row.barFill:SetColorTexture(Theme.RGB(RunDelta.ColorName(difference)))
 end
 
 local function fillEnemies(record, records, index)
@@ -613,6 +679,11 @@ local function fillEnemies(record, records, index)
   bossesTitle:SetText(L.DUNGEON_RECAP_BOSSES)
   local bossesTop = SECTION_HEIGHT + SMALL_GAP
   local shownBosses = {}
+  local maxDifference = 1
+  for position = 1, bossCount do
+    local id = order[position]
+    if splits[id] and referenceSplits[id] then maxDifference = math.max(maxDifference, math.abs(splits[id] - referenceSplits[id])) end
+  end
   for position = 1, bossCount do
     local id = order[position]
     local row = bossRows[position] or createListRow(bossRows, position, bossesTop, true)
@@ -621,6 +692,8 @@ local function fillEnemies(record, records, index)
     row.first:SetText(splits[id] and Format.Duration(splits[id]) or "")
     local difference = splits[id] and referenceSplits[id] and (splits[id] - referenceSplits[id])
     row.second:SetText(difference and deviation(difference, Format.SignedDuration(difference)) or "")
+    if row.portrait then CreatureModel.Set(row.portrait, InstanceBosses.NpcID(id)) end
+    setDiffBar(row, difference, maxDifference)
     row:Show()
     shownBosses[position] = row
   end
@@ -629,22 +702,23 @@ local function fillEnemies(record, records, index)
 
   local mobs = InstanceRecap.Mobs(record)
   local mobCount = math.min(#mobs, MAX_MOBS)
+  local maxDamage = 1
+  for position = 1, mobCount do maxDamage = math.max(maxDamage, mobs[position].damage) end
   local mobsTitleTop = bossesTop + bossCount * ROW_HEIGHT + GAP
   placeSection(mobsTitle, mobsTitleTop)
-  mobsTitle:SetText(L.DUNGEON_RECAP_MOBS .. (mobCount == 0 and (" " .. colored("muted", L.DUNGEON_RECAP_NO_DATA)) or ""))
+  mobsTitle:SetText(L.DUNGEON_RECAP_MOBS
+    .. (mobCount == 0 and (" " .. colored("muted", L.DUNGEON_RECAP_NO_DATA)) or ""))
   local mobsTop = mobsTitleTop + SECTION_HEIGHT + SMALL_GAP
-  local shownMobs = {}
   for position = 1, mobCount do
     local row = mobRows[position] or createListRow(mobRows, position, mobsTop, false)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", 0, -mobsTop - (position - 1) * ROW_HEIGHT)
     row.name:SetText(mobs[position].name)
     row.second:SetText(string.format(L.DUNGEON_RECAP_VALUE_MOB_DAMAGE, Format.Number(mobs[position].damage)))
+    row.bar:SetWidth(math.max(1, MOB_BAR_WIDTH * mobs[position].damage / maxDamage))
     row:Show()
-    shownMobs[position] = row
   end
   for position = mobCount + 1, #mobRows do mobRows[position]:Hide() end
-  fitColumns(shownMobs, 1, function(row) return row.second end)
   return mobsTop + mobCount * ROW_HEIGHT
 end
 
@@ -664,6 +738,7 @@ refresh = function()
   if not record then return end
   state.time = record.time
   fillHeader(record, records, index)
+  fillTiles(record, records, index)
   fitButton(runsButton, L.DUNGEON_RECAP_RUNS)
   local previous
   for _, button in ipairs(tabButtons) do
@@ -678,7 +753,7 @@ refresh = function()
   local loot = InstanceRuns.Loot(state.characterKey, record, windowEnd)
   local height
   if state.tab == TAB_OVERVIEW then
-    fillTiles(record, records, index)
+    fillTimeline(record, records, index)
     height = fillAwards(record, loot)
   elseif state.tab == TAB_LOOT then
     height = fillLoot(loot)
@@ -721,8 +796,9 @@ end
 -- Test-Zugriff
 function DungeonRecapWindow.Parts()
   return { tiles = tiles, awardRows = awardRows, playerRows = playerRows, mobRows = mobRows, bossRows = bossRows,
-    lootRows = lootRows, header = header, info = infoText, delta = deltaText, duration = durationText,
-    portrait = bossPortrait, runsButton = runsButton, pages = pages, tabs = tabButtons, state = state }
+    lootRows = lootList.rows, header = header, info = infoText, delta = deltaText, duration = durationText,
+    portrait = bossPortrait, timeline = timeline, lootList = lootList, runsButton = runsButton, pages = pages,
+    tabs = tabButtons, state = state }
 end
 
 function DungeonRecapWindow.SetTab(id)

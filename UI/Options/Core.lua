@@ -1,6 +1,6 @@
--- Einstellungsfenster mit Reitern: Hauptfenster, Dungeons, Quests, Hinweise & Warnungen, Zeit-Anzeigen, Komfort,
--- Oberfläche, Stream & Speedrun, Allgemein; alle mit Seitenleiste (Kategorien als Unterseiten). Darunter auf allen
--- Reitern: Layout bearbeiten, Zusammenfassung. Oben links die Suche über alle Einstellungen (OptionsBuilder).
+-- Einstellungsfenster mit Navigation links: Hauptfenster, Dungeons, Quests, Hinweise & Warnungen, Zeit-Anzeigen, Komfort,
+-- Oberfläche, Stream & Speedrun, Allgemein; alle mit Unterseiten (Kategorien). Unten auf allen Seiten: Layout bearbeiten,
+-- Zusammenfassung. Oben in der Navigation die Suche über alle Einstellungen (OptionsBuilder).
 -- Nur der Inhalt; Aufbau, Tooltips, Breite und Aktualisierung übernimmt LevelTimer_Core/Lib/OptionsBuilder.lua.
 -- Dies ist der gemeinsame Teil (Builder, Hilfsbausteine); jeder Reiter steht in einer eigenen Datei in UI/Options/.
 local _, ns = ...
@@ -11,7 +11,16 @@ local builder = Builder.New({
   name = ns.GlobalName("Options"),
   alpha = 1,  -- Einstellungsfenster deckend (DESIGN.md)
   title = function() return ns.DISPLAY_NAME .. " - " .. L.SETTINGS end,
-  -- Schalter "Erweitert" oben rechts: aus = selten genutzte Bausteine verborgen
+  -- Navigation links in Gruppen (Einstellungen V2); Seiten eingebetteter Addons (Battle Time, Cooldown Time, ...) landen in
+  -- "Eigene Addons", Allgemein steht unten
+  groups = {
+    { label = "OPTIONS_GROUP_LEVELING", pages = { "OPTIONS_TAB_MAIN", "OPTIONS_TAB_DUNGEONS", "OPTIONS_TAB_QUESTS",
+      "OPTIONS_TAB_HINTS", "OPTIONS_TAB_TIME_DISPLAYS" } },
+    { label = "OPTIONS_GROUP_COMFORT", pages = { "OPTIONS_TAB_COMFORT", "OPTIONS_TAB_INTERFACE", "OPTIONS_TAB_STREAM_SPEEDRUN" } },
+    { label = "OPTIONS_GROUP_ADDONS", rest = true },
+  },
+  pinned = { "SECTION_GENERAL" },
+  -- Schalter "Erweitert" unten in der Navigation: aus = selten genutzte Bausteine verborgen
   advanced = {
     label = "OPTIONS_ADVANCED",
     get = function(db) return db.optionsAdvanced end,

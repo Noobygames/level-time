@@ -255,6 +255,7 @@ C_Item = {
     return itemID, "Rüstung", "Leder", (state.equipLocs or {})[itemID] or "INVTYPE_FEET", icon, class[1], class[2]
   end,
   GetItemIconByID = function(itemID) return state.itemIcons[itemID] end,
+  GetItemQualityColor = function() return 0, 0.44, 0.87, "ff0070dd" end,
   -- Zauber eines benutzbaren Items: state.itemSpells[itemID] = { name, id }; sonst nichts
   GetItemSpell = function(itemID)
     local spell = (state.itemSpells or {})[itemID]
@@ -270,7 +271,7 @@ C_Item = {
 if state.interface == 16001 then
   Enum.WeaponSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
   C_Item.GetWeaponEnchantInfo = function(slot)
-    if slot == Enum.WeaponSlot.MainHand and state.mainHandEnchant then return { { hasEnchant = true } } end
+    if slot == Enum.WeaponSlot.MainHand and state.mainHandEnchant then return { { hasEnchant = true, timeLeft = state.mainHandMs } } end
     return {}
   end
 end

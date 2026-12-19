@@ -1,12 +1,14 @@
--- Schiffe und Zeppeline (Roadmap 440, WoW Forever): Fahrten beobachten, Periode lernen, Vorhersage, Minimap-Text nur
--- am Anleger, Text über dem Transportmeister, Tooltip-Zeile, Teilen per Addon-Nachricht samt Ablehnung schlechter Daten.
+-- Schiffe und Zeppeline (Roadmap 440, LT-806, WoW Forever, echte Halte der Spieldaten): Abfahrt nur an einem Halt (Reiten,
+-- Aufzug, Flug zählen nicht), Ankunft nur an einem anderen Halt desselben Pfads, Periode lernen, Vorhersage, Minimap-Pins
+-- (auch am Rand), Text über dem Transportmeister, Tooltip-Zeile, Weltkarte (auch Kontinent), Teilen per Addon-Nachricht
+-- ohne Sprachabhängigkeit samt Ablehnung schlechter Daten.
 local L = addon.L
 
--- Karten-API: Position und Name der Karte steuert der Test
-local mapNames = { [1454] = "Orgrimmar", [1420] = "Tirisfal Glades", [1434] = "Stranglethorn Vale",
-  [1415] = "Eastern Kingdoms" }
-local mapTypes = { [1415] = 2 }  -- Enum.UIMapType.Continent; ohne Eintrag kein Kartentyp
-local here = { map = 1454, x = 0.45, y = 0.60 }
+-- Karten-API: Position und Name der Karte steuert der Test; Weltpositionen kommen aus den erzeugten Kartenbereichen
+local mapNames = { [1411] = "Durotar", [1420] = "Tirisfal Glades", [1434] = "Stranglethorn Vale",
+  [1415] = "Eastern Kingdoms", [1439] = "Darkshore", [1438] = "Teldrassil", [1414] = "Kalimdor" }
+local mapTypes = { [1415] = 2, [1414] = 2 }  -- Enum.UIMapType.Continent; ohne Eintrag kein Kartentyp
+local here = { map = 1411, x = 0.45, y = 0.60 }
 C_Map = {
   GetBestMapForUnit = function() return here.map end,
   GetMapInfo = function(mapID) return { name = mapNames[mapID], mapType = mapTypes[mapID] } end,
@@ -16,6 +18,12 @@ C_Map = {
   end,
 }
 local function placeAt(map, x, y) here.map, here.x, here.y = map, x, y end
+-- Kartenposition des Halts index von Pfad path (Spieldaten) auf der Zonenkarte mapID: { map, x, y }
+local function stopPos(mapID, path, index)
+  local stop = addon.TransportData.paths[path][index]
+  local x, y = addon.MapCoords.WorldToMap(mapID, stop.x, stop.y)
+  return { mapID, x, y }
+end
 
 -- Tooltip wie in Assist/Tooltip.lua: Post-Call des Tooltip-Datensystems
 local postCalls = {}
@@ -27,6 +35,22 @@ TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn)
   table.insert(postCalls[kind], fn)
 end }
 local tooltipUnit, tooltipLines = nil, {}
+
+-- Pins der Minimap (Parent Minimap) mit Anlegername
+local minimapFrames = {}
+local realCreate = CreateFrame
+CreateFrame = function(kind, name, parent, ...)
+  local frame = realCreate(kind, name, parent, ...)
+  if parent == Minimap then table.insert(minimapFrames, frame) end
+  return frame
+end
+local function shownPins()
+  local list = {}
+  for _, pin in ipairs(minimapFrames) do
+    if pin:IsShown() and rawget(pin, "dockName") then table.insert(list, pin) end
+  end
+  return list
+end
 function GameTooltip:GetUnit() return tooltipUnit and "Name", tooltipUnit end
 function GameTooltip:AddLine(text) table.insert(tooltipLines, text) end
 
@@ -37,10 +61,13 @@ expectTrue("verfügbar", Transports.IsAvailable())
 
 local function tick() wow.update(1) end
 
+local DUROTAR, TIRISFAL = stopPos(1411, 302, 1), stopPos(1420, 302, 2)
+local ELSEWHERE = { 1411, 0.45, 0.30 }  -- Durotar, weit weg von jedem Halt
+
 -- Aus: nichts wird beobachtet oder angezeigt
-placeAt(1454, 0.45, 0.60)
+placeAt(unpack(DUROTAR))
 tick()
-placeAt(1454, 0.46, 0.60)
+placeAt(DUROTAR[1], DUROTAR[2] + 0.01, DUROTAR[3])
 tick()
 expect("aus: keine Fahrt", Transports.Ride(), nil)
 expect("aus: keine Strecken", next(Transports.Data().routes), nil)
@@ -53,13 +80,13 @@ local function ride(departureAt, from, to)
   wow.state.moving = false
   placeAt(from[1], from[2], from[3])
   tick()
-  wow.advance(math.max(0, departureAt - Transports.Now()))
+  wow.advance(math.max(Transports.STAND_MIN_SECONDS, departureAt - Transports.Now()))
   placeAt(from[1], from[2] + 0.01, from[3])
   tick()
   expectTrue("Fahrt beginnt", Transports.Ride() ~= nil)
   wow.advance(50)
   wow.fire("PLAYER_LEAVING_WORLD")
-  placeAt(to[1], to[2] - 0.05, to[3])
+  placeAt(to[1], to[2] - 0.08, to[3])
   tick()
   wow.advance(10)
   placeAt(to[1], to[2], to[3])
@@ -70,78 +97,169 @@ local function ride(departureAt, from, to)
   expect("Fahrt beendet", Transports.Ride(), nil)
 end
 
-local ORG, TIRISFAL = { 1454, 0.45, 0.60 }, { 1420, 0.60, 0.50 }
+-- Reiten (IsPlayerMoving false) oder Aufzug abseits jedes Halts: keine Abfahrt
+wow.state.moving = false
+placeAt(unpack(ELSEWHERE))
+tick()
+wow.advance(Transports.STAND_MIN_SECONDS)
+placeAt(ELSEWHERE[1], ELSEWHERE[2] + 0.01, ELSEWHERE[3])
+tick()
+expect("abseits eines Halts keine Abfahrt", Transports.Ride(), nil)
+-- Hinweis auf mehrere Halte: derselbe Pfad am Start und am Ziel
+expectTrue("Halte am Anleger", #addon.TransportPaths.StopsNear(DUROTAR[1], DUROTAR[2], DUROTAR[3]) >= 1)
+expect("Zonenmitte ist kein Halt", addon.TransportPaths.StopNear(ELSEWHERE[1], ELSEWHERE[2], ELSEWHERE[3]), nil)
+
 local base = Transports.Now() + 10
-ride(base, ORG, TIRISFAL)
-local route = Transports.Data().routes["Orgrimmar>Tirisfal Glades"]
+ride(base, DUROTAR, TIRISFAL)
+expect("Debug-Zeile der Vorhersage nicht nötig", #wow.errors, 0)
+local route = Transports.Data().routes["302:1>2"]
 expectTrue("Strecke gelernt", route ~= nil)
 expect("Abfahrt", route.syncAt, base - 1)
-expect("Art unbekannt", route.kind, "zeppelin")  -- aus der Streckenliste
+expect("Art aus dem Pfad", route.kind, "zeppelin")
+expect("Pfad", route.path, 302)
 expect("noch keine Periode", route.period, nil)
-expect("Ziel-Anleger", Transports.Data().docks["Tirisfal Glades"].mapID, 1420)
+expect("Ziel-Anleger", Transports.Data().docks["302:2"].mapID, 1420)
+expect("Name des Anlegers", Transports.Data().docks["302:2"].name, "Tirisfal Glades")
 expect("Fahrzeit Anleger zu Anleger (nicht bis zum Ladebild)", route.rideTime, 61)
-expect("Ziel-Anleger am Liegeplatz, nicht im Anflug", Transports.Data().docks["Tirisfal Glades"].x, 0.60)
-expect("ohne Periode unbekannt", Transports.SecondsToDeparture(route), nil)
+expect("Ziel-Anleger am Liegeplatz, nicht im Anflug", Transports.Data().docks["302:2"].x, TIRISFAL[2])
+expectTrue("Gegenrichtung angelegt", Transports.Data().routes["302:2>1"] ~= nil)
 
-ride(base + 240, ORG, TIRISFAL)
-expect("Periode aus zwei Abfahrten", route.period, 240)
-ride(base + 720, ORG, TIRISFAL)  -- ein Vielfaches (3 Zyklen später)
-expect("Periode bleibt", route.period, 240)
+-- Ein Flug nach der Abfahrt bricht die Fahrt ab; eine Landung an einem anderen Halt zählt nicht als Ankunft
+wow.state.moving = false
+placeAt(unpack(DUROTAR))
+tick()
+wow.advance(Transports.STAND_MIN_SECONDS)
+placeAt(DUROTAR[1], DUROTAR[2] + 0.01, DUROTAR[3])
+tick()
+expectTrue("Fahrt beginnt", Transports.Ride() ~= nil)
+wow.state.onTaxi = true
+tick()
+expect("Flug: Fahrt abgebrochen", Transports.Ride(), nil)
+wow.state.onTaxi = false
+placeAt(unpack(TIRISFAL))
+wow.advance(60)
+tick()
+wow.advance(Transports.STAND_MIN_SECONDS)
+tick()
+expect("nach der Landung keine Fahrt", Transports.Ride(), nil)
+expect("Probe unverändert", #route.samples, 1)
+
+ride(base + 225, DUROTAR, TIRISFAL)
+expect("Periode aus zwei Abfahrten", route.period, 225)
+ride(base + 675, DUROTAR, TIRISFAL)  -- ein Vielfaches (3 Zyklen später; die Fahrzeit von 61 s schätzt die Periode auf 225 s)
+expect("Periode bleibt", route.period, 225)
 
 -- Vorhersage: nächste Abfahrt = syncAt + k * Periode
 wow.advance(100)
 local untilNext = Transports.SecondsToDeparture(route)
-expect("nächste Abfahrt", (Transports.Now() + untilNext - route.syncAt) % 240, 0)
-expectTrue("im Zyklus", untilNext >= 0 and untilNext <= 240)
+expect("nächste Abfahrt", (Transports.Now() + untilNext - route.syncAt) % 225, 0)
+expectTrue("im Zyklus", untilNext >= 0 and untilNext <= 225)
 
 -- Ein Abstand, der kein Vielfaches ist, ergibt keine Periode (Liste wird neu begonnen)
 expect("Periode nicht erkennbar", Transports.EstimatePeriod({ 0, 240, 400 }, nil), nil)
 expect("Median je Zyklus", Transports.EstimatePeriod({ 0, 241, 722 }, nil), 241)
 expect("zu kurz", Transports.EstimatePeriod({ 0, 20 }, nil), nil)
 
--- Minimap-Text: nur am Anleger
-placeAt(1454, 0.45, 0.60)
+-- Minimap-Pins: ein Symbol je gelerntem Anleger des Kontinents (Durotar liegt auf Kalimdor, Tirisfal nicht), der
+-- Countdown steht darunter; das alte Fenster gibt es nicht mehr
+expect("kein Transportfenster mehr", addon.TransportDisplay.Shown, nil)
+expect("kein Transport-Rahmen", _G[addon.GlobalName("Transport")], nil)
+placeAt(unpack(DUROTAR))
 wow.state.moving = false
-tick()
-expectTrue("Minimap-Text sichtbar am Anleger", Display.Shown())
+wow.advance(1) wow.update(1)
+local pinList = shownPins()
+expect("ein Pin am Anleger", #pinList, 1)
+expect("Pin-Anleger", pinList[1].dockName, "302:1")
+-- Eigene Plaketten, Größe nach Bildschirmpixeln: 20 Einheiten bei Skalierung 1 und 1080 px Höhe = 28 px -> 32er Bild
+local Icon = addon.TransportDisplay.Icon
+expectTrue("Zeppelin-Anleger: eigene Luftschiff-Plakette", Icon("302:1", UIParent, 20):find("Transport\\Zeppelin32", 1, true) ~= nil)
+expectTrue("Schiffsanleger: eigene Schiffs-Plakette", Icon("241:1", UIParent, 20):find("Transport\\Ship32", 1, true) ~= nil)
+expectTrue("größer dargestellt: größeres Bild", Icon("302:1", UIParent, 40):find("Zeppelin64", 1, true) ~= nil)
+GetPhysicalScreenSize = function() return 2560, 1440 end
+expectTrue("1440p: 20 Einheiten = 38 px -> 64er Bild", Icon("302:1", UIParent, 20):find("Zeppelin64", 1, true) ~= nil)
+GetPhysicalScreenSize = nil
+expectTrue("riesig: größtes Bild", Icon("302:1", UIParent, 1000):find("Zeppelin256", 1, true) ~= nil)
 local function clock(seconds) return addon.Format.Duration(seconds) end
-expect("Text: Abfahrt", Display.Text(),
-  string.format(L.TRANSPORT_DEPARTS, "Orgrimmar > Tirisfal Glades", clock(math.floor(untilNext + 0.5))))
+expect("Pin-Countdown", pinList[1].text._text, clock(math.floor(Transports.SecondsToDeparture(route) + 0.5)))
+wow.advance(5) wow.update(1)
+expect("Countdown tickt", pinList[1].text._text, clock(math.floor(Transports.SecondsToDeparture(route) + 0.5)))
+pinList[1]:GetScript("OnEnter")(pinList[1])
+expectTrue("Tooltip nennt die Strecke", tooltipLines[#tooltipLines]:find("Tirisfal Glades", 1, true) ~= nil)
+tooltipLines = {}
 
-placeAt(1454, 0.90, 0.10)
-tick()
-expect("Minimap-Text weg abseits des Anlegers", Display.Shown(), false)
+-- Zielanleger: eigener Pin auf dem anderen Kontinent, Abfahrt der Gegenrichtung aus den Spieldaten
+placeAt(unpack(TIRISFAL))
+wow.advance(1) wow.update(1)
+pinList = shownPins()
+expect("Pin am Ziel", #pinList, 1)
+expect("Ziel-Anleger", pinList[1].dockName, "302:2")
+expectTrue("Gegenrichtung mit Zeit", pinList[1].text._text ~= "?")
+
+-- Ein weit entfernter Anleger (Darkshore -> Teldrassil, Kalimdor) erscheint als Randpin; Karte sofort aktuell
+local far = stopPos(1439, 293, 1)
+Transports.Record(293, setmetatable({ index = 1 }, { __index = { mapID = 1439, x = far[2], y = far[3], name = "Darkshore" } }),
+  setmetatable({ index = 2 }, { __index = { mapID = 1438, x = 0.5, y = 0.5, name = "Teldrassil" } }), Transports.Now() - 90,
+  Transports.Now() - 30)
+placeAt(unpack(DUROTAR))
+wow.advance(1) wow.update(1)
+pinList = shownPins()
+local farPin
+for _, pin in ipairs(pinList) do if pin.dockName == "293:1" then farPin = pin end end
+expectTrue("Randpin für den fernen Anleger", farPin ~= nil and farPin:GetAlpha() < 1)
+expect("Randpin in voller Größe", farPin:GetWidth(), 20)
+local state = addon.TransportMinimap.State()
+expectTrue("Zustand: Kandidaten und gezeigte Pins", state.enabled and state.candidates >= 3 and state.shown >= 2
+  and state.nearestYards ~= nil)
+-- Wandert ein Anleger, kommt der Pin neu (Revision)
+local revisionBefore = Transports.Revision()
+Transports.Data().docks["293:1"].x = 0.1
+Transports.Record(293, setmetatable({ index = 1 }, { __index = { mapID = 1439, x = far[2] + 0.05, y = far[3], name = "Darkshore" } }),
+  setmetatable({ index = 2 }, { __index = { mapID = 1438, x = 0.5, y = 0.5, name = "Teldrassil" } }), Transports.Now() - 60,
+  Transports.Now() - 20)
+expectTrue("Revision steigt", Transports.Revision() > revisionBefore)
+-- Zwei Anleger einer Zone bleiben getrennt: Grom'gol (285) und Beutebucht (241) liegen beide in Schlingendorntal
+local stv = stopPos(1434, 285, 1)
+local booty = stopPos(1434, 241, 2)
+Transports.Record(285, setmetatable({ index = 1 }, { __index = { mapID = 1434, x = stv[2], y = stv[3], name = "Stranglethorn Vale" } }),
+  setmetatable({ index = 2 }, { __index = { mapID = 1411, x = DUROTAR[2], y = DUROTAR[3], name = "Durotar" } }),
+  Transports.Now() - 300, Transports.Now() - 200)
+Transports.Record(241, setmetatable({ index = 1 }, { __index = { mapID = 1415, x = 0.5, y = 0.5, name = "Ratchet" } }),
+  setmetatable({ index = 2 }, { __index = { mapID = 1434, x = booty[2], y = booty[3], name = "Stranglethorn Vale" } }),
+  Transports.Now() - 300, Transports.Now() - 200)
+local docks = Transports.Data().docks
+expectTrue("zwei Anleger in einer Zone", docks["285:1"] ~= nil and docks["241:2"] ~= nil
+  and docks["285:1"].name == docks["241:2"].name and docks["285:1"].x ~= docks["241:2"].x)
+-- Weltkarte: Symbol am Anleger (Kontinent und Nachbarzonen rechnet Lib/MapPins.lua um)
+addon.Set("transportWorldMap", true)
+local tirisfal = addon.TransportWorldMap.PointsOn(1420)
+expectTrue("Weltkarte Zone: Zeppelinsymbol", #tirisfal >= 1 and tirisfal[1].texture:find("Transport\\Zeppelin", 1, true) ~= nil)
 
 addon.Set("transportMinimap", false)
-placeAt(1454, 0.45, 0.60)
-tick()
-expect("Minimap-Schalter aus", Display.Shown(), false)
+wow.advance(1) wow.update(1)
+expect("Minimap-Schalter aus: keine Pins", #shownPins(), 0)
 addon.Set("transportMinimap", true)
-
--- Zielanleger: Ankunftszeit statt Abfahrt (Fahrzeit ist gelernt)
-placeAt(1420, 0.60, 0.50)
-tick()
-expectTrue("am Ziel sichtbar", Display.Shown())
-expect("Text: Ankunft", Display.Text(), string.format(L.TRANSPORT_ARRIVES, "Orgrimmar > Tirisfal Glades",
-  clock(math.floor(Transports.SecondsToArrival(route) + 0.5))))
+placeAt(unpack(DUROTAR))
+wow.advance(1) wow.update(1)
+expectTrue("Minimap-Schalter an: Pins wieder da", #shownPins() >= 1)
 
 -- Transportmeister: Ziel merken, Plakette und Tooltip
-placeAt(1454, 0.45, 0.60)
+placeAt(unpack(DUROTAR))
 wow.state.units.target = { name = "Frezza", guid = "Creature-0-4379-1-1-3149-00001A2B3C" }
 SlashCmdList.LEVELTIMER("transport master")
-expect("Meister gemerkt", Transports.Data().docks["Orgrimmar"].npcIds[1], 3149)
+expect("Meister gemerkt", Transports.Data().docks["302:1"].npcIds[1], 3149)
 SlashCmdList.LEVELTIMER("transport master")
-expect("nicht doppelt", #Transports.Data().docks["Orgrimmar"].npcIds, 1)
+expect("nicht doppelt", #Transports.Data().docks["302:1"].npcIds, 1)
 wow.state.units.target = nil
 SlashCmdList.LEVELTIMER("transport master")
-expect("ohne Ziel kein neuer Eintrag", #Transports.Data().docks["Orgrimmar"].npcIds, 1)
+expect("ohne Ziel kein neuer Eintrag", #Transports.Data().docks["302:1"].npcIds, 1)
 
 local plate = CreateFrame("Frame")
 C_NamePlate = { GetNamePlateForUnit = function(unit) return unit == "nameplate1" and plate or nil end }
 wow.state.units.nameplate1 = { name = "Frezza", guid = "Creature-0-4379-1-1-3149-00001A2B3C" }
 wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 local plateText = Display.PlateText("nameplate1")
-expectTrue("Plakette: Ziel und Abfahrt", plateText ~= nil and plateText:find("Tirisfal Glades: ", 1, true) == 1)
+local plateWant = string.format(L.TRANSPORT_TO, "Tirisfal Glades", "")
+expectTrue("Plakette: Ziel und Abfahrt", plateText ~= nil and plateText:find(plateWant, 1, true) == 1)
 wow.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
 expect("Plakette weg", Display.PlateText("nameplate1"), nil)
 
@@ -185,7 +303,7 @@ expectTrue("kein Meistertitel", not Transports.IsMasterTitle("Level 45"))
 wow.state.units.nameplate4 = { name = "Grizzlowe", guid = "Creature-0-4379-1-1-77001-00001A2B3E" }
 titles.nameplate4 = "Schiffsmeister"
 wow.fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
-expectTrue("Schiffsmeister per Titel gemerkt", Transports.DockOfNpc(77001) == "Orgrimmar")
+expectTrue("Schiffsmeister per Titel gemerkt", Transports.DockOfNpc(77001) == "302:1")
 expectTrue("Schiffsmeister: Plakette", Display.PlateText("nameplate4") ~= nil)
 -- NPC ohne Meistertitel bleibt draußen
 wow.state.units.nameplate5 = { name = "Wache", guid = "Creature-0-4379-1-1-77002-00001A2B3F" }
@@ -210,11 +328,13 @@ local count = routeCount()
 
 expect("Teilen ist Standard", addon.db.transportShare, true)
 addon.Set("transportShare", false)
-receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 30))
+receive(string.format("Q:295:1:2:%d:300", now - 30))
 expect("ohne Teilen-Schalter nichts", routeCount(), count)
 addon.Set("transportShare", true)
 receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 30))
-local shared = Transports.Data().routes["The Barrens>Stranglethorn Vale"]
+expect("altes Nachrichtenformat ignoriert", routeCount(), count)
+receive(string.format("Q:295:1:2:%d:300", now - 30))
+local shared = Transports.Data().routes["295:1>2"]
 expectTrue("geteilte Strecke", shared ~= nil)
 expect("geteilte Phase", shared.syncAt, now - 30)
 expect("geteilte Periode", shared.period, 300)
@@ -222,47 +342,46 @@ expect("als geteilt markiert", shared.sharedAt ~= nil, true)
 expectTrue("Vorhersage aus geteilter Phase", Transports.SecondsToDeparture(shared) ~= nil)
 
 local after = routeCount()
-receive(string.format("P:Ratchet:Booty:%d:5", now - 30))               -- Periode zu klein
-receive(string.format("P:Ratchet:Booty:%d:99999", now - 30))           -- Periode zu groß
-receive(string.format("P:Ratchet:Booty:%d:300", now + 5000))           -- Zukunft
-receive(string.format("P:Ratchet:Booty:%d:300", now - 10 * 86400))     -- zu alt
-receive("P:Ratchet:Booty:abc:300")                                     -- keine Zahl
-receive("P:Rat:chet:Booty:1:300")                                      -- Doppelpunkt im Namen
-receive("P:Ratchet:Ratchet:" .. now .. ":300")                         -- Start gleich Ziel
-receive("P:" .. string.rep("x", 60) .. ":Booty:" .. now .. ":300")     -- Name zu lang
-receive(string.format("P:Ratchet:Booty:%d:300", now), "Friend-Realm", "Fremd")  -- anderes Präfix
-receive(string.format("P:Ratchet:Booty:%d:300", now), wow.SECRET)      -- geheimer Absender
-receive(string.format("P:Ratchet:Booty:%d:300", now), "Testchar")      -- eigene Nachricht
-receive(string.format("P:Nowhere:Elsewhere:%d:300", now))               -- unbekannte Strecke
+receive(string.format("Q:295:1:2:%d:5", now - 30))               -- Periode zu klein
+receive(string.format("Q:295:1:2:%d:99999", now - 30))           -- Periode zu groß
+receive(string.format("Q:295:1:2:%d:300", now + 5000))           -- Zukunft
+receive(string.format("Q:295:1:2:%d:300", now - 10 * 86400))     -- zu alt
+receive("Q:295:1:2:abc:300")                                     -- keine Zahl
+receive(string.format("Q:295:1:1:%d:300", now))                  -- Start gleich Ziel
+receive(string.format("Q:295:1:9:%d:300", now))                  -- Halt gibt es nicht
+receive(string.format("Q:999:1:2:%d:300", now))                  -- Pfad gibt es nicht
+receive(string.format("Q:293:2:1:%d:300", now), "Friend-Realm", "Fremd")  -- anderes Präfix
+receive(string.format("Q:293:2:1:%d:300", now), wow.SECRET)      -- geheimer Absender
+receive(string.format("Q:293:2:1:%d:300", now), "Testchar")      -- eigene Nachricht
 expect("schlechte Daten abgelehnt", routeCount(), after)
 
-receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 100))
+receive(string.format("Q:295:1:2:%d:300", now - 100))
 expect("ältere Phase überschreibt nicht", shared.syncAt, now - 30)
-receive(string.format("P:The Barrens:Stranglethorn Vale:%d:301", now - 10))
+receive(string.format("Q:295:1:2:%d:301", now - 10))
 expect("neuere Phase gilt", shared.syncAt, now - 10)
 expect("Periode bleibt", shared.period, 300)
-wow.fire("CHAT_MSG_ADDON", Transports.PREFIX, string.format("P:The Barrens:Stranglethorn Vale:%d:300", now), "WHISPER", "Fremder-Realm")
+wow.fire("CHAT_MSG_ADDON", Transports.PREFIX, string.format("Q:295:1:2:%d:300", now), "WHISPER", "Fremder-Realm")
 expect("Flüstern überschreibt nicht", shared.syncAt, now - 10)
 
 -- LT-461: eine eigene, frische Messung ersetzt keine fremde Nachricht; eine alte eigene schon
 shared.sharedAt = nil
-receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 5))
+receive(string.format("Q:295:1:2:%d:300", now - 5))
 expect("eigene frische Messung bleibt", shared.syncAt, now - 10)
 shared.syncAt = now - Transports.SHARE_MAX_AGE - 60
-receive(string.format("P:The Barrens:Stranglethorn Vale:%d:300", now - 5))
+receive(string.format("Q:295:1:2:%d:300", now - 5))
 expect("alte eigene Messung wird ersetzt", shared.syncAt, now - 5)
 
 -- Senden: nach einer eigenen Fahrt geht die Phase an die Gilde
 wow.state.inGuild = true
 
-ride(base + 960, ORG, TIRISFAL)
+ride(base + 900, DUROTAR, TIRISFAL)
 wow.advance(2)
 tick()
 local sent
 for _, entry in ipairs(wow.addonMessages) do
   if entry.prefix == Transports.PREFIX then sent = entry end
 end
-expectTrue("Phase gesendet", sent ~= nil and sent.message:find("^P:Orgrimmar:Tirisfal Glades:%d+:240$") ~= nil)
+expectTrue("Phase gesendet", sent ~= nil and sent.message:find("^Q:302:1:2:%d+:225$") ~= nil)
 
 -- Abgleich: wächst die Gruppe, gehen alle frischen Phasen (auch geteilte) an die Gruppe; kleiner werden sendet nicht
 local function drainQueue()
@@ -272,7 +391,7 @@ local function partyPhases()
   local found = {}
   for _, entry in ipairs(wow.addonMessages) do
     if entry.prefix == Transports.PREFIX and entry.chatType == "PARTY" then
-      found[entry.message:match("^P:([^:]+:[^:]+):")] = true
+      found[entry.message:match("^Q:([^:]+:[^:]+:[^:]+):")] = true
     end
   end
   return found
@@ -283,8 +402,8 @@ wow.state.inGroup, wow.state.groupSize = true, 2
 wow.fire("GROUP_ROSTER_UPDATE")
 drainQueue()
 local synced = partyPhases()
-expectTrue("Abgleich: eigene Phase an Gruppe", synced["Orgrimmar:Tirisfal Glades"] == true)
-expectTrue("Abgleich: geteilte Phase weitergegeben", synced["The Barrens:Stranglethorn Vale"] == true)
+expectTrue("Abgleich: eigene Phase an Gruppe", synced["302:1:2"] == true)
+expectTrue("Abgleich: geteilte Phase weitergegeben", synced["295:1:2"] == true)
 wow.addonMessages = {}
 wow.fire("GROUP_ROSTER_UPDATE")
 wow.state.groupSize = 1
@@ -295,14 +414,15 @@ wow.state.inGroup, wow.state.groupSize = false, nil
 
 -- Hauptschalter aus: alles weg
 addon.Set("transportTimers", false)
-placeAt(1454, 0.45, 0.60)
+placeAt(unpack(DUROTAR))
 tick()
-expect("Schalter aus: Minimap leer", Display.Shown(), false)
+wow.advance(1) wow.update(1)
+expect("Schalter aus: keine Pins", #shownPins(), 0)
 expect("keine Fehler", #wow.errors, 0)
 
 -- Nach dem Ladebild liefert der Client erst die Kontinentkarte: warten, bis die Zone lesbar ist (Log 2026-11-09:
--- "Durotar>Östliche Königreiche")
-local STV = { 1434, 0.30, 0.40 }
+-- "Durotar>Östliche Königreiche"). Grom'gol (Pfad 285/301) nach Tirisfal (301)
+local STV, TIRISFAL_301 = stopPos(1434, 301, 1), stopPos(1420, 301, 2)
 addon.Set("transportTimers", true)
 wow.state.moving = false
 placeAt(STV[1], STV[2], STV[3])
@@ -316,7 +436,7 @@ wow.fire("PLAYER_LEAVING_WORLD")
 placeAt(1415, 0.50, 0.50)
 tick()
 expectTrue("Kontinentkarte: Fahrt läuft weiter", Transports.Ride() ~= nil)
-placeAt(1420, 0.61, 0.51)
+placeAt(TIRISFAL_301[1], TIRISFAL_301[2], TIRISFAL_301[3])
 tick()
 expectTrue("Zone lesbar, Ruhezeit läuft", Transports.Ride() ~= nil)
 -- Spieler läuft sofort los: der letzte ruhige Punkt gilt als Ankunft
@@ -325,32 +445,8 @@ wow.state.moving = true
 tick()
 wow.state.moving = false
 expect("Losgelaufen: Fahrt beendet", Transports.Ride(), nil)
-local stvRoute = Transports.Data().routes["Stranglethorn Vale>Tirisfal Glades"]
-expectTrue("Ziel ist die Zone", stvRoute ~= nil)
+local stvRoute = Transports.Data().routes["301:1>2"]
+expectTrue("Ziel ist der Halt des Pfads", stvRoute ~= nil)
 expect("Fahrzeit bis zum ruhigen Punkt", stvRoute.rideTime, 51)
 expect("kein Kontinent-Anleger", Transports.Data().docks["Eastern Kingdoms"], nil)
-
--- Transport legt noch an (Spieler steht, Position wandert): keine Abfahrt vor der Ruhezeit
-placeAt(1420, 0.62, 0.51)
-tick()
-placeAt(1420, 0.63, 0.51)
-tick()
-placeAt(1420, 0.64, 0.51)
-tick()
-expect("Anlegen ist keine Abfahrt", Transports.Ride(), nil)
-
--- Alte Daten mit Kontinent-Anleger werden beim Login entfernt
-Transports.Data().docks["Eastern Kingdoms"] = { mapID = 1415, x = 0.5, y = 0.5, npcIds = {} }
-Transports.Data().routes["Orgrimmar>Eastern Kingdoms"] = { from = "Orgrimmar", to = "Eastern Kingdoms", samples = {} }
-wow.fire("PLAYER_LOGIN")
-expect("Kontinent-Anleger entfernt", Transports.Data().docks["Eastern Kingdoms"], nil)
-expect("Strecke entfernt", Transports.Data().routes["Orgrimmar>Eastern Kingdoms"], nil)
-expectTrue("andere Strecken bleiben", Transports.Data().routes["Orgrimmar>Tirisfal Glades"] ~= nil)
--- Gegenrichtung ohne eigene Periode: die gelernte Periode desselben Rundkurses gilt (kein geschätztes Tempo)
-do
-  local routes = Transports.Data().routes
-  routes["Foo>Bar"] = { from = "Foo", to = "Bar", kind = "unknown", samples = { 1000 }, syncAt = 1000 }
-  routes["Bar>Foo"] = { from = "Bar", to = "Foo", kind = "unknown", samples = {}, period = 240 }
-  expect("Periode der Gegenrichtung ohne Drift", Transports.SecondsToDeparture(routes["Foo>Bar"], 1000 + 240 * 5000 - 7), 7)
-end
-expect("keine Fehler am Ende", #wow.errors, 0)
+expect("keine Fehler", #wow.errors, 0)

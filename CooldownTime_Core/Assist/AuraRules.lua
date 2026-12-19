@@ -135,7 +135,7 @@ function Rules.Restricted()
 end
 
 -- visit(aura) für jeden Buff; true = gelesen, nil = gesperrt oder nicht lesbar
-local function forEachBuff(visit)
+function Rules.ForEachBuff(visit)
   if Rules.Restricted() or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
   for index = 1, MAX_AURAS do
     local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", index, "HELPFUL")
@@ -157,7 +157,7 @@ function Rules.Scan()
     result.present, result.stacks, result.icon, result.timeLeft = false, 0, nil, nil
     results[rule.id] = result
   end
-  local readable = forEachBuff(function(aura)
+  local readable = Rules.ForEachBuff(function(aura)
     local lowerName = type(aura.name) == "string" and aura.name:lower()
     for _, rule in ipairs(rules) do
       if Rules.Matches(rule, aura, lowerName) then

@@ -1,5 +1,7 @@
--- Aura-Leiste: eine verschiebbare Anzeige mit zwei Zeilen, oben eigene Buffs (Voreinstellung je Klasse), darunter eigene
--- Debuffs/DoTs auf dem Ziel. Je Symbol Swipe, Restzeit (Blizzards Zahl auf dem Cooldown) und Stapel.
+-- Aura-Leiste: eine verschiebbare Zeile (Aussehen nach docs/clickdummy/project/CooldownTimeHudV2.dc.html, Assist/IconFrame.lua):
+-- links eigene Buffs (Voreinstellung je Klasse), rechts eigene Debuffs/DoTs auf dem Ziel, 24 px Abstand. Je Symbol Swipe,
+-- Restzeit und Stapel. Lesbarer Pfad: Restzeit nur unter 60 s, fehlt = entsättigt, abgedunkelt, roter Innenrand;
+-- Container (Sperre): Blizzards Zahl immer, kein "fehlt".
 -- Lesbarer Pfad (ohne Aura-Sperre): Lua liest die Auren (GetPlayerAuraBySpellID, Ziel-Scan mit "HARMFUL|PLAYER"),
 --   zeigt vorhandene Symbole ohne Lücken und, wenn eingeschaltet, "fehlt"-Symbole (abgedunkelt) für Selbst-Buffs.
 -- Sperre (Forever/Retail im Kampf, Auren geheim): Lua liest nichts. Je Zeile baut Blizzard einen Aura-Container
@@ -18,7 +20,9 @@ ns.AuraBar = AuraBar
 
 local MAX_PER_ROW = 8
 local MAX_SCAN = 40
-local MISSING_ALPHA = 0.45
+local GROUP_GAP = 24  -- Abstand zwischen Buffs und Debuffs
+AuraBar.GROUP_GAP = GROUP_GAP  -- auch für UI/BarPreview.lua
+local TIME_BELOW_SECONDS = 60  -- Restzeit erst darunter zeigen (lesbarer Pfad)
 local GROW = {  -- Wachstumsrichtung -> Ankerpunkt, Schritt in x/y; Flow-Richtung und Achse des Containers
   right = { "TOPLEFT", 1, 0, "Right", "Down", false }, left = { "TOPRIGHT", -1, 0, "Left", "Down", false },
   down = { "TOPLEFT", 0, -1, "Right", "Down", true }, up = { "BOTTOMLEFT", 0, 1, "Right", "Up", true },
@@ -26,12 +30,14 @@ local GROW = {  -- Wachstumsrichtung -> Ankerpunkt, Schritt in x/y; Flow-Richtun
 
 local anchor = CreateFrame("Frame", ns.GlobalName("Auras"), UIParent)
 local previewing = false
+local timeCurve  -- Alpha der Restzeit: 1 unter der Schwelle, sonst 0
 local geometry = { point = "TOPLEFT", stepX = 1, stepY = 0, size = 32, gap = 4 }
-local rows = {  -- unit/filter für den Container; presets, buttons, holder, container füllt Layout
-  buffs = { unit = "player", filter = "HELPFUL", enabledKey = "abShowBuffs", line = 0, presets = {}, buttons = {} },
-  debuffs = { unit = "target", filter = "HARMFUL|PLAYER", enabledKey = "abShowDebuffs", line = 1, presets = {}, buttons = {} },
+local rows = {  -- unit/filter für den Container; presets, buttons, holder, container, lead füllt Layout
+  buffs = { unit = "player", filter = "HELPFUL", enabledKey = "abShowBuffs", lead = 0, presets = {}, buttons = {} },
+  debuffs = { unit = "target", filter = "HARMFUL|PLAYER", enabledKey = "abShowDebuffs", lead = 0, presets = {}, buttons = {} },
 }
 local ROW_ORDER = { "buffs", "debuffs" }
+local containerIcons = setmetatable({}, { __mode = "k" })  -- [Blizzards Knopf] = unser Symbol (nur für ContainerStyle)
 
 local function highestKnown(ids)
   for index = #ids, 1, -1 do
@@ -52,26 +58,25 @@ end
 
 local function createButton(row, index)
   local button = CreateFrame("Frame", nil, anchor)
-  button.icon = button:CreateTexture(nil, "ARTWORK")
-  button.icon:SetAllPoints()
+  button.icon, button.ring = ns.IconFrame.Build(button)
   button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
   button.cooldown:SetAllPoints()
+  button.cooldown:SetHideCountdownNumbers(ns.SecretDisplay.Supported())  -- dann schreibt button.time die Zahl (unter 60 s)
+  button.time = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   button.stacks = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-  button.stacks:SetPoint("BOTTOMRIGHT", -2, 2)
+  ns.IconFrame.StyleTexts(geometry.size, button.time, button.stacks)
   row.buttons[index] = button
   return button
 end
 
--- Ecke und Versatz für Platz slot in Zeile line (Zeilen liegen quer zur Wachstumsrichtung untereinander)
-local function slotOffset(slot, line)
-  local step = slot * (geometry.size + geometry.gap)
-  local lineStep = line * (geometry.size + geometry.gap)
-  local acrossX, acrossY = geometry.stepY ~= 0 and 1 or 0, geometry.stepX ~= 0 and -1 or 0
-  return geometry.stepX * step + acrossX * lineStep, geometry.stepY * step + acrossY * lineStep
+-- Versatz für Platz slot einer Gruppe, die lead px (Buffs davor samt Gruppenabstand) entlang der Wachstumsrichtung beginnt
+local function slotOffset(slot, lead)
+  local step = lead + slot * (geometry.size + geometry.gap)
+  return geometry.stepX * step, geometry.stepY * step
 end
 
 local function placeButton(row, button, slot)
-  local x, y = slotOffset(slot, row.line)
+  local x, y = slotOffset(slot, row.lead)
   button:ClearAllPoints()
   button:SetPoint(geometry.point, anchor, geometry.point, x, y)
 end
@@ -107,16 +112,30 @@ local function scanTarget(row)
   return found
 end
 
+-- Restzeit unter der Schwelle über Blizzards Textbindung (nur lesbarer Pfad); ohne Duration-API zeigt der Cooldown sie
+local function showTime(button, start, duration)
+  if not ns.SecretDisplay.Supported() then return end
+  local obj
+  if start then
+    obj = C_DurationUtil.CreateDuration()
+    obj:SetTimeFromStart(start, duration)
+  end
+  ns.SecretDisplay.BindCountdown(button.time, obj)
+  if obj and timeCurve then ns.SecretDisplay.AlphaFromCurve(button.time, obj, timeCurve) end
+end
+
 local function showAura(button, texture, aura)
   button.icon:SetTexture(texture)
-  button.icon:SetDesaturated(aura == nil)
-  button:SetAlpha(aura and 1 or MISSING_ALPHA)
+  ns.IconFrame.SetMissing(button.icon, aura == nil)
+  ns.IconFrame.SetRing(button.ring, aura == nil and ns.Theme.COLORS.bad or nil)
   local duration, expiration = aura and aura.duration, aura and aura.expirationTime
-  if duration and expiration and not ns.IsSecret(duration) and not ns.IsSecret(expiration) and duration > 0 then
+  local timed = duration and expiration and not ns.IsSecret(duration) and not ns.IsSecret(expiration) and duration > 0
+  if timed then
     button.cooldown:SetCooldown(expiration - duration, duration)
   else
     button.cooldown:Clear()
   end
+  showTime(button, timed and expiration - duration, timed and duration)
   local count = aura and aura.applications
   if ns.IsSecret(count) then
     button.stacks:SetText(count)  -- geheim: ungelesen an die Anzeige
@@ -165,15 +184,15 @@ end
 local function initializeButton(button)
   local size = ns.db.abIconSize
   button:SetSize(size, size)
-  local icon = button:CreateTexture(nil, "ARTWORK")
-  icon:SetAllPoints(button)
+  local icon = ns.IconFrame.Build(button)
+  containerIcons[button] = icon
   button:SetIcon(icon)
   local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
   cooldown:SetAllPoints(button)
   cooldown:SetUseAuraDisplayTime(true)
   button:SetDurationCooldown(cooldown)
   local stacks = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-  stacks:SetPoint("BOTTOMRIGHT", -2, 2)
+  ns.IconFrame.StyleTexts(size, nil, stacks)
   button:SetApplicationCount(stacks)
 end
 
@@ -206,7 +225,7 @@ end
 local function layoutContainer(row)
   local point, _, _, horizontal, vertical, isVertical = unpack(GROW[ns.db.abGrow] or GROW.right)
   row.holder:ClearAllPoints()
-  local x, y = slotOffset(0, row.line)
+  local x, y = slotOffset(0, row.lead)
   row.holder:SetPoint(point, anchor, point, x, y)
   row.container:ClearAllPoints()
   row.container:SetPoint(point, row.holder, point)
@@ -273,23 +292,20 @@ function AuraBar.Layout()
   local size, gap = ns.db.abIconSize, ns.db.abSpacing
   local point, stepX, stepY = unpack(GROW[ns.db.abGrow] or GROW.right)
   geometry.point, geometry.stepX, geometry.stepY, geometry.size, geometry.gap = point, stepX, stepY, size, gap
-  local longest, lines = 0, 0
+  local along = 0  -- Länge der Zeile: Buffs, Abstand, Debuffs
   for _, kind in ipairs(ROW_ORDER) do
     local row = rows[kind]
     buildPresets(row, kind)
-    row.line = (kind == "debuffs" and ns.db.abShowBuffs) and 1 or 0
     for index = 1, math.max(#row.presets, #row.buttons) do
       local button = row.buttons[index] or createButton(row, index)
       button:SetSize(size, size)
+      ns.IconFrame.StyleTexts(size, button.time, button.stacks)
     end
-    if ns.db[row.enabledKey] and #row.presets > 0 then
-      longest, lines = math.max(longest, #row.presets), lines + 1
-    end
+    row.lead = along > 0 and along + GROUP_GAP or 0
+    if ns.db[row.enabledKey] and #row.presets > 0 then along = row.lead + #row.presets * size + (#row.presets - 1) * gap end
   end
-  local along = math.max(longest, 1) * size + math.max(longest - 1, 0) * gap
-  local across = math.max(lines, 1) * size + math.max(lines - 1, 0) * gap
-  anchor:SetSize(stepX ~= 0 and along or across, stepX ~= 0 and across or along)
-  anchor:SetShown(lines > 0 or previewing)
+  anchor:SetSize(stepX ~= 0 and math.max(along, size) or size, stepX ~= 0 and size or math.max(along, size))
+  anchor:SetShown(along > 0 or previewing)
   AuraBar.Refresh()
 end
 
@@ -305,14 +321,31 @@ function AuraBar.SoundTargets()
   return list
 end
 
+-- Zuschnitt und Randversatz unseres Symbols auf den Knöpfen von Blizzards Containern (Prüfung LT798.auras.containerStyle):
+-- bleiben sie nach UpdateAllAuras im Kampf erhalten? Liste { row, size, crop = { l, r, t, b }, inset }
+function AuraBar.ContainerStyle()
+  local list = {}
+  for kind, row in pairs(rows) do
+    for _, child in ipairs(row.container and { row.container:GetChildren() } or {}) do
+      local icon = containerIcons[child]
+      if icon then
+        local left, right, top, bottom = icon:GetTexCoord()
+        local _, _, _, inset = icon:GetPoint(1)
+        list[#list + 1] = { row = kind, size = child:GetWidth(), crop = { left, right, top, bottom }, inset = inset }
+      end
+    end
+  end
+  return list
+end
+
 -- Zustand für Tests
 function AuraBar.State()
   return { rows = rows, anchor = anchor, shown = anchor:IsShown() }
 end
 
--- Standardlage unter der Abklingzeit-Leiste (Reihenfolge siehe AuraAlerts.lua)
+-- Standardlage oberste Zeile des HUD-Blocks, darunter die Abklingzeiten (Reihenfolge siehe AuraAlerts.lua)
 ns.Frames.Register({
-  id = "auras", frame = anchor, label = "CT_AURAS_FRAME", default = { "CENTER", "CENTER", 0, -210 },
+  id = "auras", frame = anchor, label = "CT_AURAS_FRAME", default = { "CENTER", "CENTER", 0, -152 },
   preview = function(on)
     previewing = on and true or false
     AuraBar.Layout()
@@ -322,7 +355,10 @@ ns.Frames.Register({
   end,
 })
 
-ns.OnLogin(AuraBar.Layout)
+ns.OnLogin(function()
+  timeCurve = ns.SecretDisplay.StepCurve({ { 0, 1 }, { TIME_BELOW_SECONDS, 0 } })
+  AuraBar.Layout()
+end)
 ns.RegisterApply(AuraBar.Layout)
 ns.Conditions.OnChange(AuraBar.Refresh)
 ns.RegisterEvent("SPELLS_CHANGED", AuraBar.Layout)

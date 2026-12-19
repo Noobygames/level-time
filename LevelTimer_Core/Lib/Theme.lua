@@ -1,4 +1,4 @@
--- Aussehen aller eigenen Anzeigen an einer Stelle: semantische Farben (Theme.COLORS), Abstände (Theme.SPACE),
+-- Aussehen aller eigenen Anzeigen an einer Stelle: semantische Farben (Theme.COLORS), Abstände (Widgets.*_GAP),
 -- eigene Schriften je Rolle (Theme.Font) und Rahmenstile (Theme.ApplyPanel, Theme.ApplyCard).
 -- Einstellungen: theme (Preset aus Theme.PRESETS), themeAccent (Akzentfarbe, "" = die des Presets), themeFont
 -- (Schriftart, "" = Schrift des Clients; Liste aus Blizzard-Schriften und, falls ein anderes Addon LibSharedMedia
@@ -29,16 +29,15 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
   local Theme = {}
   ns.Theme = Theme
 
-  Theme.SPACE = { xs = 2, s = 4, m = 8, l = 12, xl = 16, xxl = 20 }
-
-  -- Farben des Standard-Looks ("classic"); die Werte entsprechen den früher je Datei eingetragenen
+  -- Farben des Standard-Looks ("classic", seit 5.0 die Tokens aus docs/clickdummy/DESIGN.md): Panel #08080a,
+  -- Karte #111, Rahmen #555, Gold #ffd100, Text #f2f2f2. Der alte Look (Navy, Bronze) lebt als Preset "bronze" weiter.
   local CLASSIC_COLORS = {
-    background = { 0.04, 0.05, 0.1 },  -- Fenster (Panels)
-    surface = { 0.03, 0.04, 0.08 },    -- Karten, Level-Up-Fenster
-    border = { 0.72, 0.53, 0.17 },
-    accent = { 0.96, 0.79, 0.36 },     -- Zeit, XP-Balken, aktiver Reiter, Tooltip-Titel
+    background = { 8 / 255, 8 / 255, 10 / 255 },  -- Fenster (Panels)
+    surface = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },  -- Karten, Level-Up-Fenster
+    border = { 0x55 / 255, 0x55 / 255, 0x55 / 255 },
+    accent = { 1, 0.82, 0 },           -- Zeit, XP-Balken, aktiver Reiter, Tooltip-Titel (Gold #ffd100)
     gold = { 1, 0.82, 0 },             -- Level-Up, laufender Countdown
-    text = { 1, 1, 1 },
+    text = { 0xf2 / 255, 0xf2 / 255, 0xf2 / 255 },
     muted = { 0.72, 0.72, 0.72 },      -- Hinweise: lesbar, aber leiser als normaler Text
     inactive = { 0.55, 0.55, 0.55 },   -- nicht gewählter Reiter
     good = { 64 / 255, 1, 64 / 255 },  -- schneller, im Rahmen, Level-Up erreichbar (Texte)
@@ -55,12 +54,12 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
     textSecondary = { 200 / 255, 200 / 255, 200 / 255 },  -- sekundärer Text #c8c8c8
     chromaGreen = { 0, 1, 0 },
     -- Buttons (Widgets.CreateButton): Grund je Zustand, Rand, Text deaktiviert
-    buttonFace = { 0.11, 0.12, 0.2 },
-    buttonFaceHover = { 0.18, 0.19, 0.3 },
-    buttonFacePressed = { 0.06, 0.07, 0.12 },
-    buttonFaceDisabled = { 0.08, 0.08, 0.1 },
-    buttonBorder = { 0.5, 0.38, 0.14 },
-    buttonBorderDisabled = { 0.3, 0.3, 0.3 },
+    buttonFace = { 0x1d / 255, 0x1d / 255, 0x1d / 255 },
+    buttonFaceHover = { 0.2, 0.2, 0.2 },
+    buttonFacePressed = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },
+    buttonFaceDisabled = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },
+    buttonBorder = { 0x55 / 255, 0x55 / 255, 0x55 / 255 },
+    buttonBorderDisabled = { 0.2, 0.2, 0.2 },
     buttonTextDisabled = { 0.5, 0.5, 0.5 },
     chromaMagenta = { 1, 0, 1 },
     -- Bausteine (docs/clickdummy/DESIGN.md): Label #9fb3a8, Notiz #8a8a8a, Trenner #333, Auswahl #3a2e0c
@@ -74,9 +73,10 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
   }
 
   -- Neutraler Look der Bedienfenster (Einstellungen, DESIGN.md): fest, unabhängig vom Preset; nur Akzent und Schrift
-  -- kommen weiter aus dem Preset. Panel #08080a, Rahmen #555, Knopf #1d1d1d (Hover #333, gedrückt #111).
+  -- kommen weiter aus dem Preset. Panel #08080a, Karte #111, Rahmen #555, Knopf #1d1d1d (Hover #333, gedrückt #111).
   Theme.NEUTRAL = {
     background = { 8 / 255, 8 / 255, 10 / 255 },
+    surface = { 0x11 / 255, 0x11 / 255, 0x11 / 255 },  -- Karten der Einstellungen #111
     border = { 0x55 / 255, 0x55 / 255, 0x55 / 255 },
     buttonFace = { 0x1d / 255, 0x1d / 255, 0x1d / 255 },
     buttonFaceHover = { 0.2, 0.2, 0.2 },
@@ -93,17 +93,28 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
   -- Presets: abweichende Farben, Rahmen der Fenster (panelBorder) und Karten (cardBorder), Deckkraft-Faktor der
   -- Fenster (panelAlpha, mal der eingestellten Deckkraft) und Deckkraft der Karten (cardAlpha)
   Theme.DEFAULT = "classic"
-  Theme.ORDER = { "classic", "flat", "minimal", "colorblind" }
+  Theme.ORDER = { "classic", "bronze", "flat", "minimal", "colorblind" }
   Theme.PRESETS = {
-    classic = { panelBorder = "tooltip", cardBorder = "none", panelAlpha = 1, cardAlpha = 0.82, colors = {} },
+    classic = { panelBorder = "flat", cardBorder = "flat", panelAlpha = 1, cardAlpha = 0.9, colors = {} },
+    -- Look bis 4.x: Blizzards Tooltip-Rahmen, Navy-Grund, Bronze-Rand, helles Gold
+    bronze = {
+      panelBorder = "tooltip", cardBorder = "none", panelAlpha = 1, cardAlpha = 0.82,
+      colors = {
+        background = { 0.04, 0.05, 0.1 }, surface = { 0.03, 0.04, 0.08 }, border = { 0.72, 0.53, 0.17 },
+        accent = { 0.96, 0.79, 0.36 }, text = { 1, 1, 1 },
+        buttonFace = { 0.11, 0.12, 0.2 }, buttonFaceHover = { 0.18, 0.19, 0.3 },
+        buttonFacePressed = { 0.06, 0.07, 0.12 }, buttonFaceDisabled = { 0.08, 0.08, 0.1 },
+        buttonBorder = { 0.5, 0.38, 0.14 }, buttonBorderDisabled = { 0.3, 0.3, 0.3 },
+      },
+    },
     flat = {
       panelBorder = "flat", cardBorder = "flat", panelAlpha = 1, cardAlpha = 0.9,
       colors = { background = { 0.06, 0.06, 0.08 }, surface = { 0.06, 0.06, 0.08 }, border = { 0.22, 0.22, 0.27 } },
     },
     minimal = { panelBorder = "none", cardBorder = "none", panelAlpha = 0.5, cardAlpha = 0.45, colors = {} },
-    -- Farbsehschwäche: Blau statt Grün, Orange statt Rot
+    -- Farbsehschwäche: Blau statt Grün, Orange statt Rot (Rahmen wie classic)
     colorblind = {
-      panelBorder = "tooltip", cardBorder = "none", panelAlpha = 1, cardAlpha = 0.82,
+      panelBorder = "flat", cardBorder = "flat", panelAlpha = 1, cardAlpha = 0.9,
       colors = {
         good = { 0.3, 0.65, 1 }, success = { 0.3, 0.65, 1 }, goodOnChroma = { 0.3, 0.65, 1 },
         bad = { 1, 0.55, 0.1 }, neutral = { 0.95, 0.95, 0.95 },
@@ -368,6 +379,18 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
   local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8x8"
   Theme.WHITE_TEXTURE = WHITE_TEXTURE  -- einfarbige Fläche; Widgets.WHITE_TEXTURE zeigt hierher
   local BORDER_SIZE = 1
+
+  -- Breite/Höhe in ganzen Bildschirmpixeln (mindestens 1), damit Haarlinien bei jeder UI-Skalierung scharf bleiben.
+  -- nil lässt die Achse aus. Ohne PixelUtil (Test-Stub) gilt der Wert unverändert.
+  -- Backdrop-edgeSize geht nicht über PixelUtil (Größe steckt in der Tabelle) und bleibt bei 1.
+  function Theme.SetPixelSize(region, width, height)
+    if width then
+      if PixelUtil then PixelUtil.SetWidth(region, width, 1) else region:SetWidth(width) end
+    end
+    if height then
+      if PixelUtil then PixelUtil.SetHeight(region, height, 1) else region:SetHeight(height) end
+    end
+  end
   local TOOLTIP_BACKDROP = {
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -388,11 +411,11 @@ LevelTimerCore.Define("Theme", function(addonName, ns)
       if side == "TOP" or side == "BOTTOM" then
         line:SetPoint(side .. "LEFT")
         line:SetPoint(side .. "RIGHT")
-        line:SetHeight(BORDER_SIZE)
+        Theme.SetPixelSize(line, nil, BORDER_SIZE)
       else
         line:SetPoint("TOP" .. side)
         line:SetPoint("BOTTOM" .. side)
-        line:SetWidth(BORDER_SIZE)
+        Theme.SetPixelSize(line, BORDER_SIZE)
       end
       parts.lines[side] = line
     end

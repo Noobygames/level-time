@@ -65,7 +65,12 @@ local function create()
   display:SetSize(1, 1)
   display:SetFrameLevel((map:GetFrameLevel() or 1) + 20)
   display.text = display:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  display.text:SetPoint("BOTTOM", map.ScrollContainer or map, "BOTTOM", 0, BOTTOM_OFFSET)
+  -- Breite = Kartenbreite: lange Texte (fr/es) werden in der Mitte gekürzt statt über den Rand zu laufen
+  local area = map.ScrollContainer or map
+  display.text:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 0, BOTTOM_OFFSET)
+  display.text:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, BOTTOM_OFFSET)
+  display.text:SetJustifyH("CENTER")
+  display.text:SetWordWrap(false)
   local elapsedSince = UPDATE_SECONDS
   local function refresh()
     ns.Widgets.SetTextIfChanged(display.text, MapCoordinates.Text(map))

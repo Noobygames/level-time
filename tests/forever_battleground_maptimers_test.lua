@@ -37,13 +37,13 @@ local pins = Timers.Pins("WorldMapFrame")
 expect("ein Balken je umkämpftem Ziel", #pins, 1)
 expect("Name und Zeit", pins[1].text, "Frostwolf-Turm 4:59")
 expect("Allianz greift an: blau", pins[1].colorName, "info")
-expectNear("x aus normierter Position (+ Symbolabstand)", pins[1].x, 500 + 14, 0.001)
+expectNear("x aus normierter Position (+ Symbolabstand)", pins[1].x, 500 + 16, 0.001)
 expectNear("y von oben", pins[1].y, -125, 0.001)
 -- gezoomt (Kartenbild 2-fach): Balken halb so groß skaliert, Versatz in Balken-Einheiten verdoppelt -> gleicher Punkt
 WorldMapFrame.GetCanvasScale = function() return 2 end
 tick()
 pins = Timers.Pins("WorldMapFrame")
-expectNear("gezoomt: x in Balken-Einheiten", pins[1].x, 500 * 2 + 14, 0.001)
+expectNear("gezoomt: x in Balken-Einheiten", pins[1].x, 500 * 2 + 16, 0.001)
 expectNear("gezoomt: y in Balken-Einheiten", pins[1].y, -125 * 2, 0.001)
 WorldMapFrame.GetCanvasScale = nil
 

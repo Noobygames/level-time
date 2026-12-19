@@ -53,8 +53,10 @@ local function critsColumn(width)
 end
 
 -- Anzahl je Stunde eines Eintrags (Kills, Gegenstände), über dieselbe Spielzeit wie XP/h (Experience.CountRate)
+-- Summen (History.Summarize) zählen nur Einträge mit bekannter Dauer (ratedCounters, wie ratedXp bei XP/h)
 local function recordCountRate(r, name)
-  return Experience.CountRate(counter(r, name), Experience.RecordRateSeconds(r))
+  local count = r.ratedCounters and (r.ratedCounters[name] or 0) or counter(r, name)
+  return Experience.CountRate(count, Experience.RecordRateSeconds(r))
 end
 
 local function perHourColumn(header, name, width)
@@ -532,6 +534,9 @@ local function countCells(columns, records, count)
 end
 
 HistoryTables.ClassColor = classColor
+HistoryTables.SummaryCells = summaryCells  -- Tests (tests/history_test.lua)
+HistoryTables.LEVEL_COLUMNS = LEVEL_COLUMNS
+HistoryTables.SESSION_COLUMNS = SESSION_COLUMNS
 HistoryTables.CountCells = countCells
 HistoryTables.WhenColumn = whenColumn
 HistoryTables.PERSONAL_RECORD_COLUMNS = PERSONAL_RECORD_COLUMNS  -- Ansicht in SpeedrunViews.lua (Speedrun & Rekorde)

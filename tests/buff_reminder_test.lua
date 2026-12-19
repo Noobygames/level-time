@@ -8,7 +8,7 @@ local function hintText() return addon.Alerts.Resolve(hint().text) end
 local function reminders()
   local count = 0
   for _, line in ipairs(wow.printed) do
-    if line:find(L.REMIND_FOOD, 1, true) then count = count + 1 end
+    if line:find(L.REMIND_FOOD, 1, true) or line:find(L.REMIND_FOOD_MAX_LEVEL, 1, true) then count = count + 1 end
   end
   return count
 end
@@ -125,6 +125,7 @@ addon.Alerts.Clear()
 addon.Hints.Clear()
 BuffReminder.Check()
 expect("Maximallevel im Dungeon: Essen", reminders(), foodBefore + 2)
+expectTrue("Maximallevel: Text ohne XP-Versprechen", printedCount(L.REMIND_FOOD_MAX_LEVEL) > 0)
 wow.state.instance = { name = "Alteractal", type = "pvp" }
 wow.advance(301)
 addon.Alerts.Clear()

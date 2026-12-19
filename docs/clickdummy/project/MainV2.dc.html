@@ -1,0 +1,345 @@
+<!doctype html>
+<!--
+  Hauptfenster, umgesetzter Stand 5.0 (LT-795, UI/Layouts/Table.lua; Maße aus DESIGN.md: Fenster klein 340, Padding 16 x 12).
+  Umgesetzt ist das Layout "Tabelle" (Standard): Reiter links mit 2-px-Goldunterstrich und Trennlinie darunter, Kopfblock
+  mit der Zeit als einziger Hero-Zahl links (Schrift "number") und "Level-Up in" rechts (Wert über der Bezeichnung), XP-Balken
+  12 hoch mit XP-Zahl links und Prozent rechts darunter, danach die Zeilen in Gruppen (Erfahrung, Kämpfe, Zeit/Quests/Geld,
+  Instanz, ...): Gruppenkopf 12 in Bezeichnungsgrün #9fb3a8 mit Trennlinie, Zeilen 20 hoch, Bezeichnung #c8c8c8 links, Wert rechts.
+  Alle Layouts (Tabelle, Leiste, Kompakt, Text, XP-Balken, Kacheln) laufen im Spiel in diesem Aufbau (LT-805; Parts.lua, Rows.lua).
+  Die Abweichungs-Marken (▲ 9 %) laufen im Spiel (LT-799), wo ein Vergleich berechnet wird: XP/h gegen den Schnitt der letzten Level, XP/h der letzten Minuten gegen das laufende Level.
+  Baubar mit FontStrings, einfarbigen Texturen und 1 px Rändern (Widgets.CreatePanel, CreateTab, Theme.SetBarTexture).
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Level Time: Spielszene</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffd100}a:hover{color:#fff1a8}
+button{font-family:inherit}
+.tab-v2:hover{color:#fff1a8 !important}
+</style>
+</helmet>
+<div style="width: 1280px; height: 760px; position: relative; overflow: hidden; background: #22302a; font-family: Inter, system-ui, sans-serif; color: #f2f2f2">
+
+  <!-- Clickdummy-Steuerung (nicht Teil des Addons) -->
+  <div style="position: absolute; left: 0; top: 0; right: 0; height: 56px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #f4f1ea; color: #222; font-size: 13px; flex-wrap: wrap">
+    <strong style="margin-right: 8px">Clickdummy</strong>
+    <span style="color: #555">Layout:</span>
+    <sc-for list="{{layouts}}" as="item" hint-placeholder-count="6">
+      <button type="button" onClick="{{item.pick}}" style="{{item.style}}">{{item.label}}</button>
+    </sc-for>
+    <sc-if value="{{isCompact}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{toggleBigTime}}" style="{{bigTimeStyle}}">Große Zeit</button>
+    </sc-if>
+    <button type="button" onClick="{{toggleBattleground}}" style="{{battlegroundStyle}}">Im Schlachtfeld</button>
+    <button type="button" onClick="{{toggleFr}}" style="{{frStyle}}">Lange Texte (fr)</button>
+    <button type="button" onClick="{{toggleAlert}}" style="height: 32px; padding: 0 12px; border: 1px solid #8a6d00; background: #fff4c2; color: #3d3000; border-radius: 6px; cursor: pointer">Level-Up testen</button>
+    <a href="HistoryV2.dc.html" style="margin-left: auto; color: #1a4fa0">Verlauf</a>
+    <a href="OptionsV2.dc.html" style="color: #1a4fa0">Einstellungen</a>
+    <a href="Displays.dc.html" style="color: #1a4fa0">Weitere Anzeigen</a>
+  </div>
+
+  <div style="position: absolute; left: 24px; bottom: 20px; font-size: 13px; color: #9fb3a8">Spielwelt (Platzhalter). Rechtsklick aufs Hauptfenster öffnet im Spiel die Einstellungen, Shift+Rechtsklick setzt den gewählten Bereich zurück (mit Rückfrage).</div>
+
+  <!-- Level-up-Einblendung (Alerts.lua, Stil Banner): einzige Stelle mit Schrift 26 -->
+  <sc-if value="{{showAlert}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 440px; top: 80px; width: 400px; box-sizing: border-box; padding: 12px 16px; display: flex; align-items: center; gap: 12px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-top: 4px solid #ffd100; border-radius: 6px">
+      <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; box-sizing: border-box; border: 1px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 18px">⬆️</span>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+        <span style="font-size: 26px; font-weight: 700; color: #ffd100; line-height: 1">{{alertTitle}}</span>
+        <span style="font-size: 13px; color: #c8c8c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{alertText}}</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Minimap mit Level-Time-Knopf (MinimapButton.lua) -->
+  <div style="position: absolute; right: 36px; top: 84px; width: 170px; height: 170px; border-radius: 50%; background: #3c5a44; border: 4px solid #6b5a2e; box-sizing: border-box"></div>
+  <button type="button" aria-label="Level Time Minimap-Knopf" onClick="{{toggleMenu}}" style="position: absolute; right: 162px; top: 197px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #c9a227; background: #1a1a1a; color: #ffd100; font-weight: 700; font-size: 13px; cursor: pointer">LT</button>
+  <!-- Minimap-Tooltip: Aktion links, Wirkung rechts (zwei Spalten statt Fließtext) -->
+  <sc-if value="{{showMenu}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; right: 84px; top: 250px; max-width: 420px; box-sizing: border-box; padding: 12px; background: rgba(8,8,10,0.95); border: 1px solid #555; border-radius: 6px; font-size: 13px; display: flex; flex-direction: column; gap: 8px">
+      <span style="color: #ffd100; font-weight: 700">Level Time</span>
+      <div style="display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 4px">
+        <span style="color: #9fb3a8">Linksklick</span><a href="OptionsV2.dc.html">Einstellungen</a>
+        <span style="color: #9fb3a8">Shift+Linksklick</span><a href="HistoryV2.dc.html">Verlauf</a>
+        <span style="color: #9fb3a8">Strg+Linksklick</span><a href="DungeonGuideV2.dc.html">Dungeon Guide</a>
+        <span style="color: #9fb3a8">Rechtsklick</span><span>Fenster ein/aus</span>
+        <span style="color: #9fb3a8">Shift+Rechtsklick</span><span>Layout bearbeiten</span>
+        <span style="color: #9fb3a8">Ziehen</span><span>Knopf verschieben</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Hauptfenster (TimerWindow.lua, Layouts/Table.lua) -->
+  <div style="{{winStyle}}">
+
+    <!-- Reiter: Widgets.CreateTab, aktiver Reiter mit 2 px Goldlinie -->
+    <sc-if value="{{hasTabs}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 8px; border-bottom: 1px solid #333">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+          <button type="button" class="tab-v2" onClick="{{t.pick}}" title="{{t.tip}}" style="{{t.style}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- Layouts ohne Reiter: Klick schaltet Level, Session, Instanz weiter -->
+    <sc-if value="{{hasScopeLine}}" hint-placeholder-val="{{ false }}">
+      <button type="button" title="{{scopeTip}}" onClick="{{cycleScope}}" style="align-self: flex-start; display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; font-weight: 600; color: #ffd100">{{scopeLabel}}<span style="color: #c8c8c8">▸</span></button>
+    </sc-if>
+
+    <!-- Kopfblock: Zeit (Hero) | Level-Up in, darunter XP-Balken -->
+    <sc-if value="{{showHero}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: flex-end; gap: 12px">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="{{timeStyle}}">{{time}}</span>
+          </div>
+          <div title="{{etaTip}}" style="flex: none; max-width: 50%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+            <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums">{{eta}}</span>
+            <span style="max-width: 100%; font-size: 12px; color: #9fb3a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{etaLabel}}</span>
+          </div>
+        </div>
+        <div title="{{xpTip}}" style="display: flex; flex-direction: column; gap: 4px">
+          <div style="{{xpTrackStyle}}"><div style="height: 100%; width: {{xpPercent}}%; background: #ffd100"></div></div>
+          <sc-if value="{{showXpText}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #c8c8c8; font-variant-numeric: tabular-nums">
+              <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{xpText}}</span>
+              <span style="flex: none">{{xpPercent}} %</span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- Tabelle: Gruppen mit Abschnittskopf, Label-Wert-Zeilen -->
+    <sc-if value="{{isTable}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 12px; font-weight: 600; color: #9fb3a8; padding-bottom: 4px; border-bottom: 1px solid #333">{{g.label}}</span>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 13px">
+                <span title="{{r.label}}" style="flex: 1; min-width: 0; color: #c8c8c8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span>
+                <span style="flex: none; font-variant-numeric: tabular-nums">{{r.value}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- Kompakt und Text: flache Zeilen ohne Abschnittskopf -->
+    <sc-if value="{{isFlat}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #333">
+        <sc-for list="{{flatRows}}" as="r" hint-placeholder-count="3">
+          <div style="{{flatRowStyle}}">
+            <span title="{{r.label}}" style="{{flatLabelStyle}}">{{r.flatLabel}}</span>
+            <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}">
+              <span title="{{r.badgeTip}}" style="flex: none; font-size: 12px; color: {{r.badgeColor}}">{{r.badge}}</span>
+            </sc-if>
+            <span style="flex: none; font-variant-numeric: tabular-nums">{{r.value}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- Kacheln: Wert 16/700 über dem Label -->
+    <sc-if value="{{isTiles}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: {{tileColumns}}; gap: 8px">
+        <sc-for list="{{flatRows}}" as="r" hint-placeholder-count="6">
+          <div title="{{r.label}}" style="min-width: 0; box-sizing: border-box; padding: 8px; background: #111; border: 1px solid #333; border-radius: 4px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.value}}</span>
+            <span style="display: flex; gap: 4px; font-size: 12px; min-width: 0">
+              <span style="flex: 1; min-width: 0; color: #9fb3a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.short}}</span>
+              <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}">
+                <span title="{{r.badgeTip}}" style="flex: none; font-weight: 600; color: {{r.badgeColor}}">{{r.badge}}</span>
+              </sc-if>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- Leiste: Reiter, Zeit | Level-Up in | 4 Einträge "Bezeichnung Wert" in einer Zeile, darunter 6 px XP-Balken -->
+    <sc-if value="{{isBar}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 16px; white-space: nowrap">
+          <span style="display: flex">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+              <button type="button" class="tab-v2" onClick="{{t.pick}}" title="{{t.tip}}" style="{{t.style}}">{{t.label}}</button>
+            </sc-for>
+          </span>
+          <span style="font-size: 20px; font-weight: 700; color: #ffd100; font-variant-numeric: tabular-nums">{{time}}</span>
+          <span style="width: 1px; align-self: stretch; background: #333"></span>
+          <span title="{{etaTip}}" style="display: flex; align-items: baseline; gap: 4px">
+            <span style="font-size: 12px; color: #9fb3a8">{{etaShort}}</span>
+            <span style="font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums">{{eta}}</span>
+          </span>
+          <sc-for list="{{barRows}}" as="r" hint-placeholder-count="4">
+            <span title="{{r.label}}" style="display: flex; align-items: baseline; gap: 4px">
+              <span style="font-size: 12px; color: #9fb3a8">{{r.short}}</span>
+              <span style="font-size: 13px; font-variant-numeric: tabular-nums">{{r.value}}<span style="font-size: 12px; color: {{r.badgeColor}}"> {{r.badge}}</span></span>
+            </span>
+          </sc-for>
+        </div>
+        <div title="{{xpTip}}" style="height: 6px; background: #111; border: 1px solid #333; border-radius: 2px; overflow: hidden"><div style="height: 100%; width: {{xpPercent}}%; background: #ffd100"></div></div>
+      </div>
+    </sc-if>
+
+    <!-- XP-Balken-Layout: Leiste 24 hoch, Text im Balken mit Schatten (FontString-Schatten) -->
+    <sc-if value="{{isXpBar}}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative; height: 24px; background: #111; border: 1px solid #333; border-radius: 4px; overflow: hidden">
+        <div style="height: 100%; width: {{xpPercent}}%; background: rgba(255,209,0,0.45)"></div>
+        <div style="position: absolute; inset: 0; padding: 0 8px; display: flex; align-items: center; gap: 12px; font-size: 13px; text-shadow: 1px 1px 0 #000">
+          <button type="button" title="{{scopeTip}}" onClick="{{cycleScope}}" style="flex: none; background: none; border: 0; padding: 0; cursor: pointer; color: #ffd100; font-size: 13px; font-weight: 600; text-shadow: 1px 1px 0 #000">{{scopeLabel}} ▸</button>
+          <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f2f2f2">{{xpText}}</span>
+          <span style="margin-left: auto; flex: none; color: #f2f2f2; font-weight: 600; font-variant-numeric: tabular-nums">{{xpPercent}} % · {{etaShort}} {{eta}}</span>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["table","bar","compact","text","xpbar","tiles"],"default":"table"},"bgAlpha":{"editor":"range","min":0,"max":1,"step":0.05,"default":0.8},"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'level', layout: null, bigTime: false, battleground: false, showAlert: false, showMenu: false, fr: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const fr = s.fr;
+    const T = (de, frText) => (fr ? frText : de);
+    const GREEN = '#40ff40', ORANGE = '#ff9a3c';
+    const LAYOUTS = [
+      ['table', 'Tabelle'], ['bar', 'Leiste'], ['compact', 'Kompakt'], ['text', 'Text'],
+      ['xpbar', 'XP-Balken'], ['tiles', 'Kacheln']
+    ];
+    // Beschriftung je Wert: [lang, kurz] auf Deutsch und Französisch (fr/es sind ca. 30 % länger)
+    const LABEL = {
+      xph: [['XP/h', 'XP/h'], ['XP/h', 'XP/h']],
+      killsh: [['Kills/h', 'Kills/h'], ['Victimes/h', 'Vict./h']],
+      kills: [['Kills (PvE)', 'Kills'], ['Victimes (JcE)', 'Victimes']],
+      quests: [['Quests', 'Quests'], ['Quêtes', 'Quêtes']],
+      deaths: [['Tode', 'Tode'], ['Morts', 'Morts']],
+      gold: [['Einnahmen', 'Gold'], ['Revenus', 'Or']],
+      near: [['Beinahe-Tode', 'Beinahe'], ['Morts évitées de justesse', 'Évitées']],
+      dmg: [['Schaden', 'Schaden'], ['Dégâts infligés', 'Dégâts']],
+      heal: [['Heilung', 'Heilung'], ['Soins prodigués', 'Soins']],
+      kb: [['Todesstöße', 'TS'], ['Coups fatals', 'CF']],
+      hk: [['Ehrenhafte Siege', 'EHS'], ['Victoires honorables', 'VH']],
+      honor: [['Erhaltene Ehre', 'Ehre'], ['Points d’honneur gagnés', 'Honneur']],
+      honorh: [['Ehre/h', 'Ehre/h'], ['Honneur/h', 'Honn./h']],
+      marks: [['Marken', 'Marken'], ['Marques', 'Marques']],
+      rep: [['Ruf', 'Ruf'], ['Réputation', 'Rép.']]
+    };
+    const GROUP = {
+      xp: T('Erfahrung', 'Expérience'), fight: T('Kämpfe', 'Combats'), money: T('Zeit, Quests und Geld', 'Temps, quêtes et argent')
+    };
+    // Abweichung immer als Symbol + Text, nie nur Farbe (DESIGN.md "Farbe nie allein")
+    const fast = (pct) => ({ badge: '▲ ' + pct + ' %', badgeColor: GREEN,
+      badgeTip: T(pct + ' % schneller als dein Schnitt der letzten 5 Level', pct + ' % plus rapide que ta moyenne des 5 derniers niveaux') });
+    const close = { badge: '⚠', badgeColor: ORANGE,
+      badgeTip: T('Knapp überlebt: unter 10 % Leben', 'Survécu de justesse : moins de 10 % de vie') };
+    // Beispielwerte je Bereich: [Wert-Id, Gruppe, Wert, Abweichung, geheim (Forever-Rangliste)]
+    const DATA = {
+      level: { time: '1:12:34', note: T('auf Level 23', 'au niveau 23'), xp: 73, xpText: '18.450 / 25.270 XP', eta: '26:48', rows: [
+        ['xph', 'xp', '15.320', fast(9)], ['killsh', 'fight', '117'],
+        ['kills', 'fight', '142'], ['quests', 'money', '9'], ['deaths', 'fight', '1'], ['gold', 'money', '3g 12s 40c']
+      ] },
+      session: { time: '2:41:05', note: T('seit dem Einloggen', 'depuis la connexion'), xp: 73, xpText: T('+37.210 XP diese Session', '+37.210 XP cette session'), eta: '31:02', rows: [
+        ['xph', 'xp', '13.870'], ['killsh', 'fight', '112'],
+        ['kills', 'fight', '301'], ['quests', 'money', '21'], ['deaths', 'fight', '2'], ['gold', 'money', '7g 55s 10c']
+      ] },
+      instance: { time: '0:18:22', note: T('in Die Todesminen', 'dans Les Mortemines'), xp: 73, xpText: T('+6.540 XP in der Instanz', '+6.540 XP dans l’instance'), eta: '14:10', rows: [
+        ['xph', 'xp', '21.400', fast(39)], ['kills', 'fight', '64'], ['deaths', 'fight', '0'], ['near', 'fight', '1', close]
+      ] },
+      // Im Schlachtfeld heißt der dritte Reiter "Schlachtfeld". Geheime Werte der Rangliste (Forever: Schaden, Heilung,
+      // Todesstöße, Tode, Ehrenhafte Siege) zeigen nur Tabelle, Kompakt, Text und Kacheln; Leiste und XP-Balken lassen sie weg.
+      battleground: { time: '12:34', note: T('im Arathibecken', 'au bassin Arathi'), xp: 73, xpText: '18.450 / 25.270 XP', eta: '26:48', rows: [
+        ['dmg', 'fight', '482,3k', null, true], ['heal', 'fight', '12,4k', null, true], ['kb', 'fight', '9', null, true],
+        ['deaths', 'fight', '3', null, true], ['hk', 'fight', '21', null, true],
+        ['honor', 'fight', '318'], ['honorh', 'fight', '1.520'], ['marks', 'fight', '2'], ['rep', 'money', '35']
+      ] }
+    };
+    const bg = s.battleground;
+    const layout = s.layout || this.props.layout || 'table';
+    const tab = s.tab;
+    const secretOk = layout !== 'bar' && layout !== 'xpbar';
+    const data = bg && tab === 'instance' ? DATA.battleground : DATA[tab];
+    const rows = data.rows.filter((r) => secretOk || !r[4]).map(([id, group, value, dev]) => {
+      const names = LABEL[id][fr ? 1 : 0];
+      return { id, group, value, label: names[0], short: names[1], flatLabel: layout === 'compact' ? names[1] : names[0],
+        hasBadge: !!dev, badge: dev ? dev.badge : '', badgeColor: dev ? dev.badgeColor : '#f2f2f2', badgeTip: dev ? dev.badgeTip : '' };
+    });
+    const groupOrder = [];
+    rows.forEach((r) => { if (!groupOrder.includes(r.group)) groupOrder.push(r.group); });
+    const SCOPES = [['level', T('Level 23', 'Niveau 23')], ['session', 'Session'],
+      ['instance', bg ? T('Schlachtfeld', 'Champ de bataille') : T('Instanz', 'Instance')]];
+    const scopeLabel = SCOPES.find(([id]) => id === tab)[1];
+    const nextScope = () => this.setState({ tab: SCOPES[(SCOPES.findIndex(([id]) => id === tab) + 1) % SCOPES.length][0] });
+    const tabStyle = (on) => 'background: none; border: 0; border-bottom: 2px solid ' + (on ? '#ffd100' : 'transparent') +
+      '; margin-bottom: -1px; padding: 0 0 8px; cursor: pointer; font-size: 13px; white-space: nowrap; ' +
+      (on ? 'color: #ffd100; font-weight: 600' : 'color: #c8c8c8; font-weight: 400');
+    const pill = (on) => 'height: 32px; padding: 0 10px; border-radius: 6px; cursor: pointer; border: 1px solid ' +
+      (on ? '#1a4fa0; background: #1a4fa0; color: #fff' : '#bbb; background: #fff; color: #222');
+    // Fensterbreite: klein 340 (DESIGN.md), Kompakt schmal, Leiste und XP-Balken nach Inhalt
+    const WIDTH = { table: 'width: 340px', tiles: 'width: 340px', text: 'width: 340px', compact: 'width: 240px', bar: 'min-width: 340px', xpbar: 'width: 520px' };
+    const pad = layout === 'xpbar' ? '4px' : '12px 16px';
+    const alpha = this.props.bgAlpha ?? 0.8;
+    const big = layout === 'compact' && s.bigTime;
+    const showHero = layout === 'table' || layout === 'tiles' || layout === 'text' || layout === 'compact';
+    const narrow = layout === 'compact';
+    return {
+      layouts: LAYOUTS.map(([id, label]) => ({ label, style: pill(id === layout), pick: () => this.setState({ layout: id }) })),
+      winStyle: 'position: absolute; left: 470px; top: 150px; ' + WIDTH[layout] + '; box-sizing: border-box; padding: ' + pad +
+        '; background: rgba(8,8,10,' + alpha + '); border: 1px solid #555; border-radius: 6px; display: flex; flex-direction: column; gap: 16px',
+      tabs: SCOPES.map(([id, label]) => ({ label, style: tabStyle(id === tab), pick: () => this.setState({ tab: id }),
+        tip: T('Werte für diesen Bereich. Rechtsklick: Einstellungen.', 'Valeurs pour cette portée. Clic droit : options.') })),
+      hasTabs: layout === 'table' || layout === 'tiles',
+      hasScopeLine: layout === 'compact' || layout === 'text',
+      scopeLabel, cycleScope: nextScope,
+      scopeTip: T('Klick: nächster Bereich (Level, Session, Instanz)', 'Clic : portée suivante (niveau, session, instance)'),
+      showHero,
+      time: data.time,
+      timeStyle: 'font-size: ' + (big ? 26 : 20) + 'px; font-weight: 700; color: #ffd100; line-height: 1; font-variant-numeric: tabular-nums',
+      eta: data.eta, etaLabel: T('Level-Up in', 'Niveau dans'), etaShort: T('Level-Up in', 'Niveau dans'),
+      etaTip: T('Geschätzte Zeit bis Level 24 bei deinem aktuellen XP/h', 'Temps estimé avant le niveau 24 à ton rythme actuel'),
+      xpPercent: data.xp, xpText: data.xpText,
+      xpTip: T('Fortschritt im Level 23: ', 'Progression du niveau 23 : ') + data.xp + ' %',
+      xpTrackStyle: 'height: ' + (narrow ? 6 : 12) + 'px; background: #111; border: 1px solid #333; border-radius: 2px; overflow: hidden',
+      showXpText: !narrow,
+      isTable: layout === 'table',
+      groups: groupOrder.map((g) => ({ label: GROUP[g], rows: rows.filter((r) => r.group === g) })),
+      isFlat: layout === 'compact' || layout === 'text',
+      flatRows: narrow ? rows.slice(0, 3) : rows,
+      flatRowStyle: 'display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: ' + (narrow ? 16 : 20) + 'px',
+      flatLabelStyle: 'flex: 1; min-width: 0; color: ' + (narrow ? '#9fb3a8; font-size: 12px' : '#c8c8c8') + '; overflow: hidden; text-overflow: ellipsis; white-space: nowrap',
+      isTiles: layout === 'tiles',
+      tileColumns: rows.length === 4 ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
+      isBar: layout === 'bar',
+      barRows: rows.slice(0, 4),
+      isXpBar: layout === 'xpbar',
+      isCompact: layout === 'compact',
+      toggleBigTime: () => this.setState({ bigTime: !s.bigTime }), bigTimeStyle: pill(s.bigTime),
+      toggleBattleground: () => this.setState({ battleground: !bg, tab: bg ? tab : 'instance' }), battlegroundStyle: pill(bg),
+      toggleFr: () => this.setState({ fr: !fr }), frStyle: pill(fr),
+      alertTitle: T('Level 24!', 'Niveau 24 !'),
+      alertText: T('Level 23: 1:12:34, 142 Kills, 1 Tod, 15.320 XP/h', 'Niveau 23 : 1:12:34, 142 victimes, 1 mort, 15.320 XP/h'),
+      showAlert: s.showAlert, showMenu: s.showMenu,
+      toggleAlert: () => this.setState({ showAlert: !s.showAlert }),
+      toggleMenu: () => this.setState({ showMenu: !s.showMenu })
+    };
+  }
+}
+</script>
+</body>
+</html>

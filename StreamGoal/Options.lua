@@ -31,6 +31,15 @@ local builder = LT.OptionsBuilder.New({
 })
 Options.builder = builder
 
+-- Vorschau als Umschalter: bleibt an, bis erneut geklickt, Seitenwechsel oder Schließen
+local function addFramePreview(label, id)
+  builder.AddPreviewButton(label, {
+    start = function() Frames.SetPreview(id, true) end,
+    stop = function() Frames.SetPreview(id, false) end,
+    active = function() return Frames.IsPreviewing(id) end,
+  })
+end
+
 local function settings()
   return ns.db.settings
 end
@@ -113,8 +122,8 @@ builder.AddSlider({
 builder.AddButtonRow({
   { label = "EDIT_MODE", onClick = function() LT.EditMode.Toggle() end },
   { label = "SG_RESET_POSITION", onClick = function() Frames.Reset(Tracker.FRAME_ID) end },
-  { label = "SG_TRACKER_PREVIEW", onClick = function() Frames.Preview(Tracker.FRAME_ID) end },
 })
+addFramePreview("SG_TRACKER_PREVIEW", Tracker.FRAME_ID)
 builder.AddSection("SG_OPTIONS_SECTION_MINIMAP")
 builder.AddToggles({
   {
@@ -134,8 +143,8 @@ builder.AddToggles({
 })
 builder.AddButtonRow({
   { label = "SG_OPEN_BINGO_EDITOR", onClick = function() ns.Manager.Toggle("bingo") end },
-  { label = "SG_BINGO_PREVIEW", onClick = function() Frames.Preview(ns.BingoView.FRAME_ID) end },
 })
+addFramePreview("SG_BINGO_PREVIEW", ns.BingoView.FRAME_ID)
 
 -- Glücksrad: Drehen, Neuwürfe, Animation; was das Rad ziehen darf, steht im Reiter "Glücksrad"
 builder.AddSubPage(PAGES.WHEEL)
@@ -155,8 +164,8 @@ builder.AddButtonRow({
   { label = "SG_WHEEL_SPIN", onClick = function() ns.Commands.Wheel("") end },
   { label = "SG_WHEEL_REROLL", onClick = function() ns.Commands.Wheel("reroll") end },
   { label = "SG_WHEEL_OPEN_POOL", onClick = function() ns.Manager.Toggle("wheel") end },
-  { label = "SG_WHEEL_PREVIEW", onClick = function() Frames.Preview(ns.WheelDisplay.FRAME_ID) end },
 })
+addFramePreview("SG_WHEEL_PREVIEW", ns.WheelDisplay.FRAME_ID)
 
 builder.AddSubPage(PAGES.NOTICES)
 builder.AddSection("SG_OPTIONS_SECTION_DONE")

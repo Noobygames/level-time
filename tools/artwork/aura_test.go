@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"math"
 	"testing"
 )
 
@@ -55,7 +56,7 @@ func TestAuraNotClipped(t *testing.T) {
 					edge := 0
 					for i := 0; i < auraSize; i++ {
 						for _, p := range [][2]int{{i, 0}, {i, auraSize - 1}, {0, i}, {auraSize - 1, i}} {
-							if img.NRGBAAt(p[0], p[1]).A > 40 {
+							if img.NRGBAAt(p[0], p[1]).A > auraEdgeAlpha {
 								edge++
 							}
 						}
@@ -97,5 +98,87 @@ func TestAuraLayersKeepGap(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// auraLight: Licht (Alpha x Helligkeit je Pixel, Kanäle bei 1 abgeschnitten) der Stufen 1..5 unter ADD übereinander
+// und mit dem Max-Bild darüber
+// Zweites Maß: beleuchtete Fläche (Pixel mit Helligkeit über auraLitLevel), siehe TestAuraMaxAddsLight.
+func auraLight(st auraStyle, sh auraShape, si, hi int) (steps, withMax, stepsArea, withMaxArea float64) {
+	var sum [auraSize * auraSize][3]float64
+	var area float64
+	light := func() float64 {
+		total := 0.0
+		area = 0
+		for _, p := range sum {
+			l := 0.2126*math.Min(1, p[0]) + 0.7152*math.Min(1, p[1]) + 0.0722*math.Min(1, p[2])
+			total += l
+			if l > auraLitLevel {
+				area++
+			}
+		}
+		return total
+	}
+	for k := 1; k <= auraSteps+1; k++ {
+		shape, idx := sh, hi
+		if k > auraSteps && sh.maxOf != "" { // Schicht-Formen nehmen das Max-Bild ihrer Grundform
+			for i, o := range auraShapes() {
+				if o.key == sh.maxOf {
+					shape, idx = o, i
+				}
+			}
+		}
+		if k > auraSteps {
+			steps = light()
+			stepsArea = area
+		}
+		img := renderStep(st, shape, k, auraSeedOf(si, idx, k), 1)
+		for i := 0; i < auraSize*auraSize; i++ {
+			p := img.NRGBAAt(i%auraSize, i/auraSize)
+			a := float64(p.A) / 255
+			sum[i][0] += a * float64(p.R) / 255
+			sum[i][1] += a * float64(p.G) / 255
+			sum[i][2] += a * float64(p.B) / 255
+		}
+	}
+	withMax = light()
+	return steps, withMax, stepsArea, area
+}
+
+// Volle Stapel müssen sofort auffallen: das Max-Bild bringt mindestens auraMaxMinGain mehr Licht (oder beleuchtete Fläche)
+// als die Stufen 1..5 allein (LT-777; LT-778: 0,35 statt 0,40, weil das Max-Bild kein breites Band mehr ist)
+// Das Max-Bild ist ein schmaler Rand mit Motivstücken, kein breites Band (das sättigt bei ADD und löscht das Motiv aus).
+// Darum zählt entweder das Licht oder die beleuchtete Fläche (Helligkeit > auraLitLevel): Schicht-Formen haben fünf helle
+// Ringe, neben denen ein einzelner Rand wenig Licht, aber deutlich mehr Fläche bringt.
+const (
+	auraMaxMinGain = 0.35
+	auraLitLevel   = 0.3
+	// Schicht-Formen zeigen mit den Stufen 1..5 schon fünf volle Ringe; das Max-Bild der Grundform (ein Ring) kann dort
+	// ohne Band nicht +40 % bringen, es muss aber sichtbar etwas dazugeben
+	auraMaxMinGainLayers = 0.05
+	// Seiten: zwei schmale Säulen, der schmale Rand und die Motivstücke des Max-Bilds bringen dort etwas weniger
+	auraMaxMinGainSides = 0.25
+)
+
+func TestAuraMaxAddsLight(t *testing.T) {
+	for _, theme := range auraStyleOrder {
+		t.Run(theme, func(t *testing.T) {
+			t.Parallel()
+			for si, st := range auraStyleSets[theme]() {
+				for hi, sh := range auraShapes() {
+					steps, withMax, stepsArea, withMaxArea := auraLight(st, sh, si, hi)
+					gain, areaGain := withMax/steps-1, withMaxArea/stepsArea-1
+					want := auraMaxMinGain
+					if sh.maxOf != "" {
+						want = auraMaxMinGainLayers
+					} else if sh.key == "Sides" {
+						want = auraMaxMinGainSides
+					}
+					if gain < want && areaGain < want {
+						t.Errorf("%s %s: Max bringt nur %+.0f %% Licht und %+.0f %% Fläche (mindestens %+.0f %%)", st.name, sh.key, gain*100, areaGain*100, want*100)
+					}
+				}
+			}
+		})
 	}
 }

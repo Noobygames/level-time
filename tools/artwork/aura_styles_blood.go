@@ -5,14 +5,14 @@ import (
 	"math/rand"
 )
 
-// Blut: fünf Stile (Blutstropfen, Klingenhiebe, Pulsadern, Dornenranke, Tropfenring)
+// Blut: fünf Motive (Blutstropfen, Klingenhiebe, Pulsadern, Dornenranke, Tropfenring); Stil 1 in aura_motifs.go
 func init() {
 	pal := auraPalette{rgb{0.55, 0.03, 0.05}, rgb{0.9, 0.15, 0.15}, rgb{1, 0.85, 0.85}}
 	dark := auraPalette{rgb{0.4, 0.02, 0.04}, rgb{0.75, 0.08, 0.1}, rgb{1, 0.7, 0.65}}
 	bright := auraPalette{rgb{0.7, 0.05, 0.1}, rgb{1, 0.25, 0.2}, rgb{1, 0.9, 0.85}}
 	auraStyleSets["Blood"] = func() []auraStyle {
 		return []auraStyle{
-			{"Blood", "Blutstropfen", pal, bloodDropPiece, bloodDropMax},
+			{"Blood", "Blutstropfen", pal, motifBloodPiece, motifBloodMax},
 			{"Blood", "Klingenhiebe", bright, bloodSlashPiece, bloodSlashMax},
 			{"Blood", "Pulsadern", dark, bloodVeinPiece, bloodVeinMax},
 			{"Blood", "Dornenranke", dark, bloodThornPiece, bloodThornMax},
@@ -21,95 +21,99 @@ func init() {
 	}
 }
 
-func bloodZero(int, float64) float64 { return 0 }
-
-// 1 Blutstropfen: aufrecht fallende Tropfen mit Schlieren darüber, drei je Stufe, größer mit der Stufe
-func bloodDropPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	for j := 0; j < 3; j++ {
-		s := seg[(len(seg)-1)*(2*j+1)/6]
-		sc := 1.5 * growth(k) * (0.8 + 0.4*r.Float64())
-		y := s.p.y + 5 + r.Float64()*6
-		x := s.p.x
-		c.stroke([]pt{{x, y - 14*sc}, {x, y}}, taper2(1.2), 1.4, 0.5, 0.5) // Schliere
-		c.stroke([]pt{{x, y - 2}, {x, y + 8*sc - 2}}, func(t float64) float64 { return 0.8 + 4*t*sc }, 5*sc+1, 0.4, 0)
-		c.dot(pt{x, y + 6*sc}, 4.2*sc, 1)
-		c.dot(pt{x - 1.4*sc, y + 4.6*sc}, 1.3*sc, 0.9) // Glanzpunkt
+// 2 Klingenhiebe: Krallenspuren aus parallelen Sichel-Hieben, je Stufe einer mehr (bis drei)
+func claw(c *auraCanvas, s auraSpot, n int, sc float64) {
+	for i := 0; i < n; i++ {
+		x := (float64(i) - float64(n-1)/2) * 8
+		c.emb(auraSpot{p: s.out(0, x*sc), n: s.n}, crescentPts(17, 6), 12, math.Pi/2-0.5, sc, false, 0.9)
 	}
 }
 
-func bloodDropMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, bloodZero), constW(9), 9, 0.14, 0)
-	c.stroke(along(path, bloodZero), constW(1.3), 1.5, 0.8, 1)
-}
-
-// 2 Klingenhiebe: drei parallele Kratzer quer über die Strecke, je Stufe ein Hieb
 func bloodSlashPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	s := midSpot(seg)
-	dir := s.tangent() + 0.9*sgn(k)
-	for j := -1; j <= 1; j++ {
-		p := s.out(0, float64(j)*6)
-		l := (22 + 5*float64(1-j*j)) * growth(k)
-		a := pt{p.x - math.Cos(dir)*l/2, p.y - math.Sin(dir)*l/2}
-		b := pt{p.x + math.Cos(dir)*l/2, p.y + math.Sin(dir)*l/2}
-		c.stroke([]pt{a, b}, taper(5), 5, 0.3, 0)
-		c.stroke([]pt{a, b}, taper(2.2), 2.4, 1, 1)
-	}
+	u := c.unit(k)
+	claw(c, midSpot(seg), min(3, 1+k/2), u)
 }
 
 func bloodSlashMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for _, off := range []float64{-4, 4} { // Rake-Spur entlang der Form
-		c.stroke(along(path, func(int, float64) float64 { return off }), taper(1.8), 2, 0.7, 1)
-	}
+	repeat(path, 20, 40, func(s auraSpot, _ int) { claw(c, s, 4, 1.15) })
+	repeat(path, 0, 40, func(s auraSpot, _ int) { c.put(s, rot(dropPts(4, 11), math.Pi), 0, 1, true, 0.9) })
 }
 
-// 3 Pulsadern: eine durchgehende geschlängelte Ader mit pulsierender Dicke und kleinen Abzweigen
+// 3 Pulsadern: Herz, aus dem Adern verzweigen; die Adern wachsen mit der Stufe
+var heart = func() []pt {
+	var pts []pt
+	for i := 0; i < 32; i++ {
+		t := float64(i) / 32 * 2 * math.Pi
+		x := 16 * math.Pow(math.Sin(t), 3)
+		y := 13*math.Cos(t) - 5*math.Cos(2*t) - 2*math.Cos(3*t) - math.Cos(4*t)
+		pts = append(pts, pt{x * 0.85, y * 0.85})
+	}
+	return pts
+}()
+
 func bloodVeinPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	pts := along(seg, func(i int, t float64) float64 { return 3 * math.Sin(float64(i)*0.22) })
-	c.stroke(pts, func(t float64) float64 { return 7 + 3.5*math.Sin(t*math.Pi*5) }, 11, 0.3, 0)
-	c.stroke(pts, func(t float64) float64 { return 3 + 1.5*math.Sin(t*math.Pi*5) }, 4.5, 0.9, 0.6)
-	{
-		s, j := seg[len(seg)/2], k
-		br := []pt{s.out(3, 0), s.out(10, 4*sgn(j)), s.out(17, -2*sgn(j)), s.out(22, 5*sgn(j))}
-		c.stroke(br, taper2(1.6), 1.8, 0.8, 1)
+	u := c.unit(k)
+	s := midSpot(seg)
+	c.emb(s, heart, 6, 0, u*(0.8+0.05*float64(k)), false, 0.75)
+	for i, side := range []float64{-1, 1} { // Adern zu den Enden der Teilstrecke
+		if k < 2+i {
+			continue
+		}
+		end := spotAt(seg, 0.5+side*0.45)
+		vein := []pt{s.out(6*u, 0), s.out(4*u, side*10*u), end.out((2+2*side)*u, 0)}
+		c.poly(ribbon(vein, func(t float64) float64 { return (3.2 - 2.2*t) * u }), 0.6)
 	}
 }
 
 func bloodVeinMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, bloodZero), constW(15), 15, 0.1, 0)
-	c.stroke(along(path, func(i int, t float64) float64 { return 3 * math.Sin(float64(i)*0.22) }), constW(1), 1.2, 0.5, 1)
+	repeat(path, 40, 60, func(s auraSpot, _ int) { c.emb(s, heart, 8, 0, 1.2, false, 0.8) })
+	repeat(path, 20, 60, func(s auraSpot, i int) {
+		c.poly(ribbon([]pt{s.out(0, 0), s.out(10, 4*sgn(i)), s.out(22, -2*sgn(i))}, func(t float64) float64 { return 4 - 3*t }), 0.6)
+	})
 }
 
-// 4 Dornenranke: Ranke mit abwechselnd zur Seite zeigenden Dornen, die mit der Stufe länger werden
+// 4 Dornenranke: zwei verdrillte Ranken (Stacheldraht) mit spitzen Dornen an den Kreuzungen
 func bloodThornPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	pts := along(seg, func(i int, t float64) float64 { return 6 * math.Sin(float64(i)*0.16) })
-	c.stroke(pts, constW(1.8), 2, 0.9, 1)
-	for i, j := 4, 0; i < len(seg)-2; i, j = i+9, j+1 {
-		s := seg[i]
-		base := s.out(6*math.Sin(float64(i)*0.16), 0)
-		l := (11 + 5*r.Float64()) * growth(k)
-		c.stroke(ray(base, s.n+0.7*sgn(j), l), taper2(2.4), 2.4, 1, 1)
+	u := c.unit(k)
+	for _, ph := range []float64{0, math.Pi} {
+		c.poly(ribbon(along(seg, func(_ int, t float64) float64 { return 5 * u * math.Sin(t*2*math.Pi+ph) }), constW(2.2*u)), 0.6)
+	}
+	for i, f := range []float64{0.25, 0.75} {
+		if k < 2 && i == 1 {
+			continue
+		}
+		s := spotAt(seg, f)
+		c.emb(s, []pt{{-3, 0}, {0, 14 + float64(k)}, {3, 0}}, 1, 0, u, false, 0.85)
+		c.emb(s, []pt{{-2.5, 0}, {0, 10}, {2.5, 0}}, -1, math.Pi, u, false, 0.8)
 	}
 }
 
 func bloodThornMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	for i := 10; i < len(path); i += 17 {
-		s := path[i]
-		c.stroke(ray(s.out(5, 0), s.n+0.5*sgn(i/17), 11+r.Float64()*5), taper2(2.8), 2.8, 0.9, 1)
-	}
+	repeat(path, 10, 20, func(s auraSpot, i int) {
+		c.emb(s, []pt{{-4, 0}, {0, 22 + 6*float64(i%2)}, {4, 0}}, 4, 0, 1, false, 0.75)
+	})
 }
 
-// 5 Tropfenring: einzelne Blutperlen in Reihe (Punktglyphen), Größe wächst mit der Stufe, die mittlere ist die größte
-func bloodBeadPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
-	for j := 0; j < 5; j++ {
-		s := seg[(len(seg)-1)*j/4]
-		rad := (3 + 0.6*float64(k)) * (1 - 0.18*math.Abs(float64(j)-2))
-		c.dot(s.p, rad*2, 0.18)
-		c.dot(s.p, rad, 1)
-		c.dot(pt{s.p.x - rad*0.3, s.p.y - rad*0.3}, rad*0.35, 0.9)
+// 5 Tropfenring: Perlenschnur aus Blutperlen, die nach innen in einen Tropfen ausläuft
+func beadString(c *auraCanvas, s auraSpot, beads int, sc float64) {
+	y := 8.0
+	for i := 0; i < beads; i++ {
+		rad := 6.5 - 1*float64(i)
+		c.emb(s, ellPts(rad, rad, 16), y, 0, sc, false, 0.85)
+		y -= 2*rad + 2
 	}
+	c.emb(s, rot(dropPts(4.5, 13), math.Pi), y-2, 0, sc, false, 0.85)
+}
+
+func bloodBeadPiece(c *auraCanvas, r *rand.Rand, seg []auraSpot, k int) {
+	u := c.unit(k)
+	beadString(c, midSpot(seg), 1+(k-1)/2, u)
 }
 
 func bloodBeadMax(c *auraCanvas, r *rand.Rand, path []auraSpot) {
-	c.stroke(along(path, bloodZero), constW(1.1), 1.3, 0.6, 1)
-	c.stroke(along(path, bloodZero), constW(10), 10, 0.1, 0)
+	repeat(path, 20, 40, func(s auraSpot, _ int) {
+		c.emb(s, ellPts(6, 6, 20), 16, 0, 1, false, 0.9)
+		c.emb(s, rot(dropPts(4, 12), 0), 22, 0, 1, false, 0.85)
+	})
+	repeat(path, 0, 40, func(s auraSpot, _ int) { c.emb(s, ellPts(3, 3, 14), 10, 0, 1, false, 0.8) })
 }

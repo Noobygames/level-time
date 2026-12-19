@@ -1,6 +1,7 @@
 -- Vorschau einer Symbolleiste in den Einstellungen (Seiten "Abklingzeiten" und "Auren", festes Feld rechts über
 -- builder.SetSidePanel): Beispielsymbole mit Zaubern der Klasse, Größe, Abstand und Wachstumsrichtung aus den aktuellen
--- Einstellungen (dieselbe Anordnung wie Assist/CooldownBar.lua und Assist/AuraBar.lua), ein Swipe läuft immer wieder neu.
+-- Einstellungen (dieselbe Anordnung wie Assist/CooldownBar.lua und Assist/AuraBar.lua: Symbolrahmen aus
+-- Assist/IconFrame.lua, Kern- und Nebenzeile, Buffs und Debuffs in einer Zeile), ein Swipe läuft immer wieder neu.
 -- Reine Lua-Rahmen, nichts von Blizzards Aura-Containern. Gezeichnet wird bei Änderungen (ns.RegisterApply, Refresh) und
 -- im Takt über ns.Every, aber nur solange das Feld sichtbar ist.
 CooldownTimeCore.Define("UI/BarPreview", function(_, ns)
@@ -15,8 +16,7 @@ local GAP = 8
 local SWIPE_SECONDS = 12
 local TICK_SECONDS = 1
 local DISABLED_ALPHA = 0.35
-local MISSING_ALPHA = 0.45
-local GLOW_ALPHA = 0.6
+local SIDE_SIZE_OFFSET = 8  -- Nebenzeile: Kern-Größe minus 8 (wie in Assist/CooldownBar.lua)
 local FALLBACK_ICON = 134400  -- Fragezeichen, falls die Klasse zu wenige Zauber kennt
 local SAMPLE_ICONS = 5
 local BACKDROP = { 0, 0, 0, 0.45 }
@@ -39,34 +39,28 @@ function BarPreview.SampleTextures()
   return textures
 end
 
--- Plätze der Symbole: entries = { { line, slot } ... }; Rückgabe Liste { x, y } (Versatz zur Ecke point), Ecke, Breite, Höhe.
--- Zeilen liegen quer zur Wachstumsrichtung untereinander (bzw. nebeneinander), wie in Assist/AuraBar.lua.
+-- Plätze der Symbole: entries = { { line, slot, size, lead } ... } (size = eigene Größe, lead = px Vorlauf vor dem ersten
+-- Platz, z.B. Buffs samt Gruppenabstand vor den Debuffs); Rückgabe Liste { x, y } (Versatz zur Ecke point), Ecke, Breite, Höhe.
+-- Zeilen liegen quer zur Wachstumsrichtung untereinander (bzw. nebeneinander), wie in Assist/CooldownBar.lua.
 function BarPreview.Positions(entries, size, gap, grow)
   local point, stepX, stepY = unpack(GROW[grow] or GROW.right)
   local acrossX, acrossY = stepY ~= 0 and 1 or 0, stepX ~= 0 and -1 or 0
-  local places, longest, lines = {}, 0, 0
+  local places, alongExtent, acrossExtent = {}, 0, 0
   for index, entry in ipairs(entries) do
-    local along, across = entry.slot * (size + gap), entry.line * (size + gap)
+    local each = entry.size or size
+    local along, across = (entry.lead or 0) + entry.slot * (each + gap), entry.line * (size + gap)
     places[index] = { x = stepX * along + acrossX * across, y = stepY * along + acrossY * across }
-    longest, lines = math.max(longest, entry.slot + 1), math.max(lines, entry.line + 1)
+    alongExtent, acrossExtent = math.max(alongExtent, along + each), math.max(acrossExtent, across + each)
   end
-  local alongExtent = longest * size + math.max(longest - 1, 0) * gap
-  local acrossExtent = lines * size + math.max(lines - 1, 0) * gap
   local horizontal = stepX ~= 0
   return places, point, horizontal and alongExtent or acrossExtent, horizontal and acrossExtent or alongExtent
 end
 
 local function newButton(strip)
   local button = CreateFrame("Frame", nil, strip)
-  button.icon = button:CreateTexture(nil, "ARTWORK")
-  button.icon:SetAllPoints()
+  button.icon, button.ring = ns.IconFrame.Build(button)
   button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
   button.cooldown:SetAllPoints()
-  button.glow = button:CreateTexture(nil, "OVERLAY")
-  button.glow:SetAllPoints()
-  button.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-  button.glow:SetBlendMode("ADD")
-  button.glow:SetAlpha(GLOW_ALPHA)
   return button
 end
 
@@ -79,15 +73,17 @@ local function runSwipe(button)
   end
 end
 
--- Eintrag { texture, line, slot, cooling, dim, glow } auf einen Knopf legen
+-- Eintrag { texture, line, slot, size, lead, cooling, missing, ready } auf einen Knopf legen: bereit = goldener,
+-- fehlt = roter Innenrand und abgedunkelt (wie die Leisten)
 local function show(button, entry, place, point, strip, size)
+  size = entry.size or size
   button:SetSize(size, size)
   button:ClearAllPoints()
   button:SetPoint(point, strip, point, place.x, place.y)
   button.icon:SetTexture(entry.texture)
-  button.icon:SetDesaturated(entry.dim == true)
-  button:SetAlpha(entry.dim and MISSING_ALPHA or 1)
-  button.glow:SetShown(entry.glow == true)
+  ns.IconFrame.SetMissing(button.icon, entry.missing == true)
+  ns.IconFrame.SetRing(button.ring, entry.missing and ns.Theme.COLORS.bad or entry.ready and ns.Theme.COLORS.gold or nil)
+  button.missing, button.ready = entry.missing == true, entry.ready == true
   if entry.cooling then
     runSwipe(button)
   else
@@ -119,7 +115,8 @@ end
 
 -- Titel, Hintergrund und Leiste oben in frame anlegen; Rückgabe: Vorschau-Objekt mit
 -- bottom (Rahmen, unter dem weitere Felder beginnen können) und Refresh().
--- spec = { titleKey, sizeKey, gapKey, growKey, enabled(db), entries(db, textures) -> { { texture, line, slot, cooling, dim, glow } } }
+-- spec = { titleKey, sizeKey, gapKey, growKey, enabled(db),
+--   entries(db, textures) -> { { texture, line, slot, size, lead, cooling, missing, ready } } }
 function BarPreview.New(frame, spec)
   local preview = { spec = spec, buttons = {} }
   preview.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -148,38 +145,56 @@ function BarPreview.Build(builder, spec)
   })
 end
 
--- Abklingzeiten-Leiste: fünf Symbole, das zweite und vierte laufen; "nur bei Abklingzeit" lässt die bereiten weg
+-- Abklingzeiten-Leiste: Kern-Zeile mit fünf Symbolen, das zweite und vierte laufen, bereite haben den goldenen Rand;
+-- darunter die kleinere Nebenzeile (Schmuck, Gegenstände), ganz unten die Vorbereitung (wenn an).
+-- "nur bei Abklingzeit" lässt die bereiten weg
 BarPreview.COOLDOWNS = {
   titleKey = "CT_BAR_PREVIEW", sizeKey = "cdIconSize", gapKey = "cdSpacing", growKey = "cdGrow",
   enabled = function(db) return db.cdBarShow end,
   entries = function(db, textures)
     local list = {}
-    for index, texture in ipairs(textures) do
-      local cooling = index % 2 == 0
+    local function add(line, size, texture, cooling, slot)
       if cooling or not db.cdOnlyActive then
-        list[#list + 1] = { texture = texture, line = 0, slot = #list, cooling = cooling,
-          glow = db.cdReadyGlow and not cooling }
+        list[#list + 1] = { texture = texture, line = line, slot = slot, size = size, cooling = cooling, ready = not cooling }
+        return slot + 1
+      end
+      return slot
+    end
+    local slot = 0
+    for index, texture in ipairs(textures) do slot = add(0, nil, texture, index % 2 == 0, slot) end
+    local side, sideSize = 0, math.max(db.cdIconSize - SIDE_SIZE_OFFSET, 1)
+    for index = 1, 2 do side = add(1, sideSize, textures[index], index == 1, side) end
+    if db.cdPrepShow then  -- Vorbereitung: Essen und Waffenöl laufen, das Elixier fehlt (Assist/PrepBar.lua)
+      local prep = 0
+      for index = 1, 3 do
+        list[#list + 1] = { texture = textures[index], line = 2, slot = prep, size = sideSize, cooling = index ~= 2, missing = index == 2 }
+        prep = prep + 1
       end
     end
     return list
   end,
 }
 
--- Aura-Leiste: Zeile Buffs (zwei da, ein fehlender abgedunkelt) und darunter Zeile Debuffs, je nach Schaltern
+-- Aura-Leiste: eine Zeile, links Buffs (zwei da, ein fehlender abgedunkelt mit rotem Rand), rechts nach dem Gruppenabstand
+-- die Debuffs des Ziels, je nach Schaltern (wie Assist/AuraBar.lua)
 BarPreview.AURAS = {
   titleKey = "CT_AB_PREVIEW", sizeKey = "abIconSize", gapKey = "abSpacing", growKey = "abGrow",
   enabled = function(db) return db.abShowBuffs or db.abShowDebuffs end,
   entries = function(db, textures)
-    local list, line = {}, 0
+    local list, lead = {}, 0
+    local function add(texture, slot, extra)
+      list[#list + 1] = { texture = texture, line = 0, slot = slot, lead = lead, cooling = not extra, missing = extra }
+    end
     if db.abShowBuffs then
-      list[#list + 1] = { texture = textures[1], line = 0, slot = 0, cooling = true }
-      list[#list + 1] = { texture = textures[2], line = 0, slot = 1, cooling = true }
-      if db.abShowMissing then list[#list + 1] = { texture = textures[3], line = 0, slot = 2, dim = true } end
-      line = 1
+      add(textures[1], 0)
+      add(textures[2], 1)
+      local count = 2
+      if db.abShowMissing then add(textures[3], 2, true) count = 3 end
+      lead = count * (db.abIconSize + db.abSpacing) - db.abSpacing + ns.AuraBar.GROUP_GAP
     end
     if db.abShowDebuffs then
-      list[#list + 1] = { texture = textures[4], line = line, slot = 0, cooling = true }
-      list[#list + 1] = { texture = textures[5], line = line, slot = 1, cooling = true }
+      add(textures[4], 0)
+      add(textures[5], 1)
     end
     return list
   end,
@@ -191,8 +206,8 @@ function BarPreview.State(preview)
   for index = 1, preview.shown or 0 do
     local button = preview.buttons[index]
     local _, _, _, x, y = button:GetPoint(1)
-    list[index] = { x = x, y = y, size = button:GetWidth(), cooling = swipeEnds[button] ~= nil, alpha = button:GetAlpha(),
-      glow = button.glow:IsShown() }
+    list[index] = { x = x, y = y, size = button:GetWidth(), cooling = swipeEnds[button] ~= nil, ready = button.ready,
+      missing = button.missing }
   end
   return { buttons = list, scale = preview.strip:GetScale(), alpha = preview.frame:GetAlpha() }
 end

@@ -211,10 +211,11 @@ local function writeHeader(reason)
   for _, writer in ipairs(headerWriters) do ns.SafeCall(writer, reason) end
 end
 
--- Eine Prüfung ausführen und schreiben; false bei Fehler (auch beim Ausschreiben des Ergebnisses)
-local function runCheck(check)
+-- Eine Prüfung ausführen und schreiben; false bei Fehler (auch beim Ausschreiben des Ergebnisses).
+-- trigger = Situation, die den Lauf ausgelöst hat (CheckReminders.lua), nil bei /lt debug check
+local function runCheck(check, trigger)
   local results = pack(pcall(check.run))
-  local entry = { area = "check", name = check.name }
+  local entry = { area = "check", name = check.name, trigger = trigger }
   if results[1] then
     table.remove(results, 1)
     entry.result = results
@@ -232,21 +233,22 @@ end
 -- Alle Prüfungen in einem Bild liefen in WoWs Zeitlimit ("script ran too long"): je Bild höchstens SLICE_MS
 -- Rechenzeit, dann im nächsten Bild weiter (C_Timer.After(0))
 DebugLog.SLICE_MS = 8
-local run  -- laufender Durchgang { index, failed, onDone }
+local run  -- laufender Durchgang { list, index, failed, onDone, trigger }
 
 local function runSlice()
   local started = debugprofilestop()
-  while run.index <= #checks do
-    if not runCheck(checks[run.index]) then run.failed = run.failed + 1 end
+  local list = run.list
+  while run.index <= #list do
+    if not runCheck(list[run.index], run.trigger) then run.failed = run.failed + 1 end
     run.index = run.index + 1
-    if run.index <= #checks and debugprofilestop() - started >= DebugLog.SLICE_MS then
+    if run.index <= #list and debugprofilestop() - started >= DebugLog.SLICE_MS then
       C_Timer.After(0, runSlice)
       return
     end
   end
   local finished = run
   run = nil
-  if finished.onDone then finished.onDone(#checks, finished.failed) end
+  if finished.onDone then finished.onDone(#list, finished.failed) end
 end
 
 function DebugLog.IsRunning()
@@ -258,8 +260,16 @@ end
 function DebugLog.RunChecks(onDone)
   if run then return false end
   writeHeader("check")
-  if store then store.lastCheckRun = date("%Y-%m-%d %H:%M") end  -- für die Erinnerung (CheckReminders.lua)
-  run = { index = 1, failed = 0, onDone = onDone }
+  run = { list = checks, index = 1, failed = 0, onDone = onDone }
+  runSlice()
+  return true
+end
+
+-- Nur diese Prüfungen, ausgelöst von einer Spielsituation (CheckReminders.lua): ohne Kopfzeile, jede Zeile trägt den
+-- Auslöser. false, wenn schon ein Durchgang läuft (der Aufrufer versucht es später)
+function DebugLog.RunSome(list, trigger)
+  if run then return false end
+  run = { list = list, index = 1, failed = 0, trigger = trigger }
   runSlice()
   return true
 end

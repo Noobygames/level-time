@@ -127,7 +127,9 @@ end
 -- Funktion, die eine Spell-ID oder einen Pfad liefert) und Zeitpunkt des letzten Hinweises
 local REMINDERS = {
   -- Essen auch auf Maximallevel in Dungeons und Raids (Buff-Essen gehört dort dazu), nicht in Schlachtfeldern
-  { setting = "remindFood", isMissing = BuffReminder.IsFoodMissing, message = "REMIND_FOOD", icon = "food",
+  -- auf Maximallevel ohne XP-Versprechen (der XP-Bonus gilt nur beim Leveln)
+  { setting = "remindFood", isMissing = BuffReminder.IsFoodMissing, icon = "food",
+    message = function() return ns.Experience.IsLeveling() and L.REMIND_FOOD or L.REMIND_FOOD_MAX_LEVEL end,
     anyLevelInInstance = true, auraOnly = true },
   { setting = "remindCamp", isMissing = BuffReminder.IsCampMissing, message = "REMIND_CAMP", icon = "camp",
     outdoorsOnly = true, auraOnly = true, available = BuffReminder.HasCampSystem },

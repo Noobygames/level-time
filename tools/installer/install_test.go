@@ -365,3 +365,59 @@ func TestLegacyCleanupRefusesGitCloneAndNestedAddon(t *testing.T) {
 		}
 	}
 }
+
+func TestManifestHashesSkipReadingInstalledFiles(t *testing.T) {
+	a, f := setup(t)
+	p, err := BuildPlan(a, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Apply(a); err != nil {
+		t.Fatal(err)
+	}
+	m, err := readManifest(p.Target)
+	if err != nil || len(m.Hashes) != len(a.Files) {
+		t.Fatalf("hashes = %v, err = %v", m, err)
+	}
+
+	// gelöschte und in der Größe geänderte Dateien fallen trotz Hash auf
+	lua := filepath.Join(p.Target, "LevelTimer.lua")
+	writeFile(t, lua, "local edit, longer")
+	if err := os.Remove(filepath.Join(p.Target, "Locales.lua")); err != nil {
+		t.Fatal(err)
+	}
+	again, err := BuildPlan(a, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]FileStatus{}
+	for _, fa := range again.Files {
+		got[fa.Path] = fa.Status
+	}
+	if got["LevelTimer.lua"] != StatusUpdated || got["Locales.lua"] != StatusNew || again.ManifestStale {
+		t.Fatalf("status = %v, stale = %v", got, again.ManifestStale)
+	}
+}
+
+func TestOldManifestWithoutHashesIsRefreshed(t *testing.T) {
+	a, f := setup(t)
+	p, _ := BuildPlan(a, f)
+	if err := p.Apply(a); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := readManifest(p.Target)
+	m.Hashes = nil
+	if err := writeManifest(p.Target, m); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := BuildPlan(a, f)
+	if old.HasChanges() || !old.ManifestStale {
+		t.Fatalf("changes = %v, stale = %v", old.HasChanges(), old.ManifestStale)
+	}
+	if err := old.RefreshManifest(); err != nil {
+		t.Fatal(err)
+	}
+	if fresh, _ := BuildPlan(a, f); fresh.ManifestStale {
+		t.Error("Manifest nach Refresh weiter ohne Hashes")
+	}
+}

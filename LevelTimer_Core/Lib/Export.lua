@@ -61,7 +61,7 @@ LevelTimerCore.Define("Export", function(_, ns)
     Widgets.CreateCloseButton(panel)
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -14)
+    title:SetPoint("TOP", 0, -16)
 
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", MARGIN, MARGIN - 4)

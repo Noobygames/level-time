@@ -29,6 +29,7 @@ QuestCleanup.FULL_MARGIN = 2
 local ABANDON_STEP = 0.3     -- Sekunden zwischen zwei Abbrüchen (der Server braucht etwas)
 local MAX_LISTED = 10        -- so viele Namen nennt die Rückfrage
 local BUTTON_WIDTH, BUTTON_HEIGHT = 150, 22
+local BUTTON_MAX_WIDTH = 220  -- Knopf wächst mit dem Text (fr/es), aber nicht über das Fenster hinaus
 local CONFIRM_POPUP = ns.PopupKey("ABANDON_GRAY_QUESTS")
 -- Questlog-Fenster je Client, das erste vorhandene bekommt den Knopf
 local LOG_FRAMES = { "QuestLogFrame", "QuestMapFrame", "WorldMapFrame" }
@@ -120,6 +121,7 @@ local function refreshButton()
   if not show then return end
   local count = #QuestCleanup.GrayQuests()
   Widgets.SetButtonText(button, string.format(L.QUEST_CLEANUP_BUTTON, count), BUTTON_WIDTH)
+  button:SetWidth(math.min(button:GetWidth(), BUTTON_MAX_WIDTH))
   if count > 0 then button:Enable() else button:Disable() end
 end
 
@@ -135,6 +137,7 @@ local function attach()
   if not parent then return end
   button = Widgets.CreateButton(parent, BUTTON_WIDTH, BUTTON_HEIGHT, QuestCleanup.Confirm)
   button:SetPoint("TOPLEFT", parent, "BOTTOMLEFT", 0, 0)
+  button:SetClampedToScreen(true)  -- Fenster am unteren Bildschirmrand: Knopf bleibt sichtbar
   parent:HookScript("OnShow", refreshButton)
   ns.Debug("quests", "cleanup button on %s", parent.GetName and parent:GetName() or "?")
   refreshButton()

@@ -1,15 +1,16 @@
 -- Schiffs- und Zeppelin-Rundkurse aus den Spieldaten (Roadmap 459; Assist/TransportData/<flavor>.lua, generiert von
 -- tools/flights aus TaxiPathNode): Halte mit Weltposition, Liegezeit (in Era/TBC/Forever 60 s) und Yards bis zum
--- nächsten Halt. Damit wird aus einer gelernten Strecke (Assist/TransportTimes.lua) ein ganzer Fahrplan:
---   Zuordnung  gelernter Anleger (Karte, x, y) -> Weltposition über Lib/MapCoords.lua (Client-API, sonst erzeugte
---              Kartenbereiche) -> Halt innerhalb MATCH_YARDS; eine Strecke gehört zu dem Rundkurs,
---              der Start- und Zielanleger als Halte hat. Die Achsen der Weltposition werden in beiden Reihenfolgen
---              geprüft (ungeprüft, welche der Client liefert; Debug-Check 440.transport.state zeigt den Treffer).
---   Tempo      liegt beim Server, steht nicht in den Daten: Yards je Sekunde aus jeder Strecke mit gelernter Periode
---              (Rundkurs-Yards / (Periode - Liegezeiten)), sonst aus der gemessenen Fahrzeit Anleger zu Anleger
---              (Yards der Strecke / Fahrzeit), Median über alle Strecken des Realms.
---   Ergebnis   Periode jeder zugeordneten Strecke, Fahrzeit Start -> Ziel und Liegezeit am Ziel (für die Phase der
---              Gegenrichtung). Ohne Daten, Zuordnung oder Tempo: nil, dann bleibt es beim Lernen.
+-- nächsten Halt. Die Halte sind die einzigen gültigen Anleger (LT-806): Assist/TransportTimes.lua lernt eine Strecke nur
+-- von einem Halt zu einem anderen Halt desselben Pfads, Schlüssel "Pfad:Halt-Index". Daraus wird ein ganzer Fahrplan:
+--   Halt     StopsNear(Karte, x, y): Kartenposition -> Weltposition über Lib/MapCoords.lua (Client-API, sonst erzeugte
+--            Kartenbereiche) -> alle Halte innerhalb MATCH_YARDS ({ path, index }). Die Achsen der Weltposition werden
+--            in beiden Reihenfolgen geprüft (ungeprüft, welche der Client liefert).
+--   Art      Kind(Pfad): "zeppelin" für die geprüften Zeppelin-Pfade (ZEPPELIN_PATHS), sonst "boat".
+--   Tempo    liegt beim Server, steht nicht in den Daten: Yards je Sekunde aus jeder Strecke mit gelernter Periode
+--            (Rundkurs-Yards / (Periode - Liegezeiten)), sonst aus der gemessenen Fahrzeit Halt zu Halt
+--            (Yards der Strecke / Fahrzeit), Median über alle Strecken des Realms.
+--   Ergebnis Periode jeder Strecke, Fahrzeit Start -> Ziel und Liegezeit am Ziel (für die Phase der Gegenrichtung).
+--            Ohne Tempo: nil, dann bleibt es beim Lernen.
 local _, ns = ...
 
 local TransportPaths = {}
@@ -17,21 +18,31 @@ ns.TransportPaths = TransportPaths
 
 TransportPaths.MATCH_YARDS = 150   -- Abstand Stehplatz an Deck <-> Haltepunkt des Pfads
 
-local worldCache = setmetatable({}, { __mode = "k" })   -- Anleger-Tabelle -> { continent, x, y } oder false
+-- Geprüfte Zeppelin-Pfade (TaxiPath-IDs, in Forever, Era und Jubiläum gleich): 285 Schlingendorntal <> Durotar,
+-- 301 Schlingendorntal <> Tirisfal, 302 Durotar <> Tirisfal. Alles andere sind Schiffe.
+local ZEPPELIN_PATHS = { [285] = true, [301] = true, [302] = true }
 
 local function paths()
   return ns.TransportData and ns.TransportData.paths
 end
 
--- Weltposition eines gelernten Anlegers { mapID, x, y } oder nil
-local function worldOf(dock)
-  local cached = worldCache[dock]
-  if cached ~= nil and cached.x0 == dock.x and cached.y0 == dock.y then return cached.world or nil end
-  local world = false
-  local continent, x, y = ns.MapCoords.MapToWorld(dock.mapID, dock.x, dock.y)
-  if continent then world = { continent = continent, x = x, y = y } end
-  worldCache[dock] = { x0 = dock.x, y0 = dock.y, world = world }
-  return world or nil
+function TransportPaths.IsAvailable()
+  return paths() ~= nil
+end
+
+function TransportPaths.Stops(pathID)
+  local all = paths()
+  return all and all[pathID] or nil
+end
+
+function TransportPaths.Kind(pathID)
+  return ZEPPELIN_PATHS[pathID] and "zeppelin" or "boat"
+end
+
+-- Gibt es den Pfad, und sind from/to zwei verschiedene Halte darauf?
+function TransportPaths.IsValid(pathID, from, to)
+  local stops = TransportPaths.Stops(pathID)
+  return stops ~= nil and from ~= to and stops[from] ~= nil and stops[to] ~= nil
 end
 
 local function nearStop(world, stop)
@@ -41,22 +52,35 @@ local function nearStop(world, stop)
     or (stop.x - world.y) ^ 2 + (stop.y - world.x) ^ 2 <= limit
 end
 
+-- Alle Halte in Reichweite einer Kartenposition: { { path, index } ... }, nach Pfad und Index sortiert (leer = kein
+-- Anleger). Mehrere Treffer gibt es, wo Pfade denselben Halt teilen.
+function TransportPaths.StopsNear(mapID, x, y)
+  local list, all = {}, paths()
+  if not all then return list end
+  local continent, worldX, worldY = ns.MapCoords.MapToWorld(mapID, x, y)
+  if not continent then return list end
+  local world = { continent = continent, x = worldX, y = worldY }
+  for id, stops in pairs(all) do
+    for index, stop in ipairs(stops) do
+      if nearStop(world, stop) then list[#list + 1] = { path = id, index = index } end
+    end
+  end
+  table.sort(list, function(a, b) return a.path < b.path or (a.path == b.path and a.index < b.index) end)
+  return list
+end
+
+-- Der erste Halt in Reichweite: Pfad, Index (oder nil)
+function TransportPaths.StopNear(mapID, x, y)
+  local first = TransportPaths.StopsNear(mapID, x, y)[1]
+  if first then return first.path, first.index end
+  return nil
+end
+
 -- Rundkurs einer Strecke: { id, stops, from = Index, to = Index } oder nil
 function TransportPaths.Match(route)
-  local all, docks = paths(), ns.Transports.Data().docks
-  local fromDock, toDock = docks[route.from], docks[route.to]
-  if not (all and fromDock and toDock) then return nil end
-  local fromWorld, toWorld = worldOf(fromDock), worldOf(toDock)
-  if not (fromWorld and toWorld) then return nil end
-  for id, stops in pairs(all) do
-    local fromIndex, toIndex
-    for index, stop in ipairs(stops) do
-      if not fromIndex and nearStop(fromWorld, stop) then fromIndex = index
-      elseif not toIndex and nearStop(toWorld, stop) then toIndex = index end
-    end
-    if fromIndex and toIndex then return { id = id, stops = stops, from = fromIndex, to = toIndex } end
-  end
-  return nil
+  local stops = route.path and TransportPaths.Stops(route.path)
+  if not (stops and stops[route.from] and stops[route.to]) then return nil end
+  return { id = route.path, stops = stops, from = route.from, to = route.to }
 end
 
 -- Yards und Liegezeiten des ganzen Rundkurses
@@ -124,15 +148,13 @@ function TransportPaths.WaitAtDestination(route)
   return match and match.stops[match.to].wait or nil
 end
 
--- Für den Debug-Check: je Strecke Rundkurs, Halte-Indizes und die Weltpositionen der Anleger
+-- Für den Debug-Check: je Strecke Pfad, Halte-Indizes, Periode und Fahrzeit
 function TransportPaths.Summary()
-  local routes, docks = {}, {}
+  local routes = {}
   for key, route in pairs(ns.Transports.Data().routes) do
-    local match = TransportPaths.Match(route)
-    routes[key] = match and { path = match.id, from = match.from, to = match.to,
-      period = TransportPaths.Period(route), travel = TransportPaths.Travel(route) } or false
+    routes[key] = { path = route.path, from = route.from, to = route.to,
+      period = TransportPaths.Period(route), travel = TransportPaths.Travel(route) }
   end
-  for name, dock in pairs(ns.Transports.Data().docks) do docks[name] = worldOf(dock) or false end
   return { build = ns.TransportData and ns.TransportData.build, speed = TransportPaths.Speed(), routes = routes,
-    docks = docks, worldApi = type(C_Map and C_Map.GetWorldPosFromMapPos) }
+    worldApi = type(C_Map and C_Map.GetWorldPosFromMapPos) }
 end

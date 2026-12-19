@@ -14,6 +14,7 @@ ns.RegisterDefaults({
 
 local L = ns.L
 local OPEN_ALL_MIN_WIDTH = 100
+local OPEN_ALL_MAX_WIDTH = 130  -- Titel "Posteingang" liegt links daneben: längere Texte werden gekürzt (Tooltip hat den vollen Text)
 
 local Mail = {}
 ns.Mail = Mail
@@ -197,7 +198,7 @@ local function updateButtons()
   if inboxParent and not openAllButton then
     openAllButton = CreateFrame("Button", "LevelTimerMailOpenAllButton", inboxParent, "UIPanelButtonTemplate")
     openAllButton:SetHeight(22)
-    openAllButton:SetPoint("TOPRIGHT", inboxParent, "TOPRIGHT", -60, -30)
+    openAllButton:SetPoint("TOPRIGHT", inboxParent, "TOPRIGHT", -60, -30)  -- grid-ok: Kopfzeile des Blizzard-Posteingangs
     openAllButton:SetScript("OnClick", function()
       if Mail.IsOpening() then
         Mail.StopOpenAll()
@@ -220,6 +221,7 @@ local function updateButtons()
   end
   if openAllButton then
     ns.Widgets.SetButtonText(openAllButton, L.MAIL_OPEN_ALL, OPEN_ALL_MIN_WIDTH)  -- Sprache zur Anzeigezeit
+    openAllButton:SetWidth(math.min(openAllButton:GetWidth(), OPEN_ALL_MAX_WIDTH))
     openAllButton:Show()
   end
 

@@ -11,6 +11,8 @@ local BAR_HOVER_COLOR = ns.Theme.COLORS.goldHover
 local HIGHLIGHT_COLOR = ns.Theme.COLORS.info  -- laufendes Level, heutiger Tag
 local GRID_COLOR = { 1, 1, 1, 0.08 }
 local BASELINE_COLOR = { 1, 1, 1, 0.3 }
+local AVERAGE_COLOR = ns.Theme.COLORS.textSecondary  -- Durchschnittslinie der Säulen
+local MIN_AVERAGE_ITEMS = 3                           -- darunter sagt ein Durchschnitt nichts
 
 local function barColor(item)
   return item.highlight and HIGHLIGHT_COLOR or BAR_COLOR
@@ -19,7 +21,7 @@ end
 local function addHorizontalLine(chart, y, color)
   local line = chart:CreateTexture(nil, "BACKGROUND")
   line:SetColorTexture(unpack(color))
-  line:SetHeight(1)
+  ns.Theme.SetPixelSize(line, nil, 1)
   line:SetPoint("BOTTOMLEFT", 0, y)
   line:SetPoint("BOTTOMRIGHT", 0, y)
 end
@@ -36,6 +38,7 @@ end
 ---------------------------------------------------------------------------
 local AXIS_LABEL_HEIGHT = 14  -- Platz für die Beschriftung unter den Säulen
 local TOP_LABEL_HEIGHT = 14   -- Platz für den Maximalwert oben
+local TITLE_HEIGHT = 18       -- Titelzeile des Diagramms (Titel links, Legende rechts)
 local GRID_LINES = 4
 local MAX_AXIS_LABELS = 10
 local COLUMN_FILL = 0.7       -- Anteil des Platzes, den eine Säule einnimmt
@@ -47,15 +50,23 @@ function Charts.CreateColumnChart(parent, width, height)
   local chart = CreateFrame("Frame", nil, parent)
   chart:SetSize(width, height)
   local plotBottom = AXIS_LABEL_HEIGHT
-  local plotHeight = height - AXIS_LABEL_HEIGHT - TOP_LABEL_HEIGHT
+  local plotHeight = height - AXIS_LABEL_HEIGHT - TOP_LABEL_HEIGHT - TITLE_HEIGHT
 
   for i = 1, GRID_LINES do
     addHorizontalLine(chart, plotBottom + plotHeight * i / GRID_LINES, GRID_COLOR)
   end
   addHorizontalLine(chart, plotBottom, BASELINE_COLOR)
 
+  -- Titel oben links, darunter der Maximalwert als Skala der obersten Hilfslinie
+  local title = chart:CreateFontString(nil, "OVERLAY", ns.Theme.Font("title"))
+  title:SetPoint("TOPLEFT")
   local maxLabel = chart:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  maxLabel:SetPoint("TOPLEFT")
+  maxLabel:SetPoint("TOPLEFT", 0, -TITLE_HEIGHT)
+  function chart:SetTitle(text) title:SetText(text) end
+
+  -- Wert der hervorgehobenen Säule (laufendes Level, heute) über ihr
+  local currentLabel = chart:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  currentLabel:Hide()
 
   -- Legende der blauen Hervorhebung (UX 216), nur wenn eine Säule hervorgehoben ist
   local legendText = chart:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -65,6 +76,15 @@ function Charts.CreateColumnChart(parent, width, height)
   legendSwatch:SetPoint("RIGHT", legendText, "LEFT", -LEGEND_SWATCH_GAP, 0)
   legendSwatch:SetColorTexture(unpack(HIGHLIGHT_COLOR))
   chart.legendText = legendText
+
+  -- Durchschnittslinie über alle Säulen ("Ø 1:23:00" rechts über der Linie)
+  local averageLine = chart:CreateTexture(nil, "OVERLAY")
+  averageLine:SetColorTexture(unpack(AVERAGE_COLOR))
+  ns.Theme.SetPixelSize(averageLine, nil, 1)
+  local averageLabel = chart:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  averageLabel:SetPoint("BOTTOMRIGHT", averageLine, "TOPRIGHT")
+  averageLine:Hide()
+  averageLabel:Hide()
 
   local columns = {}  -- werden bei Bedarf angelegt und wiederverwendet
 
@@ -104,7 +124,21 @@ function Charts.CreateColumnChart(parent, width, height)
     legendSwatch:SetShown(highlighted)
 
     local slot = math.min(MAX_COLUMN_SLOT, width / math.max(1, #items))
+    local showAverage = #items >= MIN_AVERAGE_ITEMS and maxValue > 0
+    if showAverage then
+      local sum = 0
+      for _, item in ipairs(items) do sum = sum + item.value end
+      local average = sum / #items
+      local y = plotBottom + average / maxValue * plotHeight
+      averageLine:ClearAllPoints()
+      averageLine:SetPoint("BOTTOMLEFT", 0, y)
+      averageLine:SetPoint("BOTTOMRIGHT", 0, y)
+      averageLabel:SetText("Ø " .. formatAxis(average))
+    end
+    averageLine:SetShown(showAverage)
+    averageLabel:SetShown(showAverage)
     local labelStep = math.ceil(#items / MAX_AXIS_LABELS)
+    currentLabel:Hide()
     for i, item in ipairs(items) do
       local column = getColumn(i)
       column.hit.item = item
@@ -120,6 +154,12 @@ function Charts.CreateColumnChart(parent, width, height)
       column.label:SetText(item.label)
       column.label:SetShown((i - 1) % labelStep == 0)
       column.hit:Show()
+      if item.highlight then
+        currentLabel:ClearAllPoints()
+        currentLabel:SetPoint("BOTTOM", column.bar, "TOP", 0, 2)
+        currentLabel:SetText(item.text)
+        currentLabel:Show()
+      end
     end
     for i = #items + 1, #columns do
       columns[i].hit:Hide()

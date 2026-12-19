@@ -38,7 +38,8 @@ wow.advance(200)
 wow.fire("ENCOUNTER_END", endBoss, "Boss", 1, 5, 1)
 expectTrue("Recap öffnet nach dem Endboss", Window.IsShown())
 local parts = Window.Parts()
-expectTrue("Kopf: Lauf und Endboss", parts.header.title:GetText():find(Bosses.Name(endBoss), 1, true) ~= nil)
+expectTrue("Kopf: Instanz, darunter der Endboss", parts.header.title:GetText() == "Die Todesminen"
+  and parts.info:GetText():find(Bosses.Name(endBoss), 1, true) ~= nil)
 expect("Endboss-Porträt", parts.portrait.npcID, Bosses.NpcID(endBoss))
 expect("erster Lauf: kein Vergleich", parts.delta:GetText(), addon.Theme.Hex("muted") .. L.DUNGEON_RECAP_FIRST_RUN .. "|r")
 expect("keine Messerzahlen ohne API", Instances.GetCurrentRun().recapPlayers, nil)
@@ -100,8 +101,8 @@ expect("Gegner: gefährlichster", Recap.Mobs(run)[1].name, "Gnarl")
 expect("Gegner: Schaden", Recap.Mobs(run)[1].damage, 500)
 
 parts = Window.Parts()
-expectTrue("Zeit besser: grüner Pfeil nach oben", parts.delta:GetText():find("Arrow-Up-Up", 1, true) ~= nil
-  and parts.delta:GetText():find(addon.Theme.Hex("good"), 1, true) ~= nil)
+expectTrue("Zeit besser: blauer Pfeil nach oben", parts.delta:GetText():find("Arrow-Up-Up", 1, true) ~= nil
+  and parts.delta:GetText():find(addon.Theme.Hex("info"), 1, true) ~= nil)
 local awards = {}
 local record = addon.History.GetInstanceLog(addon.characterKey)[1]
 local loot = addon.InstanceRuns.Loot(addon.characterKey, record, time() + 1)

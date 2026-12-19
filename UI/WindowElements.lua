@@ -15,11 +15,10 @@ local WindowElements = {
 }
 ns.WindowElements = WindowElements
 
-local XP_BAR_BACKGROUND = { 1, 1, 1, 0.1 }
 local XP_BAR_RESTED_ALPHA = 0.6
 local XP_BAR_QUESTS_ALPHA = 0.75  -- XP der fertigen Quests (Einstellung questXpOnBar)
 local MIN_PART_WIDTH = 1
-WindowElements.TILE_PADDING = 4  -- Abstand von Wert und Beschriftung zum Rand der Kachel
+WindowElements.TILE_PADDING = 8  -- Abstand von Wert und Beschriftung zum Rand der Kachel
 
 local Elements = {}
 Elements.__index = Elements
@@ -77,7 +76,9 @@ XpBar.__index = XpBar
 local function newXpBar(window)
   local bar = setmetatable({ window = window, height = WindowElements.XP_BAR_HEIGHT, inset = 0 }, XpBar)
   bar.background = window:CreateTexture(nil, "ARTWORK")
-  bar.background:SetColorTexture(unpack(XP_BAR_BACKGROUND))
+  bar.border = window:CreateTexture(nil, "ARTWORK", nil, -1)  -- 1 px Rand um den Grund (Farben in ApplyTexture)
+  bar.border:SetPoint("TOPLEFT", bar.background, "TOPLEFT", -1, 1)
+  bar.border:SetPoint("BOTTOMRIGHT", bar.background, "BOTTOMRIGHT", 1, -1)
   bar.rested = window:CreateTexture(nil, "ARTWORK", nil, 1)
   bar.rested:SetPoint("TOPLEFT", bar.background)
   bar.quests = window:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -97,6 +98,8 @@ end
 
 -- Füllungen in der Balkentextur des Themes (themeBarTexture), Fortschritt in der Akzentfarbe; nach jedem Apply
 function XpBar:ApplyTexture()
+  self.background:SetColorTexture(Theme.RGB("surface"))
+  self.border:SetColorTexture(Theme.RGB("divider"))
   local r, g, b = Theme.RGB("xpRested")
   Theme.SetBarTexture(self.rested, r, g, b, XP_BAR_RESTED_ALPHA)
   r, g, b = Theme.RGB("xpQuests")
@@ -121,6 +124,7 @@ end
 function XpBar:SetShown(shown, questsShown)
   self.shown = shown
   for _, part in ipairs(self.parts) do part:SetShown(shown) end
+  self.border:SetShown(shown)
   self.quests:SetShown(shown and questsShown or false)
   self.hover:SetShown(shown)
   self.drawn = nil
@@ -147,7 +151,7 @@ end
 -- z.B. bei der Sichtbarkeitsregel "bei Mauskontakt"
 function WindowElements.New(window, tabs)
   local el = setmetatable({
-    window = window, tabs = tabs, rows = {}, tiles = {}, tabTexts = {},
+    window = window, tabs = tabs, rows = {}, tiles = {}, headers = {}, tabTexts = {},
     labelFont = Theme.Font("label"), valueFont = Theme.Font("small"),
   }, Elements)
   el.time = window:CreateFontString(nil, "OVERLAY", Theme.Font("number"))
@@ -159,6 +163,12 @@ function WindowElements.New(window, tabs)
     field:SetJustifyH(justify)
     el.fields[index] = field
   end
+  -- Layout "table": Trennlinie unter den Reitern, XP-Text unter dem Balken (Zahl links, Prozent rechts)
+  el.tabRule = window:CreateTexture(nil, "ARTWORK")
+  el.xpLeft = window:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
+  el.xpLeft:SetJustifyH("LEFT")
+  el.xpRight = window:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
+  el.xpRight:SetJustifyH("RIGHT")
   el.xpBar = newXpBar(window)
   el:HideAll()
   return el
@@ -178,7 +188,15 @@ end
 -- folgt also jedem Layout, das beide anordnet
 function Elements:Row(index)
   local row = self.rows[index]
-  if row then return row end
+  if row then
+    if row.hoverCustom then  -- das Layout "bar" legt die Mausfläche um die Spalte; jedes andere Layout nimmt sie zurück
+      row.hover:ClearAllPoints()
+      row.hover:SetPoint("TOPLEFT", row.label, "TOPLEFT")
+      row.hover:SetPoint("BOTTOMRIGHT", row.value, "BOTTOMRIGHT")
+      row.hoverCustom = nil
+    end
+    return row
+  end
   row = {
     label = self.window:CreateFontString(nil, "OVERLAY", self.labelFont),
     value = self.window:CreateFontString(nil, "OVERLAY", self.valueFont),
@@ -189,6 +207,37 @@ function Elements:Row(index)
   row.hover:Hide()
   self.rows[index] = row
   return row
+end
+
+-- Gruppenkopf index ({ label, rule }): Abschnittsüberschrift mit Trennlinie darunter (Layout "table")
+function Elements:Header(index)
+  local header = self.headers[index]
+  if header then return header end
+  header = {
+    label = self.window:CreateFontString(nil, "OVERLAY", Theme.Font("label")),
+    rule = self.window:CreateTexture(nil, "ARTWORK"),
+  }
+  header.label:SetJustifyH("LEFT")
+  self.headers[index] = header
+  return header
+end
+
+function Elements:HideHeadersFrom(index)
+  for i = index, #self.headers do
+    self.headers[i].label:Hide()
+    self.headers[i].rule:Hide()
+  end
+end
+
+-- Farbe der Zeilenbezeichnung (Theme-Name) und Trennlinien in Theme-Farbe; jedes Layout setzt sie im Build,
+-- weil die Zeilen von allen Layouts geteilt werden
+function Elements:SetRowLabelColor(row, colorName)
+  row.label:SetTextColor(Theme.RGB(colorName))
+end
+
+function Elements:PaintRule(texture)
+  texture:SetColorTexture(Theme.RGB("divider"))
+  texture:Show()
 end
 
 -- Klickfläche über der Bereichszeile (Layouts ohne Reiter): Linksklick ruft el.onScopeClick (Bereich weiterschalten),
@@ -260,6 +309,10 @@ function Elements:HideAll()
   self.time:Hide()
   self.big:Hide()
   self.sub:Hide()
+  self.tabRule:Hide()
+  self.xpLeft:Hide()
+  self.xpRight:Hide()
+  self:HideHeadersFrom(1)
   self:HideScopeButton()
   for _, field in ipairs(self.fields) do field:Hide() end
   self.xpBar:SetShown(false)

@@ -49,6 +49,7 @@ LevelTimerCore.Define("TableView", function(_, ns)
   local EXPORT_BUTTON_WIDTH = 70
   local COLUMNS_BUTTON_WIDTH = 70
   local DEFAULT_VISIBLE_COLUMNS = 8
+  local MAX_KPIS = 5              -- Kennzahlen der Ansicht (frame:Kpis)
   local EXTRA_BUTTON_WIDTH = 90   -- weitere Buttons der Ansicht (definition.buttons), Mindestbreite
   -- Vor dem Text: bei schmalen Spalten wird das Ende abgeschnitten, die Richtung bleibt so sichtbar
   local SORT_DESCENDING = "v "
@@ -248,6 +249,10 @@ LevelTimerCore.Define("TableView", function(_, ns)
     local function create(parent, width, height, layout)
       local rowHeight = layout and layout.rowHeight or DEFAULT_ROW_HEIGHT
       local fill = layout and layout.fill
+      -- layout.noExport: Export und Spaltenwahl liegen nicht unten rechts; die Spaltenwahl steht in der Werkzeugzeile, den
+      -- Export bietet das Fenster an (frame:ExportView), die untere Leiste entfällt
+      local noExport = layout and layout.noExport
+      local bottomBar = noExport and 0 or BOTTOM_BAR_HEIGHT
       local frame = CreateFrame("Frame", nil, parent)
       frame:SetAllPoints(parent)
       frame.offset = 0  -- Index vor dem ersten sichtbaren Eintrag
@@ -255,7 +260,7 @@ LevelTimerCore.Define("TableView", function(_, ns)
       -- Sichtbare Zeilen ohne Kopf- und Summenzeile bei toolbarRows Werkzeugzeilen. Zeilen-Widgets gibt es für eine
       -- Werkzeugzeile (der Normalfall); bei zwei bleiben die letzten verborgen
       local function rowsFor(toolbarCount, hintLines)
-        return math.floor((height - toolbarCount * TOOLBAR_HEIGHT - hintLines * HINT_LINE_HEIGHT - BOTTOM_BAR_HEIGHT)
+        return math.floor((height - toolbarCount * TOOLBAR_HEIGHT - hintLines * HINT_LINE_HEIGHT - bottomBar)
           / rowHeight) - 2
       end
       local rowCapacity = rowsFor(1, 0)
@@ -366,8 +371,8 @@ LevelTimerCore.Define("TableView", function(_, ns)
       -- Hinweis unter der Summenzeile, z.B. was ein Klick bewirkt; bricht in der Breite der Ansicht um
       local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       hint:SetTextColor(unpack(Widgets.COLORS.muted))
-      hint:SetPoint("BOTTOMLEFT", 0, BOTTOM_BAR_HEIGHT)
-      hint:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, BOTTOM_BAR_HEIGHT)
+      hint:SetPoint("BOTTOMLEFT", 0, bottomBar)
+      hint:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, bottomBar)
       hint:SetJustifyH(LEFT)
       hint:SetWordWrap(true)
       hint:SetMaxLines(MAX_HINT_LINES)
@@ -409,7 +414,7 @@ LevelTimerCore.Define("TableView", function(_, ns)
         local top = toolbarRows * TOOLBAR_HEIGHT
         visibleRows = math.min(rowCapacity, rowsFor(toolbarRows, hintLines))
         footerRow:ClearAllPoints()
-        footerRow:SetPoint("BOTTOMLEFT", 0, BOTTOM_BAR_HEIGHT + hintLines * HINT_LINE_HEIGHT)
+        footerRow:SetPoint("BOTTOMLEFT", 0, bottomBar + hintLines * HINT_LINE_HEIGHT)
         headerRow:ClearAllPoints()
         headerRow:SetPoint("TOPLEFT", 0, -top)
         for i, row in ipairs(rows) do
@@ -606,10 +611,36 @@ LevelTimerCore.Define("TableView", function(_, ns)
         return export.ToCsv(headers, rowsText, L.CSV_SEPARATOR)
       end
 
-      -- Unten rechts, sekundär: Export und Spaltenwahl
-      local exportButton = Widgets.CreateButton(frame, EXPORT_BUTTON_WIDTH, FILTER_HEIGHT + 2, function()
+      -- Angezeigte Zeilen im Export-Fenster (Knopf unten rechts oder im Fensterkopf)
+      function frame:ExportView()
         export.Show(L[definition.tab], frame:BuildCsv())
+      end
+
+      -- Kennzahlen aus der Summenzeile (dieselben Werte wie unten in der Tabelle): { { value, label }, ... }, höchstens
+      -- MAX_KPIS; die erste ist die Hauptzahl. Bei mehreren Werten steht die erste Spalte ("Gesamt") nur als Beschriftung der
+      -- Zeile, ein einzelner Wert (Anzahl) trägt den Namen der Ansicht.
+      function frame:Kpis()
+        local cells = definition.footer(columns, not view and records or nil, visibleCount())
+        local filled = {}
+        for i = 1, #columns do
+          local text = cells[i] and plainText(tostring(cells[i])) or ""
+          if text ~= "" and isShown(i) then filled[#filled + 1] = { index = i, text = text } end
+        end
+        if #filled == 0 then return {} end
+        if #filled == 1 then return { { value = filled[1].text, label = L[definition.tab] } } end
+        local list = {}
+        for _, cell in ipairs(filled) do
+          if cell.index > 1 and #list < MAX_KPIS then
+            list[#list + 1] = { value = cell.text, label = L[columns[cell.index].header] }
+          end
+        end
+        return list
+      end
+
+      local exportButton = Widgets.CreateButton(frame, EXPORT_BUTTON_WIDTH, FILTER_HEIGHT + 2, function()
+        frame:ExportView()
       end)
+      exportButton:SetShown(not noExport)
       exportButton:SetPoint("BOTTOMRIGHT", -SCROLLBAR_GAP, 2)
       attachButtonTip(L, exportButton, "EXPORT")
 
@@ -691,8 +722,12 @@ LevelTimerCore.Define("TableView", function(_, ns)
         end
         if columnsButton then
           Widgets.SetButtonText(columnsButton, L.TABLE_COLUMNS, COLUMNS_BUTTON_WIDTH)
-          columnsButton:ClearAllPoints()
-          columnsButton:SetPoint("BOTTOMRIGHT", exportButton, "BOTTOMLEFT", -TOOLBAR_GAP, 0)
+          if noExport then
+            place(columnsButton)
+          else
+            columnsButton:ClearAllPoints()
+            columnsButton:SetPoint("BOTTOMRIGHT", exportButton, "BOTTOMLEFT", -TOOLBAR_GAP, 0)
+          end
         end
         filterLabel:SetText(L.FILTER)
         local labelWidth = math.ceil(filterLabel:GetStringWidth() or 0)

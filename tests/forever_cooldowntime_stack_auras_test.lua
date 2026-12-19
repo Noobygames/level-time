@@ -50,6 +50,37 @@ setStacks(2)
 expect("nach dem Kampf wieder Lua", (layers()), 2)
 expect("Halter wieder durchsichtig", stackAuras.State().holderAlpha, 0)
 
+-- Dunkle Grundform unter dem Leuchten (LT-776): folgt Show/Hide der Leuchttextur; Max pulsiert, solange es gilt (LT-777)
+local glow = wow.findFrame(function(f) return rawget(f, "shadow") ~= nil end)
+local maxGlow = wow.findFrame(function(f) return rawget(f, "pulseGroup") ~= nil end)
+expect("Zwilling: BLEND", glow.shadow:GetBlendMode(), "BLEND")
+expect("Leuchten: ADD", glow:GetBlendMode(), "ADD")
+setStacks(3)
+expectTrue("Stufe gezeigt: Leuchten und Schatten", glow:IsShown() and glow.shadow:IsShown())
+setStacks(0)
+expectTrue("Stufe versteckt: Leuchten und Schatten", not glow:IsShown() and not glow.shadow:IsShown())
+local maxPulse = maxGlow.pulseGroup
+expect("Pulsieren auch auf dem Schatten (4 Animationen)", #maxPulse._animations, 4)
+local function startPulse() maxPulse:GetScript("OnPlay")(maxPulse) end
+setStacks(5)
+expectTrue("Max gezeigt: Schatten mit", maxGlow:IsShown() and maxGlow.shadow:IsShown())
+expectTrue("Max pulsiert", maxPulse:IsPlaying())
+startPulse()
+for _ = 1, 10 do maxPulse:GetScript("OnLoop")(maxPulse) end
+expectTrue("Max pulsiert weiter, solange es gilt", maxPulse:IsPlaying())
+setStacks(4)
+expectTrue("Stapel fallen: Pulsieren endet", not maxPulse:IsPlaying())
+expectTrue("Stapel fallen: Max und Schatten weg", not maxGlow:IsShown() and not maxGlow.shadow:IsShown())
+cooldownTime.Set("saPulseEndless", false)
+setStacks(5)
+startPulse()
+for _ = 1, 2 do maxPulse:GetScript("OnLoop")(maxPulse) end
+expectTrue("Einstellung begrenzt: nach zwei Durchgängen noch", maxPulse:IsPlaying())
+maxPulse:GetScript("OnLoop")(maxPulse)
+expectTrue("Einstellung begrenzt: nach drei Durchgängen Schluss", not maxPulse:IsPlaying())
+cooldownTime.Set("saPulseEndless", true)
+setStacks(2)
+
 cooldownTime.db.saEnabled = false
 cooldownTime.ApplySettings()
 expect("abgeschaltet: keine Schichten", (layers()), 0)
@@ -77,6 +108,22 @@ for _, theme in ipairs(sprites.THEMES) do
   end
 end
 expect("Lagen vollständig", missing, 0)
+-- Klassische Blitz-Stile 6..10: nur Blitz, ohne Säulen, Max-Bild vorhanden, Pfad zeigt auf die importierte Datei
+expect("Blitz hat 10 Stile", sprites.StyleCount("Lightning"), 10)
+expect("Feuer hat 5 Stile", sprites.StyleCount("Fire"), 5)
+for style = 6, 10 do
+  expectTrue("klassisch ohne Sides", not sprites.HasShape("Lightning", style, "Sides"))
+  expectTrue("klassisch ohne SideLayers", not sprites.HasShape("Lightning", style, "SideLayers"))
+  for _, shape in ipairs({ "Ring", "Capsule", "Top", "RingLayers", "CapsuleLayers", "TopLayers" }) do
+    for step = 1, 6 do
+      local piece = cooldownTime.AuraStyleData.pieces.Lightning[style][shape][step]
+      expectTrue("klassische Lage " .. style .. shape .. step, piece and #piece == 4)
+    end
+    local arms = cooldownTime.AuraStyleData.mirrored[shape] and 2 or 1
+    expect("klassisch " .. shape .. " Max", #sprites.Compose(parent, "Lightning", style, shape, "Max"), arms)
+  end
+end
+expectTrue("klassischer Max-Pfad", sprites.Path("Lightning", 7, "RingLayers", "Max"):find("Lightning\\7_Ring_Max.tga", 1, true) ~= nil)
 local pair = sprites.Compose(parent, "Frost", 2, "Sides", 3)
 local left1, left2 = select(4, pair[1]:GetPoint(1)), select(4, pair[2]:GetPoint(1))
 expect("gespiegelter Arm: links + Breite + rechts = 256", left1 + pair[1]:GetWidth() + left2, 256)
@@ -116,6 +163,14 @@ expect("Top: Container 5 Stufen + Max", current().slotTextures, 6)
 pick("saLayout", "Sides")
 expect("Sides: zwei Texturen je Stufe", current().luaTextures, 6)
 expect("Sides: Container 10 + 2 Max", current().slotTextures, 12)
+-- Klassischer Blitz-Stil mit gespeicherter Säulen-Form: weicht auf Ring aus, die Wahl bleibt gespeichert
+pick("saTheme", "Lightning")
+pick("saStyle", 8)
+expectTrue("klassisch: Ring statt Sides", current().layout == "Ring" and current().luaPath:find("Lightning\\8_Ring", 1, true) ~= nil)
+expect("klassisch: gespeicherte Form bleibt", cooldownTime.db.saLayout.maelstrom, "Sides")
+pick("saStyle", 2)
+expect("neuer Stil: Sides wieder da", current().layout, "Sides")
+pick("saTheme", "Fire")
 
 -- Änderung im Kampf wirkt erst danach
 wow.state.combatLockdown, wow.state.aurasSecret = true, true
@@ -205,10 +260,11 @@ cooldownTime.db.abIconSize, cooldownTime.db.abSpacing, cooldownTime.db.abGrow = 
 cooldownTime.ApplySettings()
 local strip = cooldownTime.BarPreview.State(auraView)
 expect("Aura-Vorschau: drei Buffs und zwei Debuffs", #strip.buttons, 5)
-expect("Aura-Vorschau: Debuff-Zeile darunter", strip.buttons[4].y, -36)
-expectTrue("Aura-Vorschau: fehlender Buff abgedunkelt", strip.buttons[3].alpha < 1)
+expect("Aura-Vorschau: Debuffs in derselben Zeile nach Gruppenabstand", strip.buttons[4].x, 128)
+expect("Aura-Vorschau: gleiche Zeile", strip.buttons[4].y, 0)
+expectTrue("Aura-Vorschau: fehlender Buff abgedunkelt", strip.buttons[3].missing and not strip.buttons[1].missing)
 cooldownTime.Set("abShowMissing", false)
 expect("Aura-Vorschau: ohne fehlenden Buff vier", #cooldownTime.BarPreview.State(auraView).buttons, 4)
 cooldownTime.db.abGrow = "down"
 cooldownTime.ApplySettings()
-expect("Aura-Vorschau abwärts: Debuff-Spalte daneben", cooldownTime.BarPreview.State(auraView).buttons[3].x, 36)
+expect("Aura-Vorschau abwärts: Debuffs weiter unten", cooldownTime.BarPreview.State(auraView).buttons[3].y, -92)

@@ -50,6 +50,10 @@ local TYPE_SPELLS = {
   positioning = 1494, -- Wildtiere aufspüren (Fußspuren)
 }
 
+-- Anzeigereihenfolge der Typen im Dungeon Guide und die Rolle, die ihn braucht (kein Eintrag = gilt für alle Rollen)
+MechanicTips.ORDER = { "tank", "survive", "interrupt", "dispel", "avoid", "adds", "positioning" }
+MechanicTips.ROLE = { tank = "tank", survive = "healer", dispel = "healer", interrupt = "damage", adds = "damage" }
+
 function MechanicTips.IsAvailable()
   return ns.Mechanics ~= nil
 end
@@ -79,6 +83,16 @@ function MechanicTips.LineText(mechanic, linkSpell)
   text = ns.Format.Highlight(text, link, linkName)
   return string.format("|T%s:0|t |cff%02x%02x%02x%s:|r %s", icon, math.floor(color[1] * 255),
     math.floor(color[2] * 255), math.floor(color[3] * 255), L["MECHANIC_" .. mechanic[KIND]:upper()], text)
+end
+
+-- Teile einer Mechanik für Listenzeilen (Dungeon Guide): Typ, Zauber-ID (0 = keiner), Zaubersymbol (sonst Typsymbol),
+-- Text der Addon-Sprache und ob die Zeile für Forever unbestätigt ist
+function MechanicTips.Parts(mechanic)
+  local kind, spellID = mechanic[KIND], mechanic[SPELL_ID]
+  local icon = spellID > 0 and ns.Widgets.SpellTexture(spellID)
+    or TYPE_SPELLS[kind] and ns.Widgets.SpellTexture(TYPE_SPELLS[kind]) or FALLBACK_ICON
+  local text = ns.Language() == "deDE" and mechanic[TEXT_DE] or mechanic[TEXT_EN]
+  return kind, spellID, icon, text, ns.Client.IsForever() and mechanic[TAG] == nil
 end
 
 -- Chat-Text einer Mechanik (Teilen aus dem Dungeon Guide): "Typ: Text" ohne Symbol und Farbe; der markierte Name wird

@@ -16,10 +16,10 @@ ns.BingoView = BingoView
 
 BingoView.FRAME_ID = "streamGoalBingo"
 local CELL_SIZE = 72
-local CELL_GAP = 3
-local PADDING = 8
-local TITLE_HEIGHT = 18
-local CELL_TEXT_INSET = 4
+local CELL_GAP = LT.Widgets.LINE_GAP
+local PADDING = LT.Widgets.GROUP_GAP
+local TITLE_HEIGHT = 20
+local CELL_TEXT_INSET = LT.Widgets.LINE_GAP
 local DONE_ALPHA, OPEN_ALPHA = 0.55, 0.85
 local SAMPLE_SIZE = 3
 local SAMPLE_DONE = { [1] = true, [5] = true }

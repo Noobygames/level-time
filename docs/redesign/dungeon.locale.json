@@ -1,0 +1,50 @@
+{
+ "DUNGEON_RUN_FIGHT": {
+  "deDE": "Kampf %s",
+  "enUS": "Fight %s",
+  "frFR": "Combat %s",
+  "esES": "Combate %s"
+ },
+ "DUNGEON_RUN_TARGET": {
+  "deDE": "Ziel %s",
+  "enUS": "Target %s",
+  "frFR": "Objectif %s",
+  "esES": "Objetivo %s"
+ },
+ "DUNGEON_RUN_REMAINING": {
+  "deDE": "noch %s",
+  "enUS": "%s left",
+  "frFR": "%s restant",
+  "esES": "quedan %s"
+ },
+ "DUNGEON_RUN_OVER": {
+  "deDE": "%s drüber",
+  "enUS": "%s over",
+  "frFR": "%s de trop",
+  "esES": "%s de más"
+ },
+ "DUNGEON_RUNS_AXIS": {
+  "deDE": "Zeitachse",
+  "enUS": "Timeline",
+  "frFR": "Chronologie",
+  "esES": "Cronología"
+ },
+ "DUNGEON_RUNS_AXIS_THIS": {
+  "deDE": "Dieser Lauf",
+  "enUS": "This run",
+  "frFR": "Cette course",
+  "esES": "Esta carrera"
+ },
+ "DUNGEON_RECAP_KILLED": {
+  "deDE": "%s besiegt",
+  "enUS": "%s defeated",
+  "frFR": "%s vaincu",
+  "esES": "%s derrotado"
+ },
+ "DUNGEON_RECAP_PROGRESS": {
+  "deDE": "Zwischenstand (%s Bosse)",
+  "enUS": "Progress (%s bosses)",
+  "frFR": "En cours (%s boss)",
+  "esES": "En curso (%s jefes)"
+ }
+}

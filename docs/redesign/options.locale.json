@@ -1,0 +1,20 @@
+{
+  "OPTIONS_GROUP_LEVELING": {
+    "deDE": "Leveln & Inhalte",
+    "enUS": "Leveling & content",
+    "frFR": "Progression et contenus",
+    "esES": "Niveles y contenido"
+  },
+  "OPTIONS_GROUP_COMFORT": {
+    "deDE": "Komfort & Darstellung",
+    "enUS": "Comfort & display",
+    "frFR": "Confort et affichage",
+    "esES": "Comodidad y aspecto"
+  },
+  "OPTIONS_GROUP_ADDONS": {
+    "deDE": "Eigene Addons",
+    "enUS": "Own addons",
+    "frFR": "Addons dédiés",
+    "esES": "Addons propios"
+  }
+}

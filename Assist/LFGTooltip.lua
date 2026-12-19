@@ -68,6 +68,9 @@ local function addQuestLines(tooltip, quests)
     tooltip:AddDoubleLine(quest.title or tostring(quest.questID),
       quest.takeable and state or (state .. ", " .. L.LFG_QUEST_NOT_TAKEABLE), 1, 1, 1, ns.Theme.RGB(QUEST_STATE_COLORS[quest.state]))
   end
+  if #quests > MAX_QUEST_ROWS then
+    tooltip:AddLine(string.format(L.DUNGEON_QUESTS_MORE, #quests - MAX_QUEST_ROWS), ns.Theme.RGB("muted"))
+  end
 end
 
 local function addLevelLine(tooltip, data)
@@ -87,12 +90,16 @@ local function addBlock(tooltip, resultID, inline)
   tooltip:AddLine(ns.DISPLAY_NAME, ns.Theme.RGB("info"))
   if not inline then
     for index = 1, math.min(#data.members, MAX_MEMBER_ROWS) do memberLine(tooltip, data.members[index]) end
+    if #data.members > MAX_MEMBER_ROWS then
+      tooltip:AddLine(string.format(L.DUNGEON_QUESTS_MORE, #data.members - MAX_MEMBER_ROWS), ns.Theme.RGB("muted"))
+    end
   end
   if data.levelLow then addLevelLine(tooltip, data) end
   local open = data.open and openRolesText(data.open)
-  if open and open ~= "" then tooltip:AddLine(string.format(L.LFG_OPEN, open), 1, 1, 1) end
+  if open and open ~= "" then tooltip:AddLine(string.format(L.LFG_OPEN, open), 1, 1, 1, true) end
   if #data.killedBosses > 0 and not inline then
-    tooltip:AddLine(string.format(L.LFG_BOSSES_KILLED, table.concat(data.killedBosses, ", ")), ns.Theme.RGB("muted"))
+    local r, g, b = ns.Theme.RGB("muted")
+    tooltip:AddLine(string.format(L.LFG_BOSSES_KILLED, table.concat(data.killedBosses, ", ")), r, g, b, true)
   end
   if data.friends + data.guild > 0 then
     tooltip:AddLine(string.format(L.LFG_SOCIAL, data.friends, data.guild), ns.Theme.RGB("success"))
@@ -115,6 +122,8 @@ end
 -- einem Kindrahmen, Rahmenhöhe/-breite wachsen mit). Blizzard berechnet Größe und Zeilen bei jedem Aufruf neu, der
 -- Post-Hook setzt darauf auf und ist darum wiederholbar.
 local ZONE_GAP, BLOCK_GAP, BLOCK_BOTTOM_PAD, LINE_HEIGHT, SIDE_PAD = 6, 6, 12, 13, 11
+local MAX_BLOCK_TEXT_WIDTH = 320 -- längere Zeilen im Classic-Block brechen um
+local MAX_RANGE_WIDTH = 60 -- Level-Spanne in der Trefferliste: bei Platzmangel mit "..." kürzen
 
 -- Sammelt Tooltip-Zeilen als { Text } (Doppelzeile: rechter Teil farbig angehängt)
 local function lineCollector()
@@ -151,7 +160,13 @@ local function blockLine(block, index)
   if not block.lines[index] then
     local line = block:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     line:SetJustifyH("LEFT")
-    line:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -(index - 1) * LINE_HEIGHT)
+    line:SetWordWrap(true)
+    line:SetWidth(MAX_BLOCK_TEXT_WIDTH)
+    if index == 1 then
+      line:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
+    else
+      line:SetPoint("TOPLEFT", block.lines[index - 1], "BOTTOMLEFT", 0, 0)
+    end
     block.lines[index] = line
   end
   return block.lines[index]
@@ -216,20 +231,22 @@ local function updateClassicFrame(frame, resultID)
   block:Hide()
   if not ok or #lines <= 2 then return end -- nur Leerzeile und Überschrift: nichts zu ergänzen
   local height, width = frame:GetHeight(), frame:GetWidth()
+  local blockHeight = 0
   for index, entry in ipairs(lines) do
     local line = blockLine(block, index)
     line:SetText(entry.text)
     line:SetTextColor(entry.r or 1, entry.g or 1, entry.b or 1)
     line:Show()
-    width = math.max(width, line:GetStringWidth() + 2 * SIDE_PAD)
+    width = math.max(width, math.min(line:GetStringWidth(), MAX_BLOCK_TEXT_WIDTH) + 2 * SIDE_PAD)
+    blockHeight = blockHeight + math.max(line:GetStringHeight(), LINE_HEIGHT)
   end
   for index = #lines + 1, #block.lines do block.lines[index]:Hide() end
   if zoneWidth > 0 then width = math.max(width, frame:GetWidth() + zoneWidth + ZONE_GAP) end
   block:ClearAllPoints()
   block:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDE_PAD, -(height - BLOCK_BOTTOM_PAD + BLOCK_GAP))
-  block:SetSize(width - 2 * SIDE_PAD, #lines * LINE_HEIGHT)
+  block:SetSize(width - 2 * SIDE_PAD, blockHeight)
   block:Show()
-  frame:SetHeight(height - BLOCK_BOTTOM_PAD + BLOCK_GAP + #lines * LINE_HEIGHT + BLOCK_BOTTOM_PAD)
+  frame:SetHeight(height - BLOCK_BOTTOM_PAD + BLOCK_GAP + blockHeight + BLOCK_BOTTOM_PAD)
   frame:SetWidth(width)
 end
 
@@ -251,10 +268,12 @@ local function entryMarks(entry)
     dot = entry:CreateTexture(nil, "OVERLAY"),
     dim = entry:CreateTexture(nil, "OVERLAY"),
   }
-  marks.range:SetPoint("LEFT", entry.ActivityName, "RIGHT", 6, 0)
+  marks.range:SetPoint("LEFT", entry.ActivityName, "RIGHT", 8, 0)
+  marks.range:SetWidth(MAX_RANGE_WIDTH)
+  marks.range:SetWordWrap(false)
   marks.dot:SetTexture("Interface\\Common\\Indicator-Green")
   marks.dot:SetSize(MARK_DOT_SIZE, MARK_DOT_SIZE)
-  marks.dot:SetPoint("TOPLEFT", entry, "TOPLEFT", 0, -3)
+  marks.dot:SetPoint("TOPLEFT", entry, "TOPLEFT", 0, -4)
   marks.dim:SetColorTexture(0, 0, 0, 0.5)
   marks.dim:SetAllPoints(entry)
   entryMarksByFrame[entry] = marks

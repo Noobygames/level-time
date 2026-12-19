@@ -195,6 +195,17 @@ function TimerDisplay.Create(config)
     display(override)
   end
 
+  -- Für den Vorschau-Knopf der Einstellungen: läuft eine Vorschau (nicht der Edit-Modus)? Beenden beim Seitenwechsel
+  function Display.IsPreviewing()
+    return override ~= nil and not editing
+  end
+
+  function Display.StopPreview()
+    if not Display.IsPreviewing() then return end
+    override = nil
+    hide()
+  end
+
   -- Edit-Modus: der Countdown steht still (42 s), bis der Modus endet
   local function setEditing(enabled)
     if enabled == editing then return end

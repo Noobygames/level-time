@@ -36,9 +36,17 @@ local function isEnabled()
   return ns.db and ns.db.bagHints and BagQuestMarks.IsAvailable()
 end
 
+local MAX_OFFER_LINES = 6 -- mehr Angebote je Tooltip: Rest als "… und N weitere"
+
 local function addOfferLines(tooltip, offers)
   local r, g, b = ns.Theme.RGB(LINE_COLOR)
-  for _, offer in ipairs(offers) do tooltip:AddLine(BagQuests.Line(offer), r, g, b) end
+  for index, offer in ipairs(offers) do
+    if index > MAX_OFFER_LINES then
+      tooltip:AddLine(string.format(ns.L.DUNGEON_QUESTS_MORE, #offers - MAX_OFFER_LINES), r, g, b)
+      break
+    end
+    tooltip:AddLine(BagQuests.Line(offer), r, g, b, true)
+  end
 end
 
 -- Tooltipzeilen für eine Einheit: annehmbare Taschenquests und Taschen-Beute (Aufruf aus Assist/Tooltip.lua)

@@ -68,23 +68,13 @@ expectTrue("Reiter Sessions", wow.click(addon.L.HISTORY_GROUP_SESSIONS))
 expect("Reiter gemerkt", LevelTimerDB.historyTab, "HISTORY_TAB_SESSIONS")
 expect("Reiterwechsel ohne Apply", applies.count, 0)
 
--- LT-586: Graphen über ein Dropdown "Diagramm" statt elf Unterreitern, mit "?" zur Erklärung
+-- LT-795: Graphen stehen als aufgeklappte Gruppe in der Navigationsliste (kein Dropdown mehr)
 addon.HistoryWindow.ShowView("CHART_PROGRESS")
-local chartButton = wow.findFrame(function(frame)
-  local label = rawget(frame, "label")
-  return label and label._text == string.format(addon.L.HISTORY_CHART_SELECT, addon.L.CHART_PROGRESS)
-    and frame._scripts.OnClick ~= nil
-end)
-expectTrue("Dropdown Diagramm zeigt die Wahl", chartButton ~= nil and chartButton:IsShown())
 local chartTab = wow.findFrame(function(frame)
   local label = rawget(frame, "label")
   return label and label._text == addon.L.CHART_LEVEL_TIME and frame._scripts.OnClick ~= nil
 end)
-expect("keine Unterreiter bei den Graphen", chartTab:IsShown(), false)
-chartButton._scripts.OnClick(chartButton, "LeftButton")
-expect("Liste mit allen Diagrammen", #addon.Dropdown.State().rows, #addon.HistoryWindow.Entries()[5].members)
-expect("aktuelles Diagramm markiert", addon.Dropdown.State().rows[#addon.Dropdown.State().rows].selected, true)
-addon.Dropdown.Close()
+expect("Diagramme in der Navigation sichtbar", chartTab:IsShown(), true)
 addon.HistoryWindow.ShowView("HISTORY_TAB_LEVELS")
-expect("Dropdown nur bei den Graphen", chartButton:IsShown(), false)
+expect("Diagramme eingeklappt bei anderer Gruppe", chartTab:IsShown(), false)
 if LevelTimerHistory:IsShown() then SlashCmdList.LEVELTIMER("history") end

@@ -53,6 +53,7 @@ Lib\MinimapPins.lua
 Lib\MapDirection.lua
 Lib\Auras.lua
 Lib\Card.lua
+Lib\RunDelta.lua
 Lib\CreatureModel.lua
 Lib\TimerDisplay.lua
 
@@ -128,6 +129,7 @@ History\Instances.lua
 History\InstanceBosses.lua
 History\InstanceWings.lua
 History\InstanceRuns.lua
+History\BossKills.lua
 Tracking\RunMeter.lua
 History\InstanceLimit.lua
 History\PersonalRecords.lua
@@ -176,6 +178,7 @@ Assist\ClassBuffs.lua
 Assist\ProfessionCooldowns.lua
 Assist\Reagents.lua
 Assist\CampFire.lua
+Assist\RendEvent.lua
 Assist\FoodTimer.lua
 Assist\SleepTimer.lua
 Assist\FlightTimesData.lua
@@ -197,7 +200,9 @@ Assist\TransportData\forever.lua
 Assist\TransportTimes.lua
 Assist\TransportPaths.lua
 UI\TransportDisplay.lua
+UI\TransportMinimap.lua
 UI\TransportWorldMap.lua
+Assist\TransportCompat.lua
 Assist\GearWarnings.lua
 Assist\BagFreeSlots.lua
 Assist\AggroWarning.lua
@@ -270,6 +275,7 @@ UI\DungeonQuestHint.lua
 Assist\DungeonArt.lua
 Assist\DungeonGuide.lua
 UI\DungeonGuideWindow.lua
+UI\DungeonCombatHints.lua
 Assist\DungeonQuestHints.lua
 Assist\BagQuests.lua
 Assist\BagQuestMarks.lua
@@ -332,6 +338,9 @@ UI\XpTooltip.lua
 UI\WindowElements.lua
 UI\BagMoneyTooltip.lua
 UI\Layouts\Layouts.lua
+UI\Layouts\Parts.lua
+UI\Layouts\Table.lua
+UI\Layouts\Rows.lua
 UI\Layouts\Bar.lua
 UI\Layouts\XpBar.lua
 UI\Layouts\Tiles.lua
@@ -343,6 +352,8 @@ Speedrun\RouteReplay.lua
 UI\RouteReplayWindow.lua
 Lib\Charts.lua
 UI\HistoryWindow.lua
+UI\RunTimeline.lua
+UI\RunLootList.lua
 UI\InstanceRunWindow.lua
 History\InstanceRecap.lua
 UI\DungeonRecapWindow.lua

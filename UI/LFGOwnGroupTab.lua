@@ -52,7 +52,7 @@ rolesBackground:SetHeight(ROLES_BOTTOM - ROLES_TOP)
 local listBackground = listingTab:CreateTexture(nil, "BACKGROUND")
 listBackground:SetAtlas("groupfinder-background")
 listBackground:SetPoint("TOPLEFT", 6, -ROLES_BOTTOM)
-listBackground:SetPoint("BOTTOMRIGHT", -6, 4)
+listBackground:SetPoint("BOTTOMRIGHT", -8, 4)
 
 ---------------------------------------------------------------------------
 -- Rollen und Einsteigerfreundlich: runde Knöpfe mit Haken
@@ -68,7 +68,7 @@ local function newRoundButton(size, atlas, backgroundAtlas)
   if button.SetNormalAtlas then button:SetNormalAtlas(atlas) end
   local check = CreateFrame("CheckButton", nil, button, "UICheckButtonTemplate")
   check:SetSize(24, 24)
-  check:SetPoint("BOTTOMLEFT", -5, -5)
+  check:SetPoint("BOTTOMLEFT", -4, -4)
   button:SetScript("OnClick", function() check:SetChecked(not check:GetChecked()) end)
   return button, check
 end
@@ -84,13 +84,13 @@ for index, role in ipairs(ROLE_ORDER) do
 end
 
 local newPlayerButton, newPlayerCheck = newRoundButton(LEADER_SIZE, "UI-LFG-RoleIcon-Leader")
-newPlayerButton:SetPoint("TOPRIGHT", -12, -30)
+newPlayerButton:SetPoint("TOPRIGHT", -12, -32)
 local newPlayerBadge = newPlayerButton:CreateTexture(nil, "OVERLAY")
 newPlayerBadge:SetAtlas("newplayerchat-chaticon-newcomer")
 newPlayerBadge:SetSize(20, 20)
-newPlayerBadge:SetPoint("TOPRIGHT", -8, -7)
+newPlayerBadge:SetPoint("TOPRIGHT", -8, -8)
 newPlayerCheck:ClearAllPoints()
-newPlayerCheck:SetPoint("BOTTOMLEFT", 6, 5)
+newPlayerCheck:SetPoint("BOTTOMLEFT", 8, 4)
 Widgets.AttachTooltip(newPlayerButton, function() return L.LFG_NEW_PLAYER_TOGGLE end,
   function() return L.LFG_NEW_PLAYER_TOGGLE_TIP end)
 
@@ -251,7 +251,7 @@ listingNotice:SetTextColor(Theme.RGB("warning"))
 local rolePollButton = newButton(listingTab, 110, "LFG_ROLE_POLL", function()
   if InitiateRolePoll then InitiateRolePoll() end
 end, "ROLE_POLL")
-rolePollButton:SetPoint("BOTTOMLEFT", 21, 16)
+rolePollButton:SetPoint("BOTTOMLEFT", 20, 16)
 local function canRolePoll()
   return InitiateRolePoll ~= nil and IsInGroup()
     and (UnitIsGroupLeader("player") or (UnitIsGroupAssistant ~= nil and UnitIsGroupAssistant("player")))
@@ -264,7 +264,7 @@ local postButton = newButton(listingTab, 109, "LFG_POST", function()
   LFGSearch.Post({ activityIDs = ids, newPlayerFriendly = newPlayerCheck:GetChecked(), roles = roles,
     generalPlaystyle = state.playstyle, voiceMode = state.voiceMode })
 end)
-postButton:SetPoint("BOTTOMRIGHT", -21, 16)
+postButton:SetPoint("BOTTOMRIGHT", -20, 16)
 local unlistButton = newButton(listingTab, 109, "LFG_UNLIST", function() LFGSearch.Unlist() end)
 unlistButton:SetPoint("RIGHT", postButton, "LEFT", -GAP, 0)
 

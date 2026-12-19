@@ -13,8 +13,8 @@
 --                zoneUID, mapID, difficultyID, bosses, splits, groupSize, rares, moveAt, wing }
 --                bosses = besiegte encounterIDs "2741,2747",
 --                splits = Laufzeit in Sekunden je Kill "192,305" (InstanceBosses.lua), groupSize = größte Gruppe,
---                rares = besiegte Rare "NPC-ID:Sekunden:Name;..." (InstanceBosses.lua), moveAt = Laufzeit bei der
---                ersten Bewegung (Instances.lua, fehlt bei älteren Läufen), wing = Flügel-Hinweis (InstanceWings.lua),
+--                rares = besiegte Rare "NPC-ID:Sekunden:Name;..." (InstanceBosses.lua), moveAt = Laufzeit beim
+--                ersten Kampf (Instances.lua; ältere: erste Bewegung), wing = Flügel-Hinweis (InstanceWings.lua),
 --                recapPlayers/recapMobs = Zahlen des Schadensmessers für den Dungeon-Recap (RunMeter.lua)
 -- Beute:        { time, level, zone, link, name, quality, quantity, source, rollChoice, roll, rollNeed, rollGreed,
 --                 rollPass, rollDisenchant, rollTransmog }

@@ -47,4 +47,24 @@ end
 local found = wow.findFrame(isNote)
 expectTrue("Hinweis auf der Alarm-Seite", found ~= nil)
 
+-- Ohne Level Time: die Seiten von STF stehen mit vollem Namen in der Seitenleiste von Cooldown Time, /stf öffnet sie
+expectTrue("STF kennt den Gastgeber Cooldown Time", shamanTime.hostApi ~= nil and shamanTime.hostApi ~= cooldownTime)
+local window = cooldownTime.OptionsWindow
+local stfPages = {}
+for _, entry in ipairs(window.PageKeys()) do
+  if entry.sub and entry.sub:find("_SHAMANTIMEFOREVER$") then
+    stfPages[#stfPages + 1] = entry.sub
+    expect("Seite unter Cooldown Time: " .. entry.sub, entry.tab, "OPTIONS_TAB_COOLDOWNTIME")
+  end
+end
+expectTrue("Seiten von STF in der Seitenleiste", #stfPages >= 4)
+expect("Titel mit vollem Namen", cooldownTime.L[stfPages[1]], "Shaman Time Forever: " .. cooldownTime.L.CT_PAGE_ALERTS)
+window.panel:Hide()
+SlashCmdList.SHAMANTIMEFOREVER("")
+expectTrue("/stf öffnet das Fenster von Cooldown Time", window.panel:IsShown())
+local _, sub = window.CurrentPage()
+expect("... auf der ersten Seite von STF", sub, stfPages[1])
+SlashCmdList.SHAMANTIMEFOREVER("")
+expectTrue("/stf schließt es wieder", not window.panel:IsShown())
+
 expect("keine Fehler", #wow.errors, 0)

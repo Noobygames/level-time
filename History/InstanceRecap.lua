@@ -86,7 +86,7 @@ function InstanceRecap.Mvp(players)
   return best and best.name or nil
 end
 
--- Boss mit der kürzesten Zeit seit dem vorigen Kill (der erste ab der ersten Bewegung): encounterID, Sekunden; nil bei
+-- Boss mit der kürzesten Zeit seit dem vorigen Kill (der erste ab dem ersten Kampf): encounterID, Sekunden; nil bei
 -- weniger als zwei Kills oder ohne passende Splits
 function InstanceRecap.FastestBoss(record)
   local ids = {}

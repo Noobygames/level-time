@@ -12,6 +12,7 @@ local Builder = ns.OptionsBuilder
 local OptionsPages = {}
 ns.OptionsPages = OptionsPages
 OptionsPages.TAB = ns.CT_OPTS.tab  -- Reiter in Level Time
+OptionsPages.FIRST_PAGE = "CT_PAGE_ALERTS"  -- erste Seite: Ziel von /stf und Minimap-Knopf eines Klassen-Addons im Gastgeber
 
 local ICON_SIZE_MIN, ICON_SIZE_MAX, ICON_SIZE_STEP = 32, 128, 4
 
@@ -157,7 +158,7 @@ function OptionsPages.Build(target, inHost)
     AddTextInput = function(definition) return target.AddTextInput(bind(definition)) end,
     AddPage = function(key) if hosted then target.AddSubPage(key) else target.AddPage(key) end end,
     FinishPage = function() if not hosted then target.FinishPage() end end,
-    Refresh = function() target.Refresh(hosted and ns.hostApi.db or ns.db) end,
+    Refresh = function() target.Refresh(ns.hostApi and ns.hostApi.db or ns.db) end,
     AddCollapsedSection = function(key) addCollapsedSection(target, key) end,
   }, { __index = target })
   if hosted then target.AddPage(OptionsPages.TAB) end
@@ -166,17 +167,22 @@ function OptionsPages.Build(target, inHost)
     target.panel:Hide()  -- Platz für die Anzeigen
     ns.EditMode.Enter()
   end
-  builder.AddPage("CT_PAGE_ALERTS")
+  builder.AddPage(OptionsPages.FIRST_PAGE)
   local drawAlarm = alarmPreview()
   if hosted then target.AddButton("CT_EDIT_MODE", editMode) end
-  local claimedBy = ns.ClassSets.ClaimedBy()
-  if claimedBy then  -- Klasse gehört einem Klassen-Addon (Core/ClassSets.lua)
+  -- Hinweiszeile am Seitenanfang (Text aus Schlüssel oder Funktion, folgt der Sprache)
+  local function addNote(text)
     local note = target.Page():CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     note:SetJustifyH("LEFT")
     note:SetWidth(CLAIM_NOTE_WIDTH)
-    note:SetText(L.CT_CLASS_CLAIMED:format(claimedBy))
+    note:SetText(text())
     target.AddRow(note, math.max(note:GetStringHeight() or 0, 1) + ns.Widgets.GROUP_GAP)
-    target.OnRefresh(function() note:SetText(L.CT_CLASS_CLAIMED:format(claimedBy)) end)
+    target.OnRefresh(function() note:SetText(text()) end)
+  end
+  if ns.CT_OPTS.intro then addNote(function() return L[ns.CT_OPTS.intro] end) end  -- was das Klassen-Addon tut
+  local claimedBy = ns.ClassSets.ClaimedBy()
+  if claimedBy then  -- Klasse gehört einem Klassen-Addon (Core/ClassSets.lua)
+    addNote(function() return L.CT_CLASS_CLAIMED:format(claimedBy) end)
   end
   -- Alle Alarme der Klasse bauen; nicht verfügbare (Talent noch nicht gelernt) blendet visible aus, bis sie gelernt sind
   builder.AddSection("CT_SECTION_ALERTS")
@@ -208,7 +214,7 @@ function OptionsPages.Build(target, inHost)
   })
 
   builder.AddSection("SECTION_GENERAL")
-  if not hosted then  -- gehostet gilt die Sprache von Level Time
+  if not ns.hostApi then  -- gehostet gilt die Sprache des Gastgebers
     local languages = { { value = ns.AUTO_LANGUAGE, name = Builder.Localized("LANGUAGE_AUTO") } }
     for _, language in ipairs(ns.languages) do
       languages[#languages + 1] = { value = language.code, name = function() return language.name end }
@@ -236,6 +242,8 @@ function OptionsPages.Build(target, inHost)
     boolToggle("CT_BAR_READY_GLOW", "cdReadyGlow", function(db) return db.cdBarShow end),
     boolToggle("CT_BAR_SORT", "cdSortByRemaining", function(db) return db.cdBarShow end),
     boolToggle("CT_BAR_TRINKETS", "cdTrinkets", function(db) return db.cdBarShow end),
+    boolToggle("CT_PREP_SHOW", "cdPrepShow"),
+    boolToggle("CT_PREP_REMIND", "cdPrepRemind"),
   })
   builder.AddSlider({
     label = "CT_BAR_ICON_SIZE", setting = "cdIconSize",
@@ -409,14 +417,18 @@ function OptionsPages.Build(target, inHost)
   ns.StackAuraPreview.Build(builder, stackRules, ns.BarPreview.AURAS)
   if #stackRules > 0 then
     builder.AddSection("CT_SECTION_STACKAURAS")
-    builder.AddToggles({ boolToggle("CT_SA_ENABLE", "saEnabled") })
-    local function styleDropdown(rule, label, setName, keys, prefix, current)
+    builder.AddToggles({ boolToggle("CT_SA_ENABLE", "saEnabled"),
+      boolToggle("CT_SA_PULSE_ENDLESS", "saPulseEndless", function(db) return db.saEnabled end) })
+    -- hasKey(rule, key): optional, blendet Einträge aus (Anordnungen, die der gewählte Stil nicht hat)
+    local function styleDropdown(rule, label, setName, keys, prefix, current, hasKey)
       builder.AddDropdown({
         label = label,
         enabled = function(db) return db.saEnabled end,
         choices = function()
           local choices = {}
-          for i, key in ipairs(keys) do choices[i] = { key = key } end
+          for _, key in ipairs(keys) do
+            if not hasKey or hasKey(rule, key) then choices[#choices + 1] = { key = key } end
+          end
           return choices
         end,
         get = function() return current(rule) end,
@@ -437,7 +449,7 @@ function OptionsPages.Build(target, inHost)
         enabled = function(db) return db.saEnabled end,
         choices = function()
           local choices = {}
-          for i = 1, ns.AuraSprites.STYLES do choices[i] = { key = i } end
+          for i = 1, ns.AuraSprites.StyleCount(ns.StackAuras.Theme(rule)) do choices[i] = { key = i } end
           return choices
         end,
         get = function() return ns.StackAuras.Style(rule) end,
@@ -452,7 +464,8 @@ function OptionsPages.Build(target, inHost)
       builder.AddSection(rule.nameKey)
       styleDropdown(rule, "CT_SA_THEME", "saTheme", themeKeys, "CT_SA_THEME_", ns.StackAuras.Theme)
       styleNameDropdown(rule)
-      styleDropdown(rule, "CT_SA_LAYOUT", "saLayout", layoutKeys, "CT_SA_LAYOUT_", ns.StackAuras.Layout)
+      styleDropdown(rule, "CT_SA_LAYOUT", "saLayout", layoutKeys, "CT_SA_LAYOUT_", ns.StackAuras.Layout,
+        function(r, shape) return ns.AuraSprites.HasShape(ns.StackAuras.Theme(r), ns.StackAuras.Style(r), shape) end)
       ns.ConditionOptions.Add(builder, ns.ConditionOptions.Fixed("stack:" .. rule.id), function(db) return db.saEnabled end)
     end
   end

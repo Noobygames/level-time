@@ -175,8 +175,15 @@ local function initializeSlot(entry, slot, auraButton)
     auraButton:SetApplicationBar(bar, { minApplications = stacks, maxApplications = stacks })
     slot.auraButton, slot.bar, slot.builtStacks, parent = auraButton, bar, stacks, bar
   end
-  local _, group = buildGlow(parent)
-  parent:HookScript("OnShow", function() group:Play() end)  -- Blizzard zeigt/versteckt: Schleife neu starten
+  -- eigener Rahmen wie in AuraAlerts.lua: die StatusBar trägt nach SetApplicationBar geheime Aspekte, HookScript dort
+  -- sperrt der Client ("blocked by secret aspects")
+  local root = CreateFrame("Frame", nil, parent)
+  root:SetAllPoints(parent)
+  local _, group = buildGlow(root)
+  group:Play()
+  -- Blizzard zeigt/versteckt: Schleife neu starten; scheitert der Hook, leuchtet es ohne Neustart weiter
+  local ok, err = pcall(root.HookScript, root, "OnShow", function() group:Play() end)
+  if not ok then ns.Debug("actionGlow", "glow restart hook failed: %s", err) end
 end
 
 local function groupKey(entry, index) return "actionGlow" .. entry.rule.id .. index end

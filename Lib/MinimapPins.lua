@@ -2,14 +2,17 @@
 -- erscheinen nach Entfernung zum Spieler, unabhängig von der Zone (über Zonengrenzen hinweg). Kandidaten = alle Punkte
 -- auf demselben Kontinent (Weltkoordinaten über Lib/MapCoords.lua), neu gesammelt bei geändertem Datenstand oder
 -- anderem Kontinent. Außerhalb des Minimap-Radius bis EDGE_YARDS: kleineres, blasses Symbol am Rand in Richtung des
--- Punkts. Jeden Frame über ns.Every, kein eigenes OnUpdate; ein Takt ohne Änderung (Position, Blickrichtung, Zoom,
--- Form, Datenstand) fasst die Pins nicht an. Weltkoordinaten fester Kartenpunkte werden einmal berechnet.
+-- Punkts (je Layer über edgeYards einstellbar, math.huge = ganzer Kontinent). Jeden Frame über ns.Every, kein eigenes
+-- OnUpdate; ein Takt ohne Änderung (Position, Blickrichtung, Zoom, Form, Datenstand) fasst die Pins nicht an.
+-- Weltkoordinaten fester Kartenpunkte werden einmal berechnet.
 -- Quellen: Minimap:GetZoom() (alle Clients), IsIndoors() (alle Clients), CVar rotateMinimap, GetPlayerFacing()
 -- (Bogenmaß, 0 = Norden, gegen den Uhrzeigersinn; kann geheim sein), GetMinimapShape() (von Addons gesetzt, sonst rund;
 -- Assist/MinimapTweaks.lua). Minimap-Durchmesser je Zoomstufe in Yards wie HereBeDragons-Pins (außen/innen).
 -- OpenMap und Leatrix Maps verändern die echte Minimap nicht (Lib/MapCompat.lua).
 -- MinimapPins.Create({ size, enabled(db), edge(db), key() -> Datenstand, candidates(instanceID) -> { { north, west,
--- size (optional), ... } }, newPin(parent, size), show(pin, candidate) }) -> { Update(), Reset() }.
+-- size (optional), ... } }, newPin(parent, size), show(pin, candidate), edgeYards (optional, Standard EDGE_YARDS),
+-- edgeScale (optional, Standard EDGE_SCALE: Größe am Rand relativ zu size) })
+-- -> { Update(), Reset(), State() -> { candidates, shown, nearestYards } }.
 local _, ns = ...
 
 local MinimapPins = {}
@@ -107,7 +110,7 @@ local function rotation()
 end
 
 -- Versatz auf der Minimap (Osten, Norden in Yards, nach Drehung) und ob er am Rand festgehalten wurde; nil = nicht zeigen
-function MinimapPins.Offset(east, north, radius, facing, square, edge)
+function MinimapPins.Offset(east, north, radius, facing, square, edge, edgeYards)
   if facing ~= 0 then
     local cos, sin = math.cos(facing), math.sin(facing)
     -- getrennt berechnet: gopher-lua (Tests) wertet Mehrfachzuweisungen nicht wie Lua 5.1 aus
@@ -117,7 +120,7 @@ function MinimapPins.Offset(east, north, radius, facing, square, edge)
   end
   local reach = square and math.max(math.abs(east), math.abs(north)) or math.sqrt(east * east + north * north)
   if reach <= radius then return east, north, false end
-  if not edge or reach > EDGE_YARDS then return nil end
+  if not edge or reach > (edgeYards or EDGE_YARDS) then return nil end
   local factor = radius / reach
   return east * factor, north * factor, true
 end
@@ -128,6 +131,7 @@ function MinimapPins.Create(definition)
   local candidates = {}
   local candidateInstance, candidateKey
   local last = {}  -- Eingaben des zuletzt gezeichneten Takts; leer = neu zeichnen
+  local shownCount, nearest = 0, nil  -- Stand des letzten Zeichnens (State)
 
   local function isEnabled(db)
     return db and Minimap ~= nil and definition.enabled(db)
@@ -148,6 +152,7 @@ function MinimapPins.Create(definition)
 
   local function hideAll()
     last.north = nil
+    shownCount = 0
     hideFrom(1)
   end
 
@@ -181,15 +186,18 @@ function MinimapPins.Create(definition)
     if not changed(north, west, radius, width, facing, square, edge) then return end
     local pixels = width / 2 / radius
     local shown = 0
+    nearest = nil
     for _, candidate in ipairs(candidates) do
       -- Weltachsen: Nord = x, West = y; Bildschirm: rechts = Osten
-      local east, up, atEdge = MinimapPins.Offset(west - candidate.west, candidate.north - north, radius, facing,
-        square, edge)
+      local dx, dy = west - candidate.west, candidate.north - north
+      local yards = math.sqrt(dx * dx + dy * dy)
+      if not nearest or yards < nearest then nearest = yards end
+      local east, up, atEdge = MinimapPins.Offset(dx, dy, radius, facing, square, edge, definition.edgeYards)
       if east then
         shown = shown + 1
         local pin = getPin(shown)
         local size = candidate.size or definition.size
-        if atEdge then size = size * EDGE_SCALE end
+        if atEdge then size = size * (definition.edgeScale or EDGE_SCALE) end
         pin:SetSize(size, size)
         pin:SetAlpha(atEdge and EDGE_ALPHA or 1)
         pin:ClearAllPoints()
@@ -197,7 +205,13 @@ function MinimapPins.Create(definition)
         definition.show(pin, candidate)
       end
     end
+    shownCount = shown
     hideFrom(shown + 1)
+  end
+
+  -- Für Prüfungen: Kandidaten, gezeigte Pins und Abstand zum nächsten Kandidaten (Yards, nil = keiner)
+  function layer.State()
+    return { candidates = #candidates, shown = shownCount, nearestYards = nearest }
   end
 
   function layer.Reset()

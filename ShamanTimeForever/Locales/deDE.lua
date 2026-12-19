@@ -13,4 +13,5 @@ ns.locales.deDE = {
   STF_RULE_SHIELD = "Schild fehlt (Blitzschlag, Wasser)",
   STF_ANKH_TIP = "Reinkarnation braucht ein Ankh – noch %d im Inventar.",
   STF_RULE_ANKH = "Ankh knapp",
+  STF_INTRO = "Fertiges Set für Schamanen in WoW Forever: warnt vor fehlendem Schild und fehlender Waffenverzauberung und zeigt Procs, Mahlstrom-Ladungen sowie Abklingzeiten als Symbole und Leisten.",
 }

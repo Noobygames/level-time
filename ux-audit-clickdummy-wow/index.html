@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Level-Time-Suite · UX-Audit und Vorher/Nachher</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Level-Time-Suite · UX-Audit</h1>
+    <label class="field"><span>Addon</span><select id="addon" class="select"></select></label>
+    <div class="field">
+      <span id="mode-label">Modus</span>
+      <div id="mode" class="segmented" role="group" aria-labelledby="mode-label">
+        <button type="button" data-mode="before" aria-pressed="false">Vorher (Ist-Zustand)</button>
+        <button type="button" data-mode="after" aria-pressed="false">Nachher (Unified Suite)</button>
+        <button type="button" data-mode="split" aria-pressed="true">Side-by-Side</button>
+      </div>
+    </div>
+    <label class="toggle"><input id="pins" type="checkbox"> Audit-Hotspots anzeigen</label>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" data-tab="menus" aria-selected="true">Menüs & Userführung</button>
+    <button type="button" role="tab" data-tab="hud" aria-selected="false">HUD & Sprite-Werkstatt</button>
+    <button type="button" role="tab" data-tab="board" aria-selected="false">Suite-Konsistenz-Board</button>
+  </nav>
+  <div class="layout">
+    <main id="stage" class="stage"></main>
+    <aside id="inspector" class="inspector" aria-label="Inspektor"></aside>
+  </div>
+  <p id="status" class="status" role="status" hidden></p>
+  <script src="data.js"></script>
+  <script src="audit-data.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

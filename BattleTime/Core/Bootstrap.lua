@@ -18,6 +18,7 @@ local function makeInert(namespace)
     __add = swallow, __sub = swallow, __mul = swallow, __div = swallow, __unm = swallow })
   for key in pairs(namespace) do namespace[key] = nil end
   setmetatable(namespace, getmetatable(inert))
+  -- (wie CORE_MISSING in Core/Bootstrap.lua)
   rawset(namespace, "INERT", true)  -- Dateien, die Fenster anlegen, brechen damit früh ab (Platzhalter-Werte sind keine Namen)
 end
 

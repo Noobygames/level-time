@@ -109,6 +109,11 @@ local function logResults(list)
   end
 end
 
+-- Alle Einträge nur ins Debug-Log (ohne Chat), z.B. für den automatischen Lauf (Debug/AutoProfiler.lua)
+function Profiler.LogResults()
+  logResults(Profiler.Results())
+end
+
 -- Top n nach Gesamtzeit in den Chat und, falls an, ins Debug-Log (dort alle Einträge)
 function Profiler.Report(top)
   top = top or Profiler.DEFAULT_TOP

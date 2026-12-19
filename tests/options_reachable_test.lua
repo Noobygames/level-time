@@ -175,7 +175,7 @@ expect("Login-Seite verdeckt", findEntry("SESSION_COMPARE_TOGGLE").left:IsVisibl
 local scroll = bags.tab.scroll
 scroll:SetVerticalScroll(300)
 wow.click(L.OPTIONS_PAGE_LOGIN)
-expect("Unterseitenwechsel scrollt nach oben", scroll:GetVerticalScroll(), 62)
+expect("Unterseitenwechsel scrollt nach oben", scroll:GetVerticalScroll(), 96)
 
 -- Zuletzt gezeigte Seite bleibt beim Schließen und Öffnen
 SlashCmdList.LEVELTIMER("config")

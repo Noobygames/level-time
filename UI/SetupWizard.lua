@@ -24,10 +24,9 @@ local HEADER_HEIGHT = Widgets.HEADER_HEIGHT
 local FOOTER_HEIGHT = 56  -- Knopf 32 plus je 12 darüber und darunter
 local ROW_HEIGHT = Widgets.ROW_LIST
 local CONTROL_HEIGHT = Widgets.ROW_LIST
-local CHECK_SIZE, CHECK_LABEL_AIR = Widgets.CHECKBOX_SIZE, Widgets.GROUP_GAP
-local CHECK_INSET = Widgets.LINE_GAP  -- die Checkbox-Vorlage hat einen durchsichtigen Rand: so weit nach links
+local CHECK_SIZE, CHECK_LABEL_AIR = Widgets.SWITCH_TRACK_WIDTH, Widgets.GROUP_GAP  -- Schalter wie in den Einstellungen
 local SCREEN_OFFSET_Y = 40  -- etwas über der Bildschirmmitte, damit unten die Aktionsleisten frei bleiben
--- Kästchen plus Abstand zur Beschriftung plus Luft am rechten Rand im Vergleich zur Zeilenbreite
+-- Schalter plus Abstand zur Beschriftung plus Luft am rechten Rand im Vergleich zur Zeilenbreite
 local CHECK_LABEL_INSET = CHECK_SIZE + Widgets.CHECKBOX_LABEL_GAP + CHECK_LABEL_AIR
 local DOT_SIZE = 8  -- Schrittpunkte (Widgets.CreateStatusDot)
 local DOT_GAP = Widgets.GROUP_GAP
@@ -217,7 +216,7 @@ for _, step in ipairs(STEPS) do
   if step.toggles then
     step.toggleWidgets = {}
     for i, def in ipairs(step.toggles) do
-      local check = Widgets.CreateCheckbox(panel, function(checked)
+      local check = Widgets.CreateSwitch(panel, function(checked)
         if def.set then return def.set(checked) end
         for _, key in ipairs(def.keys) do ns.Set(key, checked) end
       end)
@@ -319,7 +318,7 @@ local function placePreview(button, labelKey, y, rightAligned)
 end
 
 local function placeCheck(check, text, y)
-  check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING - CHECK_INSET, -y)
+  check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -y)
   check.label:SetText(text)
   check:SetHitRectInsets(0, -(Widgets.CHECKBOX_LABEL_GAP + (check.label:GetStringWidth() or 0)), 0, 0)
   check:Show()

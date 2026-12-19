@@ -13,4 +13,5 @@ ns.locales.frFR = {
   STF_RULE_SHIELD = "Bouclier manquant (Foudre, Eau)",
   STF_ANKH_TIP = "Réincarnation nécessite un ankh – encore %d dans vos sacs.",
   STF_RULE_ANKH = "Ankh presque épuisé",
+  STF_INTRO = "Ensemble prêt à l'emploi pour les chamans dans WoW Forever : avertit d'un bouclier ou d'un enchantement d'arme manquant et affiche procs, charges de Maelstrom et recharges sous forme d'icônes et de barres.",
 }
