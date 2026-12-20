@@ -7,6 +7,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-20",
+    entries = {
+      { kind = "fix",
+        deDE = "Minimap-Symbole (Questorte, Dungeonquest-Geber, Schiffe und Zeppeline) erzeugen beim Laufen kaum noch Speicher-Müll.",
+        enUS = "Minimap icons (quest spots, dungeon quest givers, boats and zeppelins) barely create memory garbage while moving anymore.",
+        frFR = "Les icônes de la minicarte (lieux de quête, donneurs de quêtes de donjon, bateaux et zeppelins) ne produisent presque plus de déchets mémoire en déplacement.",
+        esES = "Los iconos del minimapa (lugares de misión, dadores de misiones de mazmorra, barcos y zepelines) apenas generan basura de memoria al moverse." },
+    },
+  },
+  {
     date = "2026-12-19",
     entries = {
       { kind = "change",

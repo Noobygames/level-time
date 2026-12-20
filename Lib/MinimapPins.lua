@@ -4,7 +4,8 @@
 -- anderem Kontinent. Außerhalb des Minimap-Radius bis EDGE_YARDS: kleineres, blasses Symbol am Rand in Richtung des
 -- Punkts (je Layer über edgeYards einstellbar, math.huge = ganzer Kontinent). Jeden Frame über ns.Every, kein eigenes
 -- OnUpdate; ein Takt ohne Änderung (Position, Blickrichtung, Zoom, Form, Datenstand) fasst die Pins nicht an.
--- Weltkoordinaten fester Kartenpunkte werden einmal berechnet.
+-- Weltkoordinaten fester Kartenpunkte werden einmal berechnet. show läuft nur, wenn ein Pin einen anderen Kandidaten
+-- bekommt (beim Laufen sonst jeden Frame Texturen, Atlas-Abfragen und Texte: viel Speicher-Müll, LT-809).
 -- Quellen: Minimap:GetZoom() (alle Clients), IsIndoors() (alle Clients), CVar rotateMinimap, GetPlayerFacing()
 -- (Bogenmaß, 0 = Norden, gegen den Uhrzeigersinn; kann geheim sein), GetMinimapShape() (von Addons gesetzt, sonst rund;
 -- Assist/MinimapTweaks.lua). Minimap-Durchmesser je Zoomstufe in Yards wie HereBeDragons-Pins (außen/innen).
@@ -147,7 +148,10 @@ function MinimapPins.Create(definition)
   end
 
   local function hideFrom(index)
-    for i = index, #pins do pins[i]:Hide() end
+    for i = index, #pins do
+      pins[i]:Hide()
+      pins[i].shownCandidate = nil
+    end
   end
 
   local function hideAll()
@@ -202,7 +206,10 @@ function MinimapPins.Create(definition)
         pin:SetAlpha(atEdge and EDGE_ALPHA or 1)
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", Minimap, "CENTER", east * pixels, up * pixels)
-        definition.show(pin, candidate)
+        if pin.shownCandidate ~= candidate then
+          pin.shownCandidate = candidate
+          definition.show(pin, candidate)
+        end
       end
     end
     shownCount = shown
@@ -216,6 +223,7 @@ function MinimapPins.Create(definition)
 
   function layer.Reset()
     candidateInstance, candidateKey = nil, nil
+    for _, pin in ipairs(pins) do pin.shownCandidate = nil end  -- Einstellungen (Größe, Sprache): neu zeichnen
     layer.Update()
   end
 

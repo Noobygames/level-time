@@ -108,6 +108,24 @@ addon.QuestMap.PointsOn(1453)
 expect("ein Questlog-Durchlauf je Stand", scans.count, 1)
 addon.QuestLog.Entries = entries
 
+-- Laufen (LT-809): gleicher Kandidat wird nur verschoben, nicht neu bemalt (Atlas-Abfrage und Texturen je Frame)
+local paints = { count = 0 }
+local paint = addon.MapPins.Paint
+addon.MapPins.Paint = function(...) paints.count = paints.count + 1 return paint(...) end
+wow.advance(0.3) wow.update(0.3)  -- neuer Questlog-Stand von oben: einmal neu bemalt
+paints.count, moves.count = 0, 0
+for step = 1, 5 do
+  player = { 0.5, player[2] - step * 0.0001 }
+  wow.advance(0.3) wow.update(0.3)
+end
+expect("laufen: jedes Bild verschoben", moves.count, 5)
+expect("laufen: nicht neu bemalt", paints.count, 0)
+addon.Set("questMinimap", false)
+addon.Set("questMinimap", true)
+wow.advance(0.3) wow.update(0.3)
+expect("Einstellung geändert: neu bemalt", paints.count, 1)
+addon.MapPins.Paint = paint
+
 -- Minimap-Schalter aus: Symbole weg
 addon.Set("questMinimap", false)
 expect("Minimap aus: keine Symbole", #shown(), 0)
