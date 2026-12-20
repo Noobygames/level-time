@@ -9,6 +9,7 @@
 -- Reihenfolge = OrderIndex (oder ns.InstanceGuide.bossOrder, z.B. Zul'Farrak), der letzte gilt als Endboss, außer ein
 -- Boss der Liste steht in ns.InstanceGuide.endBosses (Karten mit Flügeln: siehe unten): fällt er, meldet der Chat "Dungeon
 -- abgeschlossen" (mit
+-- Karten ohne festen Endboss (ns.InstanceGuide.anyOrderMaps, z.B. Ragefireabgrund): der zuletzt fallende Pflichtboss;
 -- "neue Bestzeit", wenn er schneller fiel als im besten abgeschlossenen Lauf derselben Instanz).
 -- Boss-Level und optionale Rar-Bosse (nur Forever) aus ns.InstanceGuide.bossLevels/rareBosses
 -- (Assist/InstanceData/forever_guide.lua): Rar-Bosse zählen nicht zum Fortschritt ("5/5", eigene Zahl über
@@ -147,12 +148,34 @@ local function wingsOf(mapID)
   return wings and mapID and wings[mapID]
 end
 
--- Schließt der Kill den Lauf ab? Mit Flügeln: Endboss irgendeines Flügels, sonst Endboss der Bossliste
+-- Karte ohne festen Endboss (anyOrderMaps): der Pflichtboss der Liste, der als letzter fiel; nil, solange einer lebt
+local function lastRequiredKill(record, list)
+  if not list then return nil end
+  local required = {}
+  for _, id in ipairs(list) do
+    if not InstanceBosses.IsRare(id) then required[id] = true end
+  end
+  local killed = InstanceBosses.Killed(record)
+  for id in pairs(required) do
+    if not killed[id] then return nil end
+  end
+  local last
+  for id in string.gmatch(record.bosses or "", "%d+") do
+    if required[tonumber(id)] then last = tonumber(id) end
+  end
+  return last
+end
+
+-- Schließt der Kill den Lauf ab? Mit Flügeln: Endboss irgendeines Flügels; Karte ohne festen Endboss: der letzte
+-- Pflichtboss, der fiel; sonst Endboss der Bossliste
 function InstanceBosses.IsEndBoss(record, encounterID)
   local wings = wingsOf(record.mapID)
   if not wings then
-    return encounterID ~= nil
-      and InstanceBosses.EndBoss(InstanceBosses.List(record.mapID, record.difficultyID)) == encounterID
+    if encounterID == nil then return false end
+    local list = InstanceBosses.List(record.mapID, record.difficultyID)
+    local anyOrder = guideTable("anyOrderMaps")
+    if anyOrder and anyOrder[record.mapID] then return lastRequiredKill(record, list) == encounterID end
+    return InstanceBosses.EndBoss(list) == encounterID
   end
   for _, wing in ipairs(wings) do
     if wing[#wing] == encounterID then return true end

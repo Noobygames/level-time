@@ -258,7 +258,9 @@ check("LT226.runs.live", function()
   local state = { tracker = { setting = ns.db.showRunTracker, card = card and cardText(card.frame),
     frame = card and frameState(card.frame) },
     current = run and { name = run.name, progress = ns.InstanceBosses.ProgressText(run) } or false,
-    windowShown = ns.InstanceRunWindow.IsShown(), newBest = ns.InstanceRuns.IsNewBest() }
+    windowShown = ns.InstanceRunWindow.IsShown(),
+    -- Bestzeit-Vergleich nur für abgeschlossene Läufe aussagekräftig (mitten im Lauf zählt die bisherige Zeit)
+    newBest = run and ns.InstanceRuns.IsCompleted(run) and ns.InstanceRuns.IsNewBest() or false }
   if record then
     -- Fensterende wie in UI/InstanceRunWindow.lua (neuester Lauf: bis jetzt)
     local windowEnd = ns.InstanceRuns.WindowEnd(log, 1)

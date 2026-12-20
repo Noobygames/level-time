@@ -2,7 +2,8 @@
 -- Situation ein (DebugLog.SetWhen / dritter Parameter von AddCheck: { trigger = "...", flavor = "forever",
 -- instance = true }), schreibt der Extractor die passenden Prüfungen ins Debug-Log; jede Zeile trägt den Auslöser
 -- (trigger). Damit das Log in Dungeons nicht nach jedem Kampf wächst: je Prüfung höchstens alle MIN_SECONDS und
--- höchstens MAX_RUNS je Sitzung. Läuft gerade ein Durchgang (/lt debug check), wird kurz darauf erneut versucht.
+-- höchstens MAX_RUNS je Sitzung (when.minSeconds ersetzt MIN_SECONDS, z.B. 0 für jeden Bosskill). Läuft gerade ein
+-- Durchgang (/lt debug check), wird kurz darauf erneut versucht.
 -- Trigger: login, instance, bossKill (nach dem Kampf), afterCombat, lfgOpen, bookRead, levelUp, worldMapOpen.
 local _, X = ...
 local ns = X.LT
@@ -23,7 +24,7 @@ local LFG_FRAMES = { "LFGParentFrame", "PVEFrame" }
 local SITUATIONS = {
   ["LT273.questmarks.instance"] = { trigger = "instance" },
   ["LT285.damageMeter.api"] = { trigger = "bossKill" },
-  ["LT321.bossKills.sources"] = { trigger = "bossKill" },
+  ["LT321.bossKills.sources"] = { trigger = "bossKill", minSeconds = 0 },
   ["LT271.lfg.finder"] = { trigger = "lfgOpen" },
   ["LT271.lfg.encounters"] = { trigger = "lfgOpen" },
   ["LT271.lfg.languages"] = { trigger = "lfgOpen" },
@@ -57,7 +58,7 @@ function Reminders.Due(trigger, inInstance)
   for _, check in ipairs(DebugLog.Checks()) do
     local when = check.when
     if when and (trigger == nil or when.trigger == trigger) and applies(when, inInstance)
-      and (runs[check.name] or 0) < MAX_RUNS and now - (lastRun[check.name] or -math.huge) >= MIN_SECONDS then
+      and (runs[check.name] or 0) < MAX_RUNS and now - (lastRun[check.name] or -math.huge) >= (when.minSeconds or MIN_SECONDS) then
       list[#list + 1] = check
     end
   end

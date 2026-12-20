@@ -36,4 +36,12 @@ wow.fire("PARTY_KILL", "Player-1-0000ABCD", wow.SECRET)
 expect("Kill über Token gezählt", db.npcs[411].kills, 1)
 expect("Token-Zähler", X.Units.KillStatus().unitToken, 1)
 expect("ohne tote Einheit übersprungen", X.Units.KillStatus().secretSkipped, 2)
+-- tote Einheit mit geheimer GUID (Instanzen): zählt nicht, aber als Grund in der Prüfung
+wow.state.units.target = { guid = wow.SECRET, name = "Trogg", level = 15, healthMax = 200, dead = true }
+wow.fire("PARTY_KILL", "Player-1-0000ABCD", wow.SECRET)
+expect("tote Einheit mit geheimer GUID", X.Units.KillStatus().deadSecretGuid, 1)
+expect("Namensplaketten beim geheimen Kill", X.Units.KillStatus().plates, 0)
+-- Ladebildschirm: Zähler je Instanz
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("Zähler nach Ladebildschirm zurückgesetzt", X.Units.KillStatus().partyKills, 0)
 expect("keine Lua-Fehler", #wow.errors, 0)

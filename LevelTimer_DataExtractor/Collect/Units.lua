@@ -20,9 +20,13 @@ local observedAt = {}       -- GUID -> GetTime(); geleert bei jedem Ladebildschi
 local recentByName = {}     -- Name -> { id, level, time }
 Units.lastKill = nil        -- { id, time } für Quests und Beute
 local partyKillAt = {}      -- npcID -> GetTime() des letzten gezählten PARTY_KILL
--- Zähler dieser Sitzung für die Prüfung LT279.kills.events
-local killStatus = { partyKills = 0, npcKills = 0, unitDied = 0, secretGuids = 0, unnamed = 0, unitToken = 0,
-  secretSkipped = 0 }
+-- Zähler seit dem letzten Ladebildschirm (je Instanz) für die Prüfung LT279.kills.events; deadSecretGuid = tote
+-- Einheit per Token gefunden, aber ihre GUID ist geheim; plates = Namensplaketten beim letzten geheimen Kill
+local function newKillStatus()
+  return { partyKills = 0, npcKills = 0, unitDied = 0, secretGuids = 0, unnamed = 0, unitToken = 0,
+    secretSkipped = 0, deadSecretGuid = 0, plates = 0 }
+end
+local killStatus = newKillStatus()
 local countedGuids = {}     -- GUID -> true: dieser Kill ist schon gezählt (PARTY_KILL und Einheiten-Token doppelt)
 local DEAD_CHECK_UNITS = { "target", "focus", "mouseover", "boss1", "boss2", "boss3", "boss4", "boss5" }
 
@@ -92,7 +96,7 @@ X.On("INSTANCE_ENCOUNTER_ENGAGE_UNIT", function()
     if id then X.Record("npcs", id).boss = true end
   end
 end)
-X.On("PLAYER_ENTERING_WORLD", function() observedAt = {}; countedGuids = {} end)
+X.On("PLAYER_ENTERING_WORLD", function() observedAt = {}; countedGuids = {}; killStatus = newKillStatus() end)
 
 ---------------------------------------------------------------------------
 -- Kill-XP
@@ -149,9 +153,11 @@ local function countDeadUnits(now)
   local tokens = { unpack(DEAD_CHECK_UNITS) }
   local plates = C_NamePlate and C_NamePlate.GetNamePlates and C_NamePlate.GetNamePlates() or {}
   for _, plate in ipairs(plates) do tokens[#tokens + 1] = plate.namePlateUnitToken end
+  killStatus.plates = #plates
   local counted = 0
   for _, unit in ipairs(tokens) do
     local exists, dead = readUnit(UnitExists, unit), readUnit(UnitIsDead, unit)
+    if exists and dead and X.IsSecret(UnitGUID(unit)) then killStatus.deadSecretGuid = killStatus.deadSecretGuid + 1 end
     local guid = exists and dead and readUnit(UnitGUID, unit)
     local kind, id = X.ParseGuid(guid)
     if kind == "Creature" and id and not countedGuids[guid] then
@@ -180,9 +186,10 @@ if not X.GET_COMBAT_EVENT then
   X.On("UNIT_DIED", function() killStatus.unitDied = killStatus.unitDied + 1 end)
 end
 
--- Für die Prüfung: Zähler dieser Sitzung (partyKills = Ereignisse, npcKills = davon gezählte NPCs)
+-- Für die Prüfung: Zähler seit dem letzten Ladebildschirm (partyKills = Ereignisse, npcKills = davon gezählte NPCs)
 function Units.KillStatus()
   return { partyKills = killStatus.partyKills, npcKills = killStatus.npcKills, unitDied = killStatus.unitDied,
     secretGuids = killStatus.secretGuids, unnamed = killStatus.unnamed, unitToken = killStatus.unitToken,
-    secretSkipped = killStatus.secretSkipped, active = X.GET_COMBAT_EVENT == nil }
+    secretSkipped = killStatus.secretSkipped, deadSecretGuid = killStatus.deadSecretGuid, plates = killStatus.plates,
+    active = X.GET_COMBAT_EVENT == nil }
 end

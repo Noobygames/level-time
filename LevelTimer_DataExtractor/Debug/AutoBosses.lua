@@ -17,7 +17,7 @@ local SITUATIONS = {
   ["LT230.bossLoot.tooltip"] = { trigger = "bossTargeted", instance = true },
   ["LT200.instance.master"] = { trigger = "instance" },
   ["LT227.questCheck"] = { trigger = "instance" },
-  ["LT226.runs.live"] = { trigger = "bossKill", instance = true },
+  ["LT226.runs.live"] = { trigger = "bossKill", instance = true, minSeconds = 0 },  -- jeder Kill: Endstand sichtbar
 }
 for name, when in pairs(SITUATIONS) do X.DebugLog.SetWhen(name, when) end
 

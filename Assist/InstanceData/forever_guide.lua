@@ -16,6 +16,7 @@
 --   rareNpcs   = { [Karten-ID] = { [NPC-ID] = Name (enUS, nur Rückfall) } }   Rare ohne Encounter (Erkennung per Kampflog),
 --   bossOrder  = { [Karten-ID] = { encounterID, ... } }   übliche Laufreihenfolge statt OrderIndex der Spieldaten,
 --   endBosses  = { [encounterID] = true }   Endboss, wenn er nicht der letzte der Bossliste ist,
+--   anyOrderMaps = { [Karten-ID] = true }   kein fester Endboss: der zuletzt fallende Pflichtboss schließt ab,
 -- }
 -- wings, encounterAliases, bossNames, rareNpcs und die Rar-Bosse außer 3511 wurden am 2026-11-14 einmalig importiert
 -- (WTFPL-Quelle), siehe sources.md. Dungeonquests stehen in ns.DungeonDB (dungeon_db.lua).
@@ -471,6 +472,10 @@ ns.InstanceGuide = {
   -- Endbosse, die durch bossOrder nicht mehr am Ende der Liste stehen
   endBosses = {
     [600] = true,  -- Häuptling Ukorz Sandskalp (Zul'Farrak)
+  },
+  -- Karten ohne festen Endboss (Bosse in beliebiger Reihenfolge): der letzte Pflichtboss schließt den Lauf ab
+  anyOrderMaps = {
+    [389] = true,  -- Ragefireabgrund (Gruppen töten Bazzalan oft vor Jergosh)
   },
   -- Rare ohne Encounter-ID: Erkennung über die NPC-ID des gestorbenen Gegners im Kampflog, nie Fortschritt
   rareNpcs = {
