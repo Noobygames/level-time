@@ -9,9 +9,12 @@ local ADDON_DIR = stub.ADDON_DIR
 -- state.addOnsUnavailable[name] = true wie ein fehlendes oder ausgeschaltetes Addon; wow.addOnLoads zählt Ladevorgänge.
 wow.addOnLoads = {}
 local loadedAddOns = {}
+-- wow.disabledAddOns = { { name, character } } (C_AddOns.DisableAddOn)
+wow.disabledAddOns = {}
 -- state.addOnVersion = Feld "Version" der .toc (GetAddOnMetadata), sonst nil wie ein fehlendes Feld
 C_AddOns = {
   GetAddOnMetadata = function(_, field) if field == "Version" then return state.addOnVersion end end,
+  DisableAddOn = function(name, character) table.insert(wow.disabledAddOns, { name, character }) end,
   IsAddOnLoaded = function(name) return loadedAddOns[name] == true end,
   IsAddOnLoadable = function(name)
     if (state.addOnsUnavailable or {})[name] then return false, "DISABLED" end

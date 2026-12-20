@@ -1,6 +1,9 @@
 -- Schiffe und Zeppeline auf der Weltkarte (Einstellung transportWorldMap, Roadmap 459, nicht in Retail): an jedem
 -- gelernten Anleger ein Zeppelin- bzw. Schiffssymbol (dieselben wie am Minimap-Rand, UI/TransportMinimap.lua); der
 -- Tooltip nennt je Strecke "Nach Tirisfal: 1m 23s" (UI/TransportDisplay.lua) und zählt beim Überfahren mit.
+-- Türme eines Orts (Tirisfal: nach Orgrimmar und nach Grom'gol, um 60 Yards auseinander) bleiben getrennte Symbole:
+-- je Turm eine Farbe und der Zielname daneben, auseinandergeschoben in Richtung ihrer echten Lage (sonst überdecken sie
+-- sich). Die Minimap fasst sie weiter zusammen (UI/TransportMinimap.lua).
 -- Punkte, Umrechnung anderer Zonen (Kontinent, OpenMaps zusammengesetzte Karte), Ebene und gleiche Größe bei jedem Zoom
 -- übernimmt Lib/MapPins.lua.
 local _, ns = ...
@@ -18,6 +21,23 @@ ns.TransportWorldMap = TransportWorldMap
 local PIN_SIZE = 28
 local FALLBACK_MAP_YARDS = 5000  -- Kartengröße, wenn MapCoords sie nicht kennt
 local UPDATE_SECONDS = 1
+local NUDGE = PIN_SIZE / 2 + 2  -- Versatz je Turm einer Gruppe: Symbole berühren sich nicht
+local TOWER_COLORS = { { 1, 0.82, 0 }, { 0.35, 0.65, 1 }, { 0.4, 0.9, 0.4 }, { 0.7, 0.45, 1 } }  -- je Turm einer Gruppe
+
+-- Türme einer Gruppe: Farbe, Zielname und Versatz weg von der Gruppenmitte (Yards je Achse, damit die Richtung stimmt)
+local function separate(group, width, height)
+  local centerX, centerY = 0, 0
+  for _, point in ipairs(group) do centerX, centerY = centerX + point.x / #group, centerY + point.y / #group end
+  for index, point in ipairs(group) do
+    local east, south = (point.x - centerX) * width, (point.y - centerY) * height
+    local length = math.sqrt(east * east + south * south)
+    if length == 0 then east, south, length = index * 2 - #group - 1, 0, 1 end  -- gleiche Lage: nebeneinander
+    point.nudgeX, point.nudgeY = east / length * NUDGE, -south / length * NUDGE
+    point.tint = TOWER_COLORS[(index - 1) % #TOWER_COLORS + 1]
+    point.label = ns.TransportDisplay.DestinationName(point.dockKey)
+    point.labelSide = east < 0 and "LEFT" or "RIGHT"
+  end
+end
 
 -- Symbole der gelernten Anleger auf genau dieser Karte (andere Karten rechnet MapPins um)
 function TransportWorldMap.PointsOn(mapID)
@@ -29,11 +49,25 @@ function TransportWorldMap.PointsOn(mapID)
       table.insert(points, { x = dock.x, y = dock.y, size = PIN_SIZE, texture = texture, dockKey = key })
     end
   end
-  -- Abstand in Yards als Anteil dieser Karte (x = West-Ost-Breite, y = Nord-Süd-Höhe)
+  -- Gruppen naher Türme wie auf der Minimap finden (Abstand in Yards als Anteil dieser Karte), dann je Turm ein Symbol
   local width, height = ns.MapCoords.Size(mapID)
+  width, height = width or FALLBACK_MAP_YARDS, height or FALLBACK_MAP_YARDS
+  local byKey = {}
+  for _, point in ipairs(points) do byKey[point.dockKey] = point end
   local yards = ns.TransportDisplay.MERGE_YARDS
-  return ns.TransportDisplay.Merge(points, "dockKey", "x", "y", yards / (width or FALLBACK_MAP_YARDS),
-    yards / (height or FALLBACK_MAP_YARDS))
+  local groups = ns.TransportDisplay.Merge(points, "dockKey", "x", "y", yards / width, yards / height)
+  local result = {}
+  for _, merged in ipairs(groups) do
+    local group = {}
+    for _, key in ipairs(merged.dockKeys) do
+      local point = byKey[key]
+      point.dockKeys = { key }
+      table.insert(group, point)
+      table.insert(result, point)
+    end
+    if #group > 1 then separate(group, width, height) end
+  end
+  return result
 end
 
 local function mapIDs()

@@ -6,7 +6,9 @@
 -- geändertem Datenstand, bei geänderter Größe nur neu verankert.
 -- MapPins.Create({ name, label, points(mapID) -> { { x, y, size, color = { r, g, b, a } oder texture, atlas } },
 -- revision() -> Datenstand (ein oder zwei Werte), onEnter(pin, point), onClick(pin, point, mouseButton) (optional),
--- mapIDs() -> { uiMapID, ... } (optional) }); point.alpha (optional, Standard 1) blendet einen Punkt ab.
+-- mapIDs() -> { uiMapID, ... } (optional) }); point.alpha (optional, Standard 1) blendet einen Punkt ab; optional
+-- point.tint = { r, g, b } färbt die Textur, point.label = Text neben dem Punkt (Farbe tint, Seite labelSide "LEFT"/
+-- "RIGHT", sonst darunter), point.nudgeX/nudgeY = Versatz in Einheiten des Kartenfensters (rechts/oben, bei jedem Zoom gleich).
 -- -> { SetEnabled(enabled), Refresh(force) }.
 -- Mit mapIDs (alle Zonen mit Daten) erscheinen auch Punkte anderer Zonen, die auf der gezeigten Karte liegen (Nachbarzonen
 -- am Rand einer Zonenkarte, alle Zonen auf der Kontinentkarte, OpenMaps zusammengesetzte Karte); umgerechnet über
@@ -42,7 +44,8 @@ function MapPins.Paint(texture, point)
   elseif point.texture then
     texture:SetTexture(point.texture)
     texture:SetTexCoord(0, 1, 0, 1)
-    texture:SetVertexColor(1, 1, 1, 1)
+    local tint = point.tint
+    texture:SetVertexColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1, 1)
   else
     texture:SetColorTexture(unpack(point.color))
   end
@@ -76,6 +79,30 @@ local function newLayer(definition)
     return pin
   end
 
+  -- Beschriftung neben dem Punkt (point.label), erst bei Bedarf angelegt
+  local LABEL_GAP = 2
+  local LABEL_ANCHORS = { LEFT = { "RIGHT", "LEFT", -LABEL_GAP, 0 }, RIGHT = { "LEFT", "RIGHT", LABEL_GAP, 0 } }
+  local BELOW = { "TOP", "BOTTOM", 0, -LABEL_GAP }
+  local labels = {}  -- Punkt-Rahmen -> FontString
+  local function showLabel(pin, point)
+    local label = labels[pin]
+    if not point.label then
+      if label then label:Hide() end
+      return
+    end
+    if not label then
+      label = pin:CreateFontString(nil, "OVERLAY", ns.Theme.Font("small", true))
+      labels[pin] = label
+    end
+    local anchor = LABEL_ANCHORS[point.labelSide] or BELOW
+    label:ClearAllPoints()
+    label:SetPoint(anchor[1], pin, anchor[2], anchor[3], anchor[4])
+    label:SetText(point.label)
+    local tint = point.tint
+    label:SetTextColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1)
+    label:Show()
+  end
+
   -- Gezeigter Stand (Roadmap 398): Karte, Datenstand (revision() darf zwei Werte liefern) und Größe einzeln
   -- verglichen statt als zusammengesetzter Schlüssel je Prüfung; nur die Größe geändert = Punkte neu verankern
   local shown = {}
@@ -95,7 +122,8 @@ local function newLayer(definition)
       local pin = layer.pins[index]
       pin:SetScale(scale)
       pin:ClearAllPoints()
-      pin:SetPoint("CENTER", overlay, "TOPLEFT", point.x * width / scale, -point.y * height / scale)
+      pin:SetPoint("CENTER", overlay, "TOPLEFT", point.x * width / scale + (point.nudgeX or 0),
+        -point.y * height / scale + (point.nudgeY or 0))
     end
   end
 
@@ -149,6 +177,7 @@ local function newLayer(definition)
       pin:SetSize(size, size)
       pin:SetAlpha(point.alpha or 1)
       MapPins.Paint(pin.texture, point)
+      showLabel(pin, point)
       pin:Show()
     end
     place(width, height)

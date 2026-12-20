@@ -1,4 +1,4 @@
--- Texte deDE von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit make locale ARGS="-dir ShamanTimeForever/Locales -file ...".
+-- Texte deDE von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit go -C tools/locale run . -dir <abs>/ShamanTimeForever/Locales -file ... (make locale setzt -dir fest).
 local _, ns = ...
 if ns.INERT then return end
 ns.locales.deDE = {
@@ -14,4 +14,5 @@ ns.locales.deDE = {
   STF_ANKH_TIP = "Reinkarnation braucht ein Ankh – noch %d im Inventar.",
   STF_RULE_ANKH = "Ankh knapp",
   STF_INTRO = "Fertiges Set für Schamanen in WoW Forever: warnt vor fehlendem Schild und fehlender Waffenverzauberung und zeigt Procs, Mahlstrom-Ladungen sowie Abklingzeiten als Symbole und Leisten.",
+  STF_DISABLED_OTHER_CLASS = "Dieser Charakter ist kein Schamane: %s ist für ihn ab dem nächsten Laden ausgeschaltet.",
 }

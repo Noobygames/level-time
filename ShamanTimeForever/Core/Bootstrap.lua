@@ -51,3 +51,14 @@ CooldownTimeCore.Embed(addonName, ns, ns.CT_OPTS)
 
 -- Klasse anmelden: Cooldown Time zeigt für Schamanen dann nichts mehr (CooldownTimeCore.ClaimClass)
 CooldownTimeCore.ClaimClass("SHAMAN", ns.DISPLAY_NAME)
+
+-- Andere Klasse: für diesen Charakter in der Addon-Liste ausschalten (wie Blizzards AddonList in Forever: Charakter =
+-- UnitGUID), ab dem nächsten Laden lädt das Addon dort gar nicht. In dieser Sitzung bleibt es still (ClassSets.Active).
+local function disableForOtherClass()
+  if select(2, UnitClass("player")) == "SHAMAN" then return end
+  local guid = UnitGUID("player")
+  if not (C_AddOns and C_AddOns.DisableAddOn and type(guid) == "string") or ns.IsSecret(guid) then return end
+  C_AddOns.DisableAddOn(addonName, guid)
+  ns.Print(string.format(ns.L.STF_DISABLED_OTHER_CLASS, ns.DISPLAY_NAME))
+end
+ns.OnLogin(disableForOtherClass)

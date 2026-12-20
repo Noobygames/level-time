@@ -1,4 +1,4 @@
--- Texte esES von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit make locale ARGS="-dir ShamanTimeForever/Locales -file ...".
+-- Texte esES von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit go -C tools/locale run . -dir <abs>/ShamanTimeForever/Locales -file ... (make locale setzt -dir fest).
 local _, ns = ...
 if ns.INERT then return end
 ns.locales.esES = {
@@ -14,4 +14,5 @@ ns.locales.esES = {
   STF_ANKH_TIP = "Reencarnación necesita un Anj: quedan %d en tus bolsas.",
   STF_RULE_ANKH = "Quedan pocos Anj",
   STF_INTRO = "Conjunto listo para chamanes en WoW Forever: avisa si falta el escudo o el imbuimiento de arma y muestra procs, cargas de Vorágine y reutilizaciones como iconos y barras.",
+  STF_DISABLED_OTHER_CLASS = "Este personaje no es chamán: %s queda desactivado para él desde la próxima carga.",
 }

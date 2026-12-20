@@ -68,3 +68,4 @@ SlashCmdList.SHAMANTIMEFOREVER("")
 expectTrue("/stf schließt es wieder", not window.panel:IsShown())
 
 expect("keine Fehler", #wow.errors, 0)
+expect("Schamane: nicht ausgeschaltet", #wow.disabledAddOns, 0)

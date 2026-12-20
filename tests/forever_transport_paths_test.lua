@@ -111,6 +111,21 @@ expect("Tooltip: Name des Anlegers", tooltipLines[1], "Tirisfal Glades")
 local tooltipText = table.concat(tooltipLines, "\n")
 expectTrue("Tooltip: Ziel und Zeit", tooltipText:find(string.format(L.TRANSPORT_TO, "Orgrimmar", ""), 1, true) ~= nil)
 expectTrue("Tooltip: Herkunft und Ankunft", tooltipText:find(string.format(L.TRANSPORT_FROM, "Orgrimmar", ""), 1, true) ~= nil)
+-- Weltkarte, zweiter Turm in Tirisfal (nach Grom'gol): zwei Symbole mit eigener Farbe und Zielname, auseinandergeschoben
+local tower = data.docks["302:2"]
+data.docks["301:2"] = { mapID = tower.mapID, x = tower.x - 0.004, y = tower.y, name = tower.name }
+data.docks["301:1"] = { mapID = 1434, x = 0.3, y = 0.7, name = "Stranglethorn Vale" }
+local towers = addon.TransportWorldMap.PointsOn(1420)
+expect("zwei Türme: zwei Symbole", #towers, 2)
+local byDock = {}
+for _, point in ipairs(towers) do byDock[point.dockKeys[1]] = point end
+expect("Ziel Orgrimmar", byDock["302:2"].label, data.docks["302:1"].name)
+expect("Ziel Grom'gol", byDock["301:2"].label, "Stranglethorn Vale")
+expectTrue("eigene Farben", byDock["302:2"].tint ~= byDock["301:2"].tint)
+expectTrue("auseinandergeschoben (westlicher Turm nach links)", byDock["301:2"].nudgeX < 0 and byDock["302:2"].nudgeX > 0)
+expect("Beschriftung außen", byDock["301:2"].labelSide, "LEFT")
+data.docks["301:2"], data.docks["301:1"] = nil, nil
+expect("ein Turm: ohne Zielname", addon.TransportWorldMap.PointsOn(1420)[1].label, nil)
 -- Zwei Anleger dicht beieinander (Zeppelintürme in Tirisfal): ein Symbol mit beiden; weit auseinander: zwei Symbole
 local merged = addon.TransportDisplay.Merge({ { key = "301:2", x = 0.605, y = 0.588 }, { key = "302:2", x = 0.607, y = 0.590 },
   { key = "285:1", x = 0.31, y = 0.30 } }, "key", "x", "y", 0.025, 0.025)

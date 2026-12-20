@@ -1,4 +1,4 @@
--- Texte frFR von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit make locale ARGS="-dir ShamanTimeForever/Locales -file ...".
+-- Texte frFR von Shaman Time Forever (nur eigene Texte; Engine-Texte: CooldownTime_Core/Locales); gepflegt mit go -C tools/locale run . -dir <abs>/ShamanTimeForever/Locales -file ... (make locale setzt -dir fest).
 local _, ns = ...
 if ns.INERT then return end
 ns.locales.frFR = {
@@ -14,4 +14,5 @@ ns.locales.frFR = {
   STF_ANKH_TIP = "Réincarnation nécessite un ankh – encore %d dans vos sacs.",
   STF_RULE_ANKH = "Ankh presque épuisé",
   STF_INTRO = "Ensemble prêt à l'emploi pour les chamans dans WoW Forever : avertit d'un bouclier ou d'un enchantement d'arme manquant et affiche procs, charges de Maelstrom et recharges sous forme d'icônes et de barres.",
+  STF_DISABLED_OTHER_CLASS = "Ce personnage n'est pas chaman : %s est désactivé pour lui dès le prochain chargement.",
 }

@@ -106,6 +106,19 @@ function TransportDisplay.Merge(points, keyField, xField, yField, distanceX, dis
   return merged
 end
 
+-- Ziel eines Anlegers: Namen der übrigen gelernten Halte seines Pfads ("Orgrimmar"; mehrere mit " / "), nil = keiner
+function TransportDisplay.DestinationName(dockKey)
+  local path = Transports.PathOf(dockKey)
+  local names = {}
+  local stops = ns.TransportPaths.Stops(path)
+  for index = 1, stops and #stops or 2 do  -- ohne Spieldaten: zwei Halte je Pfad
+    local key = Transports.StopKey(path, index)
+    local name = key ~= dockKey and Transports.DockName(key)
+    if name and name ~= "?" then table.insert(names, name) end
+  end
+  return #names > 0 and table.concat(names, " / ") or nil
+end
+
 -- Sekunden bis zur nächsten bekannten Abfahrt an den Anlegern (Liste von Schlüsseln) oder nil
 function TransportDisplay.NextDeparture(dockKeys)
   local soonest

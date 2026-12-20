@@ -236,6 +236,8 @@ end
 -- Karten zählen auf Zonenebene: Kleinstkarten (Höhlen, Stockwerke) gehen über C_Map.GetMapInfo().parentMapID bis
 -- zur Zone bzw. zum Dungeon hoch; Kontinente und Welt sind zu grob (unbekannt). Ein Hinweis "hier" genügt; nur wenn
 -- keiner "hier" und mindestens einer "woanders" sagt, liegt die Quest woanders. Ohne Hinweis: unbekannt (nil).
+-- Ausnahme Dungeonquest außerhalb ihrer Instanz: immer woanders, auch wenn Karte oder Überschrift zur Zone passen
+-- (Ragefireabgrund liegt in Orgrimmar, Questkarte = Orgrimmar; Debug-Log 2026-12-20, Quest 5723).
 local MAP_TYPE = Enum and Enum.UIMapType or {}
 local ZONE_TYPE = MAP_TYPE.Zone or 3
 local DUNGEON_TYPE = MAP_TYPE.Dungeon or 4
@@ -368,6 +370,7 @@ end
 function QuestLog.ZoneStatus(questID, header, here, learnedMaps, instances)
   local signals = { map = mapSignal(questID, here), header = headerSignal(header, here),
     learned = learnedSignal(learnedMaps, here), instance = instanceSignal(instances, here) }
+  if signals.instance == false then return false, signals end
   local status
   for _, key in ipairs(SIGNAL_ORDER) do
     if signals[key] == true then return true, signals end

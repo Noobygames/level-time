@@ -83,3 +83,9 @@ expect("geändertes Ergebnis geloggt", lines.count, 1)
 QuestLog.Entries = entries
 addon.SetDebugRecorder(nil)
 expect("Fehler (Leistung)?", #wow.errors, 0)
+
+-- Dungeonquest außerhalb der Instanz: woanders, auch wenn die Überschrift zur Zone passt (Ragefireabgrund in Orgrimmar)
+local outside = { mapID = 1454, zone = 1454, instance = 1, names = { Orgrimmar = true } }
+expect("Dungeonquest draußen: woanders", (QuestLog.ZoneStatus(5723, "Orgrimmar", outside, nil, { 389 })), false)
+local inside = { mapID = 213, zone = 213, instance = 389, names = {} }
+expect("Dungeonquest drinnen: hier", (QuestLog.ZoneStatus(5723, "Orgrimmar", inside, nil, { 389 })), true)
