@@ -33,13 +33,14 @@ local function playerLevel()
   return X.Readable(UnitLevel("player")) or 0
 end
 
--- "npc:123", "object:45" oder "item" (Spieler-GUID = aus einem Gegenstand gestartet) für die Questfigur
+-- "npc:123", "object:45" oder "item" (eigene GUID = aus einem Gegenstand gestartet) für die Questfigur; nil bei einer
+-- von einem Mitspieler geteilten Quest
 local function questGiverKey()
   local guid = X.Readable(UnitGUID("questnpc")) or X.Readable(UnitGUID("npc"))
   local kind, id = X.ParseGuid(guid)
   if kind == "Creature" or kind == "Vehicle" then return "npc:" .. id end
   if kind == "GameObject" then return "object:" .. id end
-  if kind == "Player" then return "item" end
+  if kind == "Player" and guid == X.Readable(UnitGUID("player")) then return "item" end
 end
 
 -- Datensatz der Questfigur in npcs/objects oder nil (Gegenstand, keine Figur)

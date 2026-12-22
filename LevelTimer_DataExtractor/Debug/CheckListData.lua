@@ -18,6 +18,37 @@
 local _, X = ...
 
 X.CheckListData = {
+  { id = "LT-813", client = "forever", triggers = { "combat" },
+    title = "Cooldown Time: Ladungen, Stapel-Aura und Knopf-Leuchten im Kampf",
+    steps = {
+      "Im Kampf eine Ladung eines Alarm-Zaubers bzw. der Stapel-Aura verbrauchen.",
+      "Erwartung: Ladungszahl am Alarm-Symbol, Stapel-Aura und Leuchten auf der Aktionsleiste zeigen sofort den neuen Stand und bleiben richtig.",
+    } },
+  { id = "LT-819", client = "all", triggers = { "combat", "anywhere" },
+    title = "Komfort: Abklingzahlen, versteckte Minimap, eingeklappte Buffs",
+    steps = {
+      "Gegenstand und Begleiterfähigkeit mit Abklingzeit nutzen. Erwartung: auf Taschen und Begleiterleiste steht jede Zahl nur einmal.",
+      "Minimap und Kalender verstecken, an ihrer Stelle in die Welt klicken. Erwartung: die Klicks gehen durch.",
+      "Buffleiste einklappen, höheren Rang eines Schilds wirken, Kampf beginnen. Erwartung: der Schild bleibt im Kampf sichtbar.",
+    } },
+  { id = "LT-820", client = "all", triggers = { "login", "levelup" },
+    title = "Hauptfenster: Reiter überlappen nicht",
+    steps = {
+      "Direkt nach dem Login, nach einem Sprachwechsel und auf Stufe 10 die Reiter des Hauptfensters ansehen.",
+      "Erwartung: kein Reiter überlappt einen anderen.",
+    } },
+  { id = "LT-814", client = "all", triggers = { "combat", "options" },
+    title = "Bearbeitungsmodus im Kampfbeginn, Seite zurücksetzen mit Textfokus",
+    steps = {
+      "Im Bearbeitungsmodus eine Anzeige ziehen, während der Kampf beginnt. Erwartung: sie klebt nicht an der Maus.",
+      "In den Einstellungen ein Textfeld anklicken und ändern, dann 'Seite zurücksetzen'. Erwartung: das Feld zeigt den Standardwert.",
+    } },
+  { id = "LT-811", client = "forever", triggers = { "anywhere" },
+    title = "Nachnamen: Flüstern aus 'Rennen gegen Freunde', Würfelverlauf",
+    steps = {
+      "In 'Rennen gegen Freunde' einen Freund anflüstern. Erwartung: die Nachricht geht an 'Vorname Nachname' und kommt an.",
+      "Beute in der Gruppe auswürfeln, Würfelverlauf öffnen. Erwartung: volle Namen mit Nachname.",
+    } },
   { id = "LT-740", client = "forever", triggers = { "instance", "loot" },
     title = "Real Pickup Forever: Währungs-ID, Beute und Tageswechsel der Reals",
     steps = {
@@ -447,14 +478,14 @@ X.CheckListData = {
       "Jeder Reiter: Beschreibungszeile unter dem Titel, Fußhinweis 'Änderungen gelten sofort.' links.",
       "Sprache fr und es: Beschreibung läuft nicht in 'Seite zurücksetzen', Fußhinweis endet vor den Knöpfen, Zahlen berühren die Beschriftung nicht.",
     } },
-  { id = "LT-802", client = "forever", triggers = { "instance" },
+  { id = "LT-802-2", client = "forever", triggers = { "instance" },
     title = "Dungeon: Hinweisleiste im Boss-Kampf",
     steps = {
       "Dungeon, Boss pullen: Guide klappt zu, schmale Leiste zeigt 2-3 Tipps mit Symbol.",
       "Trash pullen: keine Leiste. Nach Wipe verschwindet sie.",
       "Bearbeitungsmodus: Leiste verschiebbar; Einstellung Dungeons > Dungeon Guide schaltet sie ab.",
     } },
-  { id = "LT-801", client = "forever", triggers = { "anywhere", "instance" },
+  { id = "LT-801-2", client = "forever", triggers = { "anywhere", "instance" },
     title = "Cooldown Time: Vorbereitungs-Zeile und Dungeon-Erinnerung",
     steps = {
       "Ohne Kampf, ohne Essen/Elixier/Öl, mit einem Elixier in der Tasche: Zeile zeigt drei Symbole mit rotem Rand. Ohne Elixier in den Taschen nur Essen und Waffe.",

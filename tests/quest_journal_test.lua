@@ -26,8 +26,8 @@ expect("Dialog-Titel nur für eine Quest", quests[3].name, nil)
 expect("ID gespeichert", quests[3].questID, 103)
 expect("Zähler weiterhin", Stats.Get(Stats.LEVEL, Stats.QUESTS), 3)
 
-local log = addon.History.GetQuestLog(addon.characterKey)
-expect("neueste zuerst", log[1].questID, 103)
+local log = addon.Journal.GetEntries(addon.characterKey, "questLog")
+expect("neueste zuletzt", log[#log].questID, 103)
 
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Quests", wow.click("Quests"))

@@ -19,6 +19,7 @@ local function gold(copper)
 end
 
 Goals.RegisterKind("gold", {
+  sharesProgress = function(params) return params.mode == "earn" end,
   label = "SG_KIND_GOLD",
   group = "loot",
   usage = "SG_USAGE_GOLD",

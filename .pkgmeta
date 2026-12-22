@@ -30,7 +30,11 @@ ignore:
   - README.md
   - docs
   - GEMINI.md
-  # UX-Audit, Clickdummy und Sprite-Pipeline (nur Repo, nie im Paket)
+  # Herkunft der Daten und Bilder im Repo-Wurzelverzeichnis
+  - sources.md
+  - main.png
+  - main2.png
+  # Gestaltungs-Standards und gemalte Sprite-Originale (nur Repo, nie im Paket)
   - ux-audit-clickdummy-wow
   # Lokale Screenshots im Repo-Wurzelverzeichnis
   - lfgRating.png

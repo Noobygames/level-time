@@ -157,7 +157,7 @@ expectTrue("im Zyklus", untilNext >= 0 and untilNext <= 225)
 
 -- Ein Abstand, der kein Vielfaches ist, ergibt keine Periode (Liste wird neu begonnen)
 expect("Periode nicht erkennbar", Transports.EstimatePeriod({ 0, 240, 400 }, nil), nil)
-expect("Median je Zyklus", Transports.EstimatePeriod({ 0, 241, 722 }, nil), 241)
+expectNear("je Zyklus, ungerundet", Transports.EstimatePeriod({ 0, 241, 722 }, nil), 722 / 3, 0.01)
 expect("zu kurz", Transports.EstimatePeriod({ 0, 20 }, nil), nil)
 
 -- Minimap-Pins: ein Symbol je gelerntem Anleger des Kontinents (Durotar liegt auf Kalimdor, Tirisfal nicht), der
@@ -359,7 +359,7 @@ receive(string.format("Q:295:1:2:%d:300", now - 100))
 expect("ältere Phase überschreibt nicht", shared.syncAt, now - 30)
 receive(string.format("Q:295:1:2:%d:301", now - 10))
 expect("neuere Phase gilt", shared.syncAt, now - 10)
-expect("Periode bleibt", shared.period, 300)
+expect("neuere geteilte Periode ersetzt die fremde", shared.period, 301)
 wow.fire("CHAT_MSG_ADDON", Transports.PREFIX, string.format("Q:295:1:2:%d:300", now), "WHISPER", "Fremder-Realm")
 expect("Flüstern überschreibt nicht", shared.syncAt, now - 10)
 
@@ -449,4 +449,82 @@ local stvRoute = Transports.Data().routes["301:1>2"]
 expectTrue("Ziel ist der Halt des Pfads", stvRoute ~= nil)
 expect("Fahrzeit bis zum ruhigen Punkt", stvRoute.rideTime, 51)
 expect("kein Kontinent-Anleger", Transports.Data().docks["Eastern Kingdoms"], nil)
+expect("keine Fehler", #wow.errors, 0)
+
+-- LT-817: gebrochene Periode, 1 s Messfehler, Stunden später. Ohne "~" stimmt die Zeit auf wenige Sekunden, sonst liegt
+-- sie im möglichen Fehler; wird er zu groß, gibt es keine Zeit mehr.
+local TRUE_PERIOD = 309.6
+local function at(mapID, x, name, index) return { mapID = mapID, x = x, y = 0.5, name = name, index = index } end
+local function fresh() Transports.Data().routes = {} end
+local t0 = Transports.Now() - 3 * 86400
+local function observed(cycles, jitter) return math.floor(t0 + cycles * TRUE_PERIOD + 0.5) + jitter end
+local function record(cycles, jitter)
+  local departed = observed(cycles, jitter)
+  -- 110 s Fahrt: die Spieldaten schätzen daraus ungefähr TRUE_PERIOD
+  return Transports.Record(302, at(1411, 0.4, "Durotar", 1), at(1420, 0.4, "Tirisfal", 2), departed, departed + 110)
+end
+local function check(drifting, hours, label)
+  local at_ = t0 + hours * 3600 + 100
+  local shown, approximate = Transports.SecondsToDeparture(drifting, at_)
+  if not shown then return "unknown" end
+  local real = TRUE_PERIOD - (at_ - t0) % TRUE_PERIOD
+  local off = math.abs((shown - real + TRUE_PERIOD / 2) % TRUE_PERIOD - TRUE_PERIOD / 2)
+  if not approximate then expectTrue(label .. " " .. hours .. " h: als genau gezeigt, Abweichung " .. off, off <= 12) end
+  return approximate and "approximate" or "exact"
+end
+fresh()
+record(0, 0)
+local drifting = record(1, 1)
+expectTrue("ungerundete Periode mit Fehler", drifting.period ~= nil and drifting.periodError ~= nil)
+expect("kurz danach genau", check(drifting, 0.1, "zwei Fahrten"), "exact")
+expect("nach 2 h nur ungefähr", check(drifting, 2, "zwei Fahrten"), "approximate")
+expect("nach 8 h unbekannt", check(drifting, 8, "zwei Fahrten"), "unknown")
+expect("nach 24 h unbekannt", check(drifting, 24, "zwei Fahrten"), "unknown")
+local before = drifting.period
+record(575, 0)
+expect("nicht zählbarer Abstand ändert die Periode nicht", drifting.period, before)
+-- Zählbare Abstände verschärfen sie Schritt für Schritt
+fresh()
+for _, step in ipairs({ { 0, 0 }, { 1, 1 }, { 20, 0 }, { 200, -1 } }) do drifting = record(step[1], step[2]) end
+expectNear("Periode verschärft", drifting.period, TRUE_PERIOD, 0.02)
+expect("nach weiteren 8 h noch genau", check(drifting, 24, "lange Basis"), "exact")
+
+-- Ungefähre Zeiten tragen "~" (Plakette, Tooltip, Minimap)
+drifting.periodError = 3
+drifting.syncAt = Transports.Now() - 3000
+local approximateText = table.concat(Display.TextsFor("302:1", true), "\n")
+expectTrue("Text mit ~", approximateText:find("~", 1, true) ~= nil)
+expectTrue("Minimap mit ~", addon.TransportMinimap.CountdownText({ "302:1" }):find("~", 1, true) == 1)
+
+-- Geteilt: gesendet wird in ganzen Sekunden (ältere Versionen)
+drifting.period, drifting.syncAt = 309.6, Transports.Now() - 30
+wow.state.inGuild, wow.addonMessages = true, {}
+addon.Set("transportShare", true)
+Transports.Share(drifting)
+for _ = 1, Transports.MAX_QUEUE + 1 do wow.update(Transports.SEND_INTERVAL) end
+local last = wow.addonMessages[#wow.addonMessages]
+expect("ganze Sekunden im Format", last and last.message:match("^Q:302:1:2:%d+:(%d+)$"), "310")
+
+-- LT-817: eine falsche geteilte Periode (zwei Runden statt einer) lässt sich ersetzen
+fresh()
+local later = Transports.Now()
+receive(string.format("Q:295:1:2:%d:618", later - 300))
+receive(string.format("Q:295:1:2:%d:309", later - 100))
+expect("neuere geteilte ersetzt fremde", Transports.Data().routes["295:1>2"].period, 309)
+-- auch eigene Fahrten ersetzen sie, schon beim ersten Widerspruch
+fresh()
+receive(string.format("Q:302:1:2:%d:618", later - 30))
+record(0, 0)
+drifting = record(1, 0)
+expectNear("eigene Messung ersetzt fremde", drifting.period, TRUE_PERIOD, 1)
+expect("jetzt eigene", Transports.IsForeign(drifting), false)
+-- und eine neuere Nachricht ersetzt die eigene nicht
+receive(string.format("Q:302:1:2:%d:618", Transports.Now()))
+expectNear("eigene Periode bleibt", drifting.period, TRUE_PERIOD, 1)
+-- Alte gespeicherte Daten (ganze Sekunden, ohne periodError)
+drifting.periodError, drifting.period = nil, 310
+drifting.syncAt = Transports.Now() - 60
+expect("alte Periode zeigt kurz danach genau", select(2, Transports.SecondsToDeparture(drifting)), false)
+drifting.syncAt = Transports.Now() - 2 * 86400
+expect("alte Periode nach 2 Tagen unbekannt", Transports.SecondsToDeparture(drifting), nil)
 expect("keine Fehler", #wow.errors, 0)

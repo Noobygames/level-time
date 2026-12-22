@@ -70,3 +70,15 @@ func TestRunCheckResults(t *testing.T) {
 		t.Fatalf("unexpected json:\n%s", out.String())
 	}
 }
+
+func TestParseCheckResultsSecondEntryOfATicket(t *testing.T) {
+	sample := "LevelTimerDebugLog = {\n\t[\"checkResults\"] = {\n\t\t[\"LT-801-2\"] = {\n\t\t\t[\"status\"] = \"ok\",\n\t\t},\n\t},\n}\n"
+	got, err := ParseCheckResults(strings.NewReader(sample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []CheckResult{{ID: "LT-801-2", Status: "ok"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("results = %+v, want %+v", got, want)
+	}
+}

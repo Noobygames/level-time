@@ -69,9 +69,12 @@ local function learn(entry)
   learned[key] = samples
 end
 
+local learnedRevision  -- Stand der geänderten Kill-Einträge, zu dem learned passt
+
 local function ensureLearned()
-  if learned then return end
-  learned = {}
+  local revision = ns.Journal.EditRevision("killLog")
+  if learned and learnedRevision == revision then return end
+  learned, learnedRevision = {}, revision
   for _, entry in ipairs(ns.character.killLog or {}) do learn(entry) end
 end
 

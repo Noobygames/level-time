@@ -624,4 +624,6 @@ ns.AddLocale("deDE", {
   SG_BINGO_CONFIRM_CLEAR = "Alle Felder des Scheins leeren?",
   SG_CONFIRM_OVERWRITE_PACK = "Paket „%s“ überschreiben?",
   SG_ERR_PACK_EXISTS = "Das Paket „%s“ gibt es schon. Erst mit /sg pack delete löschen oder im Fenster überschreiben.",
+  SG_ERR_LEVEL_CAP = "Das höchste Level ist %d.",
+  SG_ERR_SHARE_LONG = "Dieses Ziel ist zu lang, um es mit der Gruppe zu teilen. Kürze Texte oder Punkte.",
 })

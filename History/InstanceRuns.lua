@@ -48,7 +48,7 @@ local function endBossSplit(record)
   if cached and cached[1] == record.splits then return cached[2] or nil end
   local found = false
   for id, seconds in pairs(InstanceRuns.Splits(record)) do
-    if InstanceBosses.IsEndBoss(record, id) and (not found or seconds < found) then found = seconds end
+    if InstanceBosses.CompletesRun(record, id) and (not found or seconds < found) then found = seconds end
   end
   endBossSeconds[record] = { record.splits, found }
   return found or nil
@@ -109,11 +109,48 @@ function InstanceRuns.Reference(records, index, mode)
   return best
 end
 
--- Abgeschlossen und mindestens so schnell wie jeder andere abgeschlossene Lauf derselben Instanz
+-- Funktion index -> Bestzeit? (abgeschlossen und mindestens so schnell wie jeder andere abgeschlossene Lauf derselben
+-- Instanz). Die Bestzeit wird je Instanz nur einmal gesucht: die Liste fragt jede Zeile jede Sekunde
+function InstanceRuns.BestMarker(records)
+  local bestSeconds = {}  -- Instanz (alles, was SameInstance vergleicht) -> Sekunden
+  return function(index)
+    local record = records[index]
+    if not InstanceRuns.IsCompleted(record) then return false end
+    local key = table.concat({ tostring(record.name), tostring(record.mapID), tostring(record.difficultyID),
+      tostring(derived(record).wing) }, "#")
+    local best = bestSeconds[key]
+    if not best then
+      best = InstanceRuns.Seconds(record)
+      for _, other in ipairs(records) do
+        if InstanceRuns.SameInstance(other, record) and InstanceRuns.IsCompleted(other) then
+          best = math.min(best, InstanceRuns.Seconds(other))
+        end
+      end
+      bestSeconds[key] = best
+    end
+    return InstanceRuns.Seconds(record) <= best
+  end
+end
+
 function InstanceRuns.IsBest(records, index)
-  if not InstanceRuns.IsCompleted(records[index]) then return false end
-  local best = InstanceRuns.Reference(records, index, InstanceRuns.BEST)
-  return not best or InstanceRuns.Seconds(records[index]) <= InstanceRuns.Seconds(best)
+  return InstanceRuns.BestMarker(records)(index)
+end
+
+-- Abstand des Laufs zum Vergleich: abgeschlossen = Gesamtzeit, läuft = beim letzten Boss mit Vergleichszeit, nicht
+-- beendet = keiner (nil)
+function InstanceRuns.Difference(record, reference)
+  if not reference then return nil end
+  if InstanceRuns.IsCompleted(record) then
+    return InstanceRuns.Seconds(record) - InstanceRuns.Seconds(reference)
+  elseif record.isCurrent then
+    local referenceSplits, lastSplit, difference = InstanceRuns.Splits(reference), nil, nil
+    for id, split in pairs(InstanceRuns.Splits(record)) do
+      if referenceSplits[id] and (not lastSplit or split > lastSplit) then
+        lastSplit, difference = split, split - referenceSplits[id]
+      end
+    end
+    return difference
+  end
 end
 
 -- Offener Lauf schneller als der beste frühere abgeschlossene derselben Instanz (Chat beim Endboss)

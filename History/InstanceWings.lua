@@ -136,6 +136,12 @@ local function update(run)
   local subzones, npcs = learnedFor(db, "subzones", run.mapID), learnedFor(db, "npcs", run.mapID)
   local bossWing = ns.InstanceBosses.BossWing(run)
   if bossWing then
+    -- Flügel beendet: was danach gesehen wird, liegt schon im nächsten Flügel und wird nicht gelernt
+    if run.wingClosed then
+      seen.subzones, seen.npcs = {}, {}
+      return
+    end
+    run.wingClosed = ns.InstanceRuns.IsCompleted(run) or nil
     for text in pairs(seen.subzones) do learn(subzones, text, bossWing) end
     for npcID in pairs(seen.npcs) do learn(npcs, npcID, bossWing) end
     -- Nur ein Eintrag mit genau einer Aktivität der Karte sagt etwas über den Flügel; mehrere (z.B. alle Flügel

@@ -61,6 +61,7 @@ local function feigning()
 end
 
 Goals.RegisterKind("escape", {
+  sharesProgress = true,
   label = "SG_KIND_ESCAPE",
   group = "combat",
   usage = "SG_USAGE_ESCAPE",

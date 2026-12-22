@@ -79,7 +79,11 @@ end
 
 local function playerWon(winner)
   if winner == DRAW then return false end
-  return winner == WINNER_BY_FACTION[UnitFactionGroup("player")]
+  local own = WINNER_BY_FACTION[UnitFactionGroup("player")]
+  -- Söldner kämpfen für die andere Fraktion (wie Blizzards UnitFrameUtil)
+  local mercenary = UnitIsMercenary and UnitIsMercenary("player")
+  if own and not LT.IsSecret(mercenary) and mercenary then own = 1 - own end
+  return winner == own
 end
 
 -- "Schon gezählt" steht in StreamGoalDB, damit ein /reload im fertigen Schlachtfeld nichts doppelt zählt

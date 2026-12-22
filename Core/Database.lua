@@ -766,8 +766,16 @@ function Database.DeleteCharacter(characterKey)
     local splitKey = Database.CharacterKey(type(split) == "table" and split.name or "?", "")
     if splitKey ~= characterKey and characters[splitKey] == nil then Database.DeleteCharacter(splitKey) end
   end
-  -- Eingeloggter Charakter beginnt sofort neu (ns.DeleteCharacter) und behält seine CVar-Originale
-  characters[characterKey] = characterKey == ns.characterKey and freshCharacterData(characters[characterKey]) or nil
+  -- Eingeloggter Charakter beginnt sofort neu (ns.DeleteCharacter) und behält CVar-Originale und Identität: ohne
+  -- Realm vom Client (WoW Forever) findet loginRealm den Schlüssel nur über GUID, Name und gespeicherten Realm
+  local old, fresh = characters[characterKey], nil
+  if characterKey == ns.characterKey then
+    fresh = freshCharacterData(old)
+    for _, field in ipairs({ "guid", "name", "realm", "surname" }) do
+      fresh[field] = type(old) == "table" and old[field] or nil
+    end
+  end
+  characters[characterKey] = fresh
   if LevelTimerStatsDB.brokenCharacters then LevelTimerStatsDB.brokenCharacters[characterKey] = nil end
   for _, listener in ipairs(deletedListeners) do
     ns.SafeCall(listener, characterKey)

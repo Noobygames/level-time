@@ -17,14 +17,14 @@ for i = 1, Archive.KEEP_RECENT + 10 do
 end
 wow.logout()
 wow.login({ level = 30, name = "Neu2", guid = G })
-expect("Umbenennung vorgemerkt", LevelTimerStatsDB.pendingArchiveRenames[OLD], NEW)
+expect("Umbenennung vorgemerkt", LevelTimerStatsDB.pendingArchiveOps[1].to, NEW)
 
 wow.state.addOnsUnavailable = nil
 wow.logout()
 wow.login({ level = 30, name = "Neu2", guid = G })
 expect("Eingang noch voll", #addon.character.killLog, Archive.KEEP_RECENT + 10)
 expectTrue("Archiv ladbar", Archive.Load())
-expect("nichts mehr vorgemerkt", LevelTimerStatsDB.pendingArchiveRenames, nil)
+expect("nichts mehr vorgemerkt", LevelTimerStatsDB.pendingArchiveOps, nil)
 expect("altes Archiv weg", LevelTimerArchiveDB.characters[OLD], nil)
 expect("alte Zeile plus umgezogene", #LevelTimerArchiveDB.characters[NEW].logs.killLog, 11)
 expect("Eingang behält die neuesten", #addon.character.killLog, Archive.KEEP_RECENT)

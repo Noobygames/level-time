@@ -30,11 +30,11 @@ type MapOverlays struct {
 }
 
 func ParseMapOverlays(build string, overlays, tiles io.Reader) (*MapOverlays, error) {
-	overlayRows, err := readCSV(overlays)
+	overlayRows, err := readCSV(overlays, "ID", "UiMapArtID", "TextureWidth", "TextureHeight", "OffsetX", "OffsetY")
 	if err != nil {
 		return nil, fmt.Errorf("WorldMapOverlay: %w", err)
 	}
-	tileRows, err := readCSV(tiles)
+	tileRows, err := readCSV(tiles, "WorldMapOverlayID", "RowIndex", "ColIndex", "FileDataID")
 	if err != nil {
 		return nil, fmt.Errorf("WorldMapOverlayTile: %w", err)
 	}

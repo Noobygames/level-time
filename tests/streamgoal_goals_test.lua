@@ -303,3 +303,30 @@ wow.fire("UPDATE_BATTLEFIELD_SCORE")
 expect("Folge-Schlachtfeld: zweiter Sieg zählt", chain.progress, 2)
 Goals.Cancel(chain.id)
 wow.state.instance = nil
+
+-- Söldner kämpfen für die andere Seite: Sieger Horde ist ihr Sieg
+local merc = false
+UnitIsMercenary = function() return merc end
+SlashCmdList.STREAMGOAL("add bgwin 3")
+local mercGoal = Goals.Active()[1]
+merc = true
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.state.instance = { name = "Arathibecken", type = "pvp" }
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Söldner: eigene Fraktion siegt = Niederlage", mercGoal.progress, 0)
+wow.state.instance = nil
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.state.instance = { name = "Arathibecken", type = "pvp" }
+wow.state.battlefieldWinner = 0
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("Söldner: andere Fraktion siegt = Sieg", mercGoal.progress, 1)
+merc = wow.SECRET
+wow.state.instance = nil
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.state.instance = { name = "Arathibecken", type = "pvp" }
+wow.state.battlefieldWinner = 1
+wow.fire("UPDATE_BATTLEFIELD_SCORE")
+expect("geheimer Wert: normale Fraktion", mercGoal.progress, 2)
+Goals.Cancel(mercGoal.id)
+wow.state.instance = nil

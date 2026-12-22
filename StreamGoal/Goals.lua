@@ -259,7 +259,15 @@ local function editKindData(goal, def, params, target)
     if name ~= "amount" then input[name] = params and params[name] end
   end
   local editTarget = Goals.IsEditable(goal.kind, "amount")
+  -- geleertes Zahlenfeld nicht still durch den alten Wert ersetzen
+  if editTarget and target == nil and source.target ~= nil then return L.SG_ERR_AMOUNT end
   local inputTarget = editTarget and target or source.target
+  -- nichts an der Art geändert: nicht erneut prüfen (die Prüfung kann vom Spiel abhängen, z.B. eingeklappter Ruf)
+  local unchanged = inputTarget == source.target
+  for _, name in ipairs(editable) do
+    if name ~= "amount" and input[name] ~= source.params[name] then unchanged = false end
+  end
+  if unchanged then return nil end
   local prepared = Goals.CopyFlat(input)
   local preparedTarget = inputTarget
   if def.prepare then preparedTarget = def.prepare(prepared, inputTarget) end
@@ -365,7 +373,29 @@ function Goals.IsManual(goal)
   return kinds[goal.kind].manual == true
 end
 
--- Älteste abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt. Ihre Punkte bleiben je Charakter in
+-- Abgeschlossen, aber noch gebraucht: Feld bzw. Teilziel eines laufenden Scheins oder einer laufenden Checkliste,
+-- oder wiederkehrend ohne Nachfolger
+local function stillNeeded(goal)
+  local parent = goal.parentId and Goals.Get(goal.parentId)
+  if parent and parent.status == Goals.ACTIVE then return true end
+  local recur = goal.recur
+  return recur ~= nil and not recur.renewed and goal.status ~= Goals.CANCELLED
+end
+
+-- Was beim Kürzen wegfallen darf: zuerst Felder beendeter Scheine (ein Schein hinterlässt bis zu 25 Einträge und
+-- verdrängte sonst echte Ziele), dann die übrigen, je älteste zuerst. history ist neueste zuerst.
+local function trimCandidates(history)
+  local list = {}
+  for _, cells in ipairs({ true, false }) do
+    for i = #history, 1, -1 do
+      local goal = history[i]
+      if (goal.cell == true) == cells and not stillNeeded(goal) then table.insert(list, goal) end
+    end
+  end
+  return list
+end
+
+-- Abgeschlossene Ziele verwerfen, wenn es mehr als MAX_HISTORY gibt. Ihre Punkte bleiben je Charakter in
 -- StreamGoalDB.trimmedPoints (Rewards.TotalPoints), damit der Punktestand nie sinkt
 local function trimHistory()
   local history = Goals.History()
@@ -374,8 +404,9 @@ local function trimHistory()
   local doomed = {}
   ns.db.trimmedPoints = ns.db.trimmedPoints or {}
   local trimmed = ns.db.trimmedPoints
-  for i = 0, excess - 1 do
-    local goal = history[#history - i]
+  local candidates = trimCandidates(history)
+  for i = 1, math.min(excess, #candidates) do
+    local goal = candidates[i]
     doomed[goal] = true
     if goal.status == Goals.DONE and goal.points then
       local key = goal.character or ""
@@ -447,7 +478,10 @@ end
 
 -- Würde ein Schritt um delta das Ziel abschließen? (Klick-Bestätigung, ClickStep.lua). Ohne den Schritt der Art
 -- aufzurufen (der der Checkliste hakt schon ab); auch dort zählt ein Schritt genau eins.
+-- def.canStep(goal) = false: ein Klick ändert nichts (Checkliste, bei der nur noch Teilziele offen sind)
 function Goals.WouldComplete(goal, delta)
+  local def = kinds[goal.kind]
+  if def.canStep and not def.canStep(goal) then return false end
   return goal.status == Goals.ACTIVE and delta > 0 and goal.progress + delta >= goal.target
 end
 
@@ -530,7 +564,7 @@ end
 
 -- Ganze Historie (abgeschlossene, abgebrochene, gescheiterte Ziele aller Charaktere) löschen
 function Goals.ClearHistory()
-  return removeWhere(function(goal) return goal.status ~= Goals.ACTIVE end)
+  return removeWhere(function(goal) return goal.status ~= Goals.ACTIVE and not stillNeeded(goal) end)
 end
 
 -- Level Time löscht einen Charakter (Historie > Löschen): seine laufenden Ziele gelten als abgebrochen, sonst

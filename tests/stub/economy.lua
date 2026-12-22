@@ -150,7 +150,13 @@ else
 end
 -- Questlog wie in Classic Era/TBC (GetQuestLogTitle: 2. Level, 3. suggestedGroup, 8. questID); C_QuestLog.GetInfo
 -- fehlt im Stub. Beobachtete Quests (Tracker): state.questWatches = { Log-Index, ... }
-function GetNumQuestLogEntries() return #(state.questLog or {}) end
+function GetNumQuestLogEntries()
+  local quests = 0  -- 2. Rückgabe: Quests ohne Überschriften
+  for _, quest in ipairs(state.questLog or {}) do
+    if not quest.isHeader then quests = quests + 1 end
+  end
+  return #(state.questLog or {}), quests
+end
 function GetQuestLogTitle(index)
   local quest = state.questLog[index]
   return quest.title, quest.level or 1, quest.suggestedGroup or 0, quest.isHeader or false, false, quest.isComplete, 0, quest.questID
@@ -384,3 +390,9 @@ function ClickSendMailItemButton()
 end
 function CursorHasItem() return state.cursorItem ~= nil end
 function ClearCursor() state.cursorItem, state.cursorSpell = nil, nil end
+-- Vergleich ohne Groß-/Kleinschreibung (0 = gleich); im Client auch für Umlaute
+function strcmputf8i(first, second)
+  first, second = first:lower(), second:lower()
+  if first == second then return 0 end
+  return first < second and -1 or 1
+end

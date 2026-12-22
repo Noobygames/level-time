@@ -60,11 +60,11 @@ expect("Tod-Level", deaths[1].level, 12)
 ---------------------------------------------------------------------------
 -- Historie: neueste zuerst, Anzeige rendert
 ---------------------------------------------------------------------------
-local killLog = addon.History.GetKillLog(addon.characterKey)
-expect("neuester Kill zuerst", killLog[1].name, "Grimbar")
-local deathLog = addon.History.GetDeathLog(addon.characterKey)
-expect("neuester Tod zuerst", deathLog[1].killer, nil)
-expect("ältester Tod zuletzt", deathLog[3].killer, "Hogger")
+local killLog = addon.Journal.GetEntries(addon.characterKey, "killLog")
+expect("neuester Kill zuletzt", killLog[#killLog].name, "Grimbar")
+local deathLog = addon.Journal.GetEntries(addon.characterKey, "deathLog")
+expect("neuester Tod zuletzt", deathLog[3].killer, nil)
+expect("ältester Tod zuerst", deathLog[1].killer, "Hogger")
 
 SlashCmdList.LEVELTIMER("history")
 expectTrue("Reiter Kills", wow.click("Kills"))

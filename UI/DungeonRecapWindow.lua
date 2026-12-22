@@ -477,7 +477,9 @@ local function fillHeader(record, records, index)
   end
   CreatureModel.Set(bossPortrait, portraitID and InstanceBosses.NpcID(portraitID))
   header:SetTitle(record.name or "?")
-  local status = running and colored("accent", L.DUNGEON_RUNS_STATUS_RUNNING) or colored("good", L.DUNGEON_RUNS_STATUS_DONE)
+  -- ein beendeter, noch offener Lauf (Recap nach dem Endboss) ist abgeschlossen, nicht "läuft"
+  local status = InstanceRuns.IsCompleted(record) and colored("good", L.DUNGEON_RUNS_STATUS_DONE)
+    or ns.InstanceRunWindow.StatusText(record)
   local info = string.format(L.DUNGEON_RUNS_INFO, date(L.DATE_FORMAT, record.time), record.level or "?", status)
   if record.groupSize then info = info .. " · " .. string.format(L.DUNGEON_RECAP_GROUP_SIZE, record.groupSize) end
   infoText:SetText(what and (what .. " · " .. info) or info)
@@ -485,6 +487,8 @@ local function fillHeader(record, records, index)
   local delta = InstanceRecap.TimeDelta(records, index)
   if delta then
     deltaText:SetText(deviation(delta, string.format(L.DUNGEON_RUN_VS_BEST, Format.SignedDuration(delta))))
+  elseif InstanceRuns.Reference(records, index, InstanceRuns.BEST) then
+    deltaText:SetText("")  -- abgebrochen oder noch ohne gemeinsamen Boss: kein Vergleich
   else
     deltaText:SetText(colored("muted", L.DUNGEON_RECAP_FIRST_RUN))
   end

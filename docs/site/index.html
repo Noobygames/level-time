@@ -204,11 +204,15 @@ function parseCsv(text) {
 }
 
 // Zelle aus Format.lua als Zahl: { value, duration } oder null
+// Geld (Format.PlainMoney): "2g 30s 5c", Einheiten je Sprache; Wert in Kupfer
 // Dauer: "45s", "1m 35s", "1h 02m", "2T 3h" (Tag: T/d/j je Sprache); Zahl: "850", "12.3k", "2.5M", "45%", "12g"/"po"/"o"
 const DURATION_UNITS = { T: 86400, d: 86400, j: 86400, h: 3600, m: 60, s: 1 };
 const NUMBER_SUFFIXES = { "": 1, k: 1e3, M: 1e6, "%": 1, g: 1, po: 1, o: 1 };
+const MONEY = /^(\d+)(?:g|po|o) (\d+)(?:s|pa|p) (\d+)(?:c|pc|k)$/;
 function parseCell(cell) {
   cell = cell.trim().replace(/\*$/, "");  // "*" = Teil-Level
+  const money = MONEY.exec(cell);
+  if (money) return { value: money[1] * 10000 + money[2] * 100 + Number(money[3]), duration: false, money: true };
   let match = /^(\d+)([A-Za-z]) (\d+)([A-Za-z])$/.exec(cell);
   if (match && DURATION_UNITS[match[2]] && DURATION_UNITS[match[4]]) {
     return { value: match[1] * DURATION_UNITS[match[2]] + match[3] * DURATION_UNITS[match[4]], duration: true };
@@ -234,18 +238,20 @@ function csvCharts(rows) {
   const charts = [];
   for (let column = 1; column < headers.length; column++) {
     const points = [];
-    let duration = false, valid = true;
+    let duration = false, money = false, valid = true;
     body.forEach((row, index) => {
       const raw = (row[column] || "").trim();
       if (EMPTY_CELLS.has(raw)) return;
       const cell = parseCell(raw);
       if (!cell) { valid = false; return; }
       duration = duration || cell.duration;
+      money = money || cell.money;
       points.push([xs[index], cell.value]);
     });
     if (valid && points.length >= 2) {
       points.sort((a, b) => a[0] - b[0]);
-      charts.push({ title: headers[column], xLabel: headers[0], duration, series: [{ name: headers[column], points }] });
+      charts.push({ title: headers[column], xLabel: headers[0], duration, money: money || undefined,
+        series: [{ name: headers[column], points }] });
     }
   }
   return charts;
@@ -286,6 +292,11 @@ function formatDuration(seconds) {
   return s + T.second;
 }
 
+function formatMoney(copper) {
+  copper = Math.round(copper);
+  return Math.floor(copper / 10000) + "g " + Math.floor(copper / 100) % 100 + "s " + copper % 100 + "c";
+}
+
 function formatNumber(value) {
   return value.toLocaleString(T === TEXTS.de ? "de-DE" : "en-US", { maximumFractionDigits: 1 });
 }
@@ -321,7 +332,7 @@ function renderChart(chart) {
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right, plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const x = v => MARGIN.left + (xMax === xMin ? plotWidth / 2 : (v - xMin) / (xMax - xMin) * plotWidth);
   const y = v => MARGIN.top + plotHeight - v / yMax * plotHeight;
-  const format = chart.duration ? formatDuration : formatNumber;
+  const format = chart.duration ? formatDuration : chart.money ? formatMoney : formatNumber;
 
   const svg = svgElement("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": chart.title });
   for (let v = 0; v <= yMax + 1e-9; v += yStep) {

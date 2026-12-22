@@ -861,7 +861,7 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
     local function updateResults()
       local query = strtrim(searchBox:GetText() or "")
       placeholder:SetShown(query == "" and not searchBox:HasFocus())
-      selected = nil
+      selected, rowEntries = nil, {}
       local recent = query == "" and searchBox:HasFocus()
       if #query < SEARCH.MIN_CHARS and not recent then
         matches = {}
@@ -1279,6 +1279,7 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
         item.card.paint()
       end)
       endItem()
+      return item
     end
 
     -- slider = { label, min, max, step, get(db) -> Wert, set(Wert), format(Wert) -> Anzeigetext, setting/reset optional }
@@ -1518,14 +1519,18 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
         end
         return builder.AddDropdown({
           label = chooser.label, setting = chooser.setting, advanced = chooser.advanced, enabled = chooser.enabled,
-          visible = chooser.visible,
+          visible = chooser.visible, requires = chooser.requires, disabledTip = chooser.disabledTip,
           choices = function()
             -- group (optional, Funktion -> Überschrift) wird erst beim Öffnen aufgelöst (Sprachwechsel)
             for i, choice in ipairs(chooser.choices) do choices[i].group = choice.group and choice.group() end
             return choices
           end,
           host = chooser.host,
-          get = function(db) return (chooser.host and chooser.host.db() or db)[chooser.setting] end,
+          get = function(db)
+            -- eigenes host: dessen Stand statt des Fensters, die Standardwerte bleiben die Standardwerte
+            if chooser.host and db ~= defaultsFor(chooser) then db = chooser.host.db() end
+            return db[chooser.setting]
+          end,
           set = function(value) hostOf(chooser).set(chooser.setting, value) end,
           nameOf = function(value) return names[value] and names[value]() or tostring(value) end,
         })
@@ -1677,8 +1682,10 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
         updateLock(db)
         updateChanged()
         setMeasuredText(label, "SetText", L[input.label])
+        -- Mit Fokus nur ersetzen, wenn nichts getippt ist: sonst speicherte das Verlassen den alten Text erneut
+        local untouched = box:GetText() == current
         current = input.get(db) or ""
-        if not box:HasFocus() then box:SetText(current) end
+        if untouched or not box:HasFocus() then box:SetText(current) end
         applyEnabled(input.enabled, db, label, box)
       end)
       endItem()
@@ -2186,7 +2193,16 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
     -------------------------------------------------------------------------
     -- Zurücksetzen je Unterseite (Roadmap 405): Werte vorher merken (bis /reload), Standard setzen, ein Apply
     -------------------------------------------------------------------------
-    local backups = {}  -- [Unterseiten-Eintrag] = { { reset, value }, ... }
+    local backups = {}  -- [Unterseiten-Eintrag] = { profile, { reset, value }, ... }
+
+    -- Nach einem Profilwechsel gehören die gemerkten Werte zum anderen Profil: verwerfen
+    local function backupOf(entry)
+      local backup = backups[entry]
+      if backup and backup.profile ~= host.db().activeProfile then
+        backups[entry], backup = nil, nil
+      end
+      return backup
+    end
     local RESET_POPUP = options.name .. "_RESET_PAGE"
 
     local function resetsOfPage(entry)
@@ -2223,7 +2239,7 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
       local entry = subPageEntry(labelKey)
       local resets = entry and resetsOfPage(entry) or {}
       if #resets == 0 then return false end
-      local backup = {}
+      local backup = { profile = host.db().activeProfile }
       for i, reset in ipairs(resets) do backup[i] = { reset = reset, value = reset.get() } end
       for _, reset in ipairs(resets) do reset.set(reset.default()) end
       backups[entry] = backup
@@ -2235,7 +2251,7 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
     -- Letztes Zurücksetzen dieser Unterseite rückgängig machen
     function builder.UndoReset(labelKey)
       local entry = subPageEntry(labelKey)
-      local backup = entry and backups[entry]
+      local backup = entry and backupOf(entry)
       if not backup then return false end
       local resets = {}
       for i, saved in ipairs(backup) do
@@ -2389,7 +2405,7 @@ V2.HITS_DIM = 0.4 -- Eintrag der Navigation ohne Suchtreffer
         layoutStale = true
       end
       reset:SetText(text)
-      undo:SetShown(backups[entry] ~= nil)
+      undo:SetShown(backupOf(entry) ~= nil)
     end
 
     local function createHeaderButtons()

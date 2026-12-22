@@ -110,3 +110,25 @@ addon.Set("autoSellJunk", false)
 addon.Set("questLeftovers", false)
 expect("aus: kein Zusatz", QuestLeftovers.BagsHint(), nil)
 expect("Fehler?", #wow.errors, 0)
+
+-- LT-817: was eine Quest im Log noch braucht (auch erfülltes, nicht abgegebenes Ziel), wird weder verkauft noch zum
+-- Löschen oder Verkaufen angeboten
+wow.state.questLog = { { questID = 38, title = "Westfalleintopf",
+  objectives = { { text = "Murlocauge: 3/3", finished = true, type = "item" } } } }
+wow.state.bags = { [0] = { { itemID = 730, itemName = "Murlocauge", quality = 1, stackCount = 3 } } }
+wow.state.sellPrices = { [730] = 13 }
+addon.character.junkMarks, addon.character.questLeftovers = { [730] = true }, {}
+addon.Set("questLeftovers", true)
+addon.Set("autoSellJunk", true)
+wow.fire("QUEST_LOG_UPDATE")
+wow.fire("MERCHANT_SHOW")
+wow.runTimers()
+expectTrue("von offener Quest gebraucht: nicht verkauft", wow.state.bags[0][1] ~= nil)
+expect("nicht vorgeschlagen", #QuestLeftovers.InBags(), 0)
+wow.state.sellPrices[730] = 0
+expect("nicht löschbar", #QuestLeftovers.Deletable(), 0)
+wow.state.questLog = {}
+wow.fire("QUEST_LOG_UPDATE")
+expect("ohne die Quest wieder löschbar", #QuestLeftovers.Deletable(), 1)
+addon.Set("autoSellJunk", false)
+expect("keine Fehler", #wow.errors, 0)

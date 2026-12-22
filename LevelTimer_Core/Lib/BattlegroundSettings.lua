@@ -106,7 +106,16 @@ LevelTimerCore.Define("BattlegroundSettings", function(_, ns)
           default = function() return nil end,
         },
       }
-      if entry.requires then Builder.Requires(toggles[index], "any", entry.requires) end
+      if entry.requires then
+        Builder.Requires(toggles[index], "any", entry.requires)
+        -- zählt der Wert des gewählten Schlachtfelds: das Karten-Fenster kann nur dort an sein
+        toggles[index].enabled = function()
+          for _, setting in ipairs(entry.requires) do
+            if BattlegroundSettings.Get(setting, selected()) then return true end
+          end
+          return false
+        end
+      end
     end
     builder.AddSection("BT_SECTION_PER_BG")
     builder.AddHint("BT_PER_BG_HINT")

@@ -624,4 +624,6 @@ ns.AddLocale("frFR", {
   SG_BINGO_CONFIRM_CLEAR = "Vider toutes les cases de la grille ?",
   SG_CONFIRM_OVERWRITE_PACK = "Écraser le paquet « %s » ?",
   SG_ERR_PACK_EXISTS = "Le paquet « %s » existe déjà. Supprimez-le d'abord avec /sg pack delete ou écrasez-le dans la fenêtre.",
+  SG_ERR_LEVEL_CAP = "Le niveau maximal est %d.",
+  SG_ERR_SHARE_LONG = "Cet objectif est trop long pour être partagé avec le groupe. Raccourcissez les textes ou les points.",
 })

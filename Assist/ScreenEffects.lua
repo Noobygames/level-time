@@ -37,12 +37,17 @@ local OVERRIDES = {
   } },
 }
 
+-- weatherDensity teilt sich die CVar mit "Beyond Ultra" (ForeverGraphics.lua): der eigene Schalter hier gewinnt
+function ScreenEffects.Owns(name, db)
+  return name == "weatherDensity" and db.setWeatherDensity == true
+end
+
 ns.RegisterApply(function(db)
   for _, override in ipairs(OVERRIDES) do
     for name, value in pairs(override.cvars) do
       if db[override.setting] == true then
         ns.CVars.Override(name, type(value) == "function" and value(db) or value)
-      else
+      elseif not (ns.ForeverGraphics and ns.ForeverGraphics.Wants(name, db)) then
         ns.CVars.Restore(name)
       end
     end

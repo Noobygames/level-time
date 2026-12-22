@@ -66,3 +66,21 @@ expectTrue("danach: neuer Filter", group.options.candidateFilters.includeSpellID
   and not group.options.candidateFilters.includeSpellIDs[FOREVER_WATER_SHIELD])
 expect("weiter ein Container", #containers, 1)
 expect("keine Fehler", #wow.errors, 0)
+
+-- Höhere Ränge: der Container filtert nur exakte Spell-IDs. Ränge, die außerhalb des Kampfs über den Namen passen,
+-- kommen in den Filter und bleiben gespeichert (auch bei ausgeklappter Leiste gelernt)
+wow.state.spellNames[324] = "Blitzschlagschild"
+addon.Set("collapsedBuffsList", "324")
+bar.expanded = true
+wow.state.buffs = { { name = "Blitzschlagschild", spellId = 905, icon = 136051, applications = 3, duration = 600,
+  expirationTime = GetTime() + 540 } }
+wow.fire("UNIT_AURA", "player")
+wow.advance(1)
+wow.update(1)
+local function filtered(id) return group.options.candidateFilters.includeSpellIDs[id] == true end
+expectTrue("Rang 1 im Filter", filtered(324))
+expectTrue("gesehener Rang im Filter", filtered(905))
+expect("Rang gespeichert", LevelTimerDB.collapsedBuffsLearned[905], "blitzschlagschild")
+addon.Set("collapsedBuffsList", "974")
+wow.update(1)
+expectTrue("nicht mehr gewählt: Rang nicht im Filter", filtered(974) and not filtered(905))

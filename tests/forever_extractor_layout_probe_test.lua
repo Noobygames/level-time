@@ -41,5 +41,12 @@ expectTrue("Fenstername und Text", lines("layout.truncated")[1]:find("LevelTimer
 expect("Fragezeichen-Symbol", #lines("layout.questionMark"), 1)
 extractor.LayoutProbe.Scan()
 expect("nur einmal je Sitzung", #lines("layout.truncated"), 1)
+-- laufende Uhr: nur die Ziffern ändern sich, das bleibt ein Befund
+local clock = own.GetRegions()
+for _, text in ipairs({ "Restzeit 1:05 passt nicht", "Restzeit 1:04 passt nicht" }) do
+  clock:SetText(text)
+  extractor.LayoutProbe.Scan()
+end
+expect("laufende Uhr zählt einmal", #lines("layout.truncated"), 2)
 own:Hide()
 expect("keine Lua-Fehler", #wow.errors, 0)

@@ -35,9 +35,11 @@ settle()
 expect("nach 5 min wieder", autoLines("LT273.questmarks.instance", "instance"), 2)
 
 -- Bosskill zählt erst nach dem Kampf
+wow.state.combatLockdown = true
 wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
 settle()
 expect("vor Kampfende nichts", autoLines("LT321.bossKills.sources", "bossKill"), 0)
+wow.state.combatLockdown = false
 wow.fire("PLAYER_REGEN_ENABLED")
 settle()
 expect("Bosskill nach Kampf", autoLines("LT321.bossKills.sources", "bossKill"), 1)

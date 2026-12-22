@@ -48,11 +48,11 @@ expect("fremder Rekord bleibt", LevelTimerStatsDB.personalRecords.other.value, 7
 expect("Favorit weg", LevelTimerStatsDB.runFavorites[key], nil)
 expect("Vorlage gehört niemandem mehr", LevelTimerStatsDB.splitTemplate.source, nil)
 expect("Vorlage bleibt", LevelTimerStatsDB.splitTemplate.names[1], "Start")
-expectTrue("Archiv-Löschung gemerkt", LevelTimerStatsDB.pendingArchiveDeletes[key])
+expect("Archiv-Löschung gemerkt", LevelTimerStatsDB.pendingArchiveOps[1].delete, key)
 wow.state.addOnsUnavailable = nil
 wow.logout()
 wow.login({ name = "Zweitchar", level = 10 })
 expectTrue("Archiv geladen", addon.JournalArchive.Load())
 expect("Archiv nachträglich gelöscht", LevelTimerArchiveDB.characters[key], nil)
 expectTrue("fremdes Archiv bleibt", LevelTimerArchiveDB.characters["Anderer-Testrealm"] ~= nil)
-expect("Merkliste leer", LevelTimerStatsDB.pendingArchiveDeletes, nil)
+expect("Merkliste leer", LevelTimerStatsDB.pendingArchiveOps, nil)

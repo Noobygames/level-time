@@ -72,6 +72,7 @@ if ns.QuestTextSize.IsAvailable() then
   addToggles({ advanced(toggle("QUEST_TEXT_RESIZE", "questTextResize")) })
   addSlider({
     label = "QUEST_TEXT_SIZE",
+    setting = "questTextSize",
     advanced = true,
     min = ns.QuestTextSize.MIN,
     max = ns.QuestTextSize.MAX,

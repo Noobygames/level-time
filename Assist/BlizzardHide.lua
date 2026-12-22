@@ -165,7 +165,8 @@ BlizzardHide.ENTRIES = {
   { id = "arena", label = "BLIZZ_FRAME_ARENA", frames = first("ArenaEnemyFramesContainer", "ArenaEnemyFrames"),
     protected = true, client = notEra },
   { id = "castBar", label = "BLIZZ_FRAME_CAST_BAR", frames = first("PlayerCastingBarFrame", "CastingBarFrame") },
-  { id = "minimap", label = "BLIZZ_FRAME_MINIMAP", frames = first("MinimapCluster") },
+  -- depth: Cluster > MinimapContainer > Minimap > (MinimapBackdrop >) Knöpfe der Addons und Blizzards
+  { id = "minimap", label = "BLIZZ_FRAME_MINIMAP", frames = first("MinimapCluster"), depth = 4 },
   { id = "zoneText", label = "BLIZZ_FRAME_ZONE_TEXT", frames = zoneText },
   { id = "clock", label = "BLIZZ_FRAME_CLOCK", frames = first("TimeManagerClockButton") },
   { id = "calendar", label = "BLIZZ_FRAME_CALENDAR", frames = first("GameTimeFrame"), setting = "minimapHideCalendar",
@@ -363,6 +364,9 @@ local function restoreMouse(object)
   setMouse(object, false)
 end
 
+-- Gemeinsamer Zähler auch für MinimapTweaks (Kalender, Zoom-Knöpfe): nur so bleibt das Original erhalten
+BlizzardHide.HideMouse, BlizzardHide.RestoreMouse = hideMouse, restoreMouse
+
 local function isTexture(object)
   return type(object.GetObjectType) == "function" and object:GetObjectType() == "Texture"
 end
@@ -370,6 +374,9 @@ end
 -- Frame und Unterframes bis depth Ebenen tief, je einmal (Texturen haben keine Maus)
 local function collectMouse(list, seen, object, depth)
   if seen[object] or isTexture(object) or type(object.EnableMouse) ~= "function" then return end
+  if object.IsForbidden and object:IsForbidden() then return end
+  -- wandert in die Knopfleiste (MinimapBar) und muss dort klickbar bleiben
+  if ns.db.minimapButtonBar and ns.MinimapBar.IsMinimapButton(object) then return end
   seen[object] = true
   table.insert(list, object)
   if depth <= 0 or type(object.GetChildren) ~= "function" then return end
@@ -389,7 +396,7 @@ local function hideEntry(entry)
     for _, frame in ipairs(frames) do
       hideAlpha(frame)
       table.insert(state.alpha, frame)
-      collectMouse(state.mouse, seen, frame, CHILD_DEPTH)
+      collectMouse(state.mouse, seen, frame, entry.depth or CHILD_DEPTH)
     end
     for _, button in ipairs(entry.buttons and entry.buttons() or {}) do collectMouse(state.mouse, seen, button, 0) end
     for _, object in ipairs(state.mouse) do hideMouse(object) end
@@ -436,12 +443,23 @@ function BlizzardHide.Apply(db, refresh)
   end
 end
 
-ns.RegisterApply(function(db) BlizzardHide.Apply(db) end)
+local barEnabled
+ns.RegisterApply(function(db)
+  -- Knopfleiste an/aus ändert, welche Minimap-Knöpfe die Maus behalten
+  local changed = barEnabled ~= nil and barEnabled ~= db.minimapButtonBar
+  barEnabled = db.minimapButtonBar
+  BlizzardHide.Apply(db, changed)
+end)
 
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
   if not pending then return end
   pending = false
   BlizzardHide.Apply(ns.db, true)
+end)
+
+-- Addons legen ihre Minimap-Knöpfe oft erst nach unserem Login an
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+  if ns.db and next(hiddenSet(ns.db)) ~= nil then BlizzardHide.Apply(ns.db, true) end
 end)
 
 -- Blizzard-Addons laden Frames nach (Arena, Uhr, Tracker): ausgeblendete neu suchen

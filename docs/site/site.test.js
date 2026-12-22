@@ -12,7 +12,7 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const page = { TextDecoder };
 vm.createContext(page);
 // "const"-Namen landen nicht im Kontext-Objekt; daher die geprüften Funktionen am Ende ausgeben
-const site = vm.runInContext(script + "\n;({ lt1Decode, parseRuns, cumulativeTimes, parseCsv, csvCharts, parseCell })", page);
+const site = vm.runInContext(script + "\n;({ lt1Decode, parseRuns, cumulativeTimes, parseCsv, csvCharts, parseCell, formatMoney })", page);
 const fixture = name => fs.readFileSync(path.join(__dirname, "testdata", name), "utf8");
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -61,5 +61,12 @@ for (const file of ["levels_semicolon.csv", "levels_comma.csv"]) {
 assert.deepEqual(plain(site.parseCell("12.345")), { value: 12345, duration: false }, "Tausender-Trennzeichen");
 assert.deepEqual(plain(site.parseCell("1j 2h")), { value: 93600, duration: true });
 assert.equal(site.parseCell("Durotar"), null);
+// Geld aus Format.PlainMoney, Einheiten je Sprache: Wert in Kupfer
+for (const cell of ["2g 30s 5c", "2g 30s 5k", "2o 30p 5c", "2po 30pa 5pc"]) {
+  assert.deepEqual(plain(site.parseCell(cell)), { value: 23005, duration: false, money: true }, cell);
+}
+const sales = plain(site.csvCharts([["Level", "Wert"], ["1", "0g 0s 5c"], ["2", "1g 0s 0c"]]));
+assert.equal(sales[0].money, true);
+assert.equal(site.formatMoney(23005), "2g 30s 5c");
 
 console.log("site.test.js: ok");

@@ -37,16 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0  # Packager braucht die Historie für Version und Changelog
-      # Datei und Anzeigename auf CurseForge einheitlich "LevelTimer-v1.2.3(.zip)" wie bei den
-      # früheren Uploads; ohne -n hieße der Upload nur "v1.2.3" (Format: "{datei}:{label}")
-      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
-        env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
-          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
-      # Weitere Addons mit eigenem CurseForge-Projekt (ID in ihrer .toc, Abhängigkeiten in ihrer .pkgmeta): Level Time Goals
+      # Addons mit eigenem CurseForge-Projekt neben Level Time (ID in ihrer .toc, Abhängigkeiten in ihrer .pkgmeta): Level Time Goals
       # (StreamGoal/), Level Time Core (LevelTimer_Core/), Battle Time (BattleTime/), Cooldown Time (CooldownTime/), dessen
       # Engine Cooldown Time Core (CooldownTime_Core/) und Shaman Time Forever (ShamanTimeForever/). Der Packager erwartet ein Addon im
       # Wurzelverzeichnis eines Git-Repos (-t verlangt ein .git darin): je Ordner ein Klon, dessen Wurzel der Ordner ist und
@@ -57,6 +48,7 @@ jobs:
             git clone -q . "split-$dir"
             (cd "split-$dir" && git filter-branch -f --subdirectory-filter "$dir" --tag-name-filter cat -- --all && git checkout -q "$GITHUB_REF_NAME")
           done
+      # Zuerst die beiden Bibliotheken: schlägt ein Upload fehl, ist kein Addon öffentlich, dem seine neue Bibliothek fehlt.
       # Ohne GITHUB_OAUTH legen diese Läufe kein weiteres GitHub-Release für denselben Tag an.
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
@@ -64,14 +56,31 @@ jobs:
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           GITHUB_OAUTH: ""
         with:
-          args: -t split-StreamGoal -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+          args: -t split-LevelTimer_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
           GITHUB_OAUTH: ""
         with:
-          args: -t split-LevelTimer_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+          args: -t split-CooldownTime_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      # Level Time selbst: nur dieser Lauf hat GITHUB_OAUTH und legt das GitHub-Release an.
+      # Datei und Anzeigename auf CurseForge einheitlich "LevelTimer-v1.2.3(.zip)" wie bei den
+      # früheren Uploads; ohne -n hieße der Upload nur "v1.2.3" (Format: "{datei}:{label}")
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GITHUB_OAUTH: ""
+        with:
+          args: -t split-StreamGoal -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
@@ -86,13 +95,6 @@ jobs:
           GITHUB_OAUTH: ""
         with:
           args: -t split-CooldownTime -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
-      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
-        env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
-          GITHUB_OAUTH: ""
-        with:
-          args: -t split-CooldownTime_Core -n "{package-name}-{project-version}:{package-name}-{project-version}.zip"
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}

@@ -117,7 +117,7 @@ function DialogKey.PressSpace()
   elseif dialogOpen == "complete" then
     local numChoices = GetNumQuestChoices and GetNumQuestChoices() or 0
     if numChoices <= 1 then
-      return takeReward((numChoices == 1) and 1 or nil)
+      return takeReward(numChoices)  -- ohne Auswahl 0, wie Blizzards QuestInfoFrame.itemChoice
     end
   elseif dialogOpen == "gossip" then
     if C_GossipInfo then

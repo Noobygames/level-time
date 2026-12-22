@@ -149,13 +149,21 @@ function Journal.DropOldest(list, count)
 end
 
 -- Einträge eines anderen Eintrags desselben Charakters (SplitEntry.lua) in den Eingang von characterKey einsortieren:
--- nach Zeit, bei gleicher Zeit bleibt die alte Reihenfolge
-function Journal.MergeEntries(characterKey, logName, extra)
-  local log = LevelTimerStatsDB.characters[characterKey][logName]
-  if #extra == 0 then return end
-  for _, entry in ipairs(extra) do table.insert(log, entry) end
-  local order = {}
-  for position, entry in ipairs(log) do order[entry] = position end
+-- nach Zeit, bei gleicher Zeit bleibt die alte Reihenfolge. archived = bisher archivierte Einträge von characterKey,
+-- sie stehen vor dem Eingang (der Aufrufer verwirft danach das Archiv, JournalArchive.Rearchive)
+function Journal.MergeEntries(characterKey, logName, archived, extra)
+  local character = LevelTimerStatsDB.characters[characterKey]
+  if #archived == 0 and #extra == 0 then return end
+  local log = character[logName] or {}
+  character[logName] = log
+  local all, order = {}, {}
+  for _, list in ipairs({ archived, log, extra }) do
+    for _, entry in ipairs(list) do
+      all[#all + 1] = entry
+      order[entry] = #all
+    end
+  end
+  for i, entry in ipairs(all) do log[i] = entry end
   table.sort(log, function(a, b)
     if (a.time or 0) ~= (b.time or 0) then return (a.time or 0) < (b.time or 0) end
     return order[a] < order[b]
@@ -235,10 +243,10 @@ function Journal.AddRoll(roll)
   return entry
 end
 
--- Beendeter Instanz-Lauf (Form siehe Instances.lua); time = Betreten der Instanz
-function Journal.AddInstanceRun(run)
+-- Journal-Eintrag eines Instanz-Laufs (Form siehe Instances.lua); time = Betreten der Instanz
+function Journal.InstanceEntry(run)
   local record = ns.Instances.ToRecord(run)
-  append("instanceLog", {
+  return {
     time = run.startedAt,
     name = run.name,
     instanceType = run.instanceType,
@@ -257,16 +265,28 @@ function Journal.AddInstanceRun(run)
     wing = run.wing,
     recapPlayers = run.recapPlayers,
     recapMobs = run.recapMobs,
-  })
+  }
+end
+
+-- Beendeter Instanz-Lauf
+function Journal.AddInstanceRun(run)
+  append("instanceLog", Journal.InstanceEntry(run))
+end
+
+-- Passen zwei Schwierigkeiten zur selben Kopie? nil und 0 = (noch) unbekannt, passt zu allem
+function Journal.SameDifficulty(first, second)
+  return not first or not second or first == 0 or second == 0 or first == second
 end
 
 -- Neuesten beendeten Lauf dieser Instanz wieder herausnehmen (Instances.lua führt ihn mit dem offenen Lauf zusammen);
 -- sonst nil. Er muss nicht der letzte Eintrag sein: nach A, B, C zurück in dieselbe Kopie von A liegen B und C danach
 -- (LT-469). Aufrufer fragen nur, wenn InstanceCopy dieselbe Kopie meldet.
-function Journal.TakeLastInstanceRun(name)
+function Journal.TakeLastInstanceRun(name, difficultyID)
   local log = ns.character.instanceLog
   local index = #log
-  while index > 0 and log[index].name ~= name do index = index - 1 end
+  while index > 0 and not (log[index].name == name and Journal.SameDifficulty(log[index].difficultyID, difficultyID)) do
+    index = index - 1
+  end
   if index == 0 then return nil end
   changed("instanceLog")
   local last = table.remove(log, index)

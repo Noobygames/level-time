@@ -56,9 +56,9 @@ end
 
 -- Zeit bis zur nächsten Abfahrt an den zusammengefassten Anlegern des Pins
 function TransportMinimap.CountdownText(dockKeys)
-  local seconds = ns.TransportDisplay.NextDeparture(dockKeys)
+  local seconds, approximate = ns.TransportDisplay.NextDeparture(dockKeys)
   if not seconds then return UNKNOWN_TEXT end
-  return ns.Format.Duration(math.max(0, math.floor(seconds + 0.5)))
+  return ns.TransportDisplay.Clock(seconds, approximate)
 end
 
 local function refreshText(pin)

@@ -65,7 +65,7 @@ local function carrier(unit)
   if not okExists or ns.IsSecret(exists) or not exists then return nil end
   local okName, name = pcall(UnitName, unit)
   local okClass, _, class = pcall(UnitClass, unit)
-  local okFaction, faction = pcall(UnitFactionGroup, unit)
+  local okFaction, faction = pcall(Status.Faction, unit)
   local readableName = okName and readable(name, "string")
   local entry = { boss = { key = unit, name = readableName or L.BG_FLAG_CARRIER,
       faction = okFaction and OTHER[readable(faction, "string") or ""] and faction or nil },
@@ -92,7 +92,7 @@ local function scanCarriers()
     a.faction = a.faction or OTHER[b.faction or ""]
     b.faction = b.faction or OTHER[a.faction or ""]
   end
-  local okOwn, own = pcall(UnitFactionGroup, "player")
+  local okOwn, own = pcall(Status.Faction, "player")
   own = okOwn and readable(own, "string") or nil
   -- Warnfläche nur, wenn sicher der Gegner trägt
   for _, entry in ipairs(list) do

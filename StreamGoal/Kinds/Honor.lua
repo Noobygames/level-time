@@ -16,6 +16,7 @@ local ICON = "Interface\\Icons\\INV_BannerPVP_01"
 local FORMATS = { "COMBATLOG_HONORGAIN", "COMBATLOG_HONORGAIN_NO_RANK", "COMBATLOG_HONORAWARD" }
 
 Goals.RegisterKind("honor", {
+  sharesProgress = true,
   label = "SG_KIND_HONOR",
   group = "combat",
   usage = "SG_USAGE_HONOR",

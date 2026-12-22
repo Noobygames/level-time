@@ -79,3 +79,24 @@ wow.clickOption("GRAPHICS_RECOMMENDED")
 expect("Button setzt empfohlene Werte", cvars.groundEffectDist, "500")
 
 expect("keine Fehler", #wow.errors, 0)
+
+-- "Wetterdichte festlegen" und Beyond Ultra teilen sich weatherDensity: der eigene Schalter gewinnt, egal in welcher
+-- Reihenfolge beide an- und ausgehen
+addon.Set("graphicsPauseInstances", false)
+cvars.weatherDensity, cvars.RAIDweatherDensity = "3", "3"
+addon.Set("foreverGraphics", false)
+addon.Set("graphicsWeather", 2)
+addon.Set("weatherDensity", 0)
+addon.Set("setWeatherDensity", true)
+expect("Wetter: eigener Schalter ohne Beyond Ultra", cvars.weatherDensity, "0")
+expect("Wetter: auch im Raid", cvars.RAIDweatherDensity, "0")
+addon.Set("foreverGraphics", true)
+expect("Wetter: eigener Schalter gewinnt gegen Beyond Ultra", cvars.weatherDensity, "0")
+addon.Set("setWeatherDensity", false)
+expect("Wetter: ohne Schalter gilt der Regler von Beyond Ultra", cvars.weatherDensity, "2")
+expect("Wetter: Raid zurück", cvars.RAIDweatherDensity, "3")
+addon.Set("setWeatherDensity", true)
+addon.Set("foreverGraphics", false)
+expect("Wetter: Beyond Ultra aus, Schalter bleibt", cvars.weatherDensity, "0")
+addon.Set("setWeatherDensity", false)
+expect("Wetter: alles aus, Original", cvars.weatherDensity, "3")

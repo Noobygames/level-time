@@ -190,3 +190,14 @@ expect("Cooldown sperrt erneutes Senden", GroupJoinStats.CheckGroup(), false)
 expect("Keine zweite Nachricht", #wow.sentChat, 1)
 
 addon.Set("announceGroupJoin", false)
+
+-- LT-811: der Link geht nicht an Fremde in Dungeonsuche oder Schlachtfeld
+addon.Set("streamLink", "twitch.tv/mychannel")
+addon.Set("streamLinkChannel", "party")
+LE_PARTY_CATEGORY_INSTANCE = 2
+wow.state.inGroup, wow.sentChat = true, {}
+local isInGroup = IsInGroup
+IsInGroup = function() return true end
+expect("Zufallsgruppe: nichts senden", StreamLink.SendNow(), false)
+expect("keine Nachricht an Fremde", #wow.sentChat, 0)
+IsInGroup = isInGroup

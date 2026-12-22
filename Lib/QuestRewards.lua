@@ -40,20 +40,39 @@ function QuestRewards.ItemLevel(link)
   return type(level) == "number" and level or nil
 end
 
-function QuestRewards.SlotsOf(link)
+local function equipLocOf(link)
   if type(link) ~= "string" then return nil end
-  local equipLoc = readable((select(EQUIP_LOC_INDEX, itemInfoInstant(link))))
-  return equipLoc and SLOTS[equipLoc]
+  return readable((select(EQUIP_LOC_INDEX, itemInfoInstant(link))))
+end
+
+-- Clients ohne Fernkampfplatz führen Bogen, Schusswaffe und Zauberstab in der Waffenhand (wie Blizzards PaperDollFrame)
+local RANGED_SLOT, MAINHAND_SLOT, OFFHAND_SLOT = 18, 16, 17
+
+local function hasRangedSlot()
+  local shown = C_PaperDollInfo and C_PaperDollInfo.IsRangedSlotShown
+  return not shown or shown()
+end
+
+function QuestRewards.SlotsOf(link)
+  local equipLoc = equipLocOf(link)
+  local slots = equipLoc and SLOTS[equipLoc]
+  if slots and slots[1] == RANGED_SLOT and not hasRangedSlot() then return { MAINHAND_SLOT } end
+  return slots
 end
 
 -- Itemlevel des schwächsten Platzes, den der Gegenstand ersetzen würde (leerer Platz = 0); nil = unbekannt
 local function equippedLevel(slots)
   local lowest
+  local mainHand = readable(GetInventoryItemLink("player", MAINHAND_SLOT))
+  local twoHanded = equipLocOf(mainHand) == "INVTYPE_2HWEAPON"
   for _, slot in ipairs(slots) do
     local link = readable(GetInventoryItemLink("player", slot))
-    local level = link and QuestRewards.ItemLevel(link) or (not link and 0)
-    if not level then return nil end
-    if not lowest or level < lowest then lowest = level end
+    -- Die wegen eines Zweihänders leere Nebenhand ist kein freier Platz
+    if link or not (twoHanded and slot == OFFHAND_SLOT) then
+      local level = link and QuestRewards.ItemLevel(link) or (not link and 0)
+      if not level then return nil end
+      if not lowest or level < lowest then lowest = level end
+    end
   end
   return lowest
 end

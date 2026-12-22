@@ -18,15 +18,14 @@ local MERGE_SECONDS = 1
 local AFTER_COMBAT_DELAY = 0.5
 local MAX_AURAS = 40
 local stacksSeen = {}  -- "<Einheit>:<auraInstanceID>" -> Stapel (nur Bosse)
-local lastLine = {}    -- Zauber-ID -> { time, pending }
-local tickLast        -- { time, pending } der letzten Zeile auraTick
+local merged = {}      -- Zauber-ID bzw. "tick" -> letzte Zeile (BossLog.AddMerged)
 local attemptOfCache
 
 local function resetOnNewAttempt()
   local attempt = BossLog.Fight() or BossLog.Ambient()
   if attempt ~= attemptOfCache then
     attemptOfCache = attempt
-    stacksSeen, lastLine, tickLast = {}, {}, nil
+    stacksSeen, merged = {}, {}
   end
   return attempt
 end
@@ -40,45 +39,34 @@ local function sourceNpc(sourceUnit)
   return npcID
 end
 
+-- Im Schlachtzug nur raidN: man selbst und die eigene Gruppe kämen sonst doppelt (player, party1-4)
 local function isGroupUnit(unit)
-  return unit == "player" or unit:find("^party%d$") ~= nil or unit:find("^raid%d+$") ~= nil
+  if IsInRaid and IsInRaid() then return unit:find("^raid%d+$") ~= nil end
+  return unit == "player" or unit:find("^party%d$") ~= nil
 end
 
 local function auraFields(unit, aura)
   local spell = BossLog.Read("auraField", aura.spellId)
   return { unit = unit, spell = spell, name = BossLog.Read("auraField", aura.name),
     stacks = BossLog.Read("auraField", aura.applications), duration = BossLog.Read("auraField", aura.duration),
-    harmful = BossLog.Read("auraField", aura.isHarmful), source = sourceNpc(aura.sourceUnit), n = 1 }
+    harmful = BossLog.Read("auraField", aura.isHarmful), source = sourceNpc(aura.sourceUnit) }
 end
 
 -- Gruppeneinheit: je Zauber und Sekunde nur eine Zeile
 local function addGroupAura(unit, aura)
   local fields = auraFields(unit, aura)
   if fields.harmful ~= true or not fields.spell then return end
-  local now = GetTime()
-  local last = lastLine[fields.spell]
-  if last and now - last.time < MERGE_SECONDS then
-    last.pending = last.pending + 1
-    return
-  end
-  fields.n = 1 + (last and last.pending or 0)
-  lastLine[fields.spell] = { time = now, pending = 0 }
-  BossLog.Add("aura", fields)
+  BossLog.AddMerged(merged, fields.spell, MERGE_SECONDS, "aura", fields)
 end
 
 -- Geheimes Update einer Gruppeneinheit: nur der Zeitpunkt, je Sekunde eine Zeile
 local function addAuraTick(unit)
-  local now = GetTime()
-  if tickLast and now - tickLast.time < MERGE_SECONDS then
-    tickLast.pending = tickLast.pending + 1
-    return
-  end
-  BossLog.Add("auraTick", { unit = unit, n = 1 + (tickLast and tickLast.pending or 0) })
-  tickLast = { time = now, pending = 0 }
+  BossLog.AddMerged(merged, "tick", MERGE_SECONDS, "auraTick", { unit = unit })
 end
 
 local function addBossAura(unit, aura)
   local fields = auraFields(unit, aura)
+  fields.n = 1
   local id = X.Readable(aura.auraInstanceID)
   if id then stacksSeen[unit .. ":" .. id] = fields.stacks or 0 end
   BossLog.Add("aura", fields)
@@ -92,6 +80,7 @@ local function bossStackChanges(unit, ids)
       local ok, aura = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, id)
       if ok and type(aura) == "table" and not X.IsSecret(aura) then
         local fields = auraFields(unit, aura)
+        fields.n = 1
         if fields.stacks and fields.stacks ~= stacksSeen[key] then
           stacksSeen[key] = fields.stacks
           fields.change = true
@@ -129,8 +118,8 @@ end)
 
 -- Nachlese nach dem Kampf: Auren sind dann wieder lesbar (Restzeit und Dauer liefern den Beginn zurück)
 local function groupUnits()
-  local units = { "player" }
   local prefix = IsInRaid and IsInRaid() and "raid" or "party"
+  local units = prefix == "party" and { "player" } or {}
   local count = prefix == "raid" and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 4
   for i = 1, count do units[#units + 1] = prefix .. i end
   return units

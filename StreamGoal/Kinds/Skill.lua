@@ -15,13 +15,34 @@ ns.SkillGoals = Skill
 local ICON = "Interface\\Icons\\Trade_Engineering"
 local PROFESSION_SLOTS = 5  -- GetProfessions: zwei Hauptberufe, Archäologie, Angeln, Kochen
 
--- Classic: Liste aller Fertigkeiten (Überschriften überspringen)
-local function fromSkillLines(wanted)
-  if not GetNumSkillLines or not GetSkillLineInfo then return nil end
-  for index = 1, GetNumSkillLines() do
-    local name, isHeader, _, rank = GetSkillLineInfo(index)
-    if not isHeader and Kinds.Matches(name, wanted) and type(rank) == "number" then return rank, name end
+-- Anzahl und Leser der Fertigkeitsliste: Forever nur C_SkillInfo, Classic die Globals
+local function skillLines()
+  local api = C_SkillInfo
+  if api and api.GetNumSkillLines and api.GetSkillLineInfo then
+    return api.GetNumSkillLines(), function(index)
+      local info = api.GetSkillLineInfo(index)
+      if info then return info.name, info.isHeader, info.rank end
+    end
   end
+  if not GetNumSkillLines or not GetSkillLineInfo then return 0 end
+  return GetNumSkillLines(), function(index)
+    local name, isHeader, _, rank = GetSkillLineInfo(index)
+    return name, isHeader, rank
+  end
+end
+
+-- Überschriften überspringen; der genaue Name geht vor dem ersten, der ihn nur enthält
+local function fromSkillLines(wanted)
+  local count, line = skillLines()
+  local partRank, partName
+  for index = 1, count do
+    local name, isHeader, rank = line(index)
+    if not isHeader and Kinds.Matches(name, wanted) and type(rank) == "number" and not LT.IsSecret(rank) then
+      if Kinds.SameName(name, wanted) then return rank, name end
+      if not partName then partRank, partName = rank, name end
+    end
+  end
+  return partRank, partName
 end
 
 -- Retail/Forever: Berufe nach Index
@@ -93,6 +114,7 @@ LT.RegisterEvent("CHAT_MSG_SKILL", function(message)
   if not name then return end
   ns.Debug("tracking", "skill %s -> %s", name, rank)
   Goals.SetEach("skill", function(goal)
-    if Kinds.Matches(name, goal.params.skill) then return rank end
+    local _, resolved = Skill.Current(goal.params.skill)
+    if Kinds.MatchesResolved(name, goal.params.skill, resolved) then return rank end
   end)
 end)

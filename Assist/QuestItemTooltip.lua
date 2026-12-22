@@ -40,7 +40,7 @@ local function readObjectives()
   objectiveTexts = {}
   for _, entry in ipairs(QuestLog.Entries()) do
     for _, objective in ipairs(QuestLog.Objectives(entry.questID)) do
-      if objective.finished == false and objective.kind ~= MONSTER_KIND and #objective.name >= MIN_NAME_LENGTH then
+      if objective.kind ~= MONSTER_KIND and #objective.name >= MIN_NAME_LENGTH then
         table.insert(objectiveTexts, { name = objective.name, title = entry.title, objective = objective })
       end
     end
@@ -63,14 +63,14 @@ local function containsWord(text, name)
   end
 end
 
--- Offenes Ziel, in dessen Text der Gegenstandsname als ganzes Wort steht
-local function objectiveFor(itemName)
+-- Offenes (mit includeFinished auch erfülltes) Ziel, in dessen Text der Gegenstandsname als ganzes Wort steht
+local function objectiveFor(itemName, includeFinished)
   if type(itemName) ~= "string" then return nil end
   local name = QuestLog.NormalizeObjective(itemName)
   if #name < MIN_NAME_LENGTH then return nil end
   if not objectiveTexts then readObjectives() end
   for _, entry in ipairs(objectiveTexts) do
-    if containsWord(entry.name, name) then return entry end
+    if (includeFinished or entry.objective.finished == false) and containsWord(entry.name, name) then return entry end
   end
 end
 
@@ -88,6 +88,18 @@ end
 -- Gehört der Gegenstand zu einem offenen Sammelziel? (Taschen-Markierung, Assist/BagItemMarks.lua)
 function QuestItemTooltip.IsOpenQuestItem(itemID, itemName)
   return openObjectiveOf(itemID, itemName) ~= nil
+end
+
+-- Braucht eine Quest im Log den Gegenstand noch? Auch ein erfülltes Ziel zählt: bis zur Abgabe bleibt er nötig.
+-- (Schutz vor Verkauf und Löschen)
+function QuestItemTooltip.IsNeededByLogQuest(itemID, itemName)
+  itemID = readable(itemID)
+  if not itemID then return false end
+  for _, questID in ipairs(ns.QuestMobs.QuestsOfItem(itemID)) do
+    if QuestLog.Find(questID) then return true end
+  end
+  return ns.QuestMobs.ForItem(itemID) ~= nil
+    or objectiveFor(readable(itemName) or ns.Items.GetName(itemID), true) ~= nil
 end
 
 -- Zeile und Farbe für einen Gegenstand; nil ohne Questbezug

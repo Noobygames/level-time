@@ -30,13 +30,17 @@ ns.MinimapTweaks = MinimapTweaks
 
 local HIDDEN = 0
 
--- Unsichtbar und nicht klickbar, umkehrbar
-local setHidden = ns.Overrides.New(
-  function(frame) return frame:GetAlpha(), frame:IsMouseEnabled() end,
-  function(frame, alpha, mouse)
-    frame:SetAlpha(alpha)
-    frame:EnableMouse(mouse)
-  end)
+-- Unsichtbar und nicht klickbar, umkehrbar; die Maus zählt BlizzardHide (dieselben Knöpfe stecken in der Minimap)
+local setInvisible = ns.Overrides.Alpha()
+local mouseHidden = {}
+local function setHidden(frame, hidden)
+  if not frame then return end
+  hidden = hidden == true
+  setInvisible(frame, hidden, HIDDEN)
+  if hidden == (mouseHidden[frame] == true) then return end
+  mouseHidden[frame] = hidden or nil
+  if hidden then ns.BlizzardHide.HideMouse(frame) else ns.BlizzardHide.RestoreMouse(frame) end
+end
 
 local setWheel = ns.Overrides.New(
   function(frame) return frame:IsMouseWheelEnabled() end,
@@ -138,7 +142,7 @@ ns.RegisterApply(function(db)
   applySquare(db.minimapSquare)
   applyWheel(db.minimapWheelZoom)
   for _, button in ipairs(MinimapTweaks.ZoomButtons()) do
-    setHidden(button, db.minimapHideZoomButtons, HIDDEN, false)
+    setHidden(button, db.minimapHideZoomButtons)
   end
-  setHidden(GameTimeFrame, db.minimapHideCalendar, HIDDEN, false)
+  setHidden(GameTimeFrame, db.minimapHideCalendar)
 end)

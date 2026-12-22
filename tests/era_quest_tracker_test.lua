@@ -37,3 +37,12 @@ local limited = card.frame.body:GetText()
 expectTrue("fünfte Quest sichtbar", limited:find("Quest5", 1, true) ~= nil)
 expectTrue("sechste Quest gekürzt", limited:find("Quest6", 1, true) == nil)
 expectTrue("+3 weitere", limited:find(string.format(addon.L.QUEST_TRACKER_MORE, 3), 1, true) ~= nil)
+
+-- LT-817: ein Beobachtungsplatz ohne Quest (nil) bricht die Karte nicht
+local realIndex = GetQuestIndexForWatch
+GetQuestIndexForWatch = function() return nil end
+wow.state.questWatches = { 2 }
+wow.update(1.1)
+expect("kein Fehler", #wow.errors, 0)
+expectTrue("Karte da", card.frame:IsShown())
+GetQuestIndexForWatch = realIndex

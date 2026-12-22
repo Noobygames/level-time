@@ -129,16 +129,6 @@ function Manager.CreateLabel(parent)
   return label
 end
 
--- Gedämpfter Hinweis über die ganze Breite (bricht um)
-function Manager.CreateHint(parent)
-  local hint = parent:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
-  hint:SetTextColor(Theme.RGB("muted"))
-  hint:SetJustifyH("LEFT")
-  hint:SetJustifyV("TOP")
-  hint:SetWidth(CONTENT_WIDTH)
-  return hint
-end
-
 -- Fehlerzeile einer Seite: Fehler der Knöpfe stehen im Fenster, wo man gerade hinschaut (eine Chatzeile übersieht man
 -- vor dem Stream leicht). Rot, eine Zeile über die ganze Breite; beim Wechsel der Seite geleert.
 local errorLines = {}

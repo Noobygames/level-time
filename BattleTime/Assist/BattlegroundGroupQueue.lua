@@ -116,8 +116,13 @@ local function heard(payload, sender, channel)
   if not model then return end
   local name, now = shortName(sender), GetTime()
   -- uns selbst nie zeigen (z. B. Fojji Core auf demselben Charakter, Realm-Schreibweise weicht ab)
-  -- in WoW Forever trägt der Absender den Nachnamen mit ("Nerzal Ontwitch"), UnitName nur den Vornamen
-  if name:match("^%S+") == UnitName("player") then return end
+  -- in WoW Forever trägt der Absender den Nachnamen mit ("Nerzal Ontwitch"); gleiche Vornamen sind andere Spieler
+  local full = ns.Client.FullName and ns.Client.FullName("player")
+  if not full then  -- ältere Basis ohne FullName: nur der Vorname ist vergleichbar
+    if name:match("^%S+") == UnitName("player") then return end
+  elseif name == full or name == UnitName("player") then
+    return
+  end
   local old = mates[name]
   local mate = { name = name, class = model.class, at = now, queues = {}, marks = {} }
   for _, entry in ipairs(model.entries) do

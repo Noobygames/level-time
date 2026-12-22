@@ -273,6 +273,8 @@ end
 
 function BattlegroundStatus.IsPreparing()
   local state = BattlegroundStatus.MatchState()
+  -- Classic Era kennt keinen Spielstand: dort zeigt nur der laufende Start-Countdown die Vorbereitung an
+  if state == nil then return BattlegroundStatus.IsInBattleground() and BattlegroundStatus.StartSecondsLeft() ~= nil end
   return state == MATCH_WAITING or state == MATCH_STARTUP
 end
 
@@ -386,6 +388,19 @@ function BattlegroundStatus.ShownScores()
   return BattlegroundStatus.TeamScores(), false
 end
 
+-- "Horde"/"Alliance" einer Einheit für die laufende Partie, nil ohne lesbaren Wert. Söldner (Forever/Retail) kämpfen
+-- für die Gegenseite, UnitFactionGroup bleibt die Heimatfraktion (Blizzard_UnitFrame/Shared/UnitFrameUtil.lua)
+local OPPOSITE = { Horde = "Alliance", Alliance = "Horde" }
+function BattlegroundStatus.Faction(unit)
+  local faction = UnitFactionGroup and UnitFactionGroup(unit)
+  if ns.IsSecret(faction) then return nil end
+  if UnitIsMercenary then
+    local mercenary = UnitIsMercenary(unit)
+    if not ns.IsSecret(mercenary) and mercenary then return OPPOSITE[faction] end
+  end
+  return faction
+end
+
 -- Eigene Rangliste-Zeile. Zuerst über die eigene GUID (C_PvP.GetScoreInfoByPlayerGuid, Forever/Retail): deren Name
 -- ist genau der Name der Rangliste. Sonst Vorname ohne Realm (umbenannte Realms passen nicht zu GetRealmName), Klasse
 -- und Fraktion (Forever erlaubt gleiche Vornamen).
@@ -394,7 +409,7 @@ local function shortName(name)
 end
 
 function BattlegroundStatus.OwnIdentity()
-  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local faction = BattlegroundStatus.Faction("player")
   local own = {
     name = UnitName("player"),
     classToken = select(2, UnitClass("player")),
@@ -499,8 +514,10 @@ local pointNames = {}  -- [kleingeschriebener Name] = true: Ziele der Karte beim
 local baselineDone = false
 local paceState = {}  -- [Fraktion] = { score, held, heldAt, tickAt } für die Punkte-Rate
 
-ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, isReloadingUi)
   assaults, announced, pointNames, paceState, baselineDone = {}, {}, {}, {}, false
+  -- gemerkte Anfänge gelten nur über ein /reload: sonst gehörten sie zu einer anderen Partie
+  if ns.db and not isReloadingUi then ns.db.bgAssaultStarts = {} end
 end)
 
 -- Unbekannte Schlachtfelder (neue Forever-Karten, Auge des Sturms u. a.): Standarddauer, in der Anzeige als "~"

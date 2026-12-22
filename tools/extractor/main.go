@@ -65,7 +65,7 @@ func run(wowDir, outDir, flavors, guidePath, mechanicsPath, dungeonDBPath string
 		perFlavor[e.Flavor]++
 	}
 	for _, e := range exports {
-		if flavors != "" && !strings.Contains(flavors, strings.Trim(e.Flavor, "_")) {
+		if !flavorWanted(flavors, e.Flavor) {
 			continue
 		}
 		fmt.Fprint(out, Summary(e))
@@ -108,6 +108,19 @@ func run(wowDir, outDir, flavors, guidePath, mechanicsPath, dungeonDBPath string
 		}
 	}
 	return nil
+}
+
+// flavorWanted: exakte Namen wie im Installer ("classic_era" wählt nicht auch "classic")
+func flavorWanted(list, name string) bool {
+	if list == "" {
+		return true
+	}
+	for _, token := range strings.Split(list, ",") {
+		if strings.EqualFold(strings.Trim(strings.TrimSpace(token), "_"), strings.Trim(name, "_")) {
+			return true
+		}
+	}
+	return false
 }
 
 // FindExports liest LevelTimerExtractorDB aus jedem Flavor und Konto unter root (Dateien ohne die Variable fehlen).

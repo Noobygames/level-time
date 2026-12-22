@@ -487,7 +487,7 @@ end)
 
 -- 329 Schritt 3a/265: Freund, Gilde, vertrauenswürdig für das Ziel
 check("329.social.target", function()
-  local name, guid = call("UnitName", "target"), call("UnitGUID", "target")
+  local name, guid = (callValues("UnitName", "target")), call("UnitGUID", "target")
   if type(name) ~= "string" then return { target = false } end
   return { name = name, friend = call("C_FriendList.IsFriend", guid), guild = call("C_GuildInfo.MemberExistsByName", name),
     trusted = safe(ns.Friends.IsTrusted, name, guid), info = safe(ns.InviteInfo.Describe, name, guid) }
@@ -550,7 +550,7 @@ check("329.classColors", function()
   for _, frame in ipairs(ns.ClassColors.Frames()) do
     local unit = frame.unit
     result[frameName(frame)] = { unit = unit, color = { method(ns.ClassColors.NameBackground(frame), "GetVertexColor") },
-      class = unit and { call("UnitClass", unit) }, player = unit and call("UnitIsPlayer", unit) }
+      class = unit and call("UnitClass", unit), player = unit and call("UnitIsPlayer", unit) }
   end
   return result
 end)
@@ -1518,7 +1518,7 @@ check("LT393.dungeonArt.coverage", function()
   end
   -- Rohwerte des Kompendiums, falls total 0 ist: Erweiterungen, gewählte, Instanzen je Erweiterung, erste Instanz
   local raw = { tiers = call("EJ_GetNumTiers"), current = call("EJ_GetCurrentTier"),
-    loaded = call("C_AddOns.IsAddOnLoaded", "Blizzard_EncounterJournal"), first = { call("EJ_GetInstanceByIndex", 1, false) } }
+    loaded = call("C_AddOns.IsAddOnLoaded", "Blizzard_EncounterJournal"), first = call("EJ_GetInstanceByIndex", 1, false) }
   return { journal = journal, total = total, found = found, missing = missing, raw = raw }
 end)
 
@@ -1872,9 +1872,9 @@ local TRAINERS_KEPT = 6     -- so viele Lehrer merkt sich die Prüfung
 local trainersSeen = { order = {} }
 
 local function trainerRow(index)
-  local name, second, third, fourth, fifth, sixth = call("GetTrainerServiceInfo", index)
-  local learnSpell, petSpell = call("IsTrainerServiceLearnSpell", index)
-  local skill, skillRank, hasSkillReq = call("GetTrainerServiceSkillReq", index)
+  local name, second, third, fourth, fifth, sixth = callValues("GetTrainerServiceInfo", index)
+  local learnSpell, petSpell = callValues("IsTrainerServiceLearnSpell", index)
+  local skill, skillRank, hasSkillReq = callValues("GetTrainerServiceSkillReq", index)
   return {
     info = { plain(name), plain(second), plain(third), plain(fourth), plain(fifth), plain(sixth) },
     skillLine = plain((call("GetTrainerServiceSkillLine", index))),

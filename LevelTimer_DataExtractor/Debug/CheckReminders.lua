@@ -129,13 +129,30 @@ X.On("PLAYER_ENTERING_WORLD", function()
   if IsInInstance() then Reminders.Fire("instance", { instance = true }) end
 end)
 X.On("ITEM_TEXT_BEGIN", function() Reminders.Fire("bookRead") end)
-X.On("ENCOUNTER_END", function(_, _, _, _, success) if success == 1 then bossKilled = true end end)
-X.On("BOSS_KILL", function() bossKilled = true end)
+-- ENCOUNTER_END und BOSS_KILL melden denselben Kill; Bosskill-Prüfungen haben keinen Mindestabstand (minSeconds = 0)
+local SAME_KILL_SECONDS = 10
+local killFiredAt = -SAME_KILL_SECONDS
+local function fireBossKill(context)
+  if GetTime() - killFiredAt < SAME_KILL_SECONDS then return end
+  killFiredAt = GetTime()
+  Reminders.Fire("bossKill", context)
+end
+
+-- Der Kampf kann schon vorbei sein (tot, oder das Ereignis kommt nach PLAYER_REGEN_ENABLED): dann sofort
+local function onBossKill()
+  if InCombatLockdown() then
+    bossKilled = true
+  else
+    fireBossKill()
+  end
+end
+X.On("ENCOUNTER_END", function(_, _, _, _, success) if X.Readable(success) == 1 then onBossKill() end end)
+X.On("BOSS_KILL", onBossKill)
 X.On("PLAYER_REGEN_ENABLED", function()
   local context = { instance = IsInInstance() and true or false }
   Reminders.Fire("afterCombat", context)
   if bossKilled then
     bossKilled = false
-    Reminders.Fire("bossKill", context)
+    fireBossKill(context)
   end
 end)

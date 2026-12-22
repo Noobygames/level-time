@@ -63,6 +63,13 @@ expect("zwei Träger", #carriers, 2)
 expect("Träger 1: Name", carriers[1].boss.name, "Grunzer")
 expect("Träger 1: Seite", carriers[1].boss.faction, "Horde")
 expect("Träger 2: Seite per Gegenteil-Regel", carriers[2].boss.faction, "Alliance")
+-- Söldner (LT-812): UnitFactionGroup nennt die Heimatfraktion, gezeigt wird die Seite der Partie
+UnitIsMercenary = function(unit) return unit == "arena1" end
+tick()
+expect("Söldner als Träger: Seite der Partie", Flags.Carriers()[1].boss.faction, "Alliance")
+UnitIsMercenary = nil
+tick()
+carriers = Flags.Carriers()
 expect("geheimer Name: Ersatz für die Textzeilen", carriers[2].boss.name, battleTime.L.BG_FLAG_CARRIER)
 expectTrue("geheimer Name ungelesen gemerkt", addon.IsSecret(carriers[2].label))
 expectTrue("geheimes Leben ungelesen gemerkt", addon.IsSecret(carriers[2].hp))

@@ -63,6 +63,7 @@ function UnitTokenFromGUID(guid)
   end
 end
 -- Angriffstempo: state.attackSpeed = { Haupthand, Nebenhand }, state.rangedSpeed = Sekunden
+function GetServerTime() return state.clock end
 function UnitAttackSpeed() local speed = state.attackSpeed or { 2 } return speed[1], speed[2] end
 function UnitRangedDamage() return state.rangedSpeed or 0, 0, 0, 0, 0, 100 end
 -- Nur die C_CombatLog-Variante: das globale CombatLogGetCurrentEventInfo ist im Client ein
@@ -81,7 +82,8 @@ end
 function UnitName(unit)
   -- surname: Nachname wie in WoW Forever (zweiter Rückgabewert)
   if unit == nil or unit == "player" then return state.name, state.surname end
-  return state.units[unit] and state.units[unit].name
+  if not state.units[unit] then return nil end
+  return state.units[unit].name, state.units[unit].surname
 end
 function UnitExists(unit) return unit == "player" or state.units[unit] ~= nil end
 function UnitIsPlayer(unit) return unit == "player" or (state.units[unit] and state.units[unit].isPlayer) or false end

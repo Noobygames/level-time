@@ -99,6 +99,12 @@ end
 
 local castStart = {}  -- Kürzel bzw. "bar:<castBarID>" -> Beginn des laufenden Zaubers (GetTime)
 
+-- Ziel oder Plakette gehört jetzt einer anderen Einheit: deren Beginn nicht weiterreichen
+X.On("PLAYER_TARGET_CHANGED", function() castStart.target = nil end)
+X.On("NAME_PLATE_UNIT_REMOVED", function(unit)
+  if not X.IsSecret(unit) and type(unit) == "string" then castStart[unit] = nil end
+end)
+
 -- castBarID aus dem Ereignis: bei INTERRUPTED nach interruptedBy (5.), sonst das 4. Argument nach unit
 local function eventBar(ev, a4, a5)
   return X.Readable(ev == "interrupted" and a5 or a4)
@@ -142,7 +148,9 @@ local function onUnitCast(event, unit, castGUID, spellID, a4, a5)
       if barKey then castStart[barKey] = now end
     end
   else
-    local started = castStart[unit] or (barKey and castStart[barKey])
+    -- mit castBarID zählt nur die: unter dem Kürzel kann noch der Zauber eines früheren Ziels stehen
+    local started
+    if barKey then started = castStart[barKey] else started = castStart[unit] end
     if started then castTime = math.floor((now - started) * 100 + 0.5) / 100 end
     castStart[unit] = nil
     if barKey then castStart[barKey] = nil end

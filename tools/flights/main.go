@@ -7,6 +7,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -70,6 +71,9 @@ func run(wowDir, out string, dirs Dirs) error {
 }
 
 func writeTimes(snapshot *Snapshot, out, date string) error {
+	if len(snapshot.Maps) == 0 {
+		return errors.New("keine gemessenen Flugzeiten gefunden: Datei bleibt unverändert")
+	}
 	if err := writeFile(out, func(file *os.File) error { return snapshot.WriteLua(file, date) }); err != nil {
 		return err
 	}
@@ -118,13 +122,21 @@ func writeNames(client *wagoClient, builds map[string]string, snapshot *Snapshot
 	return nil
 }
 
+// writeFile schreibt erst in eine temporäre Datei: ein Fehler lässt die bisherige Datei unverändert.
 func writeFile(path string, write func(*os.File) error) error {
-	file, err := os.Create(path)
+	file, err := os.CreateTemp(filepath.Dir(path), ".flights-*")
 	if err != nil {
-		return err
+		return fmt.Errorf("temporäre Datei für %s: %w", path, err)
 	}
-	defer file.Close()
-	return write(file)
+	defer os.Remove(file.Name())
+	// CreateTemp legt mit 0600 an
+	if err := errors.Join(file.Chmod(0o644), write(file), file.Close()); err != nil {
+		return fmt.Errorf("%s schreiben: %w", path, err)
+	}
+	if err := os.Rename(file.Name(), path); err != nil {
+		return fmt.Errorf("%s ersetzen: %w", path, err)
+	}
+	return nil
 }
 
 // writePaths lädt die Strecken je Flavor, lernt die Geschwindigkeit aus den Messungen (sonst geliehen) und

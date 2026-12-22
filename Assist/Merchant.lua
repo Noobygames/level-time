@@ -71,7 +71,8 @@ end
 -- Grau oder selbst als Müll markiert (QuestLeftovers, Alt+Rechtsklick in der Tasche)
 local function isJunk(info)
   if info.hasNoValue or info.isLocked then return false end
-  return info.quality == POOR_QUALITY or ns.QuestLeftovers.IsMarked(info.itemID)
+  if info.quality ~= POOR_QUALITY and not ns.QuestLeftovers.IsMarked(info.itemID) then return false end
+  return not ns.QuestItemTooltip.IsNeededByLogQuest(info.itemID, info.itemName)
 end
 
 local function sellPrice(info)

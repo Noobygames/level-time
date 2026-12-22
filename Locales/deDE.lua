@@ -2821,7 +2821,7 @@ ns.locales.deDE = {
   BG_ALARM_SOUND_TOGGLE = "Alarmton",
   BG_ALARM_SOUND_TOGGLE_TIP = "Spielt beim Alarm einen Warnton. Aus: nur Chatzeile und blinkendes Symbol.",
   BG_ALARM_TOGGLE = "Alarm bei Angriff auf eigene Ziele",
-  BG_ALARM_TOGGLE_TIP = "Meldet im Alteractal, Arathibecken und Darkspear Islands, wenn der Feind eine Basis, einen Turm oder einen Friedhof angreift, den deine Seite hält: Chatzeile, Ton und blinkendes Symbol auf der Schlachtfeld-Karte. Quelle sind die Ansagen des Schlachtfelds und die Kartensymbole; derselbe Angriff löst nur einmal aus.",
+  BG_ALARM_TOGGLE_TIP = "Meldet im Alteractal, Arathibecken und Darkspear Islands, wenn der Feind eine Basis, einen Turm oder einen Friedhof angreift, den deine Seite hält: Ton und blinkendes Symbol auf der Schlachtfeld-Karte. Quelle sind die Ansagen des Schlachtfelds und die Kartensymbole; derselbe Angriff löst nur einmal aus.",
   BG_MAP_HUD_TOGGLE = "Eigene Schlachtfeld-Karte",
   BG_MAP_HUD_TOGGLE_TIP = "Zeigt eine kleine, verschiebbare Karte des Schlachtfelds mit den Basen, Türmen und Friedhöfen nach Besitzer, den Flaggenträgern in der Warsongschlucht und im Alteractal den Ständen von Türmen und Friedhöfen samt Leben der Generäle. Die Karte erscheint auch in der Shift+Tab-Übersicht.",
   EDIT_FRAME_BATTLEGROUND_MAP = "Schlachtfeld-Karte",
@@ -2928,4 +2928,5 @@ ns.locales.deDE = {
   DUNGEON_WING_189_4 = "Scharlachrotes Kloster: Kathedrale",
   DUNGEON_WING_229_1 = "Untere Schwarzfelsspitze",
   DUNGEON_WING_229_2 = "Obere Schwarzfelsspitze",
+  SPLIT_MERGE_NO_ARCHIVE = "Zusammenführen abgebrochen: LevelTimer_Archive lässt sich nicht laden, sonst gingen archivierte Einträge verloren. Aktiviere das Addon und versuche es erneut.",
 }

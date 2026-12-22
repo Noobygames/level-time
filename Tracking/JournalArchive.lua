@@ -19,8 +19,11 @@ Archive.ADDON = ns.GlobalName("_Archive")
 Archive.INBOX_MAX = 3000    -- so viele Einträge in einem Eingang lösen beim Login das Umziehen aus
 Archive.KEEP_RECENT = 500   -- so viele neueste Einträge bleiben im Eingang
 local SCHEMA_VERSION = 1
-local PENDING_DELETES = "pendingArchiveDeletes"  -- LevelTimerStatsDB[...][characterKey] = true (LT-503)
-local PENDING_RENAMES = "pendingArchiveRenames"  -- LevelTimerStatsDB[...][alterSchlüssel] = neuer Schlüssel
+-- LevelTimerStatsDB[...] = offene Löschungen { delete = Schlüssel } und Umbenennungen { rename = alt, to = neu }
+-- in der Reihenfolge, in der sie anfielen (LT-503)
+local PENDING = "pendingArchiveOps"
+-- Frühere getrennte Listen ([Schlüssel] = true bzw. [alt] = neu), werden beim nächsten Laden einmal abgearbeitet
+local OLD_DELETES, OLD_RENAMES = "pendingArchiveDeletes", "pendingArchiveRenames"
 local EMPTY = {}
 
 local state = "unloaded"    -- "unloaded" | "loaded" | "unavailable" (Laden schlug in dieser Sitzung fehl)
@@ -114,12 +117,56 @@ local function moveArchive(oldKey, newKey)
   changed()
 end
 
--- Offene Umbenennungen ausführen (vor dem Umziehen, sonst legt es unter dem neuen Schlüssel ein leeres Archiv an)
-local function applyRenames()
-  local pending = LevelTimerStatsDB[PENDING_RENAMES]
-  if not pending then return end
-  LevelTimerStatsDB[PENDING_RENAMES] = nil
-  for oldKey, newKey in pairs(pending) do moveArchive(oldKey, newKey) end
+local function removeArchive(characterKey)
+  if not db().characters[characterKey] then return end
+  db().characters[characterKey] = nil
+  dictionaries[characterKey] = nil
+  changed()
+end
+
+local function queue(operation)
+  LevelTimerStatsDB[PENDING] = LevelTimerStatsDB[PENDING] or {}
+  table.insert(LevelTimerStatsDB[PENDING], operation)
+end
+
+-- Die alten Listen kennen keine Reihenfolge: Löschungen eines Umbenennungs-Ziels zuerst (sonst träfen sie das
+-- umgezogene Archiv), alle übrigen Löschungen nach den Umbenennungen
+local function applyOldLists()
+  local deletes, renames = LevelTimerStatsDB[OLD_DELETES] or {}, LevelTimerStatsDB[OLD_RENAMES] or {}
+  LevelTimerStatsDB[OLD_DELETES], LevelTimerStatsDB[OLD_RENAMES] = nil, nil
+  local targets = {}
+  for _, newKey in pairs(renames) do targets[newKey] = true end
+  for key in pairs(deletes) do
+    if targets[key] then removeArchive(key) end
+  end
+  for oldKey, newKey in pairs(renames) do moveArchive(oldKey, newKey) end
+  for key in pairs(deletes) do
+    if not targets[key] then removeArchive(key) end
+  end
+end
+
+-- Offene Änderungen ausführen (vor dem Umziehen, sonst legt es unter dem neuen Schlüssel ein leeres Archiv an)
+local function applyPending()
+  applyOldLists()
+  local pending = LevelTimerStatsDB[PENDING] or {}
+  LevelTimerStatsDB[PENDING] = nil
+  for _, operation in ipairs(pending) do
+    if operation.delete then
+      removeArchive(operation.delete)
+    else
+      moveArchive(operation.rename, operation.to)
+    end
+  end
+end
+
+-- Archiv von characterKey verwerfen und neu umziehen, weil alle seine Einträge gerade im Eingang liegen (SplitEntry).
+-- Die Kill-Zählung der archivierten Einträge (MobKills) wird danach neu aus dem Archiv gezählt.
+function Archive.Rearchive(characterKey)
+  local archive = characterArchive(characterKey, false)
+  if archive then archive.logs = {} end
+  LevelTimerStatsDB.characters[characterKey].archivedKills = nil
+  changed()
+  Archive.FlushAll()
 end
 
 -- Alle Charaktere umziehen (nur mit geladenem Archiv)
@@ -154,10 +201,7 @@ function Archive.Load()
   db().characters = db().characters or {}
   state = "loaded"
   ns.Debug("archive", "loaded")
-  applyRenames()
-  -- Löschungen nachholen, die ohne ladbares Archiv offen blieben (vor dem Umziehen neuer Einträge)
-  for characterKey in pairs(LevelTimerStatsDB[PENDING_DELETES] or {}) do db().characters[characterKey] = nil end
-  LevelTimerStatsDB[PENDING_DELETES] = nil
+  applyPending()  -- ohne ladbares Archiv offen gebliebene Löschungen und Umbenennungen
   Archive.FlushAll()
   return true
 end
@@ -179,15 +223,8 @@ end
 -- Archiv nicht ladbar (Addon aus): Löschung in LevelTimerStatsDB merken, das nächste Archive.Load führt sie aus.
 -- Sonst zeigte ein neuer Charakter gleichen Namens später die alten Kills, Tode und Beute.
 local function deleteCharacter(characterKey)
-  if not Archive.Load() then
-    LevelTimerStatsDB[PENDING_DELETES] = LevelTimerStatsDB[PENDING_DELETES] or {}
-    LevelTimerStatsDB[PENDING_DELETES][characterKey] = true
-    return
-  end
-  if not db().characters[characterKey] then return end
-  db().characters[characterKey] = nil
-  dictionaries[characterKey] = nil
-  changed()
+  if not Archive.Load() then return queue({ delete = characterKey }) end
+  removeArchive(characterKey)
 end
 
 ns.Database.OnCharacterDeleted(deleteCharacter)
@@ -195,9 +232,8 @@ ns.Database.OnCharacterReplaced(function(_, characterKey) deleteCharacter(charac
 -- Umbenannter Charakter: sein Archiv zieht mit unter den neuen Schlüssel
 -- Ohne ladbares Archiv bleibt die Umbenennung in LevelTimerStatsDB vorgemerkt; Archive.Load führt sie vor dem Umziehen aus.
 ns.Database.OnCharacterRenamed(function(oldKey, newKey)
-  LevelTimerStatsDB[PENDING_RENAMES] = LevelTimerStatsDB[PENDING_RENAMES] or {}
-  LevelTimerStatsDB[PENDING_RENAMES][oldKey] = newKey
-  if Archive.Load() then applyRenames() end
+  queue({ rename = oldKey, to = newKey })
+  if Archive.Load() then applyPending() end
 end)
 
 local function inboxFull(character)

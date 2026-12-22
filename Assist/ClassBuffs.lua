@@ -8,7 +8,7 @@
 --   pet     erinnert, wenn kein lebender Begleiter da ist (nicht beim Fliegen).
 --   weapon  erinnert, wenn die Haupthand keine temporäre Verzauberung hat (Gift, Waffenverzauberung des Schamanen);
 --           ein Buff aus poisonBuffs (Retail-Gifte sind Buffs) zählt auch.
--- Erinnert wird nur, wenn der Charakter einen der Zauber aus known kennt (IsPlayerSpell; Classic hat je Rang eine
+-- Erinnert wird nur, wenn der Charakter einen der Zauber aus known kennt (Client.KnowsSpell; Classic hat je Rang eine
 -- eigene ID, Rang 1 reicht, weil gelernte Ränge bekannt bleiben). Talente sind damit abgedeckt: Erdschild oder
 -- Schattengestalt kennt nur, wer sie geskillt hat. Die Listen enthalten Classic- (Rang 1) und Retail-IDs; IDs, die es
 -- in einem Client nicht gibt, liefern keinen Namen und zählen dort einfach nicht.
@@ -86,11 +86,6 @@ local function spellName(spellId)
   return GetSpellInfo and (GetSpellInfo(spellId)) or nil
 end
 
-local function knowsSpell(spellId)
-  if IsPlayerSpell then return IsPlayerSpell(spellId) == true end
-  return IsSpellKnown ~= nil and IsSpellKnown(spellId) == true
-end
-
 local function playerClass()
   return select(2, UnitClass("player"))
 end
@@ -98,7 +93,7 @@ end
 -- Erster bekannter Zauber der Liste; nil, wenn keiner bekannt ist
 local function firstKnown(spellIds)
   for _, spellId in ipairs(spellIds) do
-    if knowsSpell(spellId) and spellName(spellId) then return spellId end
+    if ns.Client.KnowsSpell(spellId) and spellName(spellId) then return spellId end
   end
   return nil
 end
@@ -274,7 +269,7 @@ local function displayNames(reminder)
   local onlyKnown = firstKnown(list) ~= nil
   for _, spellId in ipairs(list) do
     local name = spellName(spellId)
-    if name and not seen[name] and (not onlyKnown or knowsSpell(spellId)) then
+    if name and not seen[name] and (not onlyKnown or ns.Client.KnowsSpell(spellId)) then
       seen[name] = true
       names[#names + 1] = name
     end

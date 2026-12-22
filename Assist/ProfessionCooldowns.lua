@@ -29,6 +29,8 @@ ProfessionCooldowns.ENTRIES = {
   { key = "saltShaker", item = 15846, label = "PROF_CD_SALT_SHAKER" },
 }
 
+local TIMER_WRAP = 2 ^ 32 / 1000  -- Sekunden: 32-Bit-Millisekundenzähler
+
 local function knownSpell(entry)
   for _, spellID in ipairs(entry.spells) do
     if C_SpellBook.IsSpellKnown(spellID) then return spellID end
@@ -54,7 +56,11 @@ function ProfessionCooldowns.Remaining(entry)
   local start, duration = readCooldown(entry)
   if start == nil or ns.IsSecret(start) or ns.IsSecret(duration) then return nil end
   if start == 0 or duration < MIN_COOLDOWN then return 0 end
-  return math.max(0, start + duration - GetTime())
+  local left = start + duration - GetTime()
+  -- Begann der Cooldown vor dem letzten PC-Neustart, liefert der Client den Start um den Zählerüberlauf zu hoch
+  if left > duration + 1 then left = left - TIMER_WRAP end
+  if left > duration + 1 then return nil end
+  return math.max(0, left)
 end
 
 local function icon(entry)

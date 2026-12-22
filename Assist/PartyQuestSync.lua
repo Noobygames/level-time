@@ -33,6 +33,7 @@ local queue = ns.GroupChat.NewAddonQueue(PartyQuestSync.PREFIX, PartyQuestSync.M
 local peers = {}         -- [playerName][questID] = { ready = bool, objectives = { [idx] = { have = n, need = m } }, updated = GetTime() }
 local lastRequest = 0
 local lastAnswer = 0     -- Antwort auf "Q" (voller Snapshot) höchstens einmal je REQUEST_COOLDOWN
+local answerPending = false  -- "Q" im Cooldown: danach einmal nachholen
 -- Nur Gruppenkanäle; Flüstern o.ä. von Fremden würde sonst Snapshots an die Gruppe auslösen
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
@@ -64,8 +65,11 @@ local function enqueue(message)
   if queue.Last() ~= message then queue.Push(message) end
 end
 
+local answer  -- unten, nach dem Senden
+
 -- Der Kanal steht erst beim Senden fest; ohne Gruppe bleibt die Nachricht liegen
 local function flush()
+  if answerPending then answer() end
   local channel = partyChannel()
   if channel then queue.Flush(channel) end
 end
@@ -138,6 +142,14 @@ function PartyQuestSync.BroadcastSnapshot()
   end
 end
 
+function answer()
+  local now = GetTime()
+  answerPending = now - lastAnswer < PartyQuestSync.REQUEST_COOLDOWN
+  if answerPending then return end
+  lastAnswer = now
+  PartyQuestSync.BroadcastSnapshot()
+end
+
 ---------------------------------------------------------------------------
 -- Empfangen
 ---------------------------------------------------------------------------
@@ -168,9 +180,9 @@ local function handleSnapshot(sender, body)
       local record = peerRecord(playerName, qid)
       if not record then break end
       record.updated = now
-      if rest == "ready" then
-        record.ready = true
-      elseif rest ~= "" then
+      if rest == "ready" or rest == "" then
+        record.ready = rest == "ready"
+      else
         local allDone = true
         local count = 0
         for idx, have, need in rest:gmatch("(%d+)=(%d+)/(%d+)") do
@@ -180,21 +192,14 @@ local function handleSnapshot(sender, body)
           count = count + 1
           if have < need then allDone = false end
         end
-        if count > 0 and allDone then
-          record.ready = true
-        end
+        record.ready = count > 0 and allDone
       end
     end
   end
 end
 
 local HANDLERS = {
-  Q = function()
-    local now = GetTime()
-    if now - lastAnswer < PartyQuestSync.REQUEST_COOLDOWN then return end
-    lastAnswer = now
-    PartyQuestSync.BroadcastSnapshot()
-  end,
+  Q = function() answer() end,
   S = function(sender, body)
     handleSnapshot(sender, body)
   end,
@@ -207,6 +212,7 @@ local HANDLERS = {
     if not record then return end
     record.updated = GetTime()
     record.objectives[idx] = { have = have, need = need }
+    if have < need then record.ready = false end
   end,
   C = function(sender, body)
     local qid = tonumber(body:match("^(%d+)$"))

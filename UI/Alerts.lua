@@ -269,11 +269,20 @@ function Alerts.Show(message, color, options)
   display(message, color, options.sound, options.notice)
 end
 
--- Sofort zeigen und die Warteschlange leeren, auch im Edit-Modus (Beispiel beim Einschalten des Edit-Modus)
+-- Eine gerade sichtbare echte Einblendung kommt vorne zurück in die Warteschlange
+local function requeueCurrent()
+  if current then table.insert(queue, 1, current) end
+  while #queue > MAX_QUEUE do
+    local dropped = table.remove(queue)
+    if dropped.chat then ns.Print(dropped[1]) end
+  end
+end
+
+-- Beispiel des Edit-Modus sofort zeigen; wartende und die sichtbare Einblendung erscheinen danach
 function Alerts.ShowPinned(message, color, card)
   ns.Debug("alert", "%s", message)
-  queue = {}
-  display(message, color, nil, card)
+  requeueCurrent()
+  display(message, color, nil, card, true)
 end
 
 -- Beispiel (Vorschau, /lt debug alert) sofort zeigen, ohne wartende echte Einblendungen zu verwerfen: eine gerade
@@ -285,8 +294,7 @@ function Alerts.ShowSampleMessage(message, color, card, sound)
     table.insert(queue, { message, color, sound, card, true })
     return
   end
-  if current then table.insert(queue, 1, current) end
-  while #queue > MAX_QUEUE do table.remove(queue) end
+  requeueCurrent()
   display(message, color, sound, card, true)
 end
 

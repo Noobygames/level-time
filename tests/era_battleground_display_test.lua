@@ -13,12 +13,14 @@ wow.advance(1)
 wow.update(1)
 expect("Warteschlangenzeile", Display.Text(), string.format(L.BG_QUEUE_LINE, "Warsongschlucht", "2:05"))
 
--- Im Schlachtfeld: Countdown gibt es, Spielstand und Ziele nicht
+-- Im Schlachtfeld: Countdown gibt es (eigener Startbalken, LT-812), Spielstand und Ziele nicht
 state.instance = { name = "Warsongschlucht", type = "pvp" }
 wow.fire("START_TIMER", 0, 90, 120)
 wow.advance(1)
 wow.update(1)
-expect("Schlachtfeld ohne Spielstand: nur Warteschlange", Display.Text(), string.format(L.BG_QUEUE_LINE, "Warsongschlucht", "2:05"))
+expectTrue("Schlachtfeld ohne Spielstand: Warteschlange",
+  Display.Text():find(string.format(L.BG_QUEUE_LINE, "Warsongschlucht", "2:05"), 1, true))
+expectTrue("Era: Startbalken", Display.Text():find(L.BG_STATE_PREPARING, 1, true))
 -- Marken (LT-600): Era kennt die Gegenstände; Zähler und Zuwachs (Ausgangswert der Sitzung war 0)
 state.itemCounts = { [20558] = 4 }
 wow.fire("BAG_UPDATE_DELAYED")

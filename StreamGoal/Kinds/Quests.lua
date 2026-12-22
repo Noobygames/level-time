@@ -21,7 +21,10 @@ local MAX_QUESTS = 25  -- Quests einer Kette
 -- Quest-IDs aus Links ("|Hquest:123:20|h[Name]|h") und Zahlen, in der Reihenfolge der Eingabe; Namen aus den Links
 function Quests.Parse(text)
   local ids, names, seen = {}, {}, {}
-  local rest = (text or ""):gsub("|c%x*|Hquest:(%d+)[^|]*|h%[(.-)%]|h|r", function(id, name)
+  -- Farbcodes beider Formen (|cffffff00 und |cnIQ1:) zuerst weg, sonst zählten ihre Ziffern als IDs
+  -- tostring: eine einzelne ID kommt aus geteilten Zielen als Zahl an
+  local plain = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
+  local rest = plain:gsub("|Hquest:(%d+)[^|]*|h%[(.-)%]|h", function(id, name)
     id = tonumber(id)
     if id and not seen[id] then
       seen[id] = true
@@ -71,6 +74,7 @@ local function nextQuest(params)
 end
 
 Goals.RegisterKind("quest", {
+  sharesProgress = function(params) return params.mode == "count" end,
   label = "SG_KIND_QUEST",
   group = "quests",
   usage = "SG_USAGE_QUEST",

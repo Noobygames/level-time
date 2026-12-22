@@ -87,7 +87,9 @@ end
 function BattlegroundGroupQueueLines.Lines()
   local lines = {}
   -- nur draußen und solange man selbst wartet (wie Fojji): sonst ginge das Fenster beim Questen auf
-  if ns.BattlegroundStatus.IsInBattleground() or #ns.BattlegroundStatus.Queues() == 0 then return lines end
+  if not ns.db.bgShowGroupQueue or ns.BattlegroundStatus.IsInBattleground() or #ns.BattlegroundStatus.Queues() == 0 then
+    return lines
+  end
   local others = ns.BattlegroundGroupQueue.Others()
   local own = ownQueues()
   if ns.db.bgGroupQueueOnlyMine then  -- nur Schlachtfelder, für die man selbst wartet (LT-644)

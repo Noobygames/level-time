@@ -76,7 +76,7 @@ end
 function Checklist.Candidates(parent)
   local list = {}
   for _, goal in ipairs(Goals.Active()) do
-    if goal ~= parent and not goal.parentId and not goal.cell and goal.kind ~= "checklist" and goal.kind ~= "bingo" then
+    if goal ~= parent and not Checklist.IsNested(goal) and not goal.cell and goal.kind ~= "checklist" and goal.kind ~= "bingo" then
       table.insert(list, goal)
     end
   end
@@ -121,6 +121,7 @@ Goals.RegisterKind("checklist", {
       if err then return err end
     end
   end,
+  canStep = function(goal) return itemsDone(goal.params) < #goal.params.items end,
   -- Klick: nächsten offenen Punkt abhaken (delta > 0) bzw. den letzten erledigten zurücknehmen
   step = function(goal, delta)
     local items = goal.params.items

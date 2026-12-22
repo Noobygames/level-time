@@ -106,6 +106,7 @@ function Config.Reset(rule)
   local db = ns.db
   db.ruleCfg[rule.id], db.disabled[rule.id], db.noSound[rule.id] = nil, nil, nil
   db.seeded[rule.id] = nil
+  db.showWhen["alert:" .. rule.id] = nil
   seed(rule)
   ns.ApplySettings()
 end

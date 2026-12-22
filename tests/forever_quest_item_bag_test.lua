@@ -140,3 +140,19 @@ expect("Namenstreffer nicht gemerkt", special[80], nil)
 wow.fire("QUEST_TURNED_IN", 83, 0, 0)
 expect("Übergabe vergessen", addon.character.questStartItems[83], nil)
 expect("Fehler?", #wow.errors, 0)
+
+-- LT-817: Beute, Post oder Belohnung im Zeitfenster nach der Annahme ist nicht vom Questgeber
+wow.state.questLog = {}
+wow.state.bags[0] = {}
+wow.state.sellPrices = { [118] = 5 }
+bagsChanged()
+wow.fire("QUEST_DETAIL")
+wow.state.questLog = { { title = "Wölfe", questID = 90, objectives = { { text = "Wolf getötet: 0/8", finished = false } } } }
+wow.fire("QUEST_ACCEPTED", 90)
+wow.fire("QUEST_LOG_UPDATE")
+wow.advance(4)
+wow.state.bags[0] = { bagItem(118, "Schwacher Heiltrank") }
+bagsChanged()
+expect("gelooteter Trank ist kein Quest-Item", byQuest()[90], nil)
+expect("und kein Rest", addon.QuestLeftovers.ItemsOf(90)[118], nil)
+expect("Fehler?", #wow.errors, 0)

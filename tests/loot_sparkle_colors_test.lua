@@ -661,3 +661,11 @@ pt = frame._points[#frame._points]
 expectNear("offset stays fixed at scale 2", pt[5] * frame:GetScale(), -140, 0.001)
 addon.Set("lootSparkleScale", 1.0)
 LootSparkle.Release()
+
+-- LT-820: Release mitten im Aufblitzen darf den Stern nicht stehen lassen (Stop ruft OnFinished nicht)
+LootSparkle.Attach(dummyPlate, "ready", "ore")
+expect("Blitz sichtbar", LootSparkle.Layers().flash:IsShown(), true)
+LootSparkle.Release()
+LootSparkle.Attach(dummyPlate, "locked", "ore")
+expect("kein stehender Blitz", LootSparkle.Layers().flash:IsShown(), false)
+LootSparkle.Release()

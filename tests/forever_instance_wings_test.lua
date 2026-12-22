@@ -38,9 +38,9 @@ expect("Myrmidonin erkennt die Kathedrale", Bosses.Wing(run), CATHEDRAL)
 expect("Fortschritt vor dem ersten Boss", Bosses.ProgressText(run), "0/2")
 expect("Tooltip nur mit den Bossen des Flügels", #Bosses.TooltipLines(run), 3)
 -- Ein Boss-Kill geht vor einem falschen Hinweis
+died(SHARED_MOB)  -- vor dem Endboss: danach lernt der Lauf nichts mehr
 wow.fire("ENCOUNTER_END", 448, "Herod", 1, 5, 1)
 expect("Boss schlägt den Hinweis", Bosses.Wing(run), ARMORY)
-died(SHARED_MOB)
 
 -- Mob in zwei Flügeln ist mehrdeutig
 run = enterMonastery()

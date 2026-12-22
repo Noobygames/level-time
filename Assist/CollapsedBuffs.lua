@@ -19,7 +19,9 @@
 -- Gebaut wird nur ohne Sperre und einmal; die 10 Knöpfe entstehen beim AddAuraGroup auf einmal (FrameCreationBatchSize),
 -- mit höchstens MAX_ICONS kommt also im Kampf kein initializeFrame. Die Regionen tragen danach geheime Aspekte: nie
 -- zurücklesen. An den Container wird nichts verankert (seine Größe ist geheim), umgeschaltet wird nur unser Halter.
--- Namen ohne Spell-ID gehen im Container nicht (nur Spell-IDs). Prüfung LT659.collapsedBuffs.container.
+-- Der Container vergleicht exakte Spell-IDs: Ränge und Namen ohne ID werden außerhalb des Kampfs an den eigenen Buffs
+-- gelernt (collapsedBuffsLearned = { [spellId] = name }, gespeichert). Nie gesehene fehlen im Kampf.
+-- Prüfung LT659.collapsedBuffs.container.
 local _, ns = ...
 
 -- Blitzschlagschild, Wasserschild (TBC, Forever, Retail), Erdschild; Forever kennt Wasserschild nur als 408510
@@ -184,7 +186,11 @@ local container, containerFailed, containerListText
 
 local function containerFilters()
   local map = {}
-  for spellId in pairs((wanted())) do map[spellId] = true end
+  local wantedIds, wantedNames = wanted()
+  for spellId in pairs(wantedIds) do map[spellId] = true end
+  for spellId, name in pairs(ns.db.collapsedBuffsLearned or {}) do
+    if wantedNames[name] then map[spellId] = true end
+  end
   return { includeSpellIDs = map }
 end
 
@@ -217,9 +223,24 @@ local function createContainer()
   return created
 end
 
+-- Über den Namen passende Buffs (anderer Rang, Eintrag ohne ID) für den Filter merken
+local function learn(aura)
+  local wantedIds, wantedNames = wanted()
+  local spellId, name = aura.spellId, type(aura.name) == "string" and aura.name:lower()
+  if not (spellId and name and wantedNames[name]) or wantedIds[spellId] then return end
+  local learned = ns.db.collapsedBuffsLearned or {}
+  if learned[spellId] == name then return end
+  learned[spellId] = name
+  ns.db.collapsedBuffsLearned = learned
+  containerListText = nil  -- Filter neu setzen
+  ns.Debug("collapsedBuffs", "learned spell %s (%s)", spellId, name)
+end
+
 -- Nur ohne Sperre: bauen (einmal) und eine geänderte Liste übernehmen
 local function prepareContainer()
-  if containerFailed or not CustomAuraContainerGroupDefaultOptions or InCombatLockdown() then return end
+  if containerFailed or not CustomAuraContainerGroupDefaultOptions then return end
+  if ns.db.collapsedBuffs then Auras.ForEachBuff(learn) end
+  if InCombatLockdown() then return end
   wanted()
   if not container then
     local ok, result = pcall(createContainer)

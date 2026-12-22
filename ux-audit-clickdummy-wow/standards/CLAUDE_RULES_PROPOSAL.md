@@ -18,7 +18,7 @@ Zum Übernehmen in die Root-`CLAUDE.md` (Abschnitt „Conventions“ oder eigene
 - Sprites: two layers (base `BLEND` + glow `ADD`); palettes, motifs and the 1..Max escalation grammar from
   ART_BIBLE.md; Max adds a new shape and enough light or lit area (`TestAuraMaxAddsLight`: +35 %, Sides +25 %, layered shapes +5 %). Run
   `make sprites-check` after `make artwork` or any new texture
-  (fails only on findings not in `pipeline/reports/baseline.json`).
+  (fails only on findings not in `tools/sprites/reports/baseline.json`).
 - Blend mode and FlipBook rows/cols come from the generated `SpriteManifest.lua`, never hard-coded.
 
 ### Hard stops (stop and ask instead of shipping)

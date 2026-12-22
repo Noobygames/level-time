@@ -210,7 +210,13 @@ for _, label in ipairs(ns.WorldRecords.GetBracketLabels()) do
     text = function() return string.format(L.WORLD_RECORD_ROW, label) end,
     tip = "RECORD_BRACKET_TIP",
     advanced = true,
-    setting = "recordBrackets",
+    -- eigener Reset je Abschnitt (die Tabelle als Ganzes setzte alle zurück); true wird nicht gespeichert
+    resetKeys = {},
+    reset = {
+      get = function() return ns.db.recordBrackets[label] ~= false end,
+      set = function(shown) ns.db.recordBrackets[label] = shown and nil end,
+      default = function() return true end,
+    },
     get = function(db) return db.recordBrackets[label] ~= false end,
     set = function(checked)
       ns.db.recordBrackets[label] = checked

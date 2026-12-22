@@ -48,7 +48,7 @@ function AuraSounds.Set(key, field, value)
   local config = ns.db.asSounds[key] or {}
   if value == AuraSounds.OFF then value = nil end
   config[field] = value
-  ns.db.asSounds[key] = (config.gained or config.faded or config.stack) and config or nil
+  ns.db.asSounds[key] = (config.gained or config.faded or config.stack or config.stacks) and config or nil
   ns.ApplySettings()
 end
 

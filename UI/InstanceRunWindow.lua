@@ -183,10 +183,10 @@ local function createListRow()
 end
 
 -- Marke eines Laufs in der Liste: laufend ›, Bestzeit ★, nicht beendet !, Raid R; dazu der Text für den Tooltip
-local function markOf(records, index)
+local function markOf(records, index, isBest)
   local record = records[index]
   if record.isCurrent then return colored("accent", "›"), L.DUNGEON_RUNS_STATUS_RUNNING end
-  if InstanceRuns.IsBest(records, index) then return colored("accent", "★"), L.DUNGEON_RUNS_BADGE_BEST end
+  if isBest(index) then return colored("accent", "★"), L.DUNGEON_RUNS_BADGE_BEST end
   if InstanceBosses.List(record.mapID, record.difficultyID) and not InstanceRuns.IsCompleted(record) then
     return colored("bad", "!"), L.DUNGEON_RUNS_BADGE_OPEN
   end
@@ -210,6 +210,7 @@ end
 
 local function renderList(records, indices, selectedIndex)
   local y, day, heads = 0, nil, 0
+  local isBest = InstanceRuns.BestMarker(records)
   for position, index in ipairs(indices) do
     local record = records[index]
     local recordDay = date(L.FULL_DATE_FORMAT, record.time)
@@ -236,7 +237,7 @@ local function renderList(records, indices, selectedIndex)
     row:SetPoint("TOPLEFT", 0, -y)
     row.recordTime = record.time
     row.name:SetText(record.name or "?")
-    local mark, markTip = markOf(records, index)
+    local mark, markTip = markOf(records, index, isBest)
     row.badge:SetText(mark)
     row.time:SetText(Format.Duration(InstanceRuns.Seconds(record)))
     row.tipTitle = record.name or "?"
@@ -615,23 +616,7 @@ local function statusText(record)
   if not progress then return "" end
   return colored("bad", string.format(L.DUNGEON_RUNS_STATUS_OPEN, progress))
 end
-
--- Abstand des Laufs zum Vergleich: abgeschlossen = Gesamtzeit, läuft = beim letzten Boss mit Vergleichszeit, nicht
--- beendet = keiner (nil)
-local function heroDifference(record, reference)
-  if not reference then return nil end
-  if InstanceRuns.IsCompleted(record) then
-    return InstanceRuns.Seconds(record) - InstanceRuns.Seconds(reference)
-  elseif record.isCurrent then
-    local referenceSplits, lastSplit, difference = InstanceRuns.Splits(reference), nil, nil
-    for id, split in pairs(InstanceRuns.Splits(record)) do
-      if referenceSplits[id] and (not lastSplit or split > lastSplit) then
-        lastSplit, difference = split, split - referenceSplits[id]
-      end
-    end
-    return difference
-  end
-end
+InstanceRunWindow.StatusText = statusText  -- auch für den Dungeon-Recap
 
 -- Heldenband füllen: Porträt (laufend: nächster Boss, sonst Endboss), Name, Meta, Zeit und Abstand
 local function fillHero(record, reference, compare, order)
@@ -644,7 +629,7 @@ local function fillHero(record, reference, compare, order)
   if record.groupSize then info = info .. " · " .. L.DUNGEON_RUNS_TILE_GROUP .. " " .. record.groupSize end
   runInfo:SetText(info)
   runTime:SetText(Format.Duration(InstanceRuns.Seconds(record)))
-  local difference = heroDifference(record, reference)
+  local difference = InstanceRuns.Difference(record, reference)
   runDelta:SetText(difference and string.format(L[compare.id == InstanceRuns.BEST and "DUNGEON_RUN_VS_BEST"
     or "DUNGEON_RUN_VS_LAST"], RunDelta.Text(difference)) or "")
 end

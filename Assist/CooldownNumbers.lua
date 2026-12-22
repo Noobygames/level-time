@@ -1,5 +1,6 @@
 -- Abklingzeit-Zahlen auf Aktionsleisten und Gegenständen (Reiter Komfort, Oberfläche; Roadmap 446).
--- Setzt die CVar countdownForCooldowns auf 1 und zeigt lesbare, farbkodierte Restzeit-Zahlen.
+-- Setzt die CVar countdownForCooldowns auf 1 und zeigt lesbare, farbkodierte Restzeit-Zahlen. Auf Rahmen mit unserer
+-- Zahl ist Blizzards Zahl aus (SetHideCountdownNumbers), sonst stünden zwei übereinander.
 local _, ns = ...
 
 ns.RegisterDefaults({
@@ -53,6 +54,27 @@ local function isForbidden(cooldown)
   return cooldown.IsForbidden and cooldown:IsForbidden()
 end
 
+local hiddenNumbers = {}  -- Rahmen -> Blizzards Stand, solange wir selbst zählen
+
+local function setBlizzardNumbers(cooldown, hide)
+  if not (cooldown.SetHideCountdownNumbers and cooldown.GetHideCountdownNumbers) then return end
+  if hide then
+    if hiddenNumbers[cooldown] == nil then hiddenNumbers[cooldown] = cooldown:GetHideCountdownNumbers() end
+    cooldown:SetHideCountdownNumbers(true)
+  elseif hiddenNumbers[cooldown] ~= nil then
+    cooldown:SetHideCountdownNumbers(hiddenNumbers[cooldown])
+    hiddenNumbers[cooldown] = nil
+  end
+end
+
+-- Unsere Zahl weg, Blizzards Stand zurück
+local function release(cooldown)
+  activeCooldowns[cooldown] = nil
+  local overlay = rawget(cooldown, "_ltText")
+  if overlay then overlay:Hide() end
+  if not isForbidden(cooldown) then setBlizzardNumbers(cooldown, false) end
+end
+
 local function updateCooldown(cooldown, info, now)
   if isForbidden(cooldown) then
     activeCooldowns[cooldown] = nil
@@ -61,8 +83,7 @@ local function updateCooldown(cooldown, info, now)
   local remaining = (info.start + info.duration) - now
   local overlay = rawget(cooldown, "_ltText")
   if remaining <= 0 then
-    activeCooldowns[cooldown] = nil
-    if overlay then overlay:Hide() end
+    release(cooldown)
     return
   end
 
@@ -78,6 +99,7 @@ local function updateCooldown(cooldown, info, now)
     overlay:SetTextColor(r, g, b)
   end
   overlay:Show()
+  setBlizzardNumbers(cooldown, true)
 end
 
 local function onTick()
@@ -92,14 +114,14 @@ local function onCooldownSet(cooldown, start, duration, enable)
   if not cooldown or not ns.db or not ns.db.cooldownNumbers or isForbidden(cooldown) then return end
   -- Kontrollverlust-Anzeige zeigt ihre Restzeit selbst (TimeLeft), die Zahl wäre doppelt
   if LossOfControlFrame and cooldown == LossOfControlFrame.Cooldown then return end
-  if ns.IsSecret(start) or ns.IsSecret(duration) or ns.IsSecret(enable) then return end
+  -- geheim (Kampf): rechnen geht nicht, dann zählt Blizzard
+  if ns.IsSecret(start) or ns.IsSecret(duration) or ns.IsSecret(enable) then
+    release(cooldown)
+    return
+  end
   local isEnabled = enable == nil or enable == 1 or enable == true
   if not isEnabled or not start or not duration or duration <= 1.5 then
-    if activeCooldowns[cooldown] then
-      activeCooldowns[cooldown] = nil
-      local overlay = rawget(cooldown, "_ltText")
-      if overlay then overlay:Hide() end
-    end
+    release(cooldown)
     return
   end
 
@@ -123,11 +145,8 @@ local function apply(db)
     ns.CVars.Override(CVAR, "1")
   else
     ns.CVars.Restore(CVAR)
-    for cooldown in pairs(activeCooldowns) do
-      local overlay = rawget(cooldown, "_ltText")
-      if overlay then overlay:Hide() end
-      activeCooldowns[cooldown] = nil
-    end
+    for cooldown in pairs(activeCooldowns) do release(cooldown) end
+    for cooldown in pairs(hiddenNumbers) do release(cooldown) end
   end
 end
 

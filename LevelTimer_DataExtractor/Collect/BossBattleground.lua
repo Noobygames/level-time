@@ -80,7 +80,7 @@ X.On("AREA_POIS_UPDATED", function()
     local okInfo, info = pcall(C_AreaPoiInfo.GetAreaPOIInfo, map, id)
     if okInfo and type(info) == "table" then
       local seconds = C_AreaPoiInfo.GetAreaPOISecondsLeft and X.Call("C_AreaPoiInfo.GetAreaPOISecondsLeft", id) or nil
-      local key = tostring(BossLog.Read("bg", info.textureIndex)) .. "/" .. tostring(seconds)
+      local key = tostring(BossLog.Read("bg", info.textureIndex)) .. "/" .. tostring(seconds ~= nil)  -- nicht je Restsekunde
       if lastPoi[id] ~= key then
         lastPoi[id] = key
         BossLog.Add("bg_poi", { id = id, name = BossLog.Read("bg", info.name), textureIndex = X.Readable(info.textureIndex),

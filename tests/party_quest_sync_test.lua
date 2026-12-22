@@ -173,3 +173,34 @@ expect("Nach GROUP_LEFT kein Fortschritt", #PartyQuestSync.PeerProgress(100), 0)
 expect("Nach GROUP_LEFT keine Tooltip-Zeilen", #PartyQuestSync.TooltipLines(100), 0)
 expect("Warteschlange leer", PartyQuestSync.GetQueueLength(), 0)
 expect("Keine Lua-Fehler insgesamt", #wow.errors, 0)
+
+-- LT-811: spätere Meldung unter dem Bedarf nimmt "fertig" zurück
+wow.state.inGroup = true
+addon.Set("partyQuestSync", true)
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "S:400:1=8/8", "PARTY", "Thrall-Realm")
+expect("fertig", PartyQuestSync.PeerProgress(400)[1].ready, true)
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "S:400:1=6/8", "PARTY", "Thrall-Realm")
+expect("Snapshot nimmt fertig zurück", PartyQuestSync.PeerProgress(400)[1].ready, false)
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "C:400", "PARTY", "Thrall-Realm")
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "U:400:1:5:8", "PARTY", "Thrall-Realm")
+expect("Update nimmt fertig zurück", PartyQuestSync.PeerProgress(400)[1].ready, false)
+
+-- LT-811: Anfrage im Cooldown wird nachgeholt, genau einmal
+local function snapshots()
+  local count = 0
+  for _, m in ipairs(wow.addonMessages) do
+    if m.prefix == PartyQuestSync.PREFIX and m.message:sub(1, 2) == "S:" then count = count + 1 end
+  end
+  return count
+end
+local function run(seconds) for _ = 1, seconds do wow.advance(1); wow.update(1) end end
+run(60)
+local before = snapshots()
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "Q", "PARTY", "Thrall-Realm")
+run(5)
+wow.fire("CHAT_MSG_ADDON", PartyQuestSync.PREFIX, "Q", "PARTY", "Jaina-Realm")
+run(5)
+expect("zweite Anfrage wartet", snapshots(), before + 1)
+run(120)
+expect("zweite Anfrage beantwortet", snapshots(), before + 2)
+expect("keine Lua-Fehler", #wow.errors, 0)

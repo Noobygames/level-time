@@ -10,12 +10,11 @@ wow.login({ name = "Main", realm = "Realm" })
 
 local History, Analysis = addon.History, addon.Analysis
 local key = "Alt-Realm"
-for _, getter in ipairs({ "GetLevelRecords", "GetSessionRecords", "GetMilestones", "GetKillLog", "GetDeathLog",
-    "GetQuestLog", "GetLootLog", "GetNearDeathLog", "GetInstanceLog" }) do
+for _, getter in ipairs({ "GetLevelRecords", "GetSessionRecords", "GetMilestones", "GetInstanceLog" }) do
   expectTrue("History." .. getter, pcall(History[getter], key))
 end
 for _, getter in ipairs({ "TimePerLevel", "XpRatePerLevel", "KillsPerDay", "PlayTimePerDay", "PlayTimePerWeek",
-    "SessionXpTimeline", "XpRatePerZone", "TopKills", "DeathCauses" }) do
+    "SessionXpTimeline", "TopKills", "DeathCauses" }) do
   expectTrue("Analysis." .. getter, pcall(Analysis[getter], key))
 end
 expectTrue("Zonen", pcall(addon.Zones.GetRecords, key))

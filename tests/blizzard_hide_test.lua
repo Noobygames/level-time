@@ -17,9 +17,10 @@ local pageButton = blizzardFrame(nil, mainBar)  -- Unterframe ohne Namen (z.B. S
 mainBar.GetChildren = function() return pageButton end
 local cluster = blizzardFrame("MinimapCluster")
 cluster.ZoneTextButton = blizzardFrame(nil, cluster)
-cluster.GetChildren = function() return cluster.ZoneTextButton end
+cluster.GetChildren = function() return cluster.ZoneTextButton, GameTimeFrame end
 blizzardFrame("ObjectiveTrackerFrame")
 blizzardFrame("StanceBar")
+local calendar = blizzardFrame("GameTimeFrame", cluster)
 local talkingHead = blizzardFrame("TalkingHeadFrame")
 talkingHead:RegisterEvent("TALKINGHEAD_REQUESTED")
 talkingHead:RegisterEvent("TALKINGHEAD_CLOSE")
@@ -185,3 +186,51 @@ expect("Modus aus", addon.EditMode.IsActive(), false)
 expect("Fläche weg", playerOverlay:IsShown(), false)
 addon.ApplySettings()
 expect("bleibt weg nach Apply", playerOverlay:IsShown(), false)
+
+-- Versteckte Minimap: auch tief liegende Knöpfe (Addon-Icon an der Minimap bzw. an deren Backdrop) ohne Maus
+local container = blizzardFrame(nil, cluster)
+local map = blizzardFrame(nil, container)
+local backdrop = blizzardFrame(nil, map)
+local icon = blizzardFrame("LibDBIcon10_Deep", backdrop)
+cluster.GetChildren = function() return container end
+container.GetChildren = function() return map end
+map.GetChildren = function() return backdrop end
+backdrop.GetChildren = function() return icon end
+BlizzardHide.SetHidden("minimap", true)
+expect("tiefer Knopf ohne Maus", icon:IsMouseEnabled(), false)
+BlizzardHide.SetHidden("minimap", false)
+expect("tiefer Knopf mit Maus", icon:IsMouseEnabled(), true)
+
+-- Knöpfe, die erst nach dem Ausblenden entstehen (Addons beim Login), beim Betreten der Welt nachziehen
+backdrop.GetChildren = function() end
+BlizzardHide.SetHidden("minimap", true)
+backdrop.GetChildren = function() return icon end
+wow.fire("PLAYER_ENTERING_WORLD")
+expect("später angelegter Knopf ohne Maus", icon:IsMouseEnabled(), false)
+BlizzardHide.SetHidden("minimap", false)
+expect("später angelegter Knopf mit Maus", icon:IsMouseEnabled(), true)
+
+-- Mit Minimap-Knopfleiste bleiben deren Knöpfe klickbar (sie wandern aus der Minimap in die Leiste)
+addon.Set("minimapButtonBar", true)
+BlizzardHide.SetHidden("minimap", true)
+expect("Knopf der Leiste klickbar", icon:IsMouseEnabled(), true)
+addon.Set("minimapButtonBar", false)
+expect("Leiste aus: ohne Maus", icon:IsMouseEnabled(), false)
+BlizzardHide.SetHidden("minimap", false)
+expect("Leiste aus, Minimap an: mit Maus", icon:IsMouseEnabled(), true)
+cluster.GetChildren = function() return cluster.ZoneTextButton, GameTimeFrame end
+
+-- Kalender und Minimap: ein Zähler für die Maus, in jeder Reihenfolge
+BlizzardHide.SetHidden("minimap", true)
+BlizzardHide.SetHidden("calendar", true)
+BlizzardHide.SetHidden("minimap", false)
+expect("versteckter Kalender ohne Maus", calendar:IsMouseEnabled(), false)
+BlizzardHide.SetHidden("calendar", false)
+expect("Kalender wieder klickbar", calendar:IsMouseEnabled(), true)
+expect("Kalender sichtbar", calendar:GetAlpha(), 1)
+BlizzardHide.SetHidden("calendar", true)
+BlizzardHide.SetHidden("minimap", true)
+BlizzardHide.SetHidden("calendar", false)
+expect("Minimap versteckt: Kalender ohne Maus", calendar:IsMouseEnabled(), false)
+BlizzardHide.SetHidden("minimap", false)
+expect("alles sichtbar: Kalender klickbar", calendar:IsMouseEnabled(), true)

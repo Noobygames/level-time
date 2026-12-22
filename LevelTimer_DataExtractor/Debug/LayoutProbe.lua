@@ -52,7 +52,8 @@ local function roots()
 end
 
 local function report(kind, window, detail)
-  local key = kind .. "|" .. window .. "|" .. tostring(detail.text or detail.texture)
+  -- Ziffern zählen nicht: eine laufende Uhr wäre sonst je Sekunde ein neuer Befund
+  local key = kind .. "|" .. window .. "|" .. tostring(detail.text or detail.texture):gsub("%d+", "#")
   if reported[key] or findings >= MAX_FINDINGS then return end
   reported[key], findings = true, findings + 1
   detail.window, detail.locale = window, GetLocale()

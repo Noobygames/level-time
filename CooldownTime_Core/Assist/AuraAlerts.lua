@@ -243,6 +243,29 @@ local function applyKit(entry)
   end
 end
 
+-- Im Kampf verliert Blizzards Container Buffs von vor dem Pull, sobald sie sich ändern (Ladung verbraucht: Symbol weg
+-- oder falsche Ladungen bis zum Neuzaubern; vermutlich passen die Instanz-IDs vor und im Kampf nicht zusammen).
+-- UpdateAllAuras (für Addons gedacht, Blizzard_AuraContainer.lua) baut ihn komplett neu auf; einmal je Frame.
+local containers = {}
+local rebuildPending = false
+local function rebuildContainers()
+  rebuildPending = false
+  for _, container in ipairs(containers) do
+    local ok, err = pcall(container.UpdateAllAuras, container)
+    if not ok then ns.Debug("auraAlerts", "container rebuild failed: %s", err) end
+  end
+end
+ns.RegisterUnitEvent("UNIT_AURA", "player", function()
+  if rebuildPending or not Rules.Restricted() then return end
+  rebuildPending = true
+  C_Timer.After(0, rebuildContainers)
+end)
+
+-- Auch für Container, die nicht über CreateContainer entstehen (Assist/AuraBar.lua)
+function AuraAlerts.RebuildOnAuraChange(container)
+  containers[#containers + 1] = container
+end
+
 -- Ein Aura-Container mit einer Gruppe (ein Knopf) links oben im Halter; auch für Assist/StackAuras.lua
 function AuraAlerts.CreateContainer(holder, groupKey, filters, initializeFrame)
   local container = CreateFrame("AuraContainer", nil, holder, "CustomAuraContainerTemplate")
@@ -251,6 +274,7 @@ function AuraAlerts.CreateContainer(holder, groupKey, filters, initializeFrame)
   container:SetFlowLayoutAnchorPoint("TOPLEFT")
   container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Down)
   container:AddAuraGroup(groupKey, "HELPFUL", { maxFrameCount = 1, candidateFilters = filters, initializeFrame = initializeFrame })
+  AuraAlerts.RebuildOnAuraChange(container)
   return container
 end
 
@@ -331,7 +355,12 @@ function AuraAlerts.Update()
     for _, entry in ipairs(entries) do
       if entry.holder then setHolderShown(entry) end
       local result = Rules.OwnResult(entry.rule)
-      if result then apply(entry, Rules.IsActive(entry.rule, result), result) end
+      if result then
+        apply(entry, Rules.IsActive(entry.rule, result), result)
+      elseif entry.missing ~= nil then
+        -- "Fehlt": der Aura-Stand bleibt eingefroren, Schalter und Bedingungen gelten weiter
+        apply(entry, entry.missing, { icon = entry.icon, present = not entry.missing, stacks = 0 })
+      end
     end
     return
   end
@@ -339,7 +368,9 @@ function AuraAlerts.Update()
   if not results then return end  -- ohne Sperre unlesbar: Stand einfrieren statt raten
   for _, entry in ipairs(entries) do
     local result = results[entry.rule.id]
-    apply(entry, Rules.IsActive(entry.rule, result), result)
+    local isActive = Rules.IsActive(entry.rule, result)
+    if entry.rule.condition == "missing" then entry.missing, entry.icon = isActive, result.icon end
+    apply(entry, isActive, result)
   end
 end
 
@@ -417,9 +448,9 @@ AuraAlerts.PREVIEW_SECONDS = PREVIEW_SECONDS
 -- Für die Fehlersuche (Prüfung LT663.auras.coverState): Knopf, Abdeck-Symbol und Warnung mit Ebene und Mitte; im Kampf
 -- verweigert Blizzard den Zugriff auf den Knopf, dann steht dort der Fehler
 -- Kit-Teile hängen an Blizzards Knopf: unter Sperre verweigert der Client den Zugriff
-local function kitVisible(region)
+local function kitVisible(region, method)
   if not region then return false end
-  local ok, visible = pcall(function() return region:IsVisible() end)
+  local ok, visible = pcall(function() return region[method or "IsVisible"](region) end)
   if ok then return visible end
   return "denied"
 end
@@ -448,7 +479,7 @@ function AuraAlerts.State()
       active = entry.active, container = entry.container ~= nil, failed = entry.containerFailed == true,
       holderShown = entry.holder ~= nil and entry.holder:IsShown() and entry.holder:GetAlpha() > 0,
       holderFrameShown = entry.holder ~= nil and entry.holder:IsShown(),  -- nie versteckt (Container hört sonst nicht)
-      barShown = entry.bar ~= nil and entry.bar:IsShown(),
+      barShown = kitVisible(entry.bar, "IsShown"),
       kitIconVisible = kitVisible(kit and kit.icon),
       kitEdgeVisible = kitVisible(kit and kit.edge),
       viewIconShown = entry.view.icon ~= nil and entry.view.icon:IsShown(),
@@ -480,7 +511,8 @@ local function onPlayerCast(_, _, spellID)
   if not containerMode or ns.IsSecret(spellID) then return end
   for _, entry in ipairs(entries) do
     local rule = entry.rule
-    if rule.condition == "missing" and not rule.imbue and entry.active and Rules.Ids(rule)[spellID] then
+    if rule.condition == "missing" and not rule.imbue and entry.missing and Rules.Ids(rule)[spellID] then
+      entry.missing = false
       Effects.SetShown(entry.view, false)
       Effects.SetText(entry.view, "")
       note(rule.id, "active true -> false (recast %s in combat)", spellID)

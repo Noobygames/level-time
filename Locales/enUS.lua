@@ -2821,7 +2821,7 @@ ns.locales.enUS = {
   BG_ALARM_SOUND_TOGGLE = "Alarm sound",
   BG_ALARM_SOUND_TOGGLE_TIP = "Plays a warning sound with the alarm. Off: chat line and flashing icon only.",
   BG_ALARM_TOGGLE = "Alarm when your objectives are attacked",
-  BG_ALARM_TOGGLE_TIP = "Warns in Alterac Valley, Arathi Basin and Darkspear Islands when the enemy attacks a base, tower or graveyard your side holds: chat line, sound and a flashing icon on the battleground map. The source is the battleground announcements and the map icons; one assault only triggers once.",
+  BG_ALARM_TOGGLE_TIP = "Warns in Alterac Valley, Arathi Basin and Darkspear Islands when the enemy attacks a base, tower or graveyard your side holds: sound and a flashing icon on the battleground map. The source is the battleground announcements and the map icons; one assault only triggers once.",
   BG_MAP_HUD_TOGGLE = "Own battleground map",
   BG_MAP_HUD_TOGGLE_TIP = "Shows a small, movable map of the battleground with bases, towers and graveyards by owner, the flag carriers in Warsong Gulch and, in Alterac Valley, the tower and graveyard counts plus general health. The map also appears in the Shift+Tab overview.",
   EDIT_FRAME_BATTLEGROUND_MAP = "Battleground map",
@@ -2928,4 +2928,5 @@ ns.locales.enUS = {
   DUNGEON_WING_189_4 = "Scarlet Monastery: Cathedral",
   DUNGEON_WING_229_1 = "Lower Blackrock Spire",
   DUNGEON_WING_229_2 = "Upper Blackrock Spire",
+  SPLIT_MERGE_NO_ARCHIVE = "Merge cancelled: LevelTimer_Archive cannot be loaded, so archived entries would be lost. Enable the addon and try again.",
 }

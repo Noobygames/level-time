@@ -11,7 +11,7 @@
 -- Orgrimmar 3567 -> Rune der Teleportation 17031; Seelenstein herstellen (schwach) 693 -> Seelensplitter 6265.
 -- WoW Forever: gleiche IDs angenommen, prüft
 -- check 488.reagents (Name und Bestand je Item, bekannte Zauber).
--- APIs: IsPlayerSpell (bekannte Zauber, wie ClassBuffs.lua), C_Item.GetItemCount (alle Clients laut Doku),
+-- APIs: Client.KnowsSpell (bekannte Zauber, wie ClassBuffs.lua), C_Item.GetItemCount (alle Clients laut Doku),
 -- GetMerchantNumItems/GetMerchantItemLink (Blizzards MerchantFrame aller Clients).
 local _, ns = ...
 
@@ -81,7 +81,7 @@ end
 
 local function knowsAny(spells)
   for _, spell in ipairs(spells) do
-    if IsPlayerSpell(spell) then return true end
+    if ns.Client.KnowsSpell(spell) then return true end
   end
   return false
 end

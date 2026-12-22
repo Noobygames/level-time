@@ -22,8 +22,10 @@ local PLATE_OFFSET = 6
 local plates = {}  -- Einheit -> { frame, text }
 
 -- Wie die Flugzeit (UI/FlightDisplay.lua): "1m 23s" statt "1:23"
-local function clock(seconds)
-  return ns.Format.Duration(math.max(0, math.floor(seconds + 0.5)))
+-- Ungefähre Zeiten mit "~" (auch Minimap)
+function TransportDisplay.Clock(seconds, approximate)
+  local text = ns.Format.Duration(math.max(0, math.floor(seconds + 0.5)))
+  return approximate and "~" .. text or text
 end
 
 -- Kurzer Name für die Plakette: wohin es geht (Abfahrt) bzw. woher es kommt (Ankunft); der Zielname unterscheidet
@@ -37,9 +39,9 @@ local FORMATS = {
   short = { departs = "TRANSPORT_TO", arrives = "TRANSPORT_FROM" },
   full = { departs = "TRANSPORT_DEPARTS", arrives = "TRANSPORT_ARRIVES" },
 }
-local function lineText(name, kind, seconds, short)
-  local key = FORMATS[short and "short" or "full"][kind]
-  if key then return string.format(L[key], name, clock(seconds)) end
+local function lineText(name, line, short)
+  local key = FORMATS[short and "short" or "full"][line.kind]
+  if key then return string.format(L[key], name, TransportDisplay.Clock(line.seconds, line.approximate)) end
   return string.format(L.TRANSPORT_UNKNOWN, name)
 end
 
@@ -49,7 +51,7 @@ function TransportDisplay.TextsFor(dockKey, short)
   local texts = {}
   for _, line in ipairs(Transports.LinesFor(dockKey)) do
     local name = short and shortName(line.route, line.kind) or Transports.RouteName(line.route)
-    table.insert(texts, lineText(name, line.kind, line.seconds, short))
+    table.insert(texts, lineText(name, line, short))
   end
   return texts
 end
@@ -119,15 +121,17 @@ function TransportDisplay.DestinationName(dockKey)
   return #names > 0 and table.concat(names, " / ") or nil
 end
 
--- Sekunden bis zur nächsten bekannten Abfahrt an den Anlegern (Liste von Schlüsseln) oder nil
+-- Sekunden bis zur nächsten bekannten Abfahrt an den Anlegern (Liste von Schlüsseln) und ob ungefähr, oder nil
 function TransportDisplay.NextDeparture(dockKeys)
-  local soonest
+  local soonest, approximate
   for _, dockKey in ipairs(dockKeys) do
     for _, line in ipairs(Transports.LinesFor(dockKey)) do
-      if line.kind == "departs" and (not soonest or line.seconds < soonest) then soonest = line.seconds end
+      if line.kind == "departs" and (not soonest or line.seconds < soonest) then
+        soonest, approximate = line.seconds, line.approximate
+      end
     end
   end
-  return soonest
+  return soonest, approximate
 end
 
 -- Tooltip eines Anleger-Symbols (Minimap-Rand, Weltkarte; dockKeys = zusammengefasste Anleger): Name, darunter je

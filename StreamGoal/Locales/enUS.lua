@@ -624,4 +624,6 @@ ns.AddLocale("enUS", {
   SG_BINGO_CONFIRM_CLEAR = "Clear all fields of the board?",
   SG_CONFIRM_OVERWRITE_PACK = "Overwrite the pack \"%s\"?",
   SG_ERR_PACK_EXISTS = "The pack \"%s\" already exists. Delete it first with /sg pack delete or overwrite it in the window.",
+  SG_ERR_LEVEL_CAP = "The highest level is %d.",
+  SG_ERR_SHARE_LONG = "This goal is too long to share with your group. Shorten its texts or items.",
 })

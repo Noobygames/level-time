@@ -123,6 +123,15 @@ end
 ---------------------------------------------------------------------------
 -- Fenster
 ---------------------------------------------------------------------------
+-- Getippte, noch nicht gespeicherte Notizen je Ticket: ein Neuaufbau (Kampfende, Beute ...) darf sie nicht löschen
+local drafts = {}
+
+local function keepDrafts()
+  for _, row in ipairs(rows) do
+    if row.noteId then drafts[row.noteId] = row.note:GetText() end
+  end
+end
+
 local function createRow()
   local row = CreateFrame("Frame", nil, content)
   row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -142,7 +151,7 @@ local function createRow()
   for _, status in ipairs({ "ok", "fail", "skip" }) do
     local button = Widgets.CreateButton(row, BUTTON_W, BUTTON_H, function()
       CheckList.Mark(row.id, status, row.note:GetText())
-      expanded[row.id] = nil
+      expanded[row.id], row.noteId, drafts[row.id] = nil, nil, nil
       CheckList.Refresh()
     end)
     Widgets.SetButtonText(button, L["TODO_" .. status:upper()], BUTTON_W)
@@ -191,6 +200,7 @@ end
 
 function CheckList.Refresh()
   if not window then return end
+  keepDrafts()
   local byTrigger, order = groups()
   local width = WIDTH - 2 * PADDING
   local y, used, groupCount, total = 0, 0, 0, 0
@@ -233,12 +243,14 @@ function CheckList.Refresh()
         row.note:SetPoint("TOPLEFT", 8, -height)
         row.note:SetWidth(width - 24)
         local result = ((state() or {}).checkResults or {})[entry.id]
-        row.note:SetText(result and result.note or "")
+        row.note:SetText(drafts[entry.id] or (result and result.note) or "")
+        row.noteId = entry.id
         row.note:Show()
         height = height + 26
       else
         row.steps:Hide()
         row.note:Hide()
+        row.noteId = nil
       end
       local x = width
       for _, status in ipairs({ "skip", "fail", "ok" }) do
@@ -255,7 +267,10 @@ function CheckList.Refresh()
     y = y + 8
   end
   for index = groupCount + 1, #groupTitles do groupTitles[index]:Hide() end
-  for index = used + 1, #rows do rows[index]:Hide() end
+  for index = used + 1, #rows do
+    rows[index]:Hide()
+    rows[index].noteId = nil
+  end
   content:SetHeight(math.max(y, 10))
   counter:SetText(string.format(L.TODO_COUNT, total, CheckList.Enabled() and L.DEBUG_LOG_STATE_ON or L.DEBUG_LOG_STATE_OFF))
 end

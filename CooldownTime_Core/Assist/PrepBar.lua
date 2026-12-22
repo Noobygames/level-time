@@ -143,7 +143,8 @@ end
 
 function PrepBar.Refresh()
   if not ns.db then return end
-  local list = ns.db.cdPrepShow and not inCombat and (previewing and SAMPLE or PrepBar.Scan()) or nil
+  -- Klasse bei einem Klassen-Addon (oder reines Klassen-Addon für eine andere): das zeigt die Zeile
+  local list = ns.ClassSets.Active() and ns.db.cdPrepShow and not inCombat and (previewing and SAMPLE or PrepBar.Scan()) or nil
   if not list then
     anchor:Hide()
     return
@@ -217,6 +218,7 @@ end
 local function announce()
   pendingAnnounce = false
   if not ns.db or not ns.db.cdPrepRemind or announced or inCombat or not inDungeon() then return end
+  if not ns.ClassSets.Active() then return end
   local names = PrepBar.Missing()
   if not names then return end
   announced = true

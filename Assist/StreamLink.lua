@@ -46,7 +46,7 @@ end
 
 local function announceChannel(target)
   if target == "guild" then return GroupChat.GuildChannel() end
-  if target == "party" then return GroupChat.PartyChannel() end
+  if target == "party" then return GroupChat.PremadeChannel() end  -- nie an Fremde aus der Gruppensuche
   return nil
 end
 

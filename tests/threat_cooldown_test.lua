@@ -263,3 +263,21 @@ addon.Set("cooldownNumbers", false)
 expect("ausgeschaltet: aktives Overlay ausgeblendet", activeCd._ltText:IsShown(), false)
 
 expect("keine Fehler", #wow.errors, 0)
+
+-- Keine doppelten Zahlen: wo unsere farbige Zahl steht, ist Blizzards Zahl aus; geheim oder ausgeschaltet kommt sie
+-- zurück
+addon.Set("cooldownNumbers", true)
+local cd = CreateFrame("Cooldown", nil, UIParent)
+CooldownFrame_Set(cd, GetTime(), 20, 1)
+expect("eigene Zahl sichtbar", cd._ltText:IsShown(), true)
+expect("Blizzards Zahl aus", cd:GetHideCountdownNumbers(), true)
+CooldownFrame_Set(cd, wow.SECRET, wow.SECRET, 1)
+expect("geheim: Blizzards Zahl zurück", cd:GetHideCountdownNumbers(), false)
+expect("geheim: eigene Zahl weg", cd._ltText:IsShown(), false)
+CooldownFrame_Set(cd, GetTime(), 20, 1)
+local hiddenBefore = CreateFrame("Cooldown", nil, UIParent)
+hiddenBefore:SetHideCountdownNumbers(true)
+CooldownFrame_Set(hiddenBefore, GetTime(), 20, 1)
+addon.Set("cooldownNumbers", false)
+expect("aus: Blizzards Zahl zurück", cd:GetHideCountdownNumbers(), false)
+expect("aus: von Blizzard versteckt bleibt versteckt", hiddenBefore:GetHideCountdownNumbers(), true)

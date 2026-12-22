@@ -24,6 +24,7 @@ function TaxiNodeName(index) return state.taxiNodes[index].name end
 function TaxiNodeGetType(index) return state.taxiNodes[index].type end
 function TaxiNodePosition(index) local node = state.taxiNodes[index]; return node.x or 0, node.y or 0 end
 function TakeTaxiNode() end
+function TaxiRequestEarlyLanding() end
 function GetTaxiMapID() return state.taxiMapID or 0 end
 local function taxiHops(index)
   local node = state.taxiNodes[index]

@@ -28,6 +28,7 @@ local function optionalText(text)
 end
 
 Goals.RegisterKind("dungeon", {
+  sharesProgress = true,
   label = "SG_KIND_DUNGEON",
   group = "combat",
   usage = "SG_USAGE_DUNGEON",
@@ -69,12 +70,14 @@ Goals.RegisterKind("dungeon", {
     params.mode = params.mode or "boss"
     params.boss = optionalText(params.boss)
     params.instance = optionalText(params.instance)
+    -- interne Merker nie aus der Eingabe übernehmen (Paket/geteiltes Ziel)
+    params.doneInstances, params.lastRun = nil, nil
     if params.mode == "complete" then
       params.boss = nil
     elseif params.mode == "tour" then
       params.boss = nil
       params.instance = nil
-      params.doneInstances = params.doneInstances or {}
+      params.doneInstances = {}
     end
     return target or Kinds.DEFAULT_AMOUNT
   end,

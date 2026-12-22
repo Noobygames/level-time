@@ -109,3 +109,14 @@ expect("Seltene gesichtet: sofort", addon.Alerts.KINDS.rareSpotted.inCombat, nil
 expect("Einblendung mittig statt oben", addon.Frames.GetPosition("alert"), "CENTER")
 local _, _, hintsX = addon.Frames.GetPosition("hints")
 expectTrue("Hinweisfenster links statt oben mittig", hintsX ~= nil and hintsX < 0)
+
+-- LT-820: Edit-Modus verwirft weder die sichtbare noch wartende Einblendungen
+addon.Alerts.Clear()
+addon.Alerts.Show("Erste", addon.Alerts.WARNING_COLOR)
+addon.Alerts.Show("Zweite", addon.Alerts.WARNING_COLOR)
+SlashCmdList.LEVELTIMER("edit")
+expect("Edit-Modus an", addon.Alerts.IsEditing(), true)
+SlashCmdList.LEVELTIMER("edit")
+expect("unterbrochene Einblendung kommt wieder", alert:IsShown() and alert.text:GetText()
+  or LevelTimerNotice.title:GetText(), "Erste")
+addon.Alerts.Clear()

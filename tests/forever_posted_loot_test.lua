@@ -84,3 +84,52 @@ expect("Wurf nach Ablauf ignoriert", #PostedLoot.Active().rolls, 0)
 wow.state.instance = nil
 wow.fire("PLAYER_ENTERING_WORLD")
 expect("Instanz verlassen beendet die Aufforderung", PostedLoot.Active(), nil)
+
+-- LT-811: "2 Stück"/"1 spec" sind keine Zeit, "Sek"/"s" schon
+wow.state.instance = { name = "Nerub-ar Palast", type = "raid" }
+PostedLoot.Clear()
+for _, text in ipairs({ " 2 Stück", " 1 spec", " 100 SR" }) do
+  PostedLoot.Clear()
+  wow.fire("CHAT_MSG_RAID_WARNING", "Würfeln " .. AXE .. text, "Lootmeister")
+  expect("keine Zeit:" .. text, PostedLoot.Active().endsAt, nil)
+end
+for _, text in ipairs({ " 20s", " 20 Sekunden", " 20 s!", " 20 segundos" }) do
+  PostedLoot.Clear()
+  wow.fire("CHAT_MSG_RAID_WARNING", "Würfeln " .. AXE .. text, "Lootmeister")
+  expect("Zeit:" .. text, PostedLoot.Active().endsAt, wow.state.now + 20)
+end
+
+-- Eine gewöhnliche Zeile übernimmt den laufenden Wurf nicht
+PostedLoot.Clear()
+wow.fire("CHAT_MSG_RAID", "brauch jetzt noch wer " .. RING .. "?", "Mitglied")
+wow.fire("CHAT_MSG_RAID", "Rolle egal, Scroll " .. CLOAK, "Mitglied")
+expect("kein Würfelwort", PostedLoot.Active(), nil)
+wow.fire("CHAT_MSG_RAID_WARNING", "Würfeln " .. AXE, "Lootmeister")
+wow.fire("CHAT_MSG_RAID", "roll ich auf " .. RING .. "?", "Mitglied")
+expect("fremde Zeile während des Wurfs", PostedLoot.Active().link, AXE)
+wow.fire("CHAT_MSG_RAID_LEADER", "roll " .. RING, "Anführer")
+expect("Anführer wechselt den Wurf", PostedLoot.Active().link, RING)
+
+-- Glückwunsch als Schlachtzugswarnung nach über 60 s ist kein neuer Wurf
+PostedLoot.Clear()
+wow.fire("CHAT_MSG_RAID_WARNING", "Würfeln " .. AXE, "Lootmeister")
+wow.fire("CHAT_MSG_SYSTEM", "Anna Schmidt würfelt. Ergebnis: 95 (1-100)")
+wow.advance(61)
+wow.fire("CHAT_MSG_RAID_WARNING", "Glückwunsch Anna: " .. AXE, "Lootmeister")
+expect("kein zweiter Eintrag", #PostedLoot.All(), 1)
+expect("Würfe bleiben", #PostedLoot.Active().rolls, 1)
+
+-- /roll 1000 gewinnt nicht
+wow.fire("CHAT_MSG_SYSTEM", "Bob würfelt. Ergebnis: 412 (1-1000)")
+expect("Gewinner im erlaubten Bereich", PostedLoot.Winner(PostedLoot.Active()).name, "Anna Schmidt")
+
+-- Geschlossenes Fenster kommt mit der Würfel-Aufforderung desselben Gegenstands wieder
+PostedLoot.Clear()
+wow.fire("CHAT_MSG_RAID", "Beute: " .. AXE, "Lootmeister")
+local frame = Window.buttons.frame:GetParent()
+Window.buttons.close._scripts.OnClick(Window.buttons.close, "LeftButton")
+expect("geschlossen", frame:IsShown(), false)
+wow.advance(20)
+wow.fire("CHAT_MSG_RAID_WARNING", "Würfeln " .. AXE, "Lootmeister")
+expect("Aufforderung zeigt das Fenster", frame:IsShown(), true)
+expect("keine Fehler", #wow.errors, 0)

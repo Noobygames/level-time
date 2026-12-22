@@ -26,11 +26,6 @@ expect("Westfall ist aktuelle Zone", records[2].isCurrent, true)
 expectNear("laufende Zeit in Westfall", records[2].seconds, 300)
 expect("Tod in Westfall", records[2].counters.deaths, 1)
 
--- Diagramm: nur Zonen mit genug Zeit und XP
-local chart = addon.Analysis.XpRatePerZone(addon.characterKey)
-expect("eine Zone im Diagramm", #chart, 1)
-expectNear("XP/h im Wald", chart[1].value, 1800)
-
 -- Logout verbucht die laufende Zeit dauerhaft
 wow.logout()
 expectNear("Zeit gespeichert", addon.character.zoneStats["Westfall"].seconds, 300)

@@ -32,7 +32,7 @@ type TransportPaths struct {
 
 // ParseTransports sucht die Pfade mit mindestens zwei Halten und rechnet die Abstände zwischen den Halten.
 func ParseTransports(build string, taxiPathNode io.Reader) (*TransportPaths, error) {
-	rows, err := readCSV(taxiPathNode)
+	rows, err := readCSV(taxiPathNode, pathNodeColumns...)
 	if err != nil {
 		return nil, fmt.Errorf("TaxiPathNode: %w", err)
 	}

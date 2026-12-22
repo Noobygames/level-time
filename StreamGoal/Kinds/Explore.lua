@@ -35,6 +35,7 @@ local function inZone(wanted)
 end
 
 Goals.RegisterKind("explore", {
+  sharesProgress = function(params) return params.mode == "count" end,
   label = "SG_KIND_EXPLORE",
   group = "progress",
   usage = "SG_USAGE_EXPLORE",

@@ -193,7 +193,7 @@ local function enter(key, name, instanceType, difficultyID)
     inside.lastEnteredAt = now  -- Zeitpunkt dieses Betretens (enteredAt ist das erste der unbestätigten Kette)
     visit.leftAt = nil
     ns.Debug("instances", "back in unconfirmed %s", name)
-    notify("enter", name, instanceType, false)
+    notify("enter", name, instanceType, false, ghost or reloaded)
     return
   end
   local expected = visit and (visit.zoneUID or (pending and pending.expected))
@@ -205,7 +205,7 @@ local function enter(key, name, instanceType, difficultyID)
     pending = { guessNew = guessNew, expected = expected, enteredAt = now },
   }
   ns.Debug("instances", "enter %s, new copy guessed: %s", name, guessNew)
-  notify("enter", name, instanceType, guessNew)
+  notify("enter", name, instanceType, guessNew, ghost or reloaded)
 end
 
 local function leave(isLogout)

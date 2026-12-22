@@ -107,6 +107,12 @@ local function onLanded()
     ns.FlightDisplay.Show(nil)
     return
   end
+  -- Vorzeitig gelandet: die Zeit gilt nicht für die gewählte Strecke
+  if landed.early then
+    ns.Debug("flight", "early landing on the way to %s after %s s: not recorded", landed.toName, seconds)
+    ns.FlightDisplay.Show(nil)
+    return
+  end
   ns.FlightTimes.Record(landed, math.floor(seconds + 0.5))
   ns.Debug("flight", "landed %s > %s after %s s (expected %s, %s)", landed.fromName, landed.toName, seconds,
     landed.known and landed.known.seconds, landed.known and landed.known.source)
@@ -116,6 +122,9 @@ end
 ns.RegisterEvent("TAXIMAP_OPENED", onMapOpened)
 ns.RegisterEvent("PLAYER_CONTROL_GAINED", onLanded)
 if hooksecurefunc and TakeTaxiNode then hooksecurefunc("TakeTaxiNode", onTakeoff) end
+if hooksecurefunc and TaxiRequestEarlyLanding then
+  hooksecurefunc("TaxiRequestEarlyLanding", function() if flight then flight.early = true end end)
+end
 
 -- Restzeit nachführen und verpasste Landung erkennen (z.B. Kontrolle schon vorher zurück)
 ns.Every(LANDING_CHECK_SECONDS, function()

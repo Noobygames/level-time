@@ -17,6 +17,9 @@
 --   deadlineSucceeds   true = Ablauf der Frist ist Erfolg statt Scheitern (Regeln: "bis dahin durchgehalten")
 --   current(goal)      (optional) Stand beim Anlegen, wenn er ein Bestand ist (Gold, Items in den Taschen)
 --   startAtCurrent     true = der Balken beginnt beim Stand zum Anlegen (current), nicht bei 0 (Rufwert)
+--   sharesProgress     true oder fn(params): der Fortschritt zählt Ereignisse und wird in Gruppenzielen ausgetauscht;
+--                      ohne: ein Stand (Level, Besitz, Ruf-Stufe), den jeder selbst erreichen muss
+--   canStep(goal)      (optional, manual) false = ein Klick nach oben ändert nichts
 --   manual             true = der Spieler zählt selbst (Goals.Step), kein Ereignis füttert die Art
 --   step(goal, delta)  (optional, manual) neuer Stand für einen Klick (z.B. nächsten Punkt der Checkliste abhaken)
 --   hasCount(goal)     (optional) false = nur erledigt/offen, kein Zählerstand auf Karte und in Listen
@@ -71,11 +74,13 @@ function Kinds.ValidAmount(target)
 end
 local validAmount = Kinds.ValidAmount
 
--- Ziel-Level: ganze, endliche Zahl über dem aktuellen Level
+-- Ziel-Level: ganze, endliche Zahl über dem aktuellen Level, höchstens das Höchstlevel
 function Kinds.ValidLevel(target)
   if validAmount(target) or target <= LT.level then
     return string.format(L.SG_ERR_LEVEL, LT.level)
   end
+  local cap = LT.Experience.MaxLevel()
+  if cap and target > cap then return string.format(L.SG_ERR_LEVEL_CAP, cap) end
 end
 
 -- Titel mit Anzahl in Einzahl oder Mehrzahl: bei count == 1 der Text <key>_ONE ("%d Gebiet entdecken"), sonst <key>
@@ -114,6 +119,27 @@ function Kinds.Matches(name, wanted)
   if wanted == nil then return true end
   if type(wanted) ~= "string" or type(name) ~= "string" or LT.IsSecret(name) then return false end
   return name:lower():find(wanted:lower(), 1, true) ~= nil
+end
+
+-- Gleicher Name (ohne Groß-/Kleinschreibung)?
+function Kinds.SameName(name, wanted)
+  if type(wanted) ~= "string" or type(name) ~= "string" or LT.IsSecret(name) then return false end
+  return name:lower() == wanted:lower()
+end
+
+-- Passt eine Meldung zum Ziel? Kennt der Client den gesuchten Namen genau (resolved), zählt nur er, sonst träfe
+-- "Schwerter" auch "Zweihandschwerter"; sonst reicht der Teilstring.
+function Kinds.MatchesResolved(name, wanted, resolved)
+  if Kinds.SameName(resolved, wanted) then return Kinds.SameName(name, wanted) end
+  return Kinds.Matches(name, wanted)
+end
+
+-- Eingaben eines Item-Ziels prüfen (auch aus fremdem Text): falsche Typen brächen erst die Karte
+function Kinds.ValidItem(params)
+  if type(params.itemId) ~= "number" then return L.SG_ERR_ITEM end
+  for _, key in ipairs({ "link", "boss" }) do
+    if params[key] ~= nil and type(params[key]) ~= "string" then return L.SG_ERR_IMPORT end
+  end
 end
 
 -- Item-ID und Link aus einem Link, "item:123..." oder einer Zahl; nil, wenn nichts Brauchbares darin steckt
@@ -190,6 +216,7 @@ Goals.RegisterKind("level", {
 })
 
 Goals.RegisterKind("kills", {
+  sharesProgress = true,
   label = "SG_KIND_KILLS",
   group = "combat",
   usage = "SG_USAGE_KILLS",
@@ -219,6 +246,7 @@ Goals.RegisterKind("kills", {
 })
 
 Goals.RegisterKind("item", {
+  sharesProgress = true,
   label = "SG_KIND_ITEM",
   group = "loot",
   usage = "SG_USAGE_ITEM",
@@ -240,8 +268,7 @@ Goals.RegisterKind("item", {
     return target or Kinds.DEFAULT_AMOUNT
   end,
   validate = function(params, target)
-    if not params.itemId then return L.SG_ERR_ITEM end
-    return validAmount(target)
+    return Kinds.ValidItem(params) or validAmount(target)
   end,
   title = function(goal)
     local label = Kinds.ItemLabel(goal.params)
@@ -254,6 +281,7 @@ Goals.RegisterKind("item", {
 })
 
 Goals.RegisterKind("bgwin", {
+  sharesProgress = true,
   label = "SG_KIND_BGWIN",
   group = "combat",
   usage = "SG_USAGE_BGWIN",
@@ -280,6 +308,7 @@ Goals.RegisterKind("bgwin", {
 -- Freitext ist die naheliegendste Art fürs Streamen ("Ragnaros legen"): in der ersten Gruppe, die Kachel steht direkt
 -- neben Level; im Formular steht der Text (Pflicht) vor dem optionalen Zähler
 Goals.RegisterKind("custom", {
+  sharesProgress = true,
   label = "SG_KIND_CUSTOM",
   group = "progress",
   usage = "SG_USAGE_CUSTOM",

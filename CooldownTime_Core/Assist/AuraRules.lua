@@ -149,9 +149,13 @@ end
 
 local results = {}  -- Regel-Id -> { present, stacks, icon, timeLeft } (wiederverwendet)
 
--- Stand je Regel-Id oder nil, wenn der Client Auren verbirgt (nicht gleichbedeutend mit "fehlt")
-function Rules.Scan()
-  local rules = Rules.ForPlayer()
+-- Alarme, Aktionsleisten-Leuchten und Stapel-Aura fragen im selben Takt: die Buffs nur einmal je Frame lesen
+local scannedAt, scannedRevision
+ns.RegisterUnitEvent("UNIT_AURA", "player", function() scannedAt = nil end)
+
+local function scanBuffs(rules)
+  if scannedAt == GetTime() and scannedRevision == revision then return true end
+  scannedAt = nil
   for _, rule in ipairs(rules) do
     local result = results[rule.id] or {}
     result.present, result.stacks, result.icon, result.timeLeft = false, 0, nil, nil
@@ -173,7 +177,15 @@ function Rules.Scan()
       end
     end
   end)
-  if not readable then return nil end
+  if not readable then return false end
+  scannedAt, scannedRevision = GetTime(), revision
+  return true
+end
+
+-- Stand je Regel-Id oder nil, wenn der Client Auren verbirgt (nicht gleichbedeutend mit "fehlt")
+function Rules.Scan()
+  local rules = Rules.ForPlayer()
+  if Rules.Restricted() or not scanBuffs(rules) then return nil end
   for _, rule in ipairs(rules) do
     results[rule.id] = Rules.OwnResult(rule) or results[rule.id]
   end
@@ -224,18 +236,16 @@ function Rules.ImbueResult(rule, result)
 end
 
 local function knowsAnySpell(rule)
-  if not IsPlayerSpell then return true end
   for spellId in pairs(Rules.Ids(rule)) do
-    if IsPlayerSpell(spellId) == true then return true end
+    if ns.Client.KnowsSpell(spellId) then return true end
   end
   return false
 end
 
 -- Bekannter Zauber der Regel in Listen-Reihenfolge (nil ohne Zauberbuch-Treffer)
 local function knownSpell(rule)
-  if not IsPlayerSpell then return nil end
   for _, spellId in ipairs(rule.spellIDs) do
-    if IsPlayerSpell(spellId) == true then return spellId end
+    if ns.Client.KnowsSpell(spellId) then return spellId end
   end
   return nil
 end

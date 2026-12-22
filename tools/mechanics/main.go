@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -105,8 +106,14 @@ func load(dir string) ([]entry, int, error) {
 		}
 		var instance string
 		var mapID int
-		_ = json.Unmarshal(file["instance"], &instance)
-		_ = json.Unmarshal(file["instanceMapID"], &mapID)
+		for key, target := range map[string]any{"instance": &instance, "instanceMapID": &mapID} {
+			if file[key] == nil {
+				continue
+			}
+			if err := json.Unmarshal(file[key], target); err != nil {
+				return nil, 0, fmt.Errorf("%s (%s): %w", path, key, err)
+			}
+		}
 		var units []unit
 		groupOf := map[int]string{}
 		for _, group := range groups {
@@ -124,6 +131,9 @@ func load(dir string) ([]entry, int, error) {
 				groupOf[u.NpcID] = kind
 			}
 			units = append(units, list...)
+		}
+		for _, name := range unitsWithoutNpcID(units) {
+			fmt.Printf("  ohne npcID ausgelassen: %s (%s)\n", name, instance)
 		}
 		fix := asciiUmlauts(units)
 		for _, u := range units {
@@ -159,6 +169,17 @@ func load(dir string) ([]entry, int, error) {
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].NpcID < entries[j].NpcID })
 	return entries, len(paths), nil
+}
+
+// unitsWithoutNpcID: Einheiten mit Mechaniktext, die ohne npcID nicht in die Daten kommen
+func unitsWithoutNpcID(units []unit) []string {
+	var names []string
+	for _, u := range units {
+		if u.NpcID <= 0 && slices.ContainsFunc(u.Mechanics, func(m mechanic) bool { return m.En != "" && m.De != "" }) {
+			names = append(names, u.Name)
+		}
+	}
+	return names
 }
 
 // asciiUmlauts: Dateien, deren deutsche Texte nirgends ä/ö/ü/ß enthalten, schreiben Umlaute als ae/oe/ue/ss

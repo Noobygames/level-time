@@ -78,9 +78,16 @@ wow.fire("CHAT_MSG_ADDON", "FOJJICORE", "BGQ~8~1~1~1;WARRIOR;AB:30", "GUILD", me
 local selfShown = false
 for _, row in ipairs(GroupQueue.Others()) do if row.name == me then selfShown = true end end
 expect("uns selbst nicht zeigen", selfShown, false)
--- WoW Forever: Absender mit Nachname
-wow.fire("CHAT_MSG_ADDON", Comm.PREFIX, "1~BGQ~12~1~1~1;WARRIOR;q:arathi:30", "GUILD", me .. " Nachname")
-for _, row in ipairs(GroupQueue.Others()) do expectTrue("Forever-Nachname nicht zeigen", row.name:find(me, 1, true) ~= 1) end
+-- WoW Forever: Absender mit Nachname; gleicher Vorname mit anderem Nachnamen ist ein anderer Spieler
+state.surname = "Ontwitch"
+wow.fire("CHAT_MSG_ADDON", Comm.PREFIX, "1~BGQ~12~1~1~1;WARRIOR;q:arathi:30", "GUILD", me .. " Ontwitch")
+wow.fire("CHAT_MSG_ADDON", Comm.PREFIX, "1~BGQ~13~1~1~1;WARRIOR;q:arathi:30", "GUILD", me .. " Anders")
+local names = {}
+for _, row in ipairs(GroupQueue.Others()) do names[row.name] = true end
+expect("eigener voller Name nicht zeigen", names[me .. " Ontwitch"], nil)
+expect("gleicher Vorname zeigen", names[me .. " Anders"], true)
+wow.fire("CHAT_MSG_ADDON", Comm.PREFIX, "1~BGQ~14~1~1~1;WARRIOR;", "GUILD", me .. " Anders")
+state.surname = nil
 -- eigene Einladung bleibt sichtbar, auch wenn in dem Schlachtfeld sonst niemand steht
 state.battlefieldQueues = { { status = "confirm", mapName = "Talsperre", expiration = 40 } }
 tick(0)

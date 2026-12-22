@@ -2,9 +2,11 @@ package main
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,6 +36,9 @@ type Paths struct {
 	Legs  map[string]Leg
 }
 
+// Pflichtspalten von TaxiPathNode (Flugstrecken und Transporte)
+var pathNodeColumns = []string{"PathID", "NodeIndex", "Loc_0", "Loc_1", "Loc_2", "ContinentID", "Flags", "Delay"}
+
 type pathPoint struct {
 	index     int
 	x, y, z   float64
@@ -42,17 +47,26 @@ type pathPoint struct {
 	delay     float64
 }
 
-// readCSV liefert die Zeilen als Maps Spaltenname -> Wert.
-func readCSV(r io.Reader) ([]map[string]string, error) {
+// readCSV liefert die Zeilen als Maps Spaltenname -> Wert. Fehlt eine der Pflichtspalten oder jede Zeile, ist das
+// ein Fehler: sonst würden die ausgelieferten Daten still mit leeren Tabellen überschrieben.
+func readCSV(r io.Reader, columns ...string) ([]map[string]string, error) {
 	reader := csv.NewReader(r)
 	header, err := reader.Read()
 	if err != nil {
 		return nil, err
 	}
+	for _, column := range columns {
+		if !slices.Contains(header, column) {
+			return nil, fmt.Errorf("Spalte %s fehlt", column)
+		}
+	}
 	var rows []map[string]string
 	for {
 		record, err := reader.Read()
 		if err == io.EOF {
+			if len(rows) == 0 {
+				return nil, errors.New("Tabelle ohne Zeilen")
+			}
 			return rows, nil
 		}
 		if err != nil {
@@ -76,11 +90,11 @@ func number(text string) float64 {
 // ParsePaths rechnet aus TaxiPath und TaxiPathNode die Länge jeder direkten Strecke. Gibt es mehrere Strecken
 // zwischen denselben Punkten, gilt die mit der kleinsten ID.
 func ParsePaths(build string, taxiPath, taxiPathNode io.Reader) (*Paths, error) {
-	pathRows, err := readCSV(taxiPath)
+	pathRows, err := readCSV(taxiPath, "ID", "FromTaxiNode", "ToTaxiNode")
 	if err != nil {
 		return nil, fmt.Errorf("TaxiPath: %w", err)
 	}
-	nodeRows, err := readCSV(taxiPathNode)
+	nodeRows, err := readCSV(taxiPathNode, pathNodeColumns...)
 	if err != nil {
 		return nil, fmt.Errorf("TaxiPathNode: %w", err)
 	}
@@ -102,6 +116,9 @@ func ParsePaths(build string, taxiPath, taxiPathNode io.Reader) (*Paths, error) 
 		if leg, ok := legOf(points[row["ID"]]); ok {
 			paths.Legs[key] = leg
 		}
+	}
+	if len(paths.Legs) == 0 {
+		return nil, errors.New("keine Flugstrecke in TaxiPath/TaxiPathNode")
 	}
 	return paths, nil
 }

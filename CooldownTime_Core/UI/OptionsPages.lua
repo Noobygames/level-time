@@ -134,14 +134,14 @@ local function alarmPreview()
 end
 
 -- Einklappbarer Abschnitt, der eingeklappt startet (einmal beim ersten Aktualisieren, wenn die Zeilen stehen); die Kopfzeile
--- zeigt eingeklappt, wie viele Schalter an sind. key muss auf den Fenstern eindeutig sein (Suche des Abschnitts über den Titel)
+-- zeigt eingeklappt, wie viele Schalter an sind. Der Abschnitt selbst, nicht sein Titel: Shaman Time hat im selben
+-- Fenster gleichnamige Abschnitte
 local function addCollapsedSection(target, key)
-  target.AddSection(key, { collapsible = true })
+  local section = target.AddSection(key, { collapsible = true })
   local done = false
   target.OnRefresh(function()
     if done then return end
     done = true
-    local section = target.SectionOf(key)
     if section then target.SetCollapsed(section, true) end
   end)
 end
@@ -269,16 +269,23 @@ function OptionsPages.Build(target, inHost)
 
   -- Zauberbuch: Voreinstellungen der Klasse (an) und weitere Zauber mit Abklingzeit zum Dazuwählen
   local presets = {}
-  for _, row in ipairs(ns.CooldownSpells.PickerList()) do
+  local function addSwitch(row, spellId, visible)
     presets[#presets + 1] = {
-      label = "CT_BAR_PRESET", tip = "CT_BAR_PRESET_TIP", enabled = function(db) return db.cdBarShow end,
+      label = "CT_BAR_PRESET", tip = "CT_BAR_PRESET_TIP", enabled = function(db) return db.cdBarShow end, visible = visible,
       text = function()
-        local icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(row.spellId)
-        return (icon and ("|T" .. icon .. ":14|t ") or "") .. tostring(C_Spell.GetSpellName(row.spellId) or row.spellId)
+        local id = spellId()
+        local icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id)
+        return (icon and ("|T" .. icon .. ":14|t ") or "") .. tostring(C_Spell.GetSpellName(id) or id)
       end,
       get = function() return ns.CooldownSpells.IsTracked(row) end,
       set = function(checked) ns.CooldownSpells.SetTracked(row, checked) end,
     }
+  end
+  for _, row in ipairs(ns.CooldownSpells.AllPresets()) do addSwitch(row, row.spellId, row.offered) end
+  -- shortcut: weitere Zauberbuch-Zauber (keine Voreinstellung), die erst nach dem Bau gelernt werden, bekommen ihren
+  -- Schalter erst nach /reload; Aufwertung: Auswahlliste, die beim Öffnen liest
+  for _, row in ipairs(ns.CooldownSpells.PickerList()) do
+    if not row.preset then addSwitch(row, function() return row.spellId end) end
   end
   if #presets > 0 then
     builder.AddSection("CT_SECTION_PRESETS")

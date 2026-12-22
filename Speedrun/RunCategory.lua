@@ -43,6 +43,13 @@ function RunCategory.Label(category)
   return LABELS[category] and L[LABELS[category]] or "-"
 end
 
+-- Die schlechtere von zwei Kategorien (nil = unbekannt)
+function RunCategory.Worse(first, second)
+  if not RunCategory.IsValid(first) then return second end  -- unbekannte gespeicherte Werte nicht vergleichen
+  if RunCategory.IsValid(second) and RANK[second] > RANK[first] then return second end
+  return first
+end
+
 -- Nur nach unten: eine schlechtere Kategorie ersetzt die bisherige
 local function downgrade(category)
   if not ns.character then return end  -- Events vor dem Login

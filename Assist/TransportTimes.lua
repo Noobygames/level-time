@@ -21,11 +21,13 @@
 -- Bei jeder Ankunft steht im Debug-Log, wie nah die Vorhersage an der beobachteten Abfahrt lag.
 --
 -- Speicher: LevelTimerStatsDB.transports[Flavor][Realm] = { version, docks = { ["Pfad:Index"] = { mapID, x, y, name,
--- npcIds = {...} } }, routes = { ["Pfad:von>nach"] = { path, from, to, kind, syncAt, period, samples = { Abfahrten... },
--- rideTime, sharedAt } } }. name ist der Kartenname in der Clientsprache. Daten der alten Namensschlüssel (version
--- fehlt) setzt Transports.Migrate beim Einloggen um; was keinem Pfad zuzuordnen ist, entfällt.
--- Takt: period aus den Abfahrten (Abstände sind Vielfache der Periode, Median je Zyklus), Vorhersage
--- nächste Abfahrt = syncAt + k * period >= jetzt. Ohne Periode: "unbekannt".
+-- npcIds = {...} } }, routes = { ["Pfad:von>nach"] = { path, from, to, kind, syncAt, period, periodError,
+-- periodForeign, periodAt, samples = { Abfahrten... }, rideTime, sharedAt } } }. name ist der Kartenname in der Clientsprache.
+-- Daten der alten Namensschlüssel (version fehlt) setzt Transports.Migrate beim Einloggen um; was keinem Pfad zuzuordnen ist, entfällt.
+-- Takt: period (ungerundet, die echten Runden sind gebrochen) aus den Abfahrten; periodError = möglicher Fehler je Runde.
+-- Ein Abstand verbessert die Periode nur, wenn seine Rundenzahl eindeutig ist. Vorhersage nächste Abfahrt =
+-- syncAt + k * period >= jetzt; der Fehler wächst mit k: erst "ungefähr" ("~"), dann "unbekannt".
+-- periodForeign = geteilt und noch von keiner eigenen Fahrt bestätigt: ersetzbar.
 -- Teilen: Addon-Nachrichten wie Speedrun/FriendRace.lua (eigenes Präfix, Warteschlange, GroupChat.Locked), sprachfrei:
 -- "Q:<Pfad>:<von>:<nach>:<Serverzeit>:<Periode>". Gesendet wird nach jeder eigenen Fahrt sowie ein Abgleich aller
 -- frischen Phasen (jünger als SHARE_MAX_AGE, auch geteilte) beim Einloggen (Gruppe, Gilde) und wenn die Gruppe wächst.
@@ -47,8 +49,11 @@ local Transports = {
   MIN_PERIOD = 60,              -- Grenzen für eine glaubwürdige Periode (Sekunden)
   MAX_PERIOD = 1800,
   PERIOD_TOLERANCE = 0.03,      -- Abstände dürfen höchstens so weit von einem Vielfachen abweichen (mind. 3 s)
-  MAX_ESTIMATE_CYCLES = 16,     -- geschätzte Periode (aus der Fahrzeit) zählt höchstens so viele Zyklen eindeutig
-                                -- (1 / (2 * PERIOD_TOLERANCE): darüber kann der Fehler einen ganzen Zyklus ausmachen)
+  OBSERVE_ERROR = 1,            -- Sekunden: eine Abfahrt wird im Sekundentakt gesehen
+  COUNTABLE_SHARE = 0.4,        -- Rundenzahl eindeutig, solange der mögliche Fehler unter diesem Teil der Periode bleibt
+  MIN_TOLERANCE = 3,            -- Sekunden: so viel darf ein Abstand immer neben dem Vielfachen liegen
+  APPROXIMATE_SECONDS = 10,     -- ab diesem möglichen Fehler ist eine Zeit nur ungefähr
+  MEANINGLESS_SHARE = 1 / 2,    -- ab diesem Teil der Periode sagt sie nichts mehr
   MAX_SAMPLES = 8,
   SHARE_MAX_AGE = 2 * 86400,    -- geteilte Phasen älter als 2 Tage zählen nicht
   SHARE_MAX_FUTURE = 60,
@@ -159,7 +164,7 @@ end
 
 -- Alte Daten (Schlüssel = Zonenname) umsetzen: Strecken, deren Start und Ziel Halte eines Pfads sind, behalten Proben,
 -- Phase, Periode und Fahrzeit; alles andere entfällt. Anleger behalten ihre Transportmeister.
-local KEPT_ROUTE_FIELDS = { "samples", "syncAt", "period", "rideTime", "sharedAt" }
+local KEPT_ROUTE_FIELDS = { "samples", "syncAt", "period", "rideTime", "sharedAt" }  -- Version 1 kennt keinen periodError
 
 local function adoptDock(docks, key, old, name)
   if docks[key] then return end
@@ -258,44 +263,79 @@ end
 ---------------------------------------------------------------------------
 -- Takt lernen
 ---------------------------------------------------------------------------
--- Periode aus Abfahrtszeiten (aufsteigend): kleinster glaubwürdiger Abstand als Kandidat (oder die Vorgabe), alle
--- anderen Abstände müssen Vielfache davon sein; Ergebnis = Median von Abstand / Vielfachem. nil = nicht erkennbar.
--- maxCycles: bei einer nur geschätzten Vorgabe wird das Vielfache großer Abstände mehrdeutig, dann nil.
-function Transports.EstimatePeriod(samples, seed, maxCycles)
-  if #samples < 2 then return nil end
-  local gaps = {}
-  for index = 2, #samples do table.insert(gaps, samples[index] - samples[index - 1]) end
-  local base = seed
-  if not base then
-    for _, gap in ipairs(gaps) do
-      if gap >= Transports.MIN_PERIOD and (not base or gap < base) then base = gap end
-    end
-  end
-  if not base or base < Transports.MIN_PERIOD or base > Transports.MAX_PERIOD then return nil end
-  local cycles = {}
-  for _, gap in ipairs(gaps) do
-    local count = math.floor(gap / base + 0.5)
-    local tolerance = math.max(3, base * Transports.PERIOD_TOLERANCE)
-    if count < 1 or math.abs(gap - count * base) > tolerance * math.max(1, count) then return nil end
-    if maxCycles and count > maxCycles then return nil end
-    table.insert(cycles, gap / count)
-  end
-  table.sort(cycles)
-  local middle = (#cycles + 1) / 2
-  local period = (cycles[math.floor(middle)] + cycles[math.ceil(middle)]) / 2
-  if period < Transports.MIN_PERIOD or period > Transports.MAX_PERIOD then return nil end
-  return math.floor(period + 0.5)
+-- Fehler eines Abstands: beide Abfahrten sind nur auf OBSERVE_ERROR genau
+local function gapError()
+  return 2 * Transports.OBSERVE_ERROR
 end
 
--- Periode: gelernt, sonst die gelernte der Gegenrichtung (derselbe Rundkurs, exakt), zuletzt aus den Spieldaten
--- (geschätztes Tempo: der Fehler wächst mit der Zahl der Zyklen seit der Phase)
+local function plausible(period)
+  return period ~= nil and period >= Transports.MIN_PERIOD and period <= Transports.MAX_PERIOD
+end
+
+-- Abstände aller Abfahrtspaare, kurze zuerst: jede Verbesserung macht den nächstlängeren zählbar
+local function gapsOf(samples)
+  local gaps = {}
+  for later = 2, #samples do
+    for earlier = 1, later - 1 do
+      local gap = samples[later] - samples[earlier]
+      if gap >= Transports.MIN_PERIOD then table.insert(gaps, gap) end
+    end
+  end
+  table.sort(gaps)
+  return gaps
+end
+
+-- Periode aus Abfahrtszeiten (aufsteigend), mit der Vorgabe seed (möglicher Fehler seedError je Runde), sonst mit dem
+-- kürzesten Abstand als einer Runde. Ein Abstand zählt nur, wenn seine Rundenzahl eindeutig ist; liegt er dann neben
+-- dem Vielfachen, widerspricht er (nil). Ergebnis: Periode, Fehler je Runde, ob ein Abstand gezählt hat.
+function Transports.EstimatePeriod(samples, seed, seedError)
+  if #samples < 2 then return nil end
+  local gaps = gapsOf(samples)
+  local period, err = seed, seedError or gapError()
+  if not period then period = gaps[1] end
+  if not plausible(period) then return nil end
+  local counted = false
+  for _, gap in ipairs(gaps) do
+    local cycles = math.floor(gap / period + 0.5)
+    local drift = cycles * err + gapError()
+    if drift <= period * Transports.COUNTABLE_SHARE then
+      if cycles < 1 or math.abs(gap - cycles * period) > math.max(Transports.MIN_TOLERANCE, drift) then return nil end
+      counted = true
+      if gapError() / cycles <= err then period, err = gap / cycles, gapError() / cycles end
+    end
+  end
+  if not plausible(period) then return nil end
+  return period, err, counted
+end
+
 local function reverseOf(route)
   return Transports.Data().routes[Transports.RouteKey(route.path, route.to, route.from)]
 end
 
+-- Geteilte Periode ohne eigene Bestätigung. Alte Daten haben kein Kennzeichen: eine eigene braucht zwei Abfahrten.
+function Transports.IsForeign(route)
+  if not route.period then return false end
+  return route.periodForeign == true or (route.periodError == nil and #route.samples < 2)
+end
+
+local function errorOf(route)
+  return route.periodError or gapError()  -- ältere Daten: auf ganze Sekunden gerundet
+end
+
+-- Periode und möglicher Fehler je Runde: eigene (auch der Gegenrichtung, derselbe Rundkurs), dann geteilte, zuletzt
+-- aus den Spieldaten (geschätztes Tempo)
 local function periodOf(route)
   local reverse = reverseOf(route)
-  return route.period or (reverse and reverse.period) or ns.TransportPaths.Period(route)
+  local foreign
+  for _, candidate in ipairs({ route, reverse }) do  -- ohne Gegenrichtung endet die Liste nach route
+    if candidate.period then
+      if not Transports.IsForeign(candidate) then return candidate.period, errorOf(candidate) end
+      foreign = foreign or candidate
+    end
+  end
+  if foreign then return foreign.period, errorOf(foreign) end
+  local estimate = ns.TransportPaths.Period(route)
+  if estimate then return estimate, estimate * Transports.PERIOD_TOLERANCE end
 end
 
 -- Phase (Serverzeit einer Abfahrt): eigene, sonst aus der Gegenrichtung über Fahrzeit und Liegezeit
@@ -315,7 +355,7 @@ end
 
 -- Vorhersage-Güte ins Log: so weit lag die beobachtete Abfahrt neben der vorhergesagten (Sekunden, + = später)
 local function logPrediction(route, departedAt)
-  local seconds, period = Transports.SecondsToDeparture(route, departedAt), periodOf(route)
+  local seconds, period = Transports.SecondsToDeparture(route, departedAt), (periodOf(route))
   if not (seconds and period) then
     ns.Debug("transport", "no prediction for %s before this departure", Transports.RouteKey(route.path, route.from, route.to))
     return
@@ -323,6 +363,36 @@ local function logPrediction(route, departedAt)
   local predicted = departedAt + (seconds > period / 2 and seconds - period or seconds)
   ns.Debug("transport", "predicted departure %s, observed %s, diff %s for %s", predicted, departedAt, departedAt - predicted,
     Transports.RouteKey(route.path, route.from, route.to))
+end
+
+local function forgetPeriod(route)
+  route.period, route.periodError, route.periodForeign, route.periodAt = nil, nil, nil, nil
+end
+
+-- Periode aus den Abfahrten übernehmen; gibt die benutzte Schätzung aus den Spieldaten zurück
+local function adoptPeriod(route, foreign)
+  -- Eine geteilte Periode fällt beim ersten eigenen Widerspruch
+  if foreign and #route.samples > 1 and not Transports.EstimatePeriod(route.samples, route.period, errorOf(route)) then
+    forgetPeriod(route)
+    foreign = false
+  end
+  local seed, seedError, estimate = route.period
+  if seed then
+    seedError = errorOf(route)
+  else
+    estimate = ns.TransportPaths.Period(route)
+    seed, seedError = estimate, estimate and estimate * Transports.PERIOD_TOLERANCE
+  end
+  local period, err, counted = Transports.EstimatePeriod(route.samples, seed, seedError)
+  if not period and #route.samples > 2 then
+    route.samples = { route.samples[#route.samples] }
+    forgetPeriod(route)
+  elseif counted then
+    route.period, route.periodError, route.periodForeign, route.periodAt = period, err, nil, nil
+  elseif foreign then
+    route.periodForeign = true
+  end
+  return estimate
 end
 
 -- Eine beobachtete Abfahrt (Serverzeit) einer Strecke verbuchen; from/to = Position mit Feld index (Halt auf dem Pfad)
@@ -340,6 +410,8 @@ function Transports.Record(path, from, to, departedAt, arrivedAt)
   -- Gegenrichtung anlegen, damit ihre Phase aus den Spieldaten angezeigt wird
   if not reverseOf(route) then data.routes[Transports.RouteKey(path, to.index, from.index)] = newRoute(path, to.index, from.index) end
   logPrediction(route, departedAt)
+  local foreign = Transports.IsForeign(route)
+  route.periodForeign = foreign or nil
   -- Abfahrten, die kein Vielfaches ergeben, ersetzen die alte Liste (Neustart des Servers, Fahrplanwechsel)
   table.insert(route.samples, departedAt)
   table.sort(route.samples)
@@ -347,15 +419,7 @@ function Transports.Record(path, from, to, departedAt, arrivedAt)
   -- Gemessene Fahrzeit zuerst: aus ihr schätzen die Spieldaten die Periode, die dann weit auseinanderliegende
   -- Abfahrten zählbar macht (ohne Schätzung bräuchte es zwei Fahrten binnen MAX_PERIOD)
   if arrivedAt and arrivedAt > departedAt then route.rideTime = arrivedAt - departedAt end
-  local estimate = not route.period and ns.TransportPaths.Period(route) or nil
-  local period = Transports.EstimatePeriod(route.samples, route.period or estimate,
-    estimate and Transports.MAX_ESTIMATE_CYCLES or nil)
-  if not period and #route.samples > 2 then
-    route.samples = { route.samples[#route.samples] }
-    route.period = nil
-  elseif period then
-    route.period = period
-  end
+  local estimate = adoptPeriod(route, foreign)
   route.syncAt, route.sharedAt = departedAt, nil
   ns.Debug("transport", "learned %s: departure %s, samples %s, period %s (estimate %s), ride time %s", key,
     departedAt, #route.samples, route.period or "unknown", estimate or "none", route.rideTime or "unknown")
@@ -367,36 +431,44 @@ end
 ---------------------------------------------------------------------------
 -- Vorhersage
 ---------------------------------------------------------------------------
--- Sekunden bis zur nächsten Abfahrt der Strecke; nil = unbekannt (keine Phase oder keine Periode)
-function Transports.SecondsToDeparture(route, now)
-  now = now or Transports.Now()
-  local period, syncAt = periodOf(route), phaseOf(route)
-  if not (syncAt and period) then return nil end
-  local cycles = math.max(0, math.ceil((now - syncAt) / period))
-  return syncAt + cycles * period - now
+-- Nächstes Ereignis offset Sekunden nach einer Abfahrt: Sekunden bis dahin und ob nur ungefähr; nil = unbekannt
+-- (keine Phase, keine Periode oder der mögliche Fehler ist zu groß)
+local function nextAfter(route, now, offset)
+  local period, err = periodOf(route)
+  local syncAt = phaseOf(route)
+  if not (syncAt and period and offset) then return nil end
+  local first = syncAt + offset
+  local cycles = math.max(0, math.ceil((now - first) / period))
+  local uncertainty = (cycles + offset / period) * err + Transports.OBSERVE_ERROR
+  if uncertainty >= period * Transports.MEANINGLESS_SHARE then return nil end
+  return first + cycles * period - now, uncertainty > Transports.APPROXIMATE_SECONDS
 end
 
--- Sekunden bis zur Ankunft des nächsten Transports am Zielanleger (nur mit gelernter Fahrzeit)
-function Transports.SecondsToArrival(route, now)
-  now = now or Transports.Now()
-  local period, syncAt, travel = periodOf(route), phaseOf(route), travelOf(route)
-  if not (syncAt and period and travel) then return nil end
-  local cycles = math.max(0, math.ceil((now - syncAt - travel) / period))
-  return syncAt + travel + cycles * period - now
+-- Sekunden bis zur nächsten Abfahrt der Strecke, ungefähr?; nil = unbekannt
+function Transports.SecondsToDeparture(route, now)
+  return nextAfter(route, now or Transports.Now(), 0)
 end
--- Zeilen für einen Anleger (Schlüssel): { { route, kind = "departs"|"arrives"|"unknown", seconds } ... }
+
+-- Sekunden bis zur Ankunft des nächsten Transports am Zielanleger (nur mit gelernter Fahrzeit), ungefähr?
+function Transports.SecondsToArrival(route, now)
+  return nextAfter(route, now or Transports.Now(), travelOf(route))
+end
+-- Zeilen für einen Anleger (Schlüssel): { { route, kind = "departs"|"arrives"|"unknown", seconds, approximate } ... }
 function Transports.LinesFor(dockKey, now)
   local lines = {}
   for key, route in pairs(Transports.Data().routes) do
     if Transports.StopKey(route.path, route.from) == dockKey then
-      local seconds = Transports.SecondsToDeparture(route, now)
+      local seconds, approximate = Transports.SecondsToDeparture(route, now)
       -- Gegenrichtung ohne eigene Messung (bei Record angelegt) nur zeigen, wenn die Spieldaten eine Zeit liefern
       if seconds or #route.samples > 0 or route.syncAt then
-        table.insert(lines, { key = key, route = route, kind = seconds and "departs" or "unknown", seconds = seconds })
+        table.insert(lines, { key = key, route = route, kind = seconds and "departs" or "unknown", seconds = seconds,
+          approximate = approximate })
       end
     elseif Transports.StopKey(route.path, route.to) == dockKey then
-      local seconds = Transports.SecondsToArrival(route, now)
-      if seconds then table.insert(lines, { key = key, route = route, kind = "arrives", seconds = seconds }) end
+      local seconds, approximate = Transports.SecondsToArrival(route, now)
+      if seconds then
+        table.insert(lines, { key = key, route = route, kind = "arrives", seconds = seconds, approximate = approximate })
+      end
     end
   end
   table.sort(lines, function(a, b) return a.key < b.key end)
@@ -625,7 +697,9 @@ local enqueue, flush = queue.Push, queue.Flush
 -- Nachricht "Q:<Pfad>:<von>:<nach>:<Serverzeit>:<Periode oder 0>" (Halt-Indizes, sprachfrei)
 local function messageFor(route)
   if not (route.syncAt and route.path) then return nil end
-  return string.format("Q:%d:%d:%d:%d:%d", route.path, route.from, route.to, route.syncAt, route.period or 0)
+  -- Ganze Sekunden: ältere Versionen lesen nur dieses Format
+  local period = math.floor((route.period or 0) + 0.5)
+  return string.format("Q:%d:%d:%d:%d:%d", route.path, route.from, route.to, route.syncAt, period)
 end
 
 local function shareEnabled()
@@ -676,13 +750,19 @@ function Transports.Receive(body)
     route = newRoute(path, from, to)
     data.routes[key] = route
   end
-  if route.syncAt and route.syncAt >= syncAt then return false end
+  -- Eine eigene Periode bleibt; eine fremde füllt die Lücke oder ersetzt eine ältere fremde
+  local newPeriod = period ~= 0
+    and (not route.period or Transports.IsForeign(route) and syncAt > (route.periodAt or 0) and period ~= route.period)
+  if newPeriod then
+    route.period, route.periodError, route.periodForeign, route.periodAt = period, gapError(), true, syncAt
+    touch()
+    ns.Debug("transport", "shared period for %s: %s", key, period)
+  end
+  if route.syncAt and route.syncAt >= syncAt then return newPeriod end
   -- Eine eigene, frische Messung (sharedAt = nil) bleibt: sonst könnte jedes Gruppen- oder Gildenmitglied den Timer
   -- verstellen, und der falsche Wert ginge über ShareAll weiter
-  if route.syncAt and not route.sharedAt and route.syncAt >= now - Transports.SHARE_MAX_AGE then return false end
+  if route.syncAt and not route.sharedAt and route.syncAt >= now - Transports.SHARE_MAX_AGE then return newPeriod end
   route.syncAt, route.sharedAt = syncAt, now
-  -- Eine eigene Periode bleibt; eine fremde füllt nur die Lücke
-  if not route.period and period ~= 0 then route.period = period end
   touch()
   ns.Debug("transport", "shared phase for %s: %s, period %s", key, syncAt, route.period or "unknown")
   return true

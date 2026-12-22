@@ -8,6 +8,8 @@ local function hasLine(text)
 end
 
 local CHECKS = {
+  "LT815.mail.senderFormat", "LT815.instance.difficultyOnEntry", "LT818.skills.list", "LT813.spellbook.coldLogin",
+  "LT812.bg.mercenary", "LT817.flight.earlyLanding", "LT817.profession.wrap", "LT816.rend.logout",
   "LT725.cooldowns.groups", "LT806.transport.minimap", "LT806.transport.worldmap",
   "LT740.reals.currency", "LT740.reals.reset",
   "LT720.sprites.slots", "LT720.sprites.preview", "LT756.ct.icons", "LT754.glow.nativeOverlay", "LT754.glow.findButtons",

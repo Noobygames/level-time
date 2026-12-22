@@ -53,7 +53,7 @@ wow.state.questChoices = {}
 wow.fire("QUEST_COMPLETE")
 expect("open state complete", DialogKey.GetDialogOpen(), "complete")
 expectTrue("0 choices: PressSpace returns true", DialogKey.PressSpace())
-expect("0 choices: reward called", lastAction(), "reward")
+expect("0 choices: reward called with 0 like Blizzard", lastAction(), "reward 0")
 reset()
 
 -- Fall 2: 1 Belohnung

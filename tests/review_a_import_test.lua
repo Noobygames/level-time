@@ -54,3 +54,34 @@ local cells = wow.findFrame(function(f) local c = rawget(f, "cells") return c an
 local total = 0
 for _, cell in ipairs(cells) do total = total + cell:GetWidth() + 6 end
 expectTrue("Tabelle passt ins Fenster", total <= 540 - 6 - 8)
+
+-- LT-814: jede gesperrte Einstellung wird mit gültigem, vom Standard abweichendem Wert importiert und bleibt beim Standard
+local blocked = { "inviteFromWhisper", "friendRace", "partyQuestSync", "transportShare", "blockFriendRequests",
+  "acceptFriendInvites", "declineSharedQuests", "lfgWhisperTemplate", "declineTrades", "declineGroupInvites",
+  "declineGuildInvites", "declineDuels", "autoAcceptSummon", "autoAcceptResurrect", "autoAcceptShared",
+  "friendlyCommunities", "streamLink", "streamLinkChannel", "levelUpAnnounce", "bgShareQueueGuild",
+  "bgShareQueueFriends", "autoRepairGuild" }
+for key in pairs(addon.defaults.settings) do
+  if key:find("^announce") then table.insert(blocked, key) end
+end
+local foreign = { streamLink = "https://twitch.tv/fremd", streamLinkChannel = "guild", levelUpAnnounce = "guild",
+  lfgWhisperTemplate = "Kauf Gold", transportShare = true }
+local all = { inviteInfo = true }
+for _, key in ipairs(blocked) do all[key] = foreign[key] == nil and true or foreign[key] end
+local foreignName = Profiles.Import(addon.Serializer.Encode("profile", { name = "Fremd", settings = all }))
+expectTrue("wechselt zum Import", Profiles.Switch(foreignName))
+expect("Kontrolle: harmlose Einstellung kommt an", addon.db.inviteInfo, true)
+for _, key in ipairs(blocked) do
+  if key ~= "transportShare" then
+    expect("Import schaltet nicht ein: " .. key, addon.db[key], addon.Database.SettingDefault(key))
+  end
+end
+-- LT-824: Schiffszeiten teilen ist Standard an; ein Import (mit oder ohne den Schlüssel) schaltet es aus
+expect("Import teilt keine Schiffszeiten", addon.db.transportShare, false)
+local timers = Profiles.Import(addon.Serializer.Encode("profile", { name = "Schiffe", settings = { transportTimers = true } }))
+expectTrue("wechselt zum Schiffs-Profil", Profiles.Switch(timers))
+expect("Schiffszeiten an", addon.db.transportTimers, true)
+expect("Teilen aus", addon.db.transportShare, false)
+local off = Profiles.Import(addon.Serializer.Encode("profile", { name = "Aus", settings = { transportShare = false } }))
+expect("Aus bleibt aus", LevelTimerDB.profiles[off].transportShare, false)
+Profiles.Switch("Default")

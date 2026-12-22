@@ -151,10 +151,32 @@ end
 -- Betreff-Muster der Gebots-Rückerstattungen (überboten, Auktion abgebrochen); fehlt der String, entfällt das Muster
 local refundSubjects = ChatPatterns.CompileGlobals({ "AUCTION_OUTBID_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT" })
 
+-- Ohne Groß-/Kleinschreibung; strcmputf8i vergleicht auch Umlaute (alle Zweige, Blizzard_AddOnList/AddonList.lua)
+local function equalsIgnoreCase(first, second)
+  if strcmputf8i then return strcmputf8i(first, second) == 0 end
+  return first:lower() == second:lower()
+end
+
+-- Realm ohne Leerzeichen und Bindestriche (so hängt der Client ihn an Namen an); "" = unbekannt, passt zu allem
+local function sameRealm(first, second)
+  first, second = first:gsub("[%s%-]", ""), second:gsub("[%s%-]", "")
+  return first == "" or second == "" or equalsIgnoreCase(first, second)
+end
+
+-- name = "Name" oder "Name-Realm", auf WoW Forever "Vorname Nachname": ein Charakter mit gespeichertem Nachnamen
+-- passt nur mit beiden Namen, sonst zählte ein Fremder mit gleichem Vornamen als eigener
 local function isOwnCharacter(name)
   if type(name) ~= "string" or name == "" then return false end
-  local key = name:find("-", 1, true) and name or ns.Database.CharacterKey(name, ns.Database.RealmName())
-  return ns.Database.GetCharacters()[key] ~= nil
+  local person, realm = name:match("^([^-]+)%-?(.*)$")
+  if not person then return false end
+  if realm == "" then realm = ns.Database.RealmName() end
+  for key, data in pairs(ns.Database.GetCharacters()) do
+    local keyName, keyRealm = key:match("^([^-]+)%-(.*)$")
+    local full = data.name or keyName
+    if full and data.surname then full = full .. ns.Client.SURNAME_SEPARATOR .. data.surname end
+    if full and equalsIgnoreCase(full, person) and sameRealm(data.realm or keyRealm or "", realm) then return true end
+  end
+  return false
 end
 
 local function ignoreMail(amount, income)

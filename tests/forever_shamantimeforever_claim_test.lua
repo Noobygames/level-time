@@ -69,3 +69,31 @@ expectTrue("/stf schließt es wieder", not window.panel:IsShown())
 
 expect("keine Fehler", #wow.errors, 0)
 expect("Schamane: nicht ausgeschaltet", #wow.disabledAddOns, 0)
+
+-- Vorbereitungszeile und Erinnerung nur einmal: Cooldown Time schweigt, wo das Klassen-Addon zeigt
+state.instance = { name = "Dungeon", type = "party" }
+wow.fire("PLAYER_ENTERING_WORLD")
+wow.runTimers()
+wow.update(1)
+expect("STF: Vorbereitungszeile", shamanTime.PrepBar.State().shown, true)
+expect("CT: keine zweite Zeile", cooldownTime.PrepBar.State().shown, false)
+expectTrue("STF: Erinnerung", shamanTime.PrepBar.State().toast and shamanTime.PrepBar.State().toast:IsShown())
+expectTrue("CT: keine zweite Erinnerung", cooldownTime.PrepBar.State().toast == nil)
+
+-- Gleichnamige eingeklappte Abschnitte beider Addons starten beide eingeklappt
+window.panel:Show()
+for _, entry in ipairs(window.PageKeys()) do
+  if entry.sub then window.ShowPage(entry.sub) end
+end
+window.Refresh(cooldownTime.db)
+local title, headers = cooldownTime.L.CT_SECTION_WHEN_COOLDOWNS, {}
+wow.findFrame(function(frame)
+  local label = rawget(frame, "label")
+  local text = label and label._text
+  if type(text) == "string" and text:sub(1, #title) == title and rawget(frame, "toggle") then
+    headers[#headers + 1] = frame.toggle:GetTexture()
+  end
+  return false
+end)
+expect("zwei gleichnamige Abschnitte", #headers, 2)
+expect("beide gleich eingeklappt", headers[2], headers[1])

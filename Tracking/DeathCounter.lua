@@ -37,6 +37,14 @@ function DeathCounter.GetDeadSeconds(scope)
   return Stats.Get(scope, Stats.DEAD_SECONDS) + running
 end
 
+-- Laufende Totzeit verbuchen und ab jetzt neu zählen (vor einer neuen Session)
+function DeathCounter.Flush()
+  if not deadSince then return end
+  local now = GetTime()
+  Stats.Increment(Stats.DEAD_SECONDS, now - deadSince)
+  deadSince = now
+end
+
 -- Gespielte Zeit seit dem letzten Tod (Hardcore-Anzeige), über alle Level und Sessions.
 -- Grundlage: /played beim Tod (character.lastDeathPlayed). Noch nie gestorben = gesamte Spielzeit.
 -- nil, solange /played nicht geantwortet hat oder der letzte Tod vor dieser Funktion lag.

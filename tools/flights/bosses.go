@@ -36,7 +36,7 @@ func ParseBosses(build string, tables []io.Reader) (*Bosses, error) {
 	bosses := &Bosses{Build: build, Maps: map[int]map[int][]int{}, Names: map[int][]string{}}
 	rows := map[int]map[int][]bossRow{}
 	for index, table := range tables {
-		records, err := readCSV(table)
+		records, err := readCSV(table, "ID", "MapID", "DifficultyID", "OrderIndex", "Name_lang")
 		if err != nil {
 			return nil, fmt.Errorf("DungeonEncounter %s: %w", NameLocales[index], err)
 		}

@@ -58,6 +58,7 @@ LootRolls.ATLASES = { transmog = "lootroll-icon-transmog" }
 
 local LINGER_SECONDS = 60        -- so lange nach Ablauf der Würfelzeit wartet ein Wurf noch auf die Gewinnerzeile
 local DEFAULT_ROLL_SECONDS = 60
+local FINISHED_DROP_SECONDS = 300  -- so lange gehört ein Fund zu seinem fertigen Wurf
 local MS_PER_SECOND = 1000
 local MAX_PARTY_UNITS = 4
 local MAX_RAID_UNITS = 40
@@ -121,8 +122,8 @@ function LootRolls.ShortName(name)
   return name
 end
 
-local function playerName()
-  return readable(UnitName("player"))
+function LootRolls.OwnName()
+  return readable(ns.Client.FullName("player"))
 end
 
 -- Einheiten der Gruppe samt Spieler (Schlachtzug raid1..n, sonst player und party1..n)
@@ -139,6 +140,7 @@ local function groupUnits()
 end
 
 local function unitFullName(unit)
+  if ns.Client.IsForever() then return readable(ns.Client.FullName(unit)) end
   local name, realm = ns.Client.UnitNameAndRealm(unit)
   name, realm = readable(name), readable(realm)
   if type(name) ~= "string" then return nil end
@@ -170,9 +172,10 @@ end
 -- Wurf = { id, link, itemString, itemId, name, quality, texture, startedAt, seconds, groupSize,
 --          choices = { [Name] = Wahl }, order = { Namen in Reihenfolge der Wahl }, rolls = { [Name] = Zahl },
 --          classes = { [Name] = Klasse }, eligible (Historie), waitingNames (Historie), historyId (Chat-Link),
---          fromHistory, closed (keine Wahl mehr für den Spieler), completed, winner, winnerRoll, allPassed }
+--          fromHistory, fromDrops, dropKey, closed (keine Wahl mehr für den Spieler), completed, winner, winnerRoll, allPassed }
 ---------------------------------------------------------------------------
 local rolls, byId = {}, {}
+local finishedDrops = {}  -- [dropKey] = GetTime() beim Abschluss
 local changeListeners, completeListeners = {}, {}
 
 function LootRolls.OnChange(listener)
@@ -233,13 +236,16 @@ local function newRoll(rollID, link, seconds)
   return roll
 end
 
-function LootRolls.Start(rollID, rollTime)
+function LootRolls.Start(rollID, rollTime, lootHandle)
   rollID = readable(rollID)
   if type(rollID) ~= "number" or byId[rollID] then return byId[rollID] end
   prune()
   rollTime = readable(rollTime)
   local seconds = type(rollTime) == "number" and rollTime / MS_PER_SECOND or nil
   local roll = newRoll(rollID, nil, seconds)
+  -- Forever: lootHandle = lootListID der Historie = Nummer im Chat-Link (Debug-Log 2026-12-21)
+  lootHandle = readable(lootHandle)
+  if ns.Client.IsForever() and type(lootHandle) == "number" then roll.historyId = lootHandle end
   ns.Debug("lootroll", "start %s: %s, %s s, group %s", rollID, roll.link, roll.seconds, roll.groupSize)
   changed(roll)
   return roll
@@ -266,6 +272,7 @@ local function complete(roll)
   roll.completed = true
   ns.Debug("lootroll", "complete %s (%s): winner %s, roll %s, all passed %s", roll.id, roll.link, roll.winner,
     roll.winnerRoll, roll.allPassed)
+  if roll.dropKey then finishedDrops[roll.dropKey] = GetTime() end
   remove(roll)
   changed(roll)
   for _, listener in ipairs(completeListeners) do ns.SafeCall(listener, roll) end
@@ -433,7 +440,7 @@ function LootRolls.ParseChat(message)
       for position, role in pairs(format.roles) do line[role] = args[position] end
       line.roll = tonumber(line.roll)
       line.historyId = tonumber(line.historyId)
-      if format.self then line.player = playerName() end
+      if format.self then line.player = LootRolls.OwnName() end
       -- "Wurf gestartet" nur, wenn der Rest wirklich nur ein Gegenstandslink ist
       if format.kind ~= STARTED or (type(line.item) == "string" and line.item:match("^|c.-|r$")) then
         return line
@@ -462,6 +469,12 @@ local function rollForLine(line, accept)
   return best
 end
 
+-- Die Beute-Historie ersetzt die Chatzeilen. Forever meldet Würfe aber vor dem letzten Historien-Stand, dort füllen
+-- Chatzeilen die Lücken
+local function historyOwns(roll, values, player)
+  return roll.fromHistory and (not (roll.fromDrops and ns.Client.IsForever()) or values[player] ~= nil)
+end
+
 local function applyChat(line)
   local player = line.player and LootRolls.ShortName(line.player)
   if line.kind == STARTED then
@@ -470,7 +483,7 @@ local function applyChat(line)
   end
   if line.kind == CHOICE then
     local roll = rollForLine(line, function(roll) return not roll.choices[player] end)
-    if not roll or roll.fromHistory or not player then return end
+    if not roll or not player or historyOwns(roll, roll.choices, player) then return end
     setChoice(roll, player, line.choice)
     changed(roll)
   elseif line.kind == ROLLED then
@@ -478,7 +491,7 @@ local function applyChat(line)
       return roll.rolls[player] == nil and (line.choice == nil or roll.choices[player] == nil
         or roll.choices[player] == line.choice)
     end)
-    if not roll or roll.fromHistory or not player then return end
+    if not roll or not player or historyOwns(roll, roll.rolls, player) then return end
     roll.rolls[player] = line.roll
     if line.choice and not roll.choices[player] then setChoice(roll, player, line.choice) end
     changed(roll)
@@ -571,13 +584,25 @@ local function dropKey(encounterID, lootListID)
   return encounterID .. ":" .. lootListID
 end
 
-local function rollForDrop(key, link)
+local function rollForDrop(key, lootListID, link)
   for _, roll in ipairs(rolls) do
     if roll.dropKey == key then return roll end
   end
+  -- Nachzügler eines fertigen Wurfs: nicht auf den gleichen Gegenstand daneben übertragen
+  if finishedDrops[key] and GetTime() - finishedDrops[key] <= FINISHED_DROP_SECONDS then return nil end
+  local forever = ns.Client.IsForever()
+  if forever then
+    for _, roll in ipairs(rolls) do
+      if roll.historyId == lootListID then
+        roll.dropKey = key
+        return roll
+      end
+    end
+  end
   local best, bestMatch = nil, 0
   for _, roll in ipairs(rolls) do
-    local match = roll.dropKey == nil and itemMatch(roll, link) or 0
+    local free = roll.dropKey == nil and not (forever and roll.historyId)
+    local match = free and itemMatch(roll, link) or 0
     if match > bestMatch then best, bestMatch = roll, match end
   end
   if best then best.dropKey = key end
@@ -590,12 +615,14 @@ local function readDrop(encounterID, lootListID)
   local drop = readable(dropHistory.GetSortedInfoForDrop(encounterID, lootListID))
   if type(drop) ~= "table" then return end
   local link = readable(drop.itemHyperlink)
-  local roll = rollForDrop(dropKey(encounterID, lootListID), link)
+  local roll = rollForDrop(dropKey(encounterID, lootListID), lootListID, link)
   local infos = readable(drop.rollInfos)
   if not roll or type(infos) ~= "table" then return end
-  roll.fromHistory = true
+  roll.fromHistory, roll.fromDrops = true, true
   roll.encounterID = encounterID
-  roll.choices, roll.order, roll.rolls, roll.waitingNames = {}, {}, {}, {}
+  -- Forever: Wahlen und Würfe aus dem Chat bleiben, die Historie hinkt ihm hinterher
+  if not ns.Client.IsForever() then roll.choices, roll.order, roll.rolls = {}, {}, {} end
+  roll.waitingNames = {}
   roll.eligible = #infos
   for _, info in ipairs(infos) do
     local name = LootRolls.ShortName(readable(info.playerName))
@@ -678,6 +705,6 @@ ns.RegisterApply(function(db)
   if wanted then
     adoptActive()
   else
-    rolls, byId = {}, {}
+    rolls, byId, finishedDrops = {}, {}, {}
   end
 end)

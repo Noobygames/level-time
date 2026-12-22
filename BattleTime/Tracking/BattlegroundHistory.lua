@@ -138,8 +138,7 @@ local function book()
     fillTeamScores(record)
     return
   end
-  local faction = UnitFactionGroup and UnitFactionGroup("player")
-  if ns.IsSecret(faction) then faction = nil end
+  local faction = Status.Faction("player")
   record = {
     time = time(), map = mapName(), faction = faction, result = resultOf(faction),
     duration = Status.Duration() or (enteredAt and GetTime() - enteredAt) or nil, marks = marksGained(), rep = repGained(),
@@ -158,6 +157,7 @@ local function check()
     if record then
       fillScores(record)
       fillTeamScores(record)
+      if record.result == "unknown" then record.result = resultOf(record.faction) end  -- Sieger kam erst nach dem Buchen
       -- Marken kommen erst kurz nach dem Partieende; nie senken (nach /reload fehlen sonst die Ausgangswerte)
       local rep, marks = repGained(), marksGained()
       if rep then record.rep = math.max(record.rep or 0, rep) end
@@ -183,6 +183,10 @@ local function onEntering(isInitialLogin, isReloadingUi)
     enteredAt, marksAtStart = GetTime(), ns.BattlegroundMarks and ns.BattlegroundMarks.TotalCount()
     honorAtStart = ns.Stats and ns.Stats.Get(ns.Stats.SESSION, ns.Stats.HONOR_GAINED)  -- Ehre-Zähler nur mit Level Time
     repAtStart = standings()
+    -- nach einem Verbindungsabbruch in derselben Partie zählen Marken und Ruf weiter ab dem ersten Betreten
+    if isInitialLogin == true and saved and saved.map == mapName() then
+      marksAtStart, repAtStart = saved.marks, saved.rep
+    end
     if ns.character then
       ns.character.battlegroundStart = { map = mapName(), enteredAt = enteredAt, marks = marksAtStart, rep = repAtStart,
         honor = honorAtStart }

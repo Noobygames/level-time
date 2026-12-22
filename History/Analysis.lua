@@ -1,7 +1,8 @@
 -- Auswertungen für die Graphen: bereitet Historie und Journal eines Charakters zu Datenreihen auf.
 -- Jede Funktion liefert items = { { label, value, text, highlight } }:
 -- label = Beschriftung, value = Zahl für die Balkenlänge, text = Anzeige des Werts,
--- highlight = hervorheben (laufendes Level, heutiger Tag).
+-- highlight = hervorheben (laufendes Level, heutiger Tag), unknown = Wert nicht bekannt (zählt nicht in den Durchschnitt).
+-- Ranglisten: items.total = Zahl aller Namen.
 local _, ns = ...
 local L = ns.L
 local Format = ns.Format
@@ -30,6 +31,7 @@ function Analysis.TimePerLevel(characterKey)
     table.insert(items, {
       label = tostring(record.level),
       value = record.seconds or 0,
+      unknown = not record.seconds,
       text = record.seconds and Format.Duration(record.seconds) or "?",
       highlight = record.isCurrent,
     })
@@ -44,6 +46,7 @@ function Analysis.XpRatePerLevel(characterKey)
     table.insert(items, {
       label = tostring(record.level),
       value = rate or 0,
+      unknown = not rate,
       text = rate and Format.Number(rate) or "-",
       highlight = record.isCurrent,
     })
@@ -89,7 +92,7 @@ local function perDay(characterKey, field, dayCount, formatValue)
 end
 
 function Analysis.KillsPerDay(characterKey)
-  return perDay(characterKey, "kills", KILL_DAYS, tostring)
+  return perDay(characterKey, "kills", KILL_DAYS, Format.Integer)
 end
 
 function Analysis.PlayTimePerDay(characterKey)
@@ -183,8 +186,9 @@ end
 -- Die TOP_COUNT häufigsten Namen absteigend (bei Gleichstand alphabetisch), ohne alle Namen zu sortieren.
 -- text zeigt Anzahl und Anteil an allen Einträgen, z.B. "11 (13%)".
 local function topCounts(entries, nameOf, epoch)
-  local top = {}
+  local top, names = {}, 0
   for name, count in pairs(countsOf(entries, nameOf, epoch)) do
+    names = names + 1
     local item = { label = name, value = count }
     if #top < TOP_COUNT or ranksBefore(item, top[#top]) then
       local position = #top + 1
@@ -196,24 +200,8 @@ local function topCounts(entries, nameOf, epoch)
   for _, item in ipairs(top) do
     item.text = string.format("%d (%s)", item.value, Format.Percent(item.value, #entries))
   end
+  top.total = names  -- alle Namen, nicht nur die gezeigten
   return top
-end
-
--- Zonen mit der besten XP pro Stunde; kurze Aufenthalte sind zu ungenau und fallen weg
-local MIN_ZONE_SECONDS = 300
-
-function Analysis.XpRatePerZone(characterKey)
-  local items = {}
-  for _, record in ipairs(ns.Zones.GetRecords(characterKey)) do
-    local rate = record.seconds >= MIN_ZONE_SECONDS and Experience.RecordRate(record)
-    if rate then
-      table.insert(items, { label = record.zone, value = rate, text = Format.Number(rate), highlight = record.isCurrent })
-    end
-  end
-  while #items > TOP_COUNT do
-    table.remove(items)
-  end
-  return items
 end
 
 local function killName(kill)

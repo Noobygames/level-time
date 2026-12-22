@@ -51,6 +51,7 @@ function Moments.Count(mode, amount)
 end
 
 Goals.RegisterKind("moment", {
+  sharesProgress = true,
   label = "SG_KIND_MOMENT",
   group = "fun",
   usage = "SG_USAGE_MOMENT",

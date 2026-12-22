@@ -48,8 +48,7 @@ Goals.RegisterKind("owned", {
     return target
   end,
   validate = function(params, target)
-    if not params.itemId then return L.SG_ERR_ITEM end
-    return Kinds.ValidAmount(target)
+    return Kinds.ValidItem(params) or Kinds.ValidAmount(target)
   end,
   current = function(goal) return itemCount(goal.params) end,
   title = function(goal) return string.format(L.SG_GOAL_OWNED, Kinds.ItemLabel(goal.params), goal.target) end,

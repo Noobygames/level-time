@@ -8,10 +8,7 @@ CooldownTimeCore.Define("Assist/CooldownSpells", function(_, ns)
 local Spells = {}
 ns.CooldownSpells = Spells
 
-local function isKnown(spellId)
-  if C_SpellBook and C_SpellBook.IsSpellKnown then return C_SpellBook.IsSpellKnown(spellId) end
-  return IsPlayerSpell and IsPlayerSpell(spellId)
-end
+local isKnown = ns.Client.KnowsSpell
 
 Spells.IsKnown = isKnown
 
@@ -36,6 +33,23 @@ function Spells.PresetList()
       end
       result[#result + 1] = { key = ranks[1], spellId = shown }
     end
+  end
+  return result
+end
+
+-- Alle Voreinstellungen der Klasse, auch noch nicht gelernte: die Einstellungen bauen ihre Schalter nur einmal und
+-- blenden mit offered() ein, was der Spieler gerade hat. spellId() = höchster gelernter Rang, sonst der niedrigste
+function Spells.AllPresets()
+  local result = {}
+  for _, ranks in ipairs(ns.ClassSets.ForPlayer("cooldowns")) do
+    result[#result + 1] = { preset = true, key = ranks[1],
+      offered = function() return isOffered(ranks) end,
+      spellId = function()
+        for index = #ranks, 1, -1 do
+          if isKnown(ranks[index]) then return ranks[index] end
+        end
+        return ranks[1]
+      end }
   end
   return result
 end

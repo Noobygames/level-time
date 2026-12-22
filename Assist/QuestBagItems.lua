@@ -8,7 +8,8 @@
 --              QUEST_DETAIL (Questtext offen, vor der Annahme) bzw. bei QUEST_ACCEPTED, neue Gegenstände bis
 --              HANDOVER_SECONDS danach (BAG_UPDATE_DELAYED) gehören zur Quest. Gemerkt je Charakter in
 --              character.questStartItems[questID] = { [itemID] = true }, weg mit QUEST_TURNED_IN/QUEST_REMOVED oder
---              wenn die Quest beim vollständig lesbaren Questlog fehlt.
+--              wenn die Quest beim vollständig lesbaren Questlog fehlt. Gewöhnliches, das zufällig in dem Zeitfenster
+--              kam (Beute, Post, Belohnung: kein Quest-Gegenstand, mit Verkaufswert), zählt nicht.
 --   questInfo  C_Container.GetContainerItemQuestInfo(bag, slot) -> { isQuestItem, questID, isActive } (ItemQuestInfo,
 --              alle vier Zweige). Blizzards ContainerFrame (live/forever) zeigt bei questID und nicht isActive das
 --              Ausrufezeichen: questID ist die Quest, die der Gegenstand startet; mit isActive läuft sie, dann gehört
@@ -172,9 +173,20 @@ local function learnedFor(item, questID)
   return false
 end
 
+local QUEST_CLASS = Enum and Enum.ItemClass and Enum.ItemClass.Questitem or 12
+
+-- Kann der Questgeber das mitgegeben haben? Nur was sicher gewöhnlich ist (weder Questkennzeichen noch Klasse, aber
+-- ein Verkaufswert) nicht; Unbekanntes zählt.
+local function mayBeHandedOver(item)
+  if item.isQuestItem then return true end
+  local getInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+  if getInstant and readable(select(6, getInstant(item.itemId))) == QUEST_CLASS then return true end
+  return (ns.Items.GetSellPrice(item.itemId) or 0) == 0
+end
+
 -- Hinweis, mit dem der Gegenstand zur Quest gehört; nil = gehört nicht dazu
 local function sourceOf(item, questID, objectives, handed)
-  if handed and handed[item.itemId] then return "handed" end
+  if handed and handed[item.itemId] and mayBeHandedOver(item) then return "handed" end
   if item.questID == questID then return "questInfo" end
   if inObjective(item.name, objectives) then return "objective" end
   if learnedFor(item, questID) then return "learned" end

@@ -117,8 +117,7 @@ end)
 LootRolls.OnComplete(function(roll)
   local db = ns.db
   if db.lootRollSummary then ns.Print(LootRollReport.SummaryText(roll)) end
-  local self = UnitName("player")
-  if db.lootRollJournal and roll.winner and not ns.IsSecret(self) and roll.winner == self then remember(roll) end
+  if db.lootRollJournal and roll.winner and roll.winner == LootRolls.OwnName() then remember(roll) end
 end)
 
 ns.OnLogin(function() pending = {} end)

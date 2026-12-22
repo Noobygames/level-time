@@ -76,6 +76,27 @@ LevelTimerCore.Define("Client", function(_, ns)
     return name, second
   end
 
+  -- Trennzeichen zwischen Vor- und Nachname (Blizzard Camelot/NameUtil.lua)
+  local separators = Constants and Constants.CharacterNameSeparatorConsts
+  Client.SURNAME_SEPARATOR = separators and separators.CHARACTERNAME_SURNAME_SEPARATOR or " "
+
+  -- Ganzer Name einer Einheit ohne Realm, wie ihn Chat, Beute-Historie und Gruppensuche schreiben: in WoW Forever
+  -- "Vorname Nachname", sonst der Name. nil ohne Einheit; ein geheimer Name kommt unverändert zurück.
+  function Client.FullName(unit)
+    local name, surname = UnitName(unit)
+    if ns.IsSecret(name) or ns.IsSecret(surname) or not name then return name end
+    if not Client.IsForever() or not surname or surname == "" then return name end
+    return name .. Client.SURNAME_SEPARATOR .. surname
+  end
+
+  -- Kennt der Spieler den Zauber? Nie nur IsPlayerSpell fragen: WoW Forever definiert es nur mit dem CVar
+  -- loadDeprecationFallbacks (Blizzard_DeprecatedSpellBook)
+  function Client.KnowsSpell(spellId)
+    if C_SpellBook and C_SpellBook.IsSpellKnown then return C_SpellBook.IsSpellKnown(spellId) == true end
+    if IsPlayerSpell then return IsPlayerSpell(spellId) == true end
+    return IsSpellKnown ~= nil and IsSpellKnown(spellId) == true
+  end
+
   -- Rangliste aller Spieler im Schlachtfeld abrufbar (fehlt in Classic Era)
   function Client.HasBattlegroundScores()
     return C_PvP ~= nil and C_PvP.GetScoreInfo ~= nil and GetNumBattlefieldScores ~= nil

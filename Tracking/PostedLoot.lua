@@ -7,7 +7,7 @@
 --   Aufforderung  Zeile mit genau einem Link und einem Würfelwort (WORDS) oder jede Schlachtzugswarnung mit Link;
 --            optional eine Zeit ("30 sec", "30s"). Sie wird der aktive Wurf.
 --   Würfe    CHAT_MSG_SYSTEM mit dem lokalisierten RANDOM_ROLL_RESULT ("%s rolls %d (%d-%d)"), nie fest verdrahtet.
---            Je Spieler zählt der erste Wurf; Gewinner = höchster Wurf im größten Bereich (100 vor 99).
+--            Je Spieler zählt der erste Wurf; Gewinner = höchster Wurf im größten Bereich bis 100 (100 vor 99).
 local _, ns = ...
 local readable = ns.Readable
 
@@ -22,8 +22,10 @@ PostedLoot.SHOW_SECONDS = 600  -- so lange nach dem letzten Posten bleibt das Fe
 PostedLoot.IDLE_SECONDS = 60   -- ohne Aufforderung (nur gepostet)
 -- Farbe als Hex (|cff...) oder neueres Format (|cnIQ4:, Forever)
 local ITEM_LINK = "|c[^|]+|Hitem:[^|]+|h%[[^|]-%]|h|r"
--- Würfelwörter (de, en, fr, es); kleingeschrieben verglichen
-local WORDS = { "roll", "würf", "wuerf", "jet", "tirad" }
+-- Würfelwörter (de, en, fr, es); kleingeschrieben verglichen. Ganze Wörter, sonst zählten "Rolle", "Scroll" und
+-- "jetzt" mit; PREFIXES gelten für den Wortanfang (würfeln, tirada)
+local WORDS = { roll = true, rolls = true, rollt = true, rollen = true, rolling = true, jet = true, jets = true, jetez = true }
+local PREFIXES = { "würf", "wuerf", "tirad" }
 local CHAT_EVENTS = { "CHAT_MSG_RAID_WARNING", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_PARTY",
   "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER" }
 
@@ -45,18 +47,21 @@ local function inInstance()
   return readable(IsInInstance and IsInInstance()) == true
 end
 
-local function isRequest(text, isWarning)
-  if isWarning then return true end
-  local lower = text:lower()
-  for _, word in ipairs(WORDS) do
-    if lower:find(word, 1, true) then return true end
+local function hasRollWord(text)
+  -- Links raus: ihre Namen sind keine Ansage
+  for word in text:gsub(ITEM_LINK, " "):lower():gmatch("[^%s%p]+") do
+    if WORDS[word] then return true end
+    for _, prefix in ipairs(PREFIXES) do
+      if word:sub(1, #prefix) == prefix then return true end
+    end
   end
   return false
 end
 
--- "30 sec", "30s", "30 Sekunden": erste Zahl vor einem s
+-- "30 sec", "30s", "30 Sekunden", "30 segundos"; nicht "2 Stück" oder "1 spec"
 local function parseSeconds(text)
-  local seconds = text:lower():match("(%d+)%s*s")
+  local lower = text:lower() .. " "
+  local seconds = lower:match("(%d+)%s*se[cgk]") or lower:match("(%d+)%s*s[%s%p]")
   return seconds and tonumber(seconds) or nil
 end
 
@@ -72,15 +77,35 @@ local function find(link, now)
   end
 end
 
+-- Schlachtzugswarnung ohne Würfelwort, die einen Würfler nennt: Glückwunsch zum eben gewürfelten Gegenstand
+local function awarded(link, text, now)
+  for index = #entries, 1, -1 do
+    local entry = entries[index]
+    if entry.link == link and now - entry.at <= PostedLoot.SHOW_SECONDS then
+      for _, roll in ipairs(entry.rolls or {}) do
+        -- der Vorname genügt: "Glückwunsch Anna" für "Anna Schmidt" oder "Anna-Realm"
+        if text:find(roll.name:match("^[^%s%-]+") or roll.name, 1, true) then return entry end
+      end
+    end
+  end
+end
+
+-- Läuft noch ein Wurf, wechseln ihn nur derselbe Poster, Anführer und Warnungen
+local function mayReplace(poster, isLeader, now)
+  if not active or isLeader or poster == active.poster then return true end
+  return now > (active.endsAt or active.requestedAt + PostedLoot.DEDUP_SECONDS)
+end
+
 local function openRequest(entry, text, now)
   active = entry
+  entry.requestedAt, entry.dismissed = now, nil
   entry.rolls, entry.byName = {}, {}
   local seconds = parseSeconds(text)
   entry.endsAt = seconds and now + seconds or nil
 end
 
--- Eine Chatzeile; sender = Poster. Rückgabe: true, wenn sich etwas geändert hat
-function PostedLoot.OnChat(text, sender, isWarning)
+-- Eine Chatzeile; sender = Poster, isLeader = Anführer-Kanal oder Warnung. Rückgabe: true, wenn sich etwas geändert hat
+function PostedLoot.OnChat(text, sender, isWarning, isLeader)
   if not ns.db.postedLoot or not inInstance() then return false end
   if ns.IsSecret(text) then
     ns.Debug("postedloot", "secret chat line skipped")
@@ -92,10 +117,13 @@ function PostedLoot.OnChat(text, sender, isWarning)
   if #links == 0 then return false end
   local now = GetTime()
   local poster = readable(sender)
-  local request = #links == 1 and isRequest(text, isWarning)
+  local word = #links == 1 and hasRollWord(text)
+  local award = isWarning and not word and #links == 1 and awarded(links[1], text, now) or nil
+  local request = not award and (word or (isWarning and #links == 1))
+    and mayReplace(poster, isLeader or isWarning, now)
   local dirty = false
   for _, link in ipairs(links) do
-    local entry = find(link, now)
+    local entry = award or find(link, now)
     if not entry then
       entry = { link = link, poster = type(poster) == "string" and poster or nil, at = now, boss = bossName() }
       table.insert(entries, entry)
@@ -113,8 +141,12 @@ function PostedLoot.OnChat(text, sender, isWarning)
   return dirty
 end
 
--- Würfe sortieren: größerer Bereich zuerst (100 vor 99), darin höchster Wurf zuerst, bei Gleichstand früher
+local function allowed(roll) return roll.min == 1 and roll.max <= 100 end
+
+-- Würfe sortieren: unübliche Bereiche (/roll 1000) zuletzt, sonst größerer Bereich zuerst (100 vor 99), darin höchster
+-- Wurf zuerst, bei Gleichstand früher
 local function ranking(a, b)
+  if allowed(a) ~= allowed(b) then return allowed(a) end
   if a.max ~= b.max then return a.max > b.max end
   if a.min ~= b.min then return a.min < b.min end
   if a.roll ~= b.roll then return a.roll > b.roll end
@@ -165,7 +197,8 @@ end
 local events = ns.NewEventGroup()
 for _, event in ipairs(CHAT_EVENTS) do
   local isWarning = event == "CHAT_MSG_RAID_WARNING"
-  events.Add(event, nil, function(text, sender) PostedLoot.OnChat(text, sender, isWarning) end)
+  local isLeader = event:find("_LEADER$") ~= nil
+  events.Add(event, nil, function(text, sender) PostedLoot.OnChat(text, sender, isWarning, isLeader) end)
 end
 events.Add("CHAT_MSG_SYSTEM", nil, PostedLoot.OnSystem)
 -- Instanz verlassen: offene Aufforderung beenden (Würfe außerhalb gehören nicht dazu)

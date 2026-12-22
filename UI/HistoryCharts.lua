@@ -21,19 +21,19 @@ end
 local function chartKpis(kind, items, axis)
   if not items or #items == 0 then return {} end
   if kind == "rank" then
-    return { { value = items[1].text, label = items[1].label }, { value = tostring(#items), label = L.HISTORY_KPI_COUNT } }
+    return { { value = items[1].text, label = items[1].label }, { value = tostring(items.total), label = L.HISTORY_KPI_COUNT } }
   end
   if kind ~= "column" then return {} end
-  local current, sum, max = items[#items], 0, 0
+  local current, sum, known, max = items[#items], 0, 0, 0
   for _, item in ipairs(items) do
     if item.highlight then current = item end
-    sum = sum + item.value
+    if not item.unknown then sum, known = sum + item.value, known + 1 end
     max = math.max(max, item.value)
   end
   return {
     { value = current.text, label = L.HISTORY_KPI_CURRENT },
-    { value = axis(sum / #items), label = L.HISTORY_KPI_AVERAGE },
-    { value = axis(max), label = L.HISTORY_KPI_MAX },
+    { value = known > 0 and axis(sum / known) or Format.NO_VALUE, label = L.HISTORY_KPI_AVERAGE },
+    { value = known > 0 and axis(max) or Format.NO_VALUE, label = L.HISTORY_KPI_MAX },
     { value = tostring(#items), label = L.HISTORY_KPI_COUNT },
   }
 end
@@ -97,7 +97,7 @@ end
 local AddView = ns.HistoryWindow.AddView
 AddView(createChartView("CHART_LEVEL_TIME", "column", Analysis.TimePerLevel, Format.Duration))
 AddView(createChartView("CHART_LEVEL_XP_RATE", "column", Analysis.XpRatePerLevel, Format.Number))
-AddView(createChartView("CHART_KILLS_PER_DAY", "column", Analysis.KillsPerDay, tostring))
+AddView(createChartView("CHART_KILLS_PER_DAY", "column", Analysis.KillsPerDay, Format.Integer))
 AddView(createChartView("CHART_TOP_KILLS", "rank", Analysis.TopKills, nil, ns.Journal.RevisionOf("killLog")))
 AddView(createChartView("CHART_DEATH_CAUSES", "rank", Analysis.DeathCauses, nil, ns.Journal.RevisionOf("deathLog")))
 AddView(createChartView("CHART_PLAYTIME_PER_DAY", "column", Analysis.PlayTimePerDay, Format.Duration))

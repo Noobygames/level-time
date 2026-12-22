@@ -119,7 +119,9 @@ end
 local function xpPartColumn(header, name, width)
   return { header = header, width = width, value = function(r)
     return Format.Percent(counter(r, name), r.xp or 0)
-  end, sort = function(r) return counter(r, name) end }
+  end, sort = function(r)
+    if (r.xp or 0) > 0 then return counter(r, name) / r.xp end  -- wie gezeigt: der Anteil
+  end }
 end
 
 -- Eine Tabelle je Level mit allen Spalten (LT-586); die Vorlagen (Chips) wählen, welche sichtbar sind:

@@ -126,6 +126,7 @@ local function build(db)
     elements:HideAll()
     layout = wanted
   end
+  elements:RenderTabs(model)  -- die Layouts setzen die Reiter nach deren Breite, also erst beschriften
   local height = layout.Build(elements, model, db)
   layout.Render(elements, model, db)
   window:SetSize(layout.Measure(elements, model, db), height)

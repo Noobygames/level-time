@@ -15,7 +15,7 @@ import (
 // das Debug-Log. Nur lesen, nie schreiben (nach Vikunja überträgt der Entwickler von Hand).
 
 var (
-	checkEntryPattern = regexp.MustCompile(`^\s*\["(LT-\d+)"\] = \{`)
+	checkEntryPattern = regexp.MustCompile(`^\s*\["(LT-\d+(?:-\d+)?)"\] = \{`)
 	checkFieldPattern = regexp.MustCompile(`^\s*\["(status|t|note)"\] = ("(?:[^"\\]|\\.)*")`)
 )
 

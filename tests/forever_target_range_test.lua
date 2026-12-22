@@ -56,3 +56,12 @@ expectTrue("Anzeige an: Event angemeldet", rangeEventRegistered())
 addon.Set("showTargetRange", false)
 expect("Anzeige aus: Event abgemeldet", rangeEventRegistered(), false)
 expect("keine Lua-Fehler", #wow.errors, 0)
+
+-- Ohne Ziel platzieren: die Vorschau bleibt stehen
+wow.state.combatLockdown = false
+wow.state.units.target = nil
+expectTrue("Vorschau an", addon.Frames.Preview("targetRange"))
+TargetRange.Update()  -- wie der Takt
+expectTrue("Vorschau bleibt sichtbar", TargetRange.Frame():IsShown())
+wow.runTimers()
+expect("Vorschau vorbei: versteckt", TargetRange.Frame():IsShown(), false)

@@ -172,7 +172,12 @@ end
 -- Prognose, ohne laufendes Spiel oder bei abgeschalteter Einstellung
 function BattlegroundDisplay.ForecastLines()
   local lines = {}
-  if not (ns.BattlegroundSettings.Get("bgDisplayForecast") and Status.IsEngaged()) then return lines end
+  local running = Status.IsEngaged()
+  if Status.MatchState() == nil then  -- Classic Era: läuft, solange weder Countdown noch Sieger
+    local winner = GetBattlefieldWinner and GetBattlefieldWinner()
+    running = Status.ShowsBattleground() and not Status.IsPreparing() and not ns.IsSecret(winner) and winner == nil
+  end
+  if not (ns.BattlegroundSettings.Get("bgDisplayForecast") and running) then return lines end
   local forecast = ns.BattlegroundForecast.Current()
   if not forecast or forecast.done then return lines end
   table.insert(lines, string.format(L.BG_FORECAST_WINS, factionName(forecast.side), minutes(forecast.left), forecast.Alliance,
@@ -368,8 +373,8 @@ local function refresh()
     content.stateShort = minutes(PREVIEW_DURATION)
   elseif Status.IsEnabled() then
     content = sections()
-    -- Ton auch bei ausgeblendeten Warteschlangen (Option hängt nur an der Schlachtfeld-Anzeige)
-    playReadySound(ns.db.bgDisplayQueue and content.queue or Status.Queues())
+    -- Ton auch bei ausgeblendeten Warteschlangen und Einladungsbalken (Option hängt nur an der Schlachtfeld-Anzeige)
+    playReadySound(Status.Queues())
   else
     playReadySound({})
   end

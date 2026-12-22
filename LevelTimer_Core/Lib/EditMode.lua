@@ -201,6 +201,18 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     return not (reg.protected and InCombatLockdown())
   end
 
+  -- Gerade gezogene Anzeige. Auch Leave beendet das Ziehen: eine versteckte Fläche meldet das Loslassen vielleicht
+  -- nicht mehr, der Rahmen bliebe an der Maus
+  local dragged
+  local function stopDrag()
+    local reg = dragged
+    if not reg then return end
+    dragged = nil
+    if reg.protected and InCombatLockdown() then return end
+    reg.frame:StopMovingOrSizing()
+    if canChange(reg) then EditMode.Drop(reg.id, IsShiftKeyDown()) end
+  end
+
   local function createOverlay(reg)
     local overlay = CreateFrame("Frame", ns.GlobalName("Edit_") .. reg.id, UIParent)
     overlay.reg = reg
@@ -232,11 +244,13 @@ LevelTimerCore.Define("EditMode", function(_, ns)
     overlay:SetScript("OnDragStart", function()
       if not canChange(reg) then return end
       popup:Hide()
+      dragged = reg
       reg.frame:StartMoving()
     end)
     overlay:SetScript("OnDragStop", function()
-      reg.frame:StopMovingOrSizing()
-      if canChange(reg) then EditMode.Drop(reg.id, IsShiftKeyDown()) end
+      if not active then return end  -- Leave hat das Ziehen schon beendet
+      dragged = reg
+      stopDrag()
     end)
     overlay:SetScript("OnMouseUp", function(_, mouseButton)
       if mouseButton == "RightButton" then EditMode.ShowPopup(reg.id) end
@@ -340,14 +354,15 @@ LevelTimerCore.Define("EditMode", function(_, ns)
 
   -- Position und Größe aller Anzeigen zurücksetzen, nur nach Rückfrage (Knopf und /lt reset): lässt sich nicht
   -- rückgängig machen
-  local confirmResetAll = Widgets.ConfirmPopup(ns.PopupKey("RESET_ALL_FRAMES"), "RESET_ALL_CONFIRM", function()
-    Frames.ResetAll(activeOwner)
+  local confirmResetAll = Widgets.ConfirmPopup(ns.PopupKey("RESET_ALL_FRAMES"), "RESET_ALL_CONFIRM", function(owner)
+    Frames.ResetAll(owner)
     for _, overlay in pairs(overlays) do paintOverlay(overlay) end
     ns.Print(L.RESET_DONE)
   end)
 
+  -- Besitzer schon beim Öffnen: bis zur Antwort kann der Edit-Modus (Kampf) enden
   function EditMode.ConfirmResetAll()
-    confirmResetAll()
+    confirmResetAll(nil, activeOwner)
   end
 
   local resetAllButton = toolbarButton("EDIT_MODE_RESET_ALL", EditMode.ConfirmResetAll)
@@ -560,6 +575,7 @@ LevelTimerCore.Define("EditMode", function(_, ns)
 
   function EditMode.Leave()
     if not active then return end
+    stopDrag()
     active = false
     ns.Debug("edit", "leave")
     selected = nil

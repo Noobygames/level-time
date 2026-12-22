@@ -175,7 +175,9 @@ function Instances.ResetCurrent()
   run.startedAt = time()
   run.level = ns.level
   run.unconfirmed = nil
+  if run.bosses then run.resetBosses = (run.resetBosses and run.resetBosses .. "," or "") .. run.bosses end
   run.bosses, run.splits, run.rares, run.groupSize, run.moveAt = nil, nil, nil, nil, nil
+  run.wingClosed = nil
   run.recapPlayers, run.recapMobs = nil, nil
   run.meterFrom = ns.RunMeter and ns.RunMeter.LatestSessionID()
   Instances.NoteGroupSize(run)
@@ -223,9 +225,12 @@ local function mergePrevious(run, previous)
   end
 end
 
-InstanceCopy.OnEnter(function(name, instanceType, isNew)
+-- sameCopy: als Geist oder nach /reload zurück, sicher dieselbe Kopie (auch bei anders gemeldeter Schwierigkeit)
+InstanceCopy.OnEnter(function(name, instanceType, isNew, sameCopy)
   local run = currentRun()
-  if run and run.name == name and not isNew then
+  local difficultyID
+  if not sameCopy then difficultyID = select(2, currentIds()) end
+  if run and run.name == name and not isNew and Journal.SameDifficulty(run.difficultyID, difficultyID) then
     ns.Debug("instances", "run continues: %s, clock was running %s, ghost %s", name, runningSince ~= nil,
       UnitIsDeadOrGhost("player"))
     -- Als Geist zurück zur Leiche läuft die Uhr schon: sicher dieselbe Kopie. Ohne zoneUID bestätigt nichts, dann
@@ -237,7 +242,7 @@ InstanceCopy.OnEnter(function(name, instanceType, isNew)
     ns.Debug("instances", "new run: %s (open run %s, guessed new %s, ghost %s)", name, run and run.name, isNew,
       UnitIsDeadOrGhost("player"))
     -- Dieselbe Kopie nach kurzem Abstecher in eine andere Instanz: deren Teil steht noch als letzter Eintrag im Journal
-    local previous = not isNew and Journal.TakeLastInstanceRun(name) or nil
+    local previous = not isNew and Journal.TakeLastInstanceRun(name, difficultyID) or nil
     finish()
     ns.character.currentRun = newRun(name, instanceType, time(), ns.level)
     if previous then mergePrevious(currentRun(), previous) end
@@ -294,7 +299,7 @@ InstanceCopy.OnCorrected(function(name, instanceType, isNew)
     ns.character.currentRun = fresh
     resume()
   else
-    local previous = Journal.TakeLastInstanceRun(name)
+    local previous = Journal.TakeLastInstanceRun(name, run.difficultyID)
     if not previous then return end
     mergePrevious(run, previous)
   end

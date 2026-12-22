@@ -89,6 +89,8 @@ X.OnLogin(function() C_Timer.NewTicker(OUTDOOR_SECONDS, function() X.SafeCall(sa
 X.On("PLAYER_ENTERING_WORLD", onWorld)
 X.On("ZONE_CHANGED_NEW_AREA", onWorld)
 
+local targetNpc  -- NPC-ID des aktuellen Ziels
+
 X.On("ENCOUNTER_START", function(encounterID, name)
   encounterID = X.Readable(encounterID)
   if type(encounterID) ~= "number" or not X.db or not currentInstance then return end
@@ -98,12 +100,13 @@ X.On("ENCOUNTER_START", function(encounterID, name)
   record.encounters[encounterID] = stored
   X.SetName(stored, name)
   encounter = { id = encounterID, npcs = {} }
+  -- Der Boss ist meist schon vor dem Pull im Ziel (im Kampf ist die GUID auf Forever geheim); Leichen zählen nicht
+  if targetNpc and X.Readable(UnitIsDead("target")) ~= true then encounter.npcs[targetNpc] = true end
 end)
 
 X.On("PLAYER_TARGET_CHANGED", function()
-  if not encounter then return end
-  local npcID = X.Units.Observe("target")
-  if npcID then encounter.npcs[npcID] = true end
+  targetNpc = X.Units.Observe("target")  -- nil ohne lesbares NPC-Ziel
+  if encounter and targetNpc then encounter.npcs[targetNpc] = true end
 end)
 
 X.On("ENCOUNTER_END", function(encounterID, _, _, _, success)

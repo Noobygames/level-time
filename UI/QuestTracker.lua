@@ -32,7 +32,10 @@ end
 -- Logindizes, die der Blizzard-Tracker zeigt
 local function watchedIndexes()
   local watched = {}
-  for slot = 1, (GetNumQuestWatches()) or 0 do watched[GetQuestIndexForWatch(slot)] = true end
+  for slot = 1, (GetNumQuestWatches()) or 0 do
+    local index = GetQuestIndexForWatch(slot)  -- nil für einen Platz ohne Quest (auch Blizzard prüft das)
+    if index then watched[index] = true end
+  end
   return watched
 end
 

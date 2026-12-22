@@ -110,12 +110,13 @@ end
 
 -- Tempo (Yards je Sekunde) aus allen Strecken mit gelernter Periode (ganzer Rundkurs) oder gemessener Fahrzeit
 -- (Anleger zu Anleger, Roadmap 482) oder nil
-function TransportPaths.Speed()
+local function speedsOf(withForeign)
   local speeds = {}
   for _, route in pairs(ns.Transports.Data().routes) do
-    local match = (route.period or route.rideTime) and TransportPaths.Match(route)
+    local period = (withForeign or not ns.Transports.IsForeign(route)) and route.period or nil
+    local match = (period or route.rideTime) and TransportPaths.Match(route)
     if match then
-      local seconds, yards, waits = route.period, loop(match.stops)
+      local seconds, yards, waits = period, loop(match.stops)
       if not seconds then
         seconds = route.rideTime
         yards, waits = between(match.stops, match.from, match.to)
@@ -123,7 +124,12 @@ function TransportPaths.Speed()
       if seconds > waits then speeds[#speeds + 1] = yards / (seconds - waits) end
     end
   end
-  return median(speeds)
+  return speeds
+end
+
+function TransportPaths.Speed()
+  -- Geteilte Perioden nur, wenn es nichts Eigenes gibt
+  return median(speedsOf(false)) or median(speedsOf(true))
 end
 
 -- Periode der Strecke aus Rundkurs und Tempo (Sekunden) oder nil

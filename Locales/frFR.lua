@@ -2821,7 +2821,7 @@ ns.locales.frFR = {
   BG_ALARM_SOUND_TOGGLE = "Son d'alarme",
   BG_ALARM_SOUND_TOGGLE_TIP = "Joue un son d'avertissement avec l'alarme. Désactivé : seulement la ligne de discussion et l'icône clignotante.",
   BG_ALARM_TOGGLE = "Alarme quand tes objectifs sont attaqués",
-  BG_ALARM_TOGGLE_TIP = "Avertit dans la vallée d'Alterac, le bassin d'Arathi et Darkspear Islands quand l'ennemi attaque une base, une tour ou un cimetière tenus par ton camp : ligne de discussion, son et icône clignotante sur la carte du champ de bataille. Sources : les annonces du champ de bataille et les icônes de la carte ; une même attaque ne déclenche qu'une fois.",
+  BG_ALARM_TOGGLE_TIP = "Avertit dans la vallée d'Alterac, le bassin d'Arathi et Darkspear Islands quand l'ennemi attaque une base, une tour ou un cimetière tenus par ton camp : son et icône clignotante sur la carte du champ de bataille. Sources : les annonces du champ de bataille et les icônes de la carte ; une même attaque ne déclenche qu'une fois.",
   BG_MAP_HUD_TOGGLE = "Carte de champ de bataille dédiée",
   BG_MAP_HUD_TOGGLE_TIP = "Affiche une petite carte déplaçable du champ de bataille avec les bases, tours et cimetières selon leur propriétaire, les porteurs de drapeau dans le goulet des Chanteguerres et, dans la vallée d'Alterac, le nombre de tours et de cimetières ainsi que la vie des généraux. La carte apparaît aussi dans l'aperçu Maj+Tab.",
   EDIT_FRAME_BATTLEGROUND_MAP = "Carte du champ de bataille",
@@ -2928,4 +2928,5 @@ ns.locales.frFR = {
   DUNGEON_WING_189_4 = "Monastère écarlate : Cathédrale",
   DUNGEON_WING_229_1 = "Pic Rochenoire (bas)",
   DUNGEON_WING_229_2 = "Pic Rochenoire (haut)",
+  SPLIT_MERGE_NO_ARCHIVE = "Fusion annulée : LevelTimer_Archive ne peut pas être chargé, les entrées archivées seraient perdues. Active l'addon et réessaie.",
 }

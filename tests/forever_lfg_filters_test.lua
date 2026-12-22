@@ -160,3 +160,9 @@ expect("Fenstertext aus eigenen Texten", addon.LFGWindow.Text("LFG_TITLE", "LFG_
 addon.Set("language", addon.AUTO_LANGUAGE)
 expect("wieder Client-Sprache", addon.SpeaksClientLanguage(), true)
 expect("keine Fehler (Sprache)", #wow.errors, 0)
+
+-- LT-811: Schlachtzug ohne Rollenzählung bleibt bei "Heiler frei", solange Plätze frei sind
+local healer = { openRoles = { HEALER = true }, hiddenClasses = {} }
+expect("Schlachtzug mit Platz",
+  addon.LFGFilters.Matches({ numMembers = 25, members = {}, open = { free = 15 } }, healer), true)
+expect("volle Gruppe", addon.LFGFilters.Matches({ numMembers = 40, members = {}, open = { free = 0 } }, healer), false)

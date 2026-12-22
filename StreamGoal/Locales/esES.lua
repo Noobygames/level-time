@@ -624,4 +624,6 @@ ns.AddLocale("esES", {
   SG_BINGO_CONFIRM_CLEAR = "¿Vaciar todas las casillas del cartón?",
   SG_CONFIRM_OVERWRITE_PACK = "¿Sobrescribir el paquete «%s»?",
   SG_ERR_PACK_EXISTS = "El paquete «%s» ya existe. Bórralo antes con /sg pack delete o sobrescríbelo en la ventana.",
+  SG_ERR_LEVEL_CAP = "El nivel máximo es %d.",
+  SG_ERR_SHARE_LONG = "Este objetivo es demasiado largo para compartirlo con el grupo. Acorta los textos o los puntos.",
 })

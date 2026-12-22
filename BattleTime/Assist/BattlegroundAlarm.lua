@@ -27,8 +27,7 @@ local alarmed = {}  -- [Name klein] = GetTime() des letzten Alarms
 local lastSoundAt = -THROTTLE_SECONDS
 
 local function ownFaction()
-  local faction = UnitFactionGroup and UnitFactionGroup("player")
-  if ns.IsSecret(faction) then return nil end
+  local faction = Status.Faction("player")
   return OTHER[faction] and faction or nil
 end
 

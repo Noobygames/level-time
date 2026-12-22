@@ -45,11 +45,12 @@ func isFullMap(row map[string]string) bool {
 
 // ParseMapCoords liest UiMap und UiMapAssignment. Karten ohne ganze Karten-Zuordnung oder mit leerem Bereich fehlen.
 func ParseMapCoords(build string, uiMap, assignment io.Reader) (*MapCoords, error) {
-	mapRows, err := readCSV(uiMap)
+	mapRows, err := readCSV(uiMap, "ID", "Type")
 	if err != nil {
 		return nil, fmt.Errorf("UiMap: %w", err)
 	}
-	rows, err := readCSV(assignment)
+	rows, err := readCSV(assignment, "UiMapID", "MapID", "OrderIndex", "UiMin_0", "UiMin_1", "UiMax_0", "UiMax_1",
+		"Region_0", "Region_1", "Region_3", "Region_4")
 	if err != nil {
 		return nil, fmt.Errorf("UiMapAssignment: %w", err)
 	}

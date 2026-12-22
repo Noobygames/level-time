@@ -385,8 +385,9 @@ func (w *wizard) printPlan(j job) {
 func (w *wizard) ask(prompt string) (string, error) {
 	w.printf("%s", prompt)
 	line, err := w.in.ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return "", err
+	// Ende der Eingabe ohne Antwort ist keine Zustimmung (Lauf ohne Terminal)
+	if err != nil && (!errors.Is(err, io.EOF) || line == "") {
+		return "", fmt.Errorf("Eingabe lesen (ohne Terminal -yes nutzen): %w", err)
 	}
 	return strings.TrimSpace(line), nil
 }

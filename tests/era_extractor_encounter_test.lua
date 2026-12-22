@@ -35,4 +35,17 @@ for _, line in ipairs(LevelTimerBossLog.lines) do
   if line:find('"k":"death"', 1, true) then death = line end
 end
 expectTrue("letzte Treffer", death:find('"amount":900', 1, true) ~= nil and death:find('"name":"melee"', 1, true) ~= nil)
+local function auras()
+  local found = {}
+  for _, line in ipairs(LevelTimerBossLog.lines) do
+    if line:find('"k":"aura"', 1, true) then found[#found + 1] = line end
+  end
+  return found
+end
+expectTrue("n steht in der Zeile der Welle", auras()[1]:find('"n":2', 1, true) ~= nil)
+-- neuer Versuch in derselben Sekunde: eigene Zeile, nichts wird in den alten gezählt
+wow.fire("ENCOUNTER_END", 100, "Boss", 1, 5, 0)
+wow.fire("ENCOUNTER_START", 100, "Boss", 1, 5)
+clog("SPELL_AURA_APPLIED", BOSS, PLAYER, 6306, "Gift")
+expectTrue("neuer Versuch zählt neu", #auras() == 2 and auras()[2]:find('"n":1', 1, true) ~= nil)
 expect("keine Lua-Fehler", #wow.errors, 0)

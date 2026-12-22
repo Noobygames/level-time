@@ -37,10 +37,10 @@ expect("zweite Axt noch offen", LootRolls.Get(10) ~= nil, true)
 -- Forever liest die Beute-Historie, bevor sie den Gewinner kennt; die Gewinnerzeile im Chat zählt trotzdem
 -- (vorher: "alle haben gepasst", obwohl alle gewählt hatten)
 local second = LootRolls.Get(10)
-wow.state.lootDrops = { ["100:4"] = { itemHyperlink = AXE, allPassed = false,
+wow.state.lootDrops = { ["100:32"] = { itemHyperlink = AXE, allPassed = false,
   rollInfos = { { playerName = "Grimbar", playerClass = "MAGE", state = 3, roll = 55 },
     { playerName = "Testchar", playerClass = "WARRIOR", state = 5 } } } }
-wow.fire("LOOT_HISTORY_UPDATE_DROP", 100, 4)
+wow.fire("LOOT_HISTORY_UPDATE_DROP", 100, 32)  -- lootListKey = Nummer im Chat-Link
 expect("Wahlen aus der Historie", second.choices.Grimbar, "greed")
 wow.fire("CHAT_MSG_LOOT", "|HlootHistory:32|h[Beute]|h: Grimbar hat gewonnen (Gier - 55): " .. AXE)
 expect("Gewinner aus der Chatzeile", second.winner, "Grimbar")

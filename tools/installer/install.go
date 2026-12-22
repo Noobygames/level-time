@@ -135,6 +135,10 @@ func BuildPlan(a *Addon, f Flavor) (*Plan, error) {
 }
 
 func (p *Plan) Apply(a *Addon) error {
+	if err := p.forgetHashes(a); err != nil {
+		return err
+	}
+
 	// .toc zuletzt: bricht das Kopieren ab, lädt das Spiel weiter die alte Dateiliste statt eines halben Addons
 	files := append([]FileAction{}, p.Files...)
 	sort.SliceStable(files, func(i, j int) bool { return !isToc(files[i].Path) && isToc(files[j].Path) })
@@ -181,6 +185,21 @@ func (p *Plan) Apply(a *Addon) error {
 		Migrations:  applied,
 		InstalledAt: time.Now(),
 	})
+}
+
+// forgetHashes: bricht das Kopieren ab, gelten die alten Hashes nicht mehr. Ohne sie vergleicht der nächste Lauf die
+// Inhalte; die neuen Dateinamen stehen mit drin, damit eine Rückkehr zur alten Version sie wieder entfernt.
+func (p *Plan) forgetHashes(a *Addon) error {
+	if p.Existing == nil {
+		return nil
+	}
+	m := *p.Existing
+	m.Hashes = nil
+	m.Files = append(append([]string{}, m.Files...), staleFiles(a.Files, m.Files)...)
+	if err := writeManifest(p.Target, &m); err != nil {
+		return fmt.Errorf("Manifest vor dem Kopieren schreiben: %w", err)
+	}
+	return nil
 }
 
 // RefreshManifest ergänzt die Hashes im Manifest einer unveränderten Installation, damit der nächste Lauf schnell ist
@@ -310,8 +329,9 @@ func readManifest(dir string) (*Manifest, error) {
 		return nil, err
 	}
 	var m Manifest
+	// Defekt (halb geschrieben) wie fehlend: die Installation wird dann wie eine manuelle übernommen
 	if err := json.Unmarshal(data, &m); err != nil {
-		return nil, fmt.Errorf("Manifest in %s defekt: %w", dir, err)
+		return nil, nil
 	}
 	return &m, nil
 }
@@ -321,5 +341,5 @@ func writeManifest(dir string, m *Manifest) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, manifestName), append(data, '\n'), 0o644)
+	return writeFileAtomic(filepath.Join(dir, manifestName), append(data, '\n'))
 }

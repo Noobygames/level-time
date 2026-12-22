@@ -33,7 +33,9 @@ local function append(attempt, kind, fields)
   fields.a = attempt.id
   fields.k = kind
   fields.dt = math.floor((GetTime() - attempt.start) * 100 + 0.5) / 100
-  store.lines[#store.lines + 1] = DebugLog.Encode(fields)
+  local line = DebugLog.Encode(fields)
+  store.lines[#store.lines + 1] = line
+  return line
 end
 
 local function attemptId(line)
@@ -100,7 +102,7 @@ end
 function BossLog.Fight() return fight end
 function BossLog.Ambient() return ambient end
 
--- Zeile in den Kampfversuch, sonst in den Rahmenversuch; false ohne Versuch oder wenn die Obergrenze erreicht ist
+-- Zeile in den Kampfversuch, sonst in den Rahmenversuch; liefert die Zeile, false ohne Versuch oder an der Obergrenze
 function BossLog.Add(kind, fields)
   local attempt = fight or ambient
   if not attempt then return false end
@@ -110,9 +112,35 @@ function BossLog.Add(kind, fields)
     return false
   end
   attempt.lines = attempt.lines + 1
-  append(attempt, kind, fields or {})
+  local line = append(attempt, kind, fields or {})
   trim()
-  return true
+  return line
+end
+
+-- Geschriebene Zeile nachträglich ändern (liegt fast immer ganz hinten)
+local function rewrite(entry)
+  if not entry.line then return end  -- an der Obergrenze verworfen
+  for i = #store.lines, 1, -1 do
+    if store.lines[i] == entry.line then
+      entry.line = DebugLog.Encode(entry.fields)
+      store.lines[i] = entry.line
+      return
+    end
+  end
+end
+
+-- Zeile mit "n": weitere Treffer desselben Schlüssels im selben Versuch innerhalb von window Sekunden zählen in ihr
+-- hoch; sofort geschrieben, damit die Anzahl weder am Versuchsende noch beim Logout verloren geht
+function BossLog.AddMerged(cache, key, window, kind, fields)
+  local attempt, now = fight or ambient, GetTime()
+  local last = cache[key]
+  if last and last.attempt == attempt and now - last.time < window then
+    last.fields.n = last.fields.n + 1
+    rewrite(last)
+    return
+  end
+  fields.n = 1
+  cache[key] = { attempt = attempt, time = now, fields = fields, line = BossLog.Add(kind, fields) }
 end
 
 -- Zähler im laufenden Versuch ohne Zeile (Plaketten kommen/gehen, Zauberereignisse je Einheitenart), steht in "end" unter counts
@@ -158,6 +186,12 @@ end
 function BossLog.Lines()
   return store and store.lines or {}
 end
+
+-- /reload und Logout: laufende Versuche abschließen, sonst fehlen Zähler, Verworfenes und Dauer
+X.On("PLAYER_LOGOUT", function()
+  BossLog.End("fight", { reason = "logout" })
+  BossLog.End("ambient", { reason = "logout" })
+end)
 
 X.OnLogin(function()
   LevelTimerBossLog = LevelTimerBossLog or {}

@@ -85,3 +85,12 @@ wow.state.bags = { [0] = {
 wow.fire("BAG_UPDATE_DELAYED")
 expect("keine Werkzeuge angeboten", #CheapestJunk.FindAll(), 0)
 expect("keine Fehler", #wow.errors, 0)
+
+-- LT-817: auch ohne Questkennzeichen bleibt, was ein Ziel einer Quest im Log verlangt
+wow.state.questLog = { { questID = 38, title = "Westfalleintopf",
+  objectives = { { text = "Murlocauge: 3/3", finished = true, type = "item" } } } }
+wow.state.sellPrices = { [730] = 1 }
+wow.state.bags = { [0] = { { itemID = 730, itemName = "Murlocauge", quality = 0, stackCount = 3 } } }
+wow.fire("QUEST_LOG_UPDATE")
+wow.fire("BAG_UPDATE_DELAYED")
+expect("Questbedarf nie anbieten", #CheapestJunk.FindAll(), 0)

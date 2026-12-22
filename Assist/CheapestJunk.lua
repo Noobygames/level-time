@@ -80,7 +80,8 @@ local function isCandidate(bag, slot, info)
   if ns.IsSecret(itemID) or ns.IsSecret(quality) or info.hasNoValue or info.isLocked then return false end
   if quality ~= POOR_QUALITY and not (quality == COMMON_QUALITY and isJunkClass(itemID)) then return false end
   local questInfo = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
-  return not (questInfo and questInfo.isQuestItem)
+  if questInfo and questInfo.isQuestItem then return false end
+  return not ns.QuestItemTooltip.IsNeededByLogQuest(itemID, info.itemName)
 end
 
 local function whiteLimit()

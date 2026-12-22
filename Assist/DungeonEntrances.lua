@@ -130,6 +130,20 @@ local function mapIDs()
   return entranceMapIDs
 end
 
+-- Geteilter Eingang (Schwarzfels: Spitze und Tiefen): jeder Klick zeigt die nächste Instanz mit offenen Quests
+local lastShown = {}  -- Instanzen am Punkt -> zuletzt gezeigte (PointsOn baut die Punkte jedes Mal neu)
+local function showQuests(point)
+  local place = table.concat(point.mapIDs, ",")
+  local count, last = #point.mapIDs, lastShown[place] or 0
+  for step = 1, count do
+    local index = (last + step - 1) % count + 1
+    if ns.DungeonQuestHints.ShowInstance(point.mapIDs[index]) then
+      lastShown[place] = index
+      return
+    end
+  end
+end
+
 local NO_POINTS = {}
 local function mapPoints(uiMapID)
   if ns.MapCompat.ShowsDungeonEntrances() then return NO_POINTS end
@@ -145,7 +159,7 @@ local layer = ns.MapPins.Create({
   revision = function() return ns.MapCompat.ShowsDungeonEntrances() end,
   onEnter = showTooltip,
   onClick = function(_, point, button)  -- Rechtsklick: offene Dungeonquests der Instanz
-    if button == "RightButton" and ns.DungeonQuests.IsAvailable() then ns.DungeonQuestHints.ShowInstance(point.mapIDs[1]) end
+    if button == "RightButton" and ns.DungeonQuests.IsAvailable() then showQuests(point) end
   end,
   mapIDs = mapIDs,
 })

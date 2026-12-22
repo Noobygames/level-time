@@ -56,7 +56,6 @@ local barFrame, toggleButton
 local isExpanded = false
 local originalStates = {}
 local collectedButtons = {}
-local pendingCollect = false
 local pendingRestore = false
 
 local function inCombat()
@@ -352,7 +351,6 @@ local function doCollect()
         scale = child.GetScale and child:GetScale() or 1,
         strata = child.GetFrameStrata and child:GetFrameStrata() or "MEDIUM",
         level = child.GetFrameLevel and child:GetFrameLevel() or 1,
-        shown = child.IsShown and child:IsShown() or false,
         alpha = child.GetAlpha and child:GetAlpha() or 1,
       }
       table.insert(collectedButtons, child)
@@ -372,10 +370,7 @@ local function doCollect()
 end
 
 function MinimapBar.Collect()
-  if inCombat() then
-    pendingCollect = true
-    return
-  end
+  if inCombat() then return end
   doCollect()
 end
 
@@ -391,13 +386,6 @@ local function doRestoreAll()
       end
       if child.SetScale then child:SetScale(saved.scale) end
       setLayer(child, saved.strata, saved.level)
-      if child.SetShown then
-        child:SetShown(saved.shown)
-      elseif saved.shown then
-        child:Show()
-      else
-        child:Hide()
-      end
       if child.SetAlpha and saved.alpha then
         settingAlpha = true
         child:SetAlpha(saved.alpha)
@@ -460,13 +448,13 @@ function MinimapBar.ToggleButton()
 end
 
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
-  if pendingRestore then
-    pendingRestore = false
-    MinimapBar.RestoreAll()
-  elseif pendingCollect or (ns.db and ns.db.minimapButtonBar) then
-    pendingCollect = false
+  -- nach dem Kampf zählt die Einstellung jetzt, nicht der letzte Umschaltversuch
+  if ns.db and ns.db.minimapButtonBar then
     MinimapBar.Collect()
+  elseif pendingRestore then
+    MinimapBar.RestoreAll()
   end
+  pendingRestore = false
 end)
 
 ns.RegisterEvent("ADDON_LOADED", function()

@@ -134,8 +134,10 @@ local function currentAndBest()
   local records = ns.History.GetInstanceLog(ns.characterKey)
   local record = records[1]
   if not (record and record.isCurrent) then return nil end
-  -- Bosse im Schlüssel: der erste Kill legt den Flügel fest und damit den Vergleichslauf
-  local key = record.time .. "#" .. (record.bosses or "") .. "#" .. ns.Journal.Revision("instanceLog")
+  -- Bosse, Flügel-Hinweis und Schwierigkeit im Schlüssel: sie legen den Vergleichslauf fest und stehen teils erst
+  -- nach dem Betreten fest
+  local key = record.time .. "#" .. (record.bosses or "") .. "#" .. tostring(record.difficultyID) .. "#"
+    .. tostring(record.wing) .. "#" .. ns.Journal.Revision("instanceLog")
   if cachedBest.key ~= key then
     cachedBest.key, cachedBest.record = key, InstanceRuns.Reference(records, 1, InstanceRuns.BEST)
   end

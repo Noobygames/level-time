@@ -230,10 +230,15 @@ local function setHolderAlpha(slot, shown)
   if pcall(slot.holder.SetAlpha, slot.holder, shown and 1 or 0) then slot.holderShown = shown end
 end
 
+-- Zaubername, auf dessen Knöpfen die Regel leuchten soll; nil, wenn Hauptschalter oder Regel aus ist
+local function wantedName(rule)
+  return ns.db.actionGlow and Rules.IsEnabled(rule) and targetName(rule) or nil
+end
+
 -- Ohne Sperre: Knöpfe suchen, Halter und Lua-Leuchten zuordnen, fehlende Container bauen
 local function assign(entry)
-  -- Hauptschalter actionGlow aus: keine Knöpfe, vorhandene Halter blenden sich wie bei einer abgeschalteten Regel aus
-  local name = ns.db.actionGlow and Rules.IsEnabled(entry.rule) and targetName(entry.rule)
+  -- ohne Namen: keine Knöpfe, vorhandene Halter blenden sich aus
+  local name = wantedName(entry.rule)
   local buttons = name and findButtons(name) or {}
   for index, button in ipairs(buttons) do
     local slot = entry.slots[index]
@@ -266,7 +271,7 @@ end
 
 -- Im Kampf: vorhandene Halter auf die neuen Knöpfe versetzen (geschützt, gezählt für LT754.glow.combatReanchor)
 local function reanchorInCombat(entry)
-  local name = Rules.IsEnabled(entry.rule) and targetName(entry.rule)
+  local name = wantedName(entry.rule)
   local buttons = name and findButtons(name) or {}
   for index, slot in ipairs(entry.slots) do
     local button = buttons[index]
@@ -289,6 +294,15 @@ end
 ---------------------------------------------------------------------------
 -- Ablauf
 ---------------------------------------------------------------------------
+local function anySlot()
+  for _, entry in ipairs(entries) do
+    for _, slot in ipairs(entry.slots) do
+      if slot.button then return true end
+    end
+  end
+  return false
+end
+
 -- Einmal je Leisten-Ereignis; nach dem Kampf ordnet PLAYER_REGEN_ENABLED neu zu (dann auch neue Container)
 local function rebuild()
   dirty = false
@@ -302,7 +316,7 @@ function ActionGlow.Update()
   if #entries == 0 then return end
   if dirty then rebuild() end
   local restricted = Rules.Restricted()
-  local results = not restricted and Rules.Scan()
+  local results = not restricted and anySlot() and Rules.Scan()
   if not restricted then
     for _, entry in ipairs(entries) do refreshContainers(entry) end
     filterRevision = Rules.Revision()

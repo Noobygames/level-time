@@ -133,7 +133,14 @@ function Recurring.Check()
     end
   end
   for _, goal in ipairs(due) do
-    if goal.status == Goals.ACTIVE then Goals.Fail(goal, L.SG_FAIL_PERIOD) end
+    if goal.status == Goals.ACTIVE then
+      -- Regel ohne Level und Frist: bis zum Ende des Zeitraums durchgehalten ist ihr einziger Erfolg
+      if Goals.GetKind(goal.kind).deadlineSucceeds and not goal.params.level and not goal.deadline then
+        Goals.Complete(goal)
+      else
+        Goals.Fail(goal, L.SG_FAIL_PERIOD)
+      end
+    end
     renew(goal, Recurring.Key(goal.recur.period))
   end
 end

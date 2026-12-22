@@ -28,10 +28,10 @@ firstRow:GetScript("OnClick")(firstRow)
 expect("Empfängerfeld mit vollem Namen", SendMailNameEditBox:GetText(), "Jaina Prachtmeer")
 expect("keine Lua-Fehler", #wow.errors, 0)
 
--- Nachname ist kein Realm: Gruppennamen der Würfelanzeige ohne "-Menethil"
+-- Nachname ist kein Realm; die Würfelanzeige nennt wie die Beute-Historie des Clients Vor- und Nachnamen
 local name, realm = addon.Client.UnitNameAndRealm("player")
 expect("Name ohne Nachname", name, "Arthas")
 expect("kein Realm in Forever", realm, nil)
-expectTrue("Spieler in den Gruppennamen ohne Nachname", addon.LootRolls.GroupNames()[1] == "Arthas")
+expect("Spieler in den Gruppennamen mit Nachname", addon.LootRolls.GroupNames()[1], "Arthas Menethil")
 -- Forever hat Blizzards eigenen "Alle öffnen"-Knopf (OpenAllMail), unserer entsteht nicht
 expectTrue("kein eigener Alle-öffnen-Knopf in Forever", LevelTimerMailOpenAllButton == nil)

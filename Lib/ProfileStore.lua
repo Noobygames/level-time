@@ -10,11 +10,20 @@ ns.ProfileStore = ProfileStore
 
 local KIND = "profile"  -- Kennung im Serializer-Text
 -- Verwaltung der Profile selbst, gehört zu keinem Profil
--- Schalter, die ein importiertes Profil nicht einschalten darf (Datenschutz, Auto-Einladung, Sync mit Fremden)
+-- Schalter, die ein importiertes Profil nicht einschalten darf (Datenschutz, Auto-Einladung, Sync mit Fremden, alles,
+-- was ungefragt in Chats schreibt, Gildengeld ausgibt oder Anfragen anderer annimmt oder ablehnt). Eigenes Gold und
+-- eigene Gegenstände (Reparieren, Schrott verkaufen, Quests abgeben) gehören nicht dazu. false (aus) bleibt erhalten.
 local IMPORT_BLOCKED_KEYS = {
   inviteFromWhisper = true, friendRace = true, partyQuestSync = true, transportShare = true,
   -- wirken auf andere Spieler: Anfragen ablehnen/annehmen, Flüstertext an Fremde
   blockFriendRequests = true, acceptFriendInvites = true, declineSharedQuests = true, lfgWhisperTemplate = true,
+  declineTrades = true, declineGroupInvites = true, declineGuildInvites = true, declineDuels = true,
+  autoAcceptSummon = true, autoAcceptResurrect = true, autoAcceptShared = true,
+  friendlyCommunities = true,  -- erweitert, wem die Sozial-Funktionen vertrauen
+  -- Chat- und Addon-Nachrichten ohne "announce" im Namen
+  streamLink = true, streamLinkChannel = true, levelUpAnnounce = true,
+  bgShareQueueGuild = true, bgShareQueueFriends = true,
+  autoRepairGuild = true,  -- Gildenbank
 }
 local IMPORT_BLOCKED_PREFIX = "^announce"
 
@@ -216,9 +225,10 @@ function ProfileStore.New(host)
     local settings = host.sanitize(data.settings)
     for key in pairs(metaKeys) do settings[key] = nil end
     settings.streamBackup = nil  -- sonst würden beim Beenden des Stream-Modus gesperrte Schlüssel ungefiltert zurückgeschrieben
-    for key in pairs(settings) do
-      if IMPORT_BLOCKED_KEYS[key] or key:find(IMPORT_BLOCKED_PREFIX) then settings[key] = nil end
+    for key, value in pairs(settings) do
+      if value ~= false and IMPORT_BLOCKED_KEYS[key] or value ~= false and key:find(IMPORT_BLOCKED_PREFIX) then settings[key] = nil end
     end
+    settings.transportShare = false  -- Standard ist an: ohne Wert teilte das Profil Schiffszeiten mit Gruppe und Gilde
     profiles()[name] = settings
     return name
   end

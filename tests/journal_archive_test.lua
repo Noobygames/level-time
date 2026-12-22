@@ -86,13 +86,13 @@ end
 expect("gleiche Liste ohne Änderung", Journal.GetEntries(MAIN, "killLog"), kills)
 
 -- Historie und Auswertung sehen die ganze Reise
-expect("Historie neueste zuerst", History.GetKillLog(MAIN)[1].name, "Wolf " .. mainCount)
-expect("Historie alle", #History.GetKillLog(MAIN), mainCount)
-expect("Twink-Historie", #History.GetKillLog(ALT), Archive.KEEP_RECENT + 50)
+expect("Historie: neuester zuletzt", kills[#kills].name, "Wolf " .. mainCount)
+expect("Twink-Historie", #Journal.GetEntries(ALT, "killLog"), Archive.KEEP_RECENT + 50)
 expect("Instanz-Läufe vollständig", #History.GetInstanceLog(ALT), Archive.KEEP_RECENT + 50)
 local revision = Journal.Revision()
 Journal.AddKill(Journal.PVE, "Wolf neu")
-expect("neuer Kill sichtbar", History.GetKillLog(MAIN)[1].name, "Wolf neu")
+local all = Journal.GetEntries(MAIN, "killLog")
+expect("neuer Kill sichtbar", all[#all].name, "Wolf neu")
 expectTrue("Stand ändert sich", Journal.Revision() ~= revision)
 expectTrue("Auswertung über alles", Analysis.TopKills(MAIN) ~= nil)
 

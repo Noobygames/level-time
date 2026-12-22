@@ -74,8 +74,8 @@ expectTrue("Vorhersage nach einer Fahrt", Transports.SecondsToDeparture(route) ~
 ride(first + 12 * 300, 104)
 expect("Periode aus weit auseinanderliegenden Fahrten", route.period, 300)
 -- Zu viele Zyklen für eine geschätzte Periode: mehrdeutig, keine Periode
-expect("Schätzung zählt keine 40 Zyklen", Transports.EstimatePeriod({ 0, 40 * 300 }, estimate,
-  Transports.MAX_ESTIMATE_CYCLES), nil)
+expect("Schätzung zählt keine 40 Zyklen", select(3, Transports.EstimatePeriod({ 0, 40 * 300 }, estimate,
+  estimate * Transports.PERIOD_TOLERANCE)), false)
 expectNear("Tempo aus der Periode", Paths.Speed(), SPEED, 0.001)
 route.period, route.rideTime = nil, nil
 expect("ohne Periode und Fahrzeit kein Tempo", Paths.Speed(), nil)

@@ -24,7 +24,7 @@ type NodeNames map[string]map[int]string
 
 // ParseNodeNames liest TaxiNodes einer Sprache: nodeID -> Name (leere Namen fehlen).
 func ParseNodeNames(r io.Reader) (map[int]string, error) {
-	rows, err := readCSV(r)
+	rows, err := readCSV(r, "ID", "Name_lang")
 	if err != nil {
 		return nil, fmt.Errorf("TaxiNodes: %w", err)
 	}

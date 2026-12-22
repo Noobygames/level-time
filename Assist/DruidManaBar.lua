@@ -41,6 +41,7 @@ local function readable(...)
 end
 
 local function create()
+  if bar then return end
   bar = CreateFrame("StatusBar", ns.GlobalName("DruidManaBar"), PlayerFrame)
   bar:SetHeight(HEIGHT)
   bar:SetPoint("TOPLEFT", PlayerFrameManaBar, "BOTTOMLEFT", 0, -GAP)

@@ -73,3 +73,7 @@ for i = 1, 15 do
   Journal.AddKill(Journal.PVE, "Gegner " .. i)
 end
 expect("Top 10", #Analysis.TopKills(key), 10)
+
+-- LT-820: Die Rangliste nennt alle Namen, auch wenn nur die ersten zehn als Balken stehen
+for i = 1, 12 do Journal.AddKill(Journal.PVE, "Name " .. i) end
+expectTrue("Zahl aller Namen", Analysis.TopKills(key).total > 10)

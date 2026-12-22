@@ -197,6 +197,14 @@ function Elements:Row(index)
     end
     return row
   end
+  -- Lücken (Kacheln brauchen nur die Zeile im Kopfblock) lassen die Länge der Liste undefiniert: davor auffüllen
+  for i = 1, index - 1 do
+    if not self.rows[i] then
+      local filler = self:Row(i)
+      filler.label:Hide()
+      filler.value:Hide()
+    end
+  end
   row = {
     label = self.window:CreateFontString(nil, "OVERLAY", self.labelFont),
     value = self.window:CreateFontString(nil, "OVERLAY", self.valueFont),

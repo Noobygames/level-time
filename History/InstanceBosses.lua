@@ -183,6 +183,16 @@ function InstanceBosses.IsEndBoss(record, encounterID)
   return false
 end
 
+-- Endboss des Flügels, der für den Lauf zählt (ohne Flügel: der Endboss)? Ein zweiter Flügel in derselben Kopie ändert
+-- weder Zeit noch Abschluss
+function InstanceBosses.CompletesRun(record, encounterID)
+  if not InstanceBosses.IsEndBoss(record, encounterID) then return false end
+  for _, id in ipairs(InstanceBosses.RunList(record) or {}) do
+    if id == encounterID then return true end
+  end
+  return false
+end
+
 -- Besiegte Rare ohne Encounter eines Laufs oder Journal-Eintrags in Kill-Reihenfolge: { { npcID, seconds, name } };
 -- seconds ab dem ersten Kampf (moveAt, Instances.lua) wie die Splits
 function InstanceBosses.Rares(record)
@@ -254,11 +264,17 @@ local function countKilled(list, killed)
 end
 
 -- Flügel eines Laufs: Index des Flügels, dessen Endboss fiel, sonst des Flügels mit den meisten Kills (Rar-Bosse
--- zählen hier mit, z.B. Postmeister Malown); nil ohne Flügel oder ohne Kill darin
+-- zählen hier mit, z.B. Postmeister Malown); nil ohne Flügel oder ohne Kill darin. Zwei Flügel in einer Kopie: der
+-- zuerst beendete zählt, damit Flügel und Zeit zusammengehören (record.bosses steht in Kill-Reihenfolge)
 local function wingIndex(record, killed)
+  local wings = wingsOf(record.mapID) or {}
+  for id in string.gmatch(record.bosses or "", "%d+") do
+    for index, wing in ipairs(wings) do
+      if wing[#wing] == tonumber(id) then return index end
+    end
+  end
   local bestIndex, bestDone = nil, 0
-  for index, wing in ipairs(wingsOf(record.mapID) or {}) do
-    if killed[wing[#wing]] then return index end
+  for index, wing in ipairs(wings) do
     local done = 0
     for _, id in ipairs(wing) do
       if killed[id] then done = done + 1 end
@@ -344,14 +360,18 @@ local function recordKill(id, source)
     ns.InstanceCopy.ReportNewCopy()
     run = ns.Instances.GetCurrentRun()
   end
+  -- ein Kill-Ereignis (nicht die Leiche) eines vor dem Zurücksetzen gefallenen Bosses: neue Kopie, Sperre aufheben
+  if source ~= "unit" and InstanceBosses.Killed({ bosses = run.resetBosses })[id] then run.resetBosses = nil end
   if InstanceBosses.Killed(run)[id] then return false end
+  -- vor einem Zurücksetzen gefallen: die Leiche ist noch zu sehen, das ist kein neuer Kill
+  if source == "unit" and InstanceBosses.Killed({ bosses = run.resetBosses })[id] then return false end
   sources.counted[#sources.counted + 1] = id .. ":" .. source
   run.bosses = run.bosses and (run.bosses .. SEPARATOR .. id) or tostring(id)
   local split = tostring(math.floor(ns.Instances.GetRunSeconds(run)))
   run.splits = run.splits and (run.splits .. SEPARATOR .. split) or split
   ns.Instances.NoteGroupSize(run)
   ns.Debug("instances", "boss killed (%s): %s, bosses %s", source, id, run.bosses)
-  if InstanceBosses.IsEndBoss(run, id) then
+  if InstanceBosses.CompletesRun(run, id) then
     ns.InstanceCopy.MarkCompleted()
     ns.Debug("instances", "dungeon completed: %s, bosses %s", run.name, InstanceBosses.ProgressText(run))
     local text = string.format(L.INSTANCE_COMPLETED, run.name or "?",

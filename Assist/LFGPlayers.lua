@@ -1,6 +1,8 @@
 -- Mitspieler-Gedächtnis der Gruppensuche (LT-392; nur WoW Forever): letzte Mitspieler aus der Gruppenliste, eigene
 -- Bewertung (+/-) und Abbrecher (verließen die Gruppe, während man in einer Instanz war). Account-weit in
--- ns.db.lfgPlayers, Schlüssel = kleingeschriebener Name ohne Realm. Je Mitspieler zuletzt gesehen: Klasse (UnitClass),
+-- ns.db.lfgPlayers, Schlüssel = kleingeschriebener Name ohne Realm
+-- ("Vorname Nachname" wie in der Gruppensuche; alte Einträge nur mit Vornamen laufen aus). Je Mitspieler zuletzt
+-- gesehen: Klasse (UnitClass),
 -- Stufe, Rolle (UnitGroupRolesAssigned, "NONE" behält die alte) und der letzte gemeinsame Dungeon/Schlachtzug
 -- (GetInstanceInfo, auch beim Betreten über PLAYER_ENTERING_WORLD).
 -- shortcut: Realm wird ignoriert (gleichnamige Spieler anderer Realms teilen sich einen Eintrag), Notiz fehlt noch.
@@ -87,7 +89,7 @@ local function readRoster()
     local unit = prefix .. index
     -- raid1..N enthält einen selbst, party1..N nicht
     if not (prefix == "raid" and UnitIsUnit(unit, "player") == true) then
-      local name = UnitName(unit)
+      local name = ns.Client.FullName(unit)
       rosterReads = rosterReads + 1
       if ns.IsSecret(name) then
         rosterSecret = rosterSecret + 1
@@ -115,14 +117,15 @@ local function onRosterUpdate()
     if incomplete and not current[key] then
       current[key] = name  -- unvollständige Liste: niemanden als Abbrecher zählen
     elseif not current[key] then
-      if voteTargets[key] then
+      local first = key:match("^(%S+)") or key  -- die Abstimmung nennt evtl. nur den Vornamen
+      if voteTargets[key] or voteTargets[first] then
         ns.Debug("lfg", "player was voted out, not a leaver: %s", name)
       elseif inInstance then
         local entry = entryFor(name)
         entry.leaves = (entry.leaves or 0) + 1
         ns.Debug("lfg", "player left the group in an instance: %s", name)
       end
-      voteTargets[key] = nil
+      voteTargets[key], voteTargets[first] = nil, nil
     end
   end
   for key, name in pairs(current) do

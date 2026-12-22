@@ -72,6 +72,7 @@ addToggles({
 if ns.ChatFontSize.IsAvailable() then
   addSlider({
     label = "CHAT_FONT_SIZE",
+    setting = "chatFontSize",
     advanced = true,
     min = ns.ChatFontSize.MIN,
     max = ns.ChatFontSize.MAX,

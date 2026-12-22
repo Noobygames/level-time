@@ -1,6 +1,7 @@
 -- Changelog für Spieler: merkt sich account-weit die zuletzt gestartete Addon-Version (LevelTimerStatsDB.changelog =
--- { version, seen = Datum des neuesten gezeigten Tags }). Startet eine andere Version und gibt es Tage nach "seen",
--- erscheint das Fenster mit genau diesen Änderungen (Haken "Nicht mehr automatisch anzeigen" = changelogAutoShow aus).
+-- { version, seen = Datum des neuesten gezeigten Tags, seenCount = dessen Zeilenzahl }). Startet eine andere Version
+-- und gibt es Tage nach "seen" (oder neue Zeilen am Tag "seen" aus einem späteren Release desselben Tages), erscheint
+-- das Fenster mit genau diesen Änderungen (Haken "Nicht mehr automatisch anzeigen" = changelogAutoShow aus).
 -- /lt changelog und der Knopf in den Einstellungen zeigen immer die letzten RECENT_DAYS Tage.
 -- Beim allerersten Start kommt die Willkommenskarte; der Changelog gilt dann als gesehen.
 -- Inhalt: UI/ChangelogData.lua (ns.CHANGELOG). Je Tag eine einklappbare Überschrift (beim Öffnen nur der neueste Tag
@@ -48,18 +49,25 @@ local function visible(entry)
   return C_AddOns and C_AddOns.IsAddOnLoadable and C_AddOns.IsAddOnLoadable(entry.addon) or false
 end
 
-local function hasVisible(day)
+local function visibleCount(day)
+  local count = 0
   for _, entry in ipairs(day.entries) do
-    if visible(entry) then return true end
+    if visible(entry) then count = count + 1 end
   end
-  return false
+  return count
 end
 
--- Tage nach dem Datum "seen" (YYYY-MM-DD, Textvergleich reicht); nil = alle Tage
-function Changelog.DaysAfter(seen)
+local function hasVisible(day)
+  return visibleCount(day) > 0
+end
+
+-- Tage nach dem Datum "seen" (YYYY-MM-DD, Textvergleich reicht); nil = alle Tage. Der Tag "seen" selbst zählt, wenn
+-- er mehr Zeilen hat als seenCount (Stände ohne seenCount: gesehen)
+function Changelog.DaysAfter(seen, seenCount)
   local days = {}
   for _, day in ipairs(ns.CHANGELOG) do
-    if (not seen or day.date > seen) and hasVisible(day) then days[#days + 1] = day end
+    local grown = seenCount and day.date == seen and visibleCount(day) > seenCount
+    if (not seen or day.date > seen or grown) and hasVisible(day) then days[#days + 1] = day end
   end
   return days
 end
@@ -254,12 +262,14 @@ end)
 ns.OnLogin(function()
   LevelTimerStatsDB.changelog = LevelTimerStatsDB.changelog or {}
   local store = LevelTimerStatsDB.changelog
-  local version, newest = Changelog.Version(), ns.CHANGELOG[1] and ns.CHANGELOG[1].date
+  local latest = ns.CHANGELOG[1]
+  local version, newest = Changelog.Version(), latest and latest.date
   local changed = version ~= store.version
-  local unseen = Changelog.DaysAfter(store.seen)
+  local unseen = Changelog.DaysAfter(store.seen, store.seenCount)
   ns.Debug("changelog", "version %s, last %s, unseen days %s", version, store.version, #unseen)
   if changed and not ns.Database.IsFirstStart() and ns.db.changelogAutoShow then
     if InCombatLockdown() then pendingDays = unseen else Changelog.Show(unseen) end
   end
   store.version, store.seen = version, newest or store.seen
+  store.seenCount = latest and visibleCount(latest) or store.seenCount
 end)

@@ -46,6 +46,7 @@ Debug\ChecksUI.lua
 Debug\ChecksQuests.lua
 Debug\ChecksRuns.lua
 Debug\CheckReminders.lua
+Debug\ChecksAudit.lua
 Debug\AutoShaman.lua
 Debug\AutoBosses.lua
 Debug\AutoBattleground.lua

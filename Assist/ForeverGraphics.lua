@@ -95,6 +95,11 @@ local function wantedValues(db)
   return values
 end
 
+-- Will diese Seite die CVar gerade setzen? (ScreenEffects stellt sie dann nicht zurück, egal wer zuerst anwendet)
+function ForeverGraphics.Wants(name, db)
+  return ForeverGraphics.IsAvailable() and wantedValues(db)[name] ~= nil
+end
+
 -- Alle CVars, die diese Seite anfasst (zum Zurücksetzen, wenn aus, pausiert oder HDR aus)
 local function allCVarNames()
   local names = { SHARPEN_CVAR, ForeverGraphics.HDR.cvar }
@@ -136,10 +141,12 @@ ns.RegisterApply(function(db)
   if not ForeverGraphics.IsAvailable() then return end
   local wanted = wantedValues(db)
   for _, name in ipairs(allCVarNames()) do
-    if wanted[name] ~= nil then
-      ns.CVars.Override(name, wanted[name])
-    else
-      ns.CVars.Restore(name)
+    if not ns.ScreenEffects.Owns(name, db) then
+      if wanted[name] ~= nil then
+        ns.CVars.Override(name, wanted[name])
+      else
+        ns.CVars.Restore(name)
+      end
     end
   end
 end)

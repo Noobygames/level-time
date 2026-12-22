@@ -32,21 +32,31 @@ end
 -- { name, standing, value } einer Fraktion aus der Rufliste; nil, wenn sie dort nicht steht
 local function fromClassic(wanted)
   if not GetNumFactions or not GetFactionInfo then return nil end
+  local part
   for index = 1, GetNumFactions() do
     local name, _, standing, _, _, value, _, _, isHeader = GetFactionInfo(index)
-    if name and not isHeader and Kinds.Matches(name, wanted) then return { name = name, standing = standing, value = value } end
+    if name and not isHeader and Kinds.Matches(name, wanted) then
+      local found = { name = name, standing = standing, value = value }
+      if Kinds.SameName(name, wanted) then return found end
+      part = part or found
+    end
   end
+  return part
 end
 
 local function fromRetail(wanted)
   local reputation = C_Reputation
   if not reputation or not reputation.GetNumFactions or not reputation.GetFactionDataByIndex then return nil end
+  local part
   for index = 1, reputation.GetNumFactions() do
     local data = reputation.GetFactionDataByIndex(index)
     if data and not data.isHeader and Kinds.Matches(data.name, wanted) then
-      return { name = data.name, standing = data.reaction, value = data.currentStanding }
+      local found = { name = data.name, standing = data.reaction, value = data.currentStanding }
+      if Kinds.SameName(data.name, wanted) then return found end
+      part = part or found
     end
   end
+  return part
 end
 
 function Reputation.Find(wanted)
@@ -66,6 +76,7 @@ local function parseStanding(word)
 end
 
 Goals.RegisterKind("reputation", {
+  sharesProgress = function(params) return params.mode == "gain" end,
   label = "SG_KIND_REPUTATION",
   group = "progress",
   usage = "SG_USAGE_REPUTATION",
@@ -136,7 +147,9 @@ LT.RegisterEvent("CHAT_MSG_COMBAT_FACTION_CHANGE", function(message)
   local faction, amount = LT.Reputation.Parse(message)
   if not faction then return end
   Goals.Add("reputation", function(goal)
-    return goal.params.mode == "gain" and Kinds.Matches(faction, goal.params.faction)
+    if goal.params.mode ~= "gain" then return false end
+    local known = Reputation.Find(goal.params.faction)
+    return Kinds.MatchesResolved(faction, goal.params.faction, known and known.name)
   end, amount)
 end)
 

@@ -76,6 +76,7 @@ addSection("SECTION_SCREEN_BORDERS")
 addToggles({ toggle("SCREEN_BORDERS", "screenBorders") })
 addSlider({
   label = "SCREEN_BORDER_TOP",
+  setting = "screenBorderTop",
   advanced = true,
   min = 0,
   max = ns.ScreenBorders.MAX_SIZE,
@@ -87,6 +88,7 @@ addSlider({
 })
 addSlider({
   label = "SCREEN_BORDER_BOTTOM",
+  setting = "screenBorderBottom",
   advanced = true,
   min = 0,
   max = ns.ScreenBorders.MAX_SIZE,
@@ -98,6 +100,7 @@ addSlider({
 })
 addSlider({
   label = "SCREEN_BORDER_SIDES",
+  setting = "screenBorderSides",
   advanced = true,
   min = 0,
   max = ns.ScreenBorders.MAX_SIZE,
@@ -214,6 +217,7 @@ end
 addChooser({ label = "TOOLTIP_ANCHOR", setting = "tooltipAnchor", choices = tooltipAnchors, advanced = true })
 addSlider({
   label = "TOOLTIP_SCALE",
+  setting = "tooltipScale",
   advanced = true,
   min = toPercent(ns.Tooltip.MIN_SCALE),
   max = toPercent(ns.Tooltip.MAX_SCALE),

@@ -15,7 +15,8 @@
 --   GroupChat.NewAddonQueue(prefix, maxSize, debugArea)  gedrosseltes Senden von Addon-Nachrichten (der Aufrufer ruft
 --                             Flush im Takt über ns.Every): Push(message, chatType, target) hängt an (voll: die
 --                             älteste fällt weg), Flush(chatType) sendet die älteste (chatType für Einträge ohne
---                             eigenen Kanal; nichts bei Chat-Sperre), Last(), Size(), Clear()
+--                             eigenen Kanal; nichts bei Chat-Sperre; bei Drossel bleibt der Eintrag), Last(), Size(), Clear()
+--   GroupChat.ShouldRetry(result)  true, wenn SendAddonMessage mit diesem Ergebnis später erneut versucht werden soll
 --   GroupChat.IsOwnSender(sender)  true, wenn eine Addon-Nachricht vom eigenen Charakter stammt
 -- C_ChatInfo.SendChatMessage ersetzt seit 11.2 die globale Funktion; ältere Clients haben nur diese.
 LevelTimerCore.Define("GroupChat", function(_, ns)
@@ -69,6 +70,16 @@ LevelTimerCore.Define("GroupChat", function(_, ns)
     end)
   end
 
+  -- Enum.SendAddonMessageResult, bei denen dieselbe Nachricht später durchgeht: 3 AddonMessageThrottle,
+  -- 8 ChannelThrottle, 9 GeneralError, 11 AddOnMessageLockdown
+  local RETRY_RESULTS = { [3] = true, [8] = true, [9] = true, [11] = true }
+  local MAX_TRIES = 20
+
+  -- false: ältere Clients
+  function GroupChat.ShouldRetry(result)
+    return result == false or RETRY_RESULTS[result] == true
+  end
+
   function GroupChat.NewAddonQueue(prefix, maxSize, debugArea)
     local entries = {}
     local queue = {}
@@ -91,9 +102,12 @@ LevelTimerCore.Define("GroupChat", function(_, ns)
     function queue.Flush(chatType)
       local api = GroupChat.AddonApi()
       if not api or #entries == 0 or GroupChat.Locked() then return end
-      local entry = table.remove(entries, 1)
+      local entry = entries[1]
+      entry.tries = (entry.tries or 0) + 1
       ns.Debug(debugArea, "send %s to %s %s", entry.message, entry.chatType or chatType, entry.target or "")
-      api.SendAddonMessage(prefix, entry.message, entry.chatType or chatType, entry.target)
+      local result = api.SendAddonMessage(prefix, entry.message, entry.chatType or chatType, entry.target)
+      if GroupChat.ShouldRetry(result) and entry.tries < MAX_TRIES then return end
+      table.remove(entries, 1)
     end
 
     return queue
@@ -180,8 +194,8 @@ LevelTimerCore.Define("GroupChat", function(_, ns)
   function GroupChat.IsOwnSender(sender)
     if type(sender) ~= "string" then return false end
     local name, realm = sender:match("^([^-]+)-?(.*)$")
-    -- WoW Forever: Absender mit Nachname ("Vorname Nachname"), UnitName liefert nur den Vornamen
-    if name ~= UnitName("player") and (name or ""):match("^%S+") ~= UnitName("player") then return false end
+    -- WoW Forever: Absender mit Nachname ("Vorname Nachname"); ein anderer Spieler kann denselben Vornamen haben
+    if name ~= ns.Client.FullName("player") and name ~= UnitName("player") then return false end
     return realm == "" or realm == ownRealm()
   end
 end)

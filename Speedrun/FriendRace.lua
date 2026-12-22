@@ -215,8 +215,14 @@ end)
 if NotifyInspect then
   hooksecurefunc("NotifyInspect", function(unit)
     if not unit or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return end
-    local name = GetUnitName and GetUnitName(unit, true) or UnitName(unit)
-    if readable(name) then FriendRace.Request((name:gsub("%s", ""))) end
+    -- Forever: "Vorname Nachname" ist das Flüsterziel, sonst "Name-Realm" ohne Leerzeichen im Realm
+    if ns.Client.IsForever() then
+      local name = readable(ns.Client.FullName(unit))
+      if name then FriendRace.Request(name) end
+    else
+      local name = readable(GetUnitName and GetUnitName(unit, true) or UnitName(unit))
+      if name then FriendRace.Request((name:gsub("%s", ""))) end
+    end
   end)
 end
 

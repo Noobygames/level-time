@@ -107,3 +107,14 @@ func TestFailureWritesNothing(t *testing.T) {
 		t.Error("deDE wurde trotz Fehler geschrieben")
 	}
 }
+
+func TestSetKeyInTableArgument(t *testing.T) {
+	content := "ns.AddLocale(\"deDE\", {\n  A = \"eins\",\n})\n"
+	got, err := SetKey(content, "B", "zwei")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ns.AddLocale(\"deDE\", {\n  A = \"eins\",\n  B = \"zwei\",\n})\n"; got != want {
+		t.Errorf("got %q", got)
+	}
+}

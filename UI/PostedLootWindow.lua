@@ -22,7 +22,6 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 local card, buttons
 local previewing = false
-local dismissed  -- Eintrag, den man weggeklickt hat
 
 local function colored(color, text)
   return Theme.Hex(color) .. text .. "|r"
@@ -69,7 +68,7 @@ end
 local function current()
   local list = PostedLoot.All()
   local entry = PostedLoot.Active() or list[#list]
-  if not entry or entry == dismissed then return nil end
+  if not entry or entry.dismissed then return nil end
   local limit = PostedLoot.Active() == entry and PostedLoot.SHOW_SECONDS or PostedLoot.IDLE_SECONDS
   if GetTime() - entry.at > limit then return nil end
   return entry
@@ -93,7 +92,7 @@ function PostedLootWindow.Refresh()
     return
   end
   local isRequest = previewing or PostedLoot.Active() == entry
-  local body = isRequest and (PostedLootWindow.RollLines(entry, UnitName("player")) .. "\n") or ""
+  local body = isRequest and (PostedLootWindow.RollLines(entry, ns.Client.FullName("player")) .. "\n") or ""
   local history = historyLines(entry)
   if history ~= "" then body = body .. "\n" .. colored("muted", L.POSTED_LOOT_HISTORY) .. "\n" .. history end
   local note = entry.poster and string.format(L.POSTED_LOOT_BY, entry.poster) or ""
@@ -127,7 +126,8 @@ local function createButtons()
     previous = button
   end
   local close = ns.Widgets.CreateButton(frame, 70, BUTTON_HEIGHT, function()
-    dismissed = current()
+    local entry = current()
+    if entry then entry.dismissed = true end  -- eine neue Würfel-Aufforderung hebt das auf
     PostedLoot.CloseRequest()
     PostedLootWindow.Refresh()
   end)

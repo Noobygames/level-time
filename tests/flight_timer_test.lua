@@ -87,3 +87,19 @@ expect("aus: trotzdem gemessen", FlightTimer.Get("Ratschet, Brachland", "Donnerf
 fly(2)
 expect("Abbruch nicht gemerkt", FlightTimer.Get("Ratschet, Brachland", "Donnerfels, Mulgore"), 245)
 expect("keine Fehler", #wow.errors, 0)
+
+-- LT-817: vorzeitig gelandet (Knopf "Halt anfordern"): die kurze Zeit gehört nicht zur gewählten Strecke
+local storedBefore = FlightTimer.Get("Ratschet, Brachland", "Donnerfels, Mulgore")
+openTaxiMap()
+TakeTaxiNode(2)
+wow.state.onTaxi = true
+wow.advance(1)
+wow.update(1)
+TaxiRequestEarlyLanding()
+wow.advance(90)
+wow.state.onTaxi = false
+wow.fire("PLAYER_CONTROL_GAINED")
+expect("frühe Landung nicht gespeichert", FlightTimer.Get("Ratschet, Brachland", "Donnerfels, Mulgore"), storedBefore)
+fly(245)
+expect("danach wird wieder gemessen", FlightTimer.Get("Ratschet, Brachland", "Donnerfels, Mulgore"), 245)
+expect("keine Fehler", #wow.errors, 0)

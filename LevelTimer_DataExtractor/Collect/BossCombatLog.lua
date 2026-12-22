@@ -21,7 +21,7 @@ for event in pairs(AURAS) do WANTED[event] = true end
 for event in pairs(DAMAGE) do WANTED[event] = true end
 
 local hits, hitPlayers = {}, 0  -- Ziel-GUID des Spielers -> Liste der letzten Treffer
-local auraLast = {}              -- Zauber-ID -> { time, pending }
+local auraLast = {}              -- Zauber-ID -> letzte Zeile (BossLog.AddMerged)
 
 local function kindOf(guid)
   return X.ParseGuid(guid)
@@ -71,15 +71,8 @@ local function onEvent()
       BossLog.Add("cast", { ev = CASTS[subevent], npc = npc, spell = X.Readable(spellID), name = X.Readable(spellName) })
     end
   elseif AURAS[subevent] and fromNpc and destKind == "Player" then
-    local now = GetTime()
-    local last = auraLast[spellID]
-    if last and now - last.time < MERGE_SECONDS then
-      last.pending = last.pending + 1
-      return
-    end
-    auraLast[spellID] = { time = now, pending = 0 }
-    BossLog.Add("aura", { ev = AURAS[subevent], npc = sourceNpc, spell = X.Readable(spellID),
-      name = X.Readable(spellName), target = X.Readable(destName), n = 1 + (last and last.pending or 0) })
+    BossLog.AddMerged(auraLast, spellID, MERGE_SECONDS, "aura", { ev = AURAS[subevent], npc = sourceNpc,
+      spell = X.Readable(spellID), name = X.Readable(spellName), target = X.Readable(destName) })
   end
 end
 

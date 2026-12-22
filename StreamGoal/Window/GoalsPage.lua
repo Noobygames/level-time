@@ -444,7 +444,9 @@ function Manager.OpenRowMenu(row)
   table.insert(entries, { key = "cancel", text = L.SG_CANCEL })
   LT.Dropdown.Open(row.hover, { entries = entries, onPick = function(key)
     if key == "edit" then Manager.EditGoal(goal.id)
-    elseif key == "share" then ns.PartySync.ShareGoal(goal.id)
+    elseif key == "share" then
+      local ok, err = ns.PartySync.ShareGoal(goal.id)
+      if not ok then ns.Print(err) end
     elseif key == "cancel" then confirmCancel(Goals.Title(goal), goal.id) end
   end })
 end
@@ -494,7 +496,7 @@ end
 -- "#3  Text  (4 / 5)  noch 1:30"; ohne Zähler nur Nummer und Text
 local function activeLabel(goal)
   local label = string.format("#%d  %s", goal.id, Goals.Title(goal))
-  if goal.parentId then label = NESTED_PREFIX .. label end
+  if ns.Checklist.IsNested(goal) then label = NESTED_PREFIX .. label end
   if Goals.HasCount(goal) then label = string.format("%s  (%s)", label, Goals.CountText(goal)) end
   local left = ns.Deadlines.Text(goal)
   if left then label = label .. "  " .. left end

@@ -140,28 +140,26 @@ func parseLevels(rows []map[string]string, maps map[int]string) (levels map[int]
 // 5er-Dungeons (der Client führt dort die 10er-Werte der SoD-Schwierigkeit), ausgenommen die Blackrock Spire.
 // Zweiter Rückgabewert: LFG-Namen ohne zugeordnete Karte.
 func ParseInstances(build, flavor string, lfg, mapDifficulty, mapTable io.Reader) (*Instances, []string, error) {
-	mapRows, err := readCSV(mapTable)
+	mapRows, err := readCSV(mapTable, "ID", "MapName_lang", "InstanceType")
 	if err != nil {
 		return nil, nil, fmt.Errorf("Map: %w", err)
 	}
-	difficultyRows, err := readCSV(mapDifficulty)
+	difficultyRows, err := readCSV(mapDifficulty, "MapID", "DifficultyID", "ResetInterval", "MaxPlayers")
 	if err != nil {
 		return nil, nil, fmt.Errorf("MapDifficulty: %w", err)
 	}
-	lfgRows, err := readCSV(lfg)
+	lfgRows, err := readCSV(lfg, "Name_lang", "TypeID", "MapID")
 	if err != nil {
 		return nil, nil, fmt.Errorf("LFGDungeons: %w", err)
 	}
 	maps := instanceMaps(mapRows)
 	instances := &Instances{Build: build, Modes: parseModes(difficultyRows, maps), Levels: map[int][2]int{}}
 	var missing []string
-	if len(lfgRows) > 0 {
-		if _, hasLevels := lfgRows[0]["MinLevel"]; hasLevels {
-			var dungeons map[int]bool
-			instances.Levels, dungeons, missing = parseLevels(lfgRows, maps)
-			if flavor == "classic_era" {
-				fixEraDungeonSize(instances.Modes, dungeons)
-			}
+	if _, hasLevels := lfgRows[0]["MinLevel"]; hasLevels {
+		var dungeons map[int]bool
+		instances.Levels, dungeons, missing = parseLevels(lfgRows, maps)
+		if flavor == "classic_era" {
+			fixEraDungeonSize(instances.Modes, dungeons)
 		}
 	}
 	for id := range instances.Levels {

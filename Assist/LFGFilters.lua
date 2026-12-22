@@ -73,7 +73,8 @@ local function groupMatches(summary, filters)
   if anySet(filters.openRoles) then
     local open = false
     for role in pairs(filters.openRoles) do
-      open = open or (summary.open ~= nil and (summary.open[role] or 0) > 0)
+      -- ohne Rollenzählung (Schlachtzug) zählt jeder freie Platz
+      open = open or (summary.open ~= nil and (summary.open[role] or summary.open.free) > 0)
     end
     if not open then return false end
   end

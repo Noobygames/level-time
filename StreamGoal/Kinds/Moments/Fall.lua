@@ -47,6 +47,9 @@ function Fall.Check()
   fallingSince = nil
 end
 
+-- Ladebildschirm (Portal mitten im Sprung) ist keine Falldauer
+LT.RegisterEvent("PLAYER_ENTERING_WORLD", function() fallingSince = nil end)
+
 Moments.Register(MODE, {
   label = "SG_MOMENT_FALL",
   title = "SG_GOAL_MOMENT_FALL",

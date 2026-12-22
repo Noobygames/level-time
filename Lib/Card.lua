@@ -9,7 +9,7 @@
 --   timeText = erster Text der großen Zeile (optional); die Breite reicht für ihn und für eine zweistellige Zahl
 --   timeNote = kleine Zeile unter der großen Zahl (optional, z.B. Abstand zur Bestzeit)
 --   content = { frame = f, height = h } (optional): Fläche über die volle Kartenbreite unter Kopf (Symbol, Titel, Text,
---   Zahl) und über dem Balken, die der Aufrufer füllt (z.B. Tabellenzeilen); card.ContentWidth() = ihre Breite
+--   Zahl) und über dem Balken, die der Aufrufer füllt (z.B. Tabellenzeilen)
 --   card.SetTime("42 s"); card.SetFraction(0.7)
 -- card.frame ist der Rahmen (Position, Skalierung, Ein-/Ausblenden macht der Aufrufer); card.frame.title,
 -- .body, .time und .note sind die Textfelder, .icon das Symbol.
@@ -165,11 +165,6 @@ function Card.Create(name, options)
       total = total + CONTENT_GAP + contentHeight
     end
     frame:SetHeight(total + (hasTime and BAR_GAP + BAR_HEIGHT or 0))
-  end
-
-  -- Breite der Fläche für spec.content (Karte ohne Akzent und Ränder); ohne feste Breite die zuletzt berechnete
-  function card.ContentWidth()
-    return frame:GetWidth() - ACCENT_WIDTH - 2 * PADDING
   end
 
   -- spec = { color, icon (Pfad oder Spell-ID, optional), texture (Pfad oder Datei-ID, optional), title,

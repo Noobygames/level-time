@@ -59,3 +59,16 @@ wow.state.spellCooldowns = { [ARCANITE] = { wow.state.now, DAY } }
 wow.advance(60)
 wow.update(31)
 expect("ausgeschaltet: nichts gemerkt", addon.character.professionCooldowns.transmute, nil)
+
+-- LT-817: nach einem PC-Neustart liegt der Start eines laufenden Cooldowns um 2^32/1000 s zu hoch
+addon.Set("remindProfessionCooldowns", true)
+wow.state.itemCooldowns = {}
+addon.character.professionCooldowns.transmute = nil
+wow.state.spellCooldowns = { [ARCANITE] = { wow.state.now - 30000 + 2 ^ 32 / 1000, DAY } }
+PC.Check()
+expectNear("Bereit-Zeit trotz Überlauf", addon.character.professionCooldowns.transmute, time() + DAY - 30000, 2)
+-- unerklärlicher Wert: Gemerktes bleibt
+local kept = addon.character.professionCooldowns.transmute
+wow.state.spellCooldowns = { [ARCANITE] = { wow.state.now + 10 * DAY, DAY } }
+PC.Check()
+expect("unplausibel: unverändert", addon.character.professionCooldowns.transmute, kept)

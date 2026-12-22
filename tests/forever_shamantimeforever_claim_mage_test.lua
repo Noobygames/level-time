@@ -24,3 +24,6 @@ expect("für diesen Charakter ausgeschaltet", #wow.disabledAddOns, 1)
 expect("Addon", wow.disabledAddOns[1][1], "ShamanTimeForever")
 expect("Charakter = GUID", wow.disabledAddOns[1][2], UnitGUID("player"))
 expect("keine Fehler", #wow.errors, 0)
+
+expect("CT: Vorbereitungszeile", cooldownTime.PrepBar.State().shown, true)
+expect("STF: keine zweite Zeile", shamanTime.PrepBar.State().shown, false)

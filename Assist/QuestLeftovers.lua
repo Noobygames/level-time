@@ -115,11 +115,12 @@ end
 -- Questreste, die nicht mehr da sind (Markierungen bleiben, der Gegenstand kann wiederkommen)
 function QuestLeftovers.InBags()
   local list, marks = leftovers(), junkMarks()
-  local counts = {}
+  local counts, needed = {}, {}
   ns.Bags.ForEachItem(function(_, _, info)
     local itemID = readable(info.itemID)
     if itemID and (list[itemID] or marks[itemID]) then
       counts[itemID] = (counts[itemID] or 0) + (readable(info.stackCount) or 1)
+      needed[itemID] = ns.QuestItemTooltip.IsNeededByLogQuest(itemID, info.itemName)
     end
   end)
   local found = {}
@@ -127,14 +128,15 @@ function QuestLeftovers.InBags()
     if (ns.Reagents.IsClassReagent(itemID) or isTradeGood(itemID)) and not marks[itemID] then
       list[itemID] = nil  -- z. B. Fischöl (Schamanen-Reagenz) oder Seidenstoff aus einer Quest ist kein Rest
     elseif counts[itemID] then
+      -- Eine Quest im Log braucht ihn (wieder): nicht vorschlagen, aber gemerkt lassen
       local name = entry.name or ns.Items.GetName(itemID) or tostring(itemID)
-      table.insert(found, { itemID = itemID, name = name, count = counts[itemID] })
+      if not needed[itemID] then table.insert(found, { itemID = itemID, name = name, count = counts[itemID] }) end
     else
       list[itemID] = nil
     end
   end
   for itemID in pairs(marks) do
-    if counts[itemID] and not list[itemID] then
+    if counts[itemID] and not list[itemID] and not needed[itemID] then
       table.insert(found, { itemID = itemID, name = ns.Items.GetName(itemID) or tostring(itemID), count = counts[itemID] })
     end
   end
@@ -168,7 +170,7 @@ end
 -- gebraucht
 local function isDeletable(itemID, info)
   if not itemID or not (leftovers()[itemID] or junkMarks()[itemID]) or info.isLocked then return false end
-  if ns.QuestMobs.ForItem(itemID) then return false end
+  if ns.QuestItemTooltip.IsNeededByLogQuest(itemID, info.itemName) then return false end
   return info.hasNoValue == true or ns.Items.GetSellPrice(itemID) == 0
 end
 

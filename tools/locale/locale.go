@@ -99,7 +99,8 @@ func SetKey(content, key, text string) (string, error) {
 		}
 	}
 	for i := len(lines) - 1; i >= 0; i-- {
-		if strings.TrimSpace(lines[i]) == "}" {
+		// "})": Tabelle als Funktionsargument (StreamGoal)
+		if end := strings.TrimSpace(lines[i]); end == "}" || end == "})" {
 			lines = append(lines[:i], append([]string{line}, lines[i:]...)...)
 			return strings.Join(lines, "\n"), nil
 		}

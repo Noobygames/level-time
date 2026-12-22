@@ -113,9 +113,7 @@ local trimmed = Journal.GetEntries(key, "killLog")
 expectTrue("gekürzt: neue Liste", trimmed ~= entries)
 expect("gekürzt: Inhalt", trimmed[1].name, "Wolf 2")
 expect("alte Liste unverändert", #entries, 6)
-expect("History neueste zuerst", addon.History.GetKillLog(key)[1].name, "Eber")
 Journal.AddKill(Journal.PVE, "Bär")
-expect("History nach Anhängen", addon.History.GetKillLog(key)[1].name, "Bär")
 
 ---------------------------------------------------------------------------
 -- Kill-Tabelle: sortiert und gefiltert, neue Kills landen an der richtigen Stelle; Todesursache nachgetragen

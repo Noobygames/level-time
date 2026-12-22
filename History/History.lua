@@ -171,27 +171,6 @@ function History.GetMilestones(characterKey)
   return milestones
 end
 
--- Kills und Tode einzeln (Form siehe Journal.lua), neueste zuerst
-function History.GetKillLog(characterKey)
-  return journalNewestFirst(characterKey, "killLog")
-end
-
-function History.GetDeathLog(characterKey)
-  return journalNewestFirst(characterKey, "deathLog")
-end
-
-function History.GetQuestLog(characterKey)
-  return journalNewestFirst(characterKey, "questLog")
-end
-
-function History.GetLootLog(characterKey)
-  return journalNewestFirst(characterKey, "lootLog")
-end
-
-function History.GetNearDeathLog(characterKey)
-  return journalNewestFirst(characterKey, "nearDeathLog")
-end
-
 -- Liste mit freiem ersten Platz für den laufenden Lauf, je umgedrehtem Journal einmal gebaut (nicht jede Sekunde
 -- alle Läufe kopieren, Roadmap 213)
 local withCurrentRun = setmetatable({}, { __mode = "k" })

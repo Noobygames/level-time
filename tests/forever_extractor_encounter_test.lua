@@ -97,6 +97,7 @@ for _, line in ipairs(lines()) do
   mergedTick = mergedTick or (line:find('"k":"auraTick"', 1, true) and line:find('"n":2', 1, true)) ~= nil
 end
 expectTrue("geheime Gruppen-Auren als Zeitpunkt, je Sekunde zusammengefasst", count("auraTick") == 2 and mergedTick)
+expectTrue("Anzahl steht in der Zeile der Welle, nicht in der nächsten", find("auraTick"):find('"n":2', 1, true) ~= nil)
 
 -- Boss taucht ab, neue Einheiten
 wow.fire("UNIT_TARGETABLE_CHANGED", "boss1")

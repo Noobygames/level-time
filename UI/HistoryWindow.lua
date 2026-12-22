@@ -272,7 +272,8 @@ local confirmDelete = Widgets.ConfirmPopup(ns.PopupKey("DELETE_CHARACTER"), "DEL
   refresh()
 end)
 local confirmMerge = Widgets.ConfirmPopup(ns.PopupKey("MERGE_SPLIT_ENTRY"), "SPLIT_MERGE_CONFIRM", function(characterKey)
-  SplitEntry.Merge(characterKey)
+  -- Der Eintrag gibt es noch: abgelehnt, weil das Journal-Archiv nicht geladen werden kann
+  if not SplitEntry.Merge(characterKey) and SplitEntry.Find(characterKey) then ns.Print(L.SPLIT_MERGE_NO_ARCHIVE) end
   refresh()
 end)
 local confirmDiscard = Widgets.ConfirmPopup(ns.PopupKey("DISCARD_SPLIT_ENTRY"), "SPLIT_DISCARD_CONFIRM", function(characterKey)

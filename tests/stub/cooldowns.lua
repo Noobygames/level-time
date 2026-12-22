@@ -23,8 +23,12 @@ local function durationObject(remaining, total)
     if start == wow.SECRET or duration == wow.SECRET then return end
     self._total = duration
     self._remaining = duration > 0 and math.max(start + duration - GetTime(), 0) or 0
+    self._expires = duration > 0 and start + duration or nil
   end
-  function obj:EvaluateRemainingDuration(curve) return evaluate(curve, self._remaining) end
+  function obj:EvaluateRemainingDuration(curve)
+    -- wie im Spiel: Restzeit zum Zeitpunkt des Aufrufs
+    return evaluate(curve, self._expires and math.max(self._expires - GetTime(), 0) or self._remaining)
+  end
   function obj:EvaluateTotalDuration(curve) return evaluate(curve, self._total) end
   return obj
 end
@@ -97,6 +101,8 @@ CreateFrame = function(kind, name, parent, template)
     frame.SetCooldownFromDurationObject = function(self, obj) self._cdObject = obj end
     frame.Clear = function(self) self._cdObject, self._cdStart, self._cdDuration = nil, nil, nil end
     frame.SetCooldown = function(self, start, duration) self._cdStart, self._cdDuration = start, duration end
+    frame.SetHideCountdownNumbers = function(self, hide) self._hideNumbers = hide == true end
+    frame.GetHideCountdownNumbers = function(self) return self._hideNumbers == true end
   end
   return frame
 end

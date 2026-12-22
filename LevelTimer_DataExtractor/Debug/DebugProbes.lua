@@ -142,7 +142,7 @@ end
 -- 254: Inhalt des Beutefensters
 -- LT-740: letzter Bosskampf (ENCOUNTER_END), um Währungsbeute einem Boss zuzuordnen
 local lastEncounter
-X.On("ENCOUNTER_END", function(_, id, name, _, _, success)
+X.On("ENCOUNTER_END", function(id, name, _, _, success)
   lastEncounter = { id = X.Readable(id), name = X.Readable(name), success = X.Readable(success) }
 end)
 
@@ -150,8 +150,8 @@ local LOOT_SLOT_CURRENCY = 3
 
 -- LT-740: Währungsplatz im Beutefenster: alle Rückgaben von GetLootSlotInfo, Link, Quellen (GUID, Menge, NPC-ID)
 local function currencySlot(slot)
-  local info = { call("GetLootSlotInfo", slot) }
-  local sources = { call("GetLootSourceInfo", slot) }
+  local info = call("GetLootSlotInfo", slot)
+  local sources = { callValues("GetLootSourceInfo", slot) }
   local list = {}
   for index = 1, #sources, 2 do
     local guid = sources[index]
@@ -327,8 +327,6 @@ local EVENT_PROBES = {
     return { resting = IsResting(), bind = GetBindLocation and GetBindLocation(), zone = GetRealZoneText(),
       subzone = GetSubZoneText and GetSubZoneText() }
   end },
-  { event = "ADDON_ACTION_BLOCKED" },
-  { event = "ADDON_ACTION_FORBIDDEN" },
 }
 
 local function probeEvent(probe, ...)
@@ -604,7 +602,7 @@ local check = DebugLog.AddCheck
 
 -- 259/268/270: alle Quests mit Level, XP, Abgabebereitschaft und Quest-Item (Retail-API und alte API)
 local function questLog()
-  local count = call("C_QuestLog.GetNumQuestLogEntries")
+  local count = (callValues("C_QuestLog.GetNumQuestLogEntries"))
   if type(count) == "number" then
     return listOf(count, function(index)
       local info = call("C_QuestLog.GetInfo", index)
@@ -613,7 +611,7 @@ local function questLog()
         ready = call("C_QuestLog.ReadyForTurnIn", info.questID), item = (call("GetQuestLogSpecialItemInfo", index)) }
     end)
   end
-  return listOf(call("GetNumQuestLogEntries"), function(index)
+  return listOf((callValues("GetNumQuestLogEntries")), function(index)
     return { title = (call("GetQuestLogTitle", index)), item = (call("GetQuestLogSpecialItemInfo", index)) }
   end)
 end

@@ -52,6 +52,9 @@ local function addLevel(dst, src)
   dst.xp = math.max(dst.xp or 0, src.xp or 0)
   dst.counters = dst.counters or {}
   addNumbers(dst.counters, src.counters or {})
+  dst.partial = dst.partial or src.partial
+  dst.completedAt = dst.completedAt or src.completedAt
+  dst.totalPlayed = dst.totalPlayed or src.totalPlayed
 end
 
 -- Level des Doppel-Eintrags (abgeschlossene und laufendes) in das gleiche Level des echten Eintrags addieren
@@ -70,16 +73,102 @@ local function mergeLevels(target, split)
   if current and current.level and current.level > 0 then addToLevel(target, current.level, current) end
 end
 
-local function mergeSessions(target, split)
-  for _, session in ipairs(split.sessionHistory or {}) do table.insert(target.sessionHistory, session) end
-  table.sort(target.sessionHistory, function(a, b) return (a.startedAt or 0) < (b.startedAt or 0) end)
+-- Listen aneinanderhängen und nach field (Zeitpunkt) sortieren
+local function mergeList(target, split, key, field)
+  if not split[key] then return end
+  target[key] = target[key] or {}
+  for _, entry in ipairs(split[key]) do table.insert(target[key], entry) end
+  table.sort(target[key], function(a, b) return (a[field] or 0) < (b[field] or 0) end)
 end
 
--- Journal-Einträge des aufgehobenen Eintrags: Eingang plus Archiv unter seinem alten Schlüssel
+-- Laufende Session des Doppel-Eintrags ist vorbei: sie kommt in die Historie
+local function mergeSessions(target, split)
+  mergeList(target, split, "sessionHistory", "startedAt")
+  local session = split.currentSession
+  if session and session.startedAt and session.counters then
+    mergeList(target, { sessionHistory = { ns.Session.ToRecord(session) } }, "sessionHistory", "startedAt")
+  end
+end
+
+-- Schlüsselweise vereinigen; vorhandene Werte des echten Eintrags gewinnen
+local UNION_KEYS = {
+  "questStarts", "trackerCollapsed", "hiddenDungeonQuestHints", "hiddenDungeonQuests", "questLeftovers", "junkMarks",
+  "questSpecialItems", "questStartItems", "dungeonQuestZonesShown", "cvarOriginals", "chatColorOriginals",
+  "chatFontOriginals",
+}
+-- Zustände des laufenden Spiels bzw. eigens behandelte Daten: nicht als ganzer Wert übernehmen
+local NOT_COPIED = {
+  currentLevel = true, levelHistory = true, currentSession = true, currentRun = true, instanceVisits = true,
+  instanceLogout = true, battlegroundStart = true, ssfLeft = true, chatHistory = true, runCheck = true,
+  archivedKills = true,
+}
+
+-- Je Schlüssel der größere bzw. neuere Wert
+local function takeMax(target, split, key)
+  if split[key] then target[key] = math.max(target[key] or split[key], split[key]) end
+end
+
+local function mergeRecords(target, split)
+  for kind, record in pairs(split.critRecord or {}) do
+    target.critRecord = target.critRecord or {}
+    local old = target.critRecord[kind]
+    if not old or (record.amount or 0) > (old.amount or 0) then target.critRecord[kind] = record end
+  end
+  for faction, entry in pairs(split.reputationGains or {}) do
+    target.reputationGains = target.reputationGains or {}
+    local old = target.reputationGains[faction] or { amount = 0 }
+    old.amount = old.amount + (entry.amount or 0)
+    takeMax(old, entry, "last")
+    target.reputationGains[faction] = old
+  end
+  for key, readyAt in pairs(split.professionCooldowns or {}) do
+    target.professionCooldowns = target.professionCooldowns or {}
+    takeMax(target.professionCooldowns, { [key] = readyAt }, key)
+  end
+end
+
+-- Alles außerhalb von Leveln und Journalen. Was der echte Eintrag gar nicht hat, wird übernommen.
+local function mergeFields(target, split)
+  mergeSessions(target, split)
+  mergeList(target, split, "battlegrounds", "time")
+  mergeList(target, split, "customSplits", "time")
+  mergeRecords(target, split)
+  for _, key in ipairs({ "zoneStats", "dailyStats", "playHours" }) do
+    if split[key] then
+      target[key] = target[key] or {}
+      addNumbers(target[key], split[key])
+    end
+  end
+  for _, key in ipairs(UNION_KEYS) do
+    if split[key] then
+      target[key] = target[key] or {}
+      for innerKey, value in pairs(split[key]) do
+        if target[key][innerKey] == nil then target[key][innerKey] = value end
+      end
+    end
+  end
+  if split.ssfLogouts then target.ssfLogouts = (target.ssfLogouts or 0) + split.ssfLogouts end
+  for _, key in ipairs({ "lastDeathPlayed", "lastSeen", "played" }) do takeMax(target, split, key) end
+  if split.runCategory then target.runCategory = ns.RunCategory.Worse(target.runCategory, split.runCategory) end
+  for key, value in pairs(split) do
+    -- Journale kommen erst danach über Journal.MergeEntries, sonst lägen sie doppelt im Ziel
+    if target[key] == nil and not NOT_COPIED[key] and not ns.Journal.LOGS[key] then target[key] = value end
+  end
+  target.runCheck = nil  -- Level-Zeiten haben sich geändert: die Prüfkette beginnt beim nächsten Login neu
+end
+
+-- Journal-Einträge des aufgehobenen Eintrags: Archiv unter seinem alten Schlüssel (nur, wenn dort nicht inzwischen
+-- ein anderer Charakter liegt), Eingang und sein offener Instanz-Lauf
 local function entriesOf(split, logName)
   local all = {}
-  for _, entry in ipairs(ns.JournalArchive.Entries(splitKey(split), logName)) do all[#all + 1] = entry end
+  local key = splitKey(split)
+  if stats().characters[key] == nil then
+    for _, entry in ipairs(ns.JournalArchive.Entries(key, logName)) do all[#all + 1] = entry end
+  end
   for _, entry in ipairs(split[logName] or {}) do all[#all + 1] = entry end
+  if logName == "instanceLog" and split.currentRun and split.currentRun.startedAt then
+    all[#all + 1] = ns.Journal.InstanceEntry(split.currentRun)
+  end
   return all
 end
 
@@ -93,18 +182,20 @@ local function remove(characterKey)
   stats().splitCharacters[stats().characters[characterKey].guid] = nil
 end
 
--- In den Eintrag characterKey zusammenführen und den aufgehobenen Eintrag entfernen; false, wenn es keinen gibt
+-- In den Eintrag characterKey zusammenführen und den aufgehobenen Eintrag entfernen; false, wenn es keinen gibt oder
+-- das Journal-Archiv nicht geladen werden kann (sonst gingen die archivierten Journale verloren)
 function SplitEntry.Merge(characterKey)
   local split = SplitEntry.Find(characterKey)
-  if not split then return false end
+  if not split or not ns.JournalArchive.Load() then return false end
   local target = stats().characters[characterKey]
   mergeLevels(target, split)
-  mergeSessions(target, split)
-  addNumbers(target.zoneStats, split.zoneStats or {})
-  addNumbers(target.dailyStats, split.dailyStats or {})
+  mergeFields(target, split)
   for logName in pairs(ns.Journal.LOGS) do
-    ns.Journal.MergeEntries(characterKey, logName, entriesOf(split, logName))
+    ns.Journal.MergeEntries(characterKey, logName, ns.JournalArchive.Entries(characterKey, logName),
+      entriesOf(split, logName))
   end
+  -- Alles liegt jetzt nach Zeit sortiert im Eingang: das alte Archiv verwerfen und neu umziehen
+  ns.JournalArchive.Rearchive(characterKey)
   dropArchive(split)
   remove(characterKey)
   ns.Debug("core", "split entry merged into %s", characterKey)

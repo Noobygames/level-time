@@ -53,6 +53,26 @@ wow.fire("PLAYER_REGEN_ENABLED")
 expect("nach dem Kampf gezeigt", Changelog.IsShown(), true)
 Changelog.HideCheck():GetParent():Hide()
 
+-- LT-820: Ein späteres Release desselben Tages bringt neue Zeilen: der Tag erscheint noch einmal
+local function loginUpdate(version)
+  Changelog.HideCheck():GetParent():Hide()
+  wow.login({ addOnVersion = version })
+end
+addon.Set("changelogAutoShow", true)
+loginUpdate("v1.4.0")
+loginUpdate("v1.4.1")
+expect("nichts Neues am Tag: kein Fenster", Changelog.IsShown(), false)
+local entries = addon.CHANGELOG[1].entries
+table.insert(entries, { kind = "fix", enUS = "Later line", deDE = "Spätere Zeile" })
+loginUpdate("v1.4.2")
+expect("neue Zeile am gesehenen Tag: Fenster", Changelog.IsShown(), true)
+expectTrue("neue Zeile im Text", Changelog.Text():find("Sp", 1, true) ~= nil)
+-- Alter Stand ohne Zeilenzahl: der gesehene Tag bleibt gesehen
+LevelTimerStatsDB.changelog.seenCount = nil
+table.insert(entries, { kind = "fix", enUS = "Even later", deDE = "Noch spätere Zeile" })
+loginUpdate("v1.4.3")
+expect("alter Stand: kein Fenster", Changelog.IsShown(), false)
+
 -- Immer abrufbar: letzte 14 Tage, ohne Update in der Zeit wenigstens der neueste Tag
 SlashCmdList.LEVELTIMER("changelog")
 expect("per Befehl gezeigt", Changelog.IsShown(), true)

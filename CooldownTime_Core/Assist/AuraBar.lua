@@ -22,6 +22,7 @@ local MAX_PER_ROW = 8
 local MAX_SCAN = 40
 local GROUP_GAP = 24  -- Abstand zwischen Buffs und Debuffs
 AuraBar.GROUP_GAP = GROUP_GAP  -- auch für UI/BarPreview.lua
+local TIME_TICK_SECONDS = 1
 local TIME_BELOW_SECONDS = 60  -- Restzeit erst darunter zeigen (lesbarer Pfad)
 local GROW = {  -- Wachstumsrichtung -> Ankerpunkt, Schritt in x/y; Flow-Richtung und Achse des Containers
   right = { "TOPLEFT", 1, 0, "Right", "Down", false }, left = { "TOPRIGHT", -1, 0, "Left", "Down", false },
@@ -121,7 +122,18 @@ local function showTime(button, start, duration)
     obj:SetTimeFromStart(start, duration)
   end
   ns.SecretDisplay.BindCountdown(button.time, obj)
+  button.timeObj = obj or false
   if obj and timeCurve then ns.SecretDisplay.AlphaFromCurve(button.time, obj, timeCurve) end
+end
+
+-- Die Kurve wird nur beim Aufruf gelesen: ohne Aura-Ereignis bliebe die Zahl unter der Schwelle unsichtbar
+local function refreshTimeAlpha()
+  if not timeCurve then return end
+  for _, row in pairs(rows) do
+    for _, button in ipairs(row.buttons) do
+      if button.timeObj and button:IsShown() then ns.SecretDisplay.AlphaFromCurve(button.time, button.timeObj, timeCurve) end
+    end
+  end
 end
 
 local function showAura(button, texture, aura)
@@ -219,6 +231,7 @@ local function createContainer(row)
     candidateFilters = filters, initializeFrame = initializeButton })
   row.filterKey = key
   row.holder, row.container = holder, container
+  ns.AuraAlerts.RebuildOnAuraChange(container)
 end
 
 -- Richtung und Ankerpunkt des Containers (Fehler hier dürfen die Leiste nicht stoppen)
@@ -329,9 +342,13 @@ function AuraBar.ContainerStyle()
     for _, child in ipairs(row.container and { row.container:GetChildren() } or {}) do
       local icon = containerIcons[child]
       if icon then
-        local left, right, top, bottom = icon:GetTexCoord()
-        local _, _, _, inset = icon:GetPoint(1)
-        list[#list + 1] = { row = kind, size = child:GetWidth(), crop = { left, right, top, bottom }, inset = inset }
+        -- unter Sperre verweigert der Client den Zugriff auf Blizzards Knopf: dann nur die Zeile
+        local ok, info = pcall(function()
+          local left, right, top, bottom = icon:GetTexCoord()
+          local _, _, _, inset = icon:GetPoint(1)
+          return { row = kind, size = child:GetWidth(), crop = { left, right, top, bottom }, inset = inset }
+        end)
+        list[#list + 1] = ok and info or { row = kind, denied = true }
       end
     end
   end
@@ -360,23 +377,11 @@ ns.OnLogin(function()
   AuraBar.Layout()
 end)
 ns.RegisterApply(AuraBar.Layout)
+ns.Every(TIME_TICK_SECONDS, refreshTimeAlpha)
 ns.Conditions.OnChange(AuraBar.Refresh)
 ns.RegisterEvent("SPELLS_CHANGED", AuraBar.Layout)
 ns.RegisterUnitEvent("UNIT_AURA", { "player", "target" }, AuraBar.Refresh)
 
--- Im Kampf verliert Blizzards Container Buffs von vor dem Pull, sobald sie sich ändern (Ladung verbraucht: Symbol weg
--- oder falsche Ladungen bis zum Neuzaubern; vermutlich passen die Instanz-IDs vor und im Kampf nicht zusammen).
--- UpdateAllAuras (für Addons gedacht, Blizzard_AuraContainer.lua) baut die Zeile komplett neu auf; einmal je Frame.
-local rebuildPending = false
-local function rebuildContainers()
-  rebuildPending = false
-  for _, row in pairs(rows) do
-    if row.container then
-      local ok, err = pcall(row.container.UpdateAllAuras, row.container)
-      if not ok then ns.Debug("auraBar", "container rebuild failed: %s", err) end
-    end
-  end
-end
 -- Zielwechsel im Kampf: Blizzards Container der Debuff-Zeile (Ziel) baut sich nicht selbst neu auf, der Addon-Aufruf
 -- ist dafür vorgesehen (Blizzard_AuraContainer.lua)
 local function rebuildTargetContainer()
@@ -385,11 +390,6 @@ local function rebuildTargetContainer()
   local ok, err = pcall(row.container.UpdateAllAuras, row.container)
   if not ok then ns.Debug("auraBar", "target container rebuild failed: %s", err) end
 end
-ns.RegisterUnitEvent("UNIT_AURA", "player", function()
-  if rebuildPending or previewing or not Rules.Restricted() then return end
-  rebuildPending = true
-  C_Timer.After(0, rebuildContainers)
-end)
 ns.RegisterEvent("PLAYER_TARGET_CHANGED", function()
   AuraBar.Refresh()
   rebuildTargetContainer()

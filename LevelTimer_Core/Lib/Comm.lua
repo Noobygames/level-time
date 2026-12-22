@@ -13,8 +13,8 @@
 -- Teile. Gesendet wird ein Teil je SEND_GAP Sekunden (ns.Every); ein neuer Stand desselben Themas für denselben Kanal
 -- und dasselbe Ziel ersetzt einen noch nicht begonnenen (Dedup). Flüstern steht hinter Gilde und Gruppe. Bei Chat-Sperre
 -- (C_ChatInfo.InChatMessagingLockdown) wartet die Schlange; im Schlachtfeld wird sie geleert.
--- Rückgabe von SendAddonMessage (Enum.SendAddonMessageResult, alle Flavors): nur Drossel (3 AddonMessageThrottle,
--- 8 ChannelThrottle) und false (ältere Clients) werden wiederholt, alles andere (NotInGuild, TargetOffline, ...) fällt weg.
+-- Rückgabe von SendAddonMessage: wiederholt wird nach GroupChat.ShouldRetry (Drossel, Sperre), alles andere
+-- (NotInGuild, TargetOffline, ...) fällt weg.
 -- Zusammenbau-Puffer begrenzt auf INBOX_LIMIT Nachrichten und INBOX_SECONDS Sekunden.
 LevelTimerCore.Define("Comm", function(_, ns)
 
@@ -30,8 +30,6 @@ LevelTimerCore.Define("Comm", function(_, ns)
   local MAX_TRIES = 20
   local INBOX_LIMIT = 50
   local INBOX_SECONDS = 60
-  -- Wiederholen bei: 3 AddonMessageThrottle, 8 ChannelThrottle, 9 GeneralError, 11 AddOnMessageLockdown (Enum.SendAddonMessageResult)
-  local RETRY_RESULTS = { [3] = true, [8] = true, [9] = true, [11] = true }
   local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
   local OPT_IN = { GUILD = "guild", WHISPER = "whisper" }
   local WHISPER = "WHISPER"
@@ -98,7 +96,7 @@ LevelTimerCore.Define("Comm", function(_, ns)
     item.msg.started = true
     local ok, result = pcall(api.SendAddonMessage, item.prefix, item.text, item.channel, item.target)
     lastSend = GetTime()
-    if ok and (result == false or RETRY_RESULTS[result]) and item.tries < MAX_TRIES then return end
+    if ok and ns.GroupChat.ShouldRetry(result) and item.tries < MAX_TRIES then return end
     if not ok then ns.Debug("comm", "send failed: %s", tostring(result)) end
     table.remove(queue, 1)
   end

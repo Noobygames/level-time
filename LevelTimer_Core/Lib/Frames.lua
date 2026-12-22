@@ -257,8 +257,8 @@ LevelTimerCore.Define("Frames", function(_, ns)
 
   function Frames.SetStoredScale(id, scale)
     local reg = registry[id]
-    if blocked(reg) then return end
     ensureEntry(reg).scale = scale and Frames.ClampScale(scale) or nil
+    if blocked(reg) then return end
     rescale(reg, Frames.GetScale(id))
     ns.RequestApply()
   end
@@ -277,10 +277,9 @@ LevelTimerCore.Define("Frames", function(_, ns)
     placeAt(reg)
   end
 
-  -- Position und Größe auf Standard
+  -- Position und Größe auf Standard; der Eintrag fällt sofort weg, nur das Setzen wartet ggf. auf das Kampfende
   function Frames.Reset(id)
     local reg = registry[id]
-    if blocked(reg) then return end
     if reg.store then
       reg.store.set(nil)
     elseif ns.db.frames then

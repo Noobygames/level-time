@@ -132,3 +132,28 @@ expect("MyAddon Y wieder -10", my, -10)
 
 expect("BarFrame ausgeblendet", bar:IsShown(), false)
 expect("ToggleButton ausgeblendet", MinimapBar.ToggleButton():IsShown(), false)
+
+-- Umschalten im Kampf: danach gilt die Einstellung
+addon.Set("minimapButtonBar", true)
+wow.state.combatLockdown = true
+addon.Set("minimapButtonBar", false)
+addon.Set("minimapButtonBar", true)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("im Kampf aus und an: weiter gesammelt", #MinimapBar.Collected(), 2)
+expect("Umschalter sichtbar", MinimapBar.ToggleButton():IsShown(), true)
+addon.Set("minimapButtonBar", false)
+wow.state.combatLockdown = true
+addon.Set("minimapButtonBar", true)
+addon.Set("minimapButtonBar", false)
+wow.state.combatLockdown = false
+wow.fire("PLAYER_REGEN_ENABLED")
+expect("im Kampf an und aus: nichts gesammelt", #MinimapBar.Collected(), 0)
+expect("Knopf bleibt an der Minimap", details:GetParent(), Minimap)
+
+-- Vom Addon ausgeblendeter gesammelter Knopf bleibt nach dem Ausschalten ausgeblendet
+addon.Set("minimapButtonBar", true)
+myAddon:Hide()
+addon.Set("minimapButtonBar", false)
+expect("zurück an der Minimap", myAddon:GetParent(), Minimap)
+expect("bleibt ausgeblendet", myAddon:IsShown(), false)

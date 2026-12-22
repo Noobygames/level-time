@@ -152,10 +152,9 @@ function InstanceRecap.Awards(record, loot)
   return awards
 end
 
--- Zeitunterschied zum besten anderen Lauf derselben Instanz in Sekunden (negativ = schneller) oder nil ohne Vergleich;
+-- Zeitunterschied zum besten anderen Lauf derselben Instanz in Sekunden (negativ = schneller) oder nil ohne Vergleich
+-- (InstanceRuns.Difference: ein abgebrochener Lauf hat keinen);
 -- records neueste zuerst, index = Lauf darin
 function InstanceRecap.TimeDelta(records, index)
-  local best = InstanceRuns.Reference(records, index, InstanceRuns.BEST)
-  if not best then return nil end
-  return InstanceRuns.Seconds(records[index]) - InstanceRuns.Seconds(best)
+  return InstanceRuns.Difference(records[index], InstanceRuns.Reference(records, index, InstanceRuns.BEST))
 end

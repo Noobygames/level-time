@@ -108,7 +108,7 @@ expect("Angreifer Horde", first.entry.attacker, "Horde")
 local at = wow.state.now
 -- /reload: Lua-Zustand weg (PLAYER_ENTERING_WORLD), die gemerkte Ansage bleibt in den Einstellungen
 expectTrue("Beginn gemerkt", addon.db.bgAssaultStarts[2] ~= nil)
-wow.fire("PLAYER_ENTERING_WORLD")
+wow.fire("PLAYER_ENTERING_WORLD", false, true)
 tick()
 local after = bars()[1]
 expectTrue("nach /reload: Balken", after ~= nil)

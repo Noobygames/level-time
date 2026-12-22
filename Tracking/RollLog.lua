@@ -29,7 +29,7 @@ end
 -- Eintrag aus einem abgeschlossenen Wurf (ohne time/level/zone, die ergänzt Journal.AddRoll)
 function RollLog.EntryOf(roll)
   local counts = LootRolls.Counts(roll)
-  local self = readable(UnitName("player"))
+  local self = LootRolls.OwnName()
   local instance, difficulty = instanceInfo()
   local run = ns.Instances.GetCurrentRun()
   return {

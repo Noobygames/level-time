@@ -498,6 +498,7 @@ function LootSparkle.Release()
   end
   for _, anim in pairs(layerAnims) do anim:Stop() end
   for _, anim in pairs(readyAnims) do anim:Stop() end
+  if layers.flash then layers.flash:Hide() end  -- Stop löst OnFinished nicht aus, das den Blitz versteckt
   fadeIn:Stop()
   frame:Hide()
   frame:ClearAllPoints()

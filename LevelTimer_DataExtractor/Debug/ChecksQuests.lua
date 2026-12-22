@@ -300,7 +300,7 @@ check("LT252.map.zoneLevels", function()
   local zones, withLevels, missing = {}, 0, {}
   for _, continentID in ipairs({ 1414, 1415 }) do  -- Kalimdor, Östliche Königreiche
     for _, child in ipairs(call("C_Map.GetMapChildrenInfo", continentID, 3) or {}) do
-      local minLevel, maxLevel = call("C_Map.GetMapLevels", child.mapID)
+      local minLevel, maxLevel = callValues("C_Map.GetMapLevels", child.mapID)
       if type(minLevel) == "number" and minLevel > 0 then
         withLevels = withLevels + 1
         if #zones < 40 then zones[#zones + 1] = { child.name, minLevel, maxLevel } end

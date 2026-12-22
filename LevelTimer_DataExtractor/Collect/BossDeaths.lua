@@ -11,8 +11,8 @@ local MAX_RAID = 40
 local deadUnits, attempt = {}, nil
 
 local function units()
-  local list = { "player" }
   local raid = IsInRaid and IsInRaid()
+  local list = raid and {} or { "player" }  -- im Schlachtzug ist man selbst auch eine raidN-Einheit
   local size = GetNumGroupMembers and GetNumGroupMembers() or 0
   if raid then
     for i = 1, math.min(size, MAX_RAID) do list[#list + 1] = "raid" .. i end

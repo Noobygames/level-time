@@ -124,7 +124,10 @@ function TargetRange.RangeState()
   return { slot = rangeSlot, yards = rangeYards, inRange = inRange, lastEvent = lastRangeEvent, lastPoll = lastPoll }
 end
 
+local previewing = false
+
 function TargetRange.Update()
+  if previewing then return end
   if not ns.db or not ns.db.showTargetRange then
     frame:Hide()
     return
@@ -140,6 +143,7 @@ function TargetRange.Update()
 end
 
 local function preview(editing)
+  previewing = editing
   if editing then
     ns.Widgets.SetTextIfChanged(text, "10-11 m")
     frame:Show()

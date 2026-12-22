@@ -63,7 +63,10 @@ end
 local function resolveBuiltin(pack)
   local goals = {}
   for _, entry in ipairs(pack.goals) do
-    table.insert(goals, { kind = entry.kind, params = Goals.CopyFlat(entry.params), target = entry.target(LT.level) })
+    local target = entry.target(LT.level)
+    local cap = (entry.kind == "level" or entry.kind == "rule") and LT.Experience.MaxLevel()
+    if cap then target = math.min(target, cap) end
+    table.insert(goals, { kind = entry.kind, params = Goals.CopyFlat(entry.params), target = target })
   end
   return goals
 end
@@ -132,7 +135,7 @@ local function activeEntries()
   local entries = {}
   for _, goal in ipairs(Goals.Active()) do
     local source = goal.source
-    if source and not goal.parentId and not goal.cell then
+    if source and not ns.Checklist.IsNested(goal) and not goal.cell then
       table.insert(entries, { kind = goal.kind, params = Goals.CopyFlat(source.params), target = source.target,
         extras = Goals.CopyFlat(source.extras) })
     end
@@ -199,6 +202,16 @@ local function flatWithoutCodes(values)
   return copy
 end
 
+-- Fremde Eingaben einer Art säubern (Import und Gruppenziele). Quest-Links zuerst auf die ID reduzieren: ohne "|"
+-- läse Quests.Parse auch Farbe, Level und die Zahlen im Namen als IDs.
+function Packs.CleanParams(kind, params)
+  local copy = Goals.CopyFlat(type(params) == "table" and params)
+  if kind == "quest" and type(copy.input) == "string" then
+    copy.input = table.concat((ns.QuestGoals.Parse(copy.input)), " ")
+  end
+  return flatWithoutCodes(copy)
+end
+
 -- Eingelesenes prüfen: nur bekannte Arten, flache Eingaben, Zahl oder nichts als Ziel, höchstens limit Einträge
 local function sanitize(data, limit)
   if type(data) ~= "table" or type(data.goals) ~= "table" then return nil end
@@ -211,7 +224,7 @@ local function sanitize(data, limit)
     if target ~= nil and type(target) ~= "number" then return nil end
     -- endlich und über 0 (NaN ist sich selbst ungleich): sonst scheitern Titel und Fortschritt erst beim Anzeigen
     if target and (target ~= target or target == math.huge or target <= 0) then return nil end
-    table.insert(entries, { kind = entry.kind, params = flatWithoutCodes(entry.params), target = entry.target,
+    table.insert(entries, { kind = entry.kind, params = Packs.CleanParams(entry.kind, entry.params), target = entry.target,
       extras = flatWithoutCodes(entry.extras) })
   end
   if #entries == 0 then return nil end
