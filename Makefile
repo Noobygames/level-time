@@ -28,7 +28,7 @@ dry-run:
 
 # ZIPs für CurseForge oder manuelle Installation: dist/LevelTimer-<version>.zip, dist/StreamGoal-<version>.zip und
 # dist/LevelTimer_Core-<version>.zip, dist/BattleTime-<version>.zip, dist/CooldownTime-<version>.zip,
-# dist/CooldownTime_Core-<version>.zip und dist/ShamanTimeForever-<version>.zip (eigene CurseForge-Projekte)
+# dist/CooldownTime_Core-<version>.zip, dist/ShamanTimeForever-<version>.zip und dist/PaladinTimeForever-<version>.zip (eigene CurseForge-Projekte)
 package:
 	$(RUN) -addons LevelTimer,LevelTimer_Archive -package "$(CURDIR)/dist/LevelTimer-$(VERSION).zip"
 	$(RUN) -addons LevelTimer_Core -package "$(CURDIR)/dist/LevelTimer_Core-$(VERSION).zip"
@@ -37,6 +37,7 @@ package:
 	$(RUN) -addons CooldownTime -package "$(CURDIR)/dist/CooldownTime-$(VERSION).zip"
 	$(RUN) -addons CooldownTime_Core -package "$(CURDIR)/dist/CooldownTime_Core-$(VERSION).zip"
 	$(RUN) -addons ShamanTimeForever -package "$(CURDIR)/dist/ShamanTimeForever-$(VERSION).zip"
+	$(RUN) -addons PaladinTimeForever -package "$(CURDIR)/dist/PaladinTimeForever-$(VERSION).zip"
 
 # Debug-Log von Level Time (/lt debug log, /lt debug check) aus den SavedVariables als JSON Lines ausgeben (nur lesen)
 debuglog:

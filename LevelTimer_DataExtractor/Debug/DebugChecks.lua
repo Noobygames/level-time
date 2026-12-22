@@ -12,12 +12,11 @@ local BT = BattleTimeAPI  -- Namespace von Battle Time (Schlachtfeld-Module); fe
 -- Cooldown Time; fehlt ohne beide
 local function auraNamespace()
   local class = select(2, UnitClass("player"))
-  local stf = ShamanTimeForeverAPI
-  if stf and not rawget(stf, "INERT") and CooldownTimeCore and CooldownTimeCore.ClassOwner
-      and CooldownTimeCore.ClassOwner(class) == stf.DISPLAY_NAME then
-    return stf
+  local owner = CooldownTimeCore and CooldownTimeCore.ClassOwner and CooldownTimeCore.ClassOwner(class)
+  for _, api in pairs({ stf = ShamanTimeForeverAPI, ptf = PaladinTimeForeverAPI }) do
+    if owner and not rawget(api, "INERT") and owner == api.DISPLAY_NAME then return api end
   end
-  return CooldownTimeAPI or stf
+  return CooldownTimeAPI or ShamanTimeForeverAPI or PaladinTimeForeverAPI
 end
 local CT = auraNamespace()
 if not ns then return end

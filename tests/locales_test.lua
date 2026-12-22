@@ -4,7 +4,7 @@ local english = locales.enUS
 
 -- Addon-Ordner mit Locales/<Sprache>.lua. Die Dateien werden einzeln geladen: im Spiel füllen Rückfalltexte die Lücken.
 local LOCALE_FOLDERS = { "Locales", "StreamGoal/Locales", "BattleTime/Locales", "CooldownTime_Core/Locales",
-  "CooldownTime/Locales", "ShamanTimeForever/Locales" }
+  "CooldownTime/Locales", "ShamanTimeForever/Locales", "PaladinTimeForever/Locales" }
 
 local function loadTexts(folder, language)
   local texts = {}

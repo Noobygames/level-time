@@ -19,6 +19,11 @@ ns.CHANGELOG = {
   {
     date = "2026-12-22",
     entries = {
+      { kind = "new", addon = "PaladinTimeForever",
+        deDE = "Neues Addon Paladin Time Forever: fertiges Paladin-Set für WoW Forever (fehlendes Siegel, Aura und Segen, Rache-Stapel, Siegel-Echos, Procs und Abklingzeiten); Cooldown Time zeigt für Paladine dann nichts mehr.",
+        enUS = "New addon Paladin Time Forever: a ready-made paladin set for WoW Forever (missing seal, aura and blessing, Vengeance stacks, seal echoes, procs and cooldowns); Cooldown Time then no longer shows anything for paladins.",
+        frFR = "Nouvel addon Paladin Time Forever : un ensemble prêt à l'emploi pour paladin dans WoW Forever (sceau, aura et bénédiction manquants, cumuls de Vengeance, échos de sceau, procs et temps de recharge) ; Cooldown Time n'affiche alors plus rien pour les paladins.",
+        esES = "Nuevo addon Paladin Time Forever: un conjunto listo para paladines en WoW Forever (sello, aura y bendición ausentes, acumulaciones de Venganza, ecos de sello, procs y reutilizaciones); Cooldown Time ya no muestra nada para paladines." },
       { kind = "change",
         deDE = "Ein importiertes Profil teilt keine Schiffs- und Zeppelinzeiten mehr mit Gruppe und Gilde, bis du es selbst einschaltest.",
         enUS = "An imported profile no longer shares ship and zeppelin times with your group and guild until you turn it on yourself.",

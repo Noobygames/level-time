@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Paladin Time Forever
+## IconTexture: Interface\Icons\Ability_Paladin_ShieldoftheTemplar
+## Version: @project-version@
+## Author: Nerzal
+## Notes: Ready-made paladin set for WoW Forever: missing seal, aura and blessing, Vengeance and echo stacks, procs, cooldown and aura bars
+## Notes-deDE: Fertiges Paladin-Set für WoW Forever: fehlendes Siegel, fehlende Aura und fehlender Segen, Rache- und Echo-Stapel, Procs, Abklingzeit- und Aura-Leiste
+## Notes-frFR: Ensemble prêt à l'emploi pour paladin dans WoW Forever : sceau, aura et bénédiction manquants, cumuls de Vengeance et d'échos, procs, barres de recharge et d'aura
+## Notes-esES: Conjunto listo para paladines en WoW Forever: sello, aura y bendición ausentes, acumulaciones de Venganza y ecos, procs, barras de reutilización y de aura
+## Notes-esMX: Conjunto listo para paladines en WoW Forever: sello, aura y bendición ausentes, acumulaciones de Venganza y ecos, procs, barras de reutilización y de aura
+## Dependencies: LevelTimer_Core, CooldownTime_Core
+## SavedVariables: PaladinTimeForeverDB
+
+Core\Bootstrap.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Data\Paladin.lua

@@ -20,9 +20,9 @@ local MAX_FINDINGS = 100
 local TEXT_CHARS = 80
 local QUESTION_MARK_ICON = 134400
 local QUESTION_MARK_PATH = "inv_misc_questionmark"
-local OWN_PREFIXES = { "LevelTimer", "CooldownTime", "ShamanTime", "BattleTime", "StreamGoal" }
+local OWN_PREFIXES = { "LevelTimer", "CooldownTime", "ShamanTime", "PaladinTime", "BattleTime", "StreamGoal" }
 local OWN_ADDONS = { "LevelTimer", "LevelTimer_Core", "CooldownTime", "CooldownTime_Core", "ShamanTimeForever",
-  "BattleTime", "StreamGoal", "LevelTimer_DataExtractor" }
+  "PaladinTimeForever", "BattleTime", "StreamGoal", "LevelTimer_DataExtractor" }
 
 local LayoutProbe = {}
 X.LayoutProbe = LayoutProbe

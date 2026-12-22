@@ -1,6 +1,6 @@
 {
   "_comment": "Suite-Konfiguration für build_sprites.py. Blend-Regeln: erster passender Glob gewinnt (Pfad relativ zum Repo, '/' als Trenner). 'tiling' = Texturen, deren Rand absichtlich deckend ist (Balken; Lichtsäule und Schweif enden gewollt am Rand, gesichtet 2026-12-18). Belege für die Blend-Modi: CooldownTime_Core/UI/AuraSprites.lua:55 (ADD), UI/LootSparkle.lua:301/318 und UI/LootSparkleStyles.lua (BLEND-Schichten), StreamGoal/WheelDisplay.lua:92-106 (Standard BLEND).",
-  "addons": ["LevelTimer", "LevelTimer_Core", "LevelTimer_Archive", "LevelTimer_DataExtractor", "BattleTime", "CooldownTime_Core", "CooldownTime", "ShamanTimeForever", "StreamGoal"],
+  "addons": ["LevelTimer", "LevelTimer_Core", "LevelTimer_Archive", "LevelTimer_DataExtractor", "BattleTime", "CooldownTime_Core", "CooldownTime", "ShamanTimeForever", "PaladinTimeForever", "StreamGoal"],
   "addon_roots": {
     "LevelTimer": ["Media"],
     "BattleTime": ["BattleTime/Media"],
@@ -8,6 +8,7 @@
     "CooldownTime_Core": ["CooldownTime_Core/Media"],
     "StreamGoal": ["StreamGoal/Media"],
     "ShamanTimeForever": ["ShamanTimeForever/Media"],
+    "PaladinTimeForever": ["PaladinTimeForever/Media"],
     "LevelTimer_Core": ["LevelTimer_Core/Media"],
     "LevelTimer_Archive": ["LevelTimer_Archive/Media"],
     "LevelTimer_DataExtractor": ["LevelTimer_DataExtractor/Media"]

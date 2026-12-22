@@ -578,9 +578,13 @@ local shamanScenario = SCENARIO or ""
 local shamanTimeLoaded = shamanScenario:find("shamantimeforever", 1, true) ~= nil
 local shamanTimeHosted = shamanScenario:find("shamantimeforever_hosted", 1, true) ~= nil
 if shamanTimeLoaded and (shamanTimeHosted or shamanScenario:find("shamantimeforever_claim", 1, true)) then cooldownTimeLoaded = true end
+-- "paladintimeforever" lädt Paladin Time Forever (global `paladinTime`), "_claim"/"_hosted" wie beim Schamanen
+local paladinTimeLoaded = shamanScenario:find("paladintimeforever", 1, true) ~= nil
+local paladinTimeHosted = shamanScenario:find("paladintimeforever_hosted", 1, true) ~= nil
+if paladinTimeLoaded and (paladinTimeHosted or shamanScenario:find("paladintimeforever_claim", 1, true)) then cooldownTimeLoaded = true end
 local cooldownTimeOnly = (SCENARIO or ""):find("cooldowntime_only", 1, true) ~= nil
 if withoutBattleTime then state.addOnsUnavailable = { BattleTime = true } end
-local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil or shamanTimeHosted
+local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil or shamanTimeHosted or paladinTimeHosted
 if cooldownTimeLoaded and not cooldownTimeHosted then
   state.addOnsUnavailable = state.addOnsUnavailable or {}
   state.addOnsUnavailable.CooldownTime = true
@@ -592,7 +596,11 @@ if shamanTimeLoaded and not shamanTimeHosted then
   state.addOnsUnavailable = state.addOnsUnavailable or {}
   state.addOnsUnavailable.ShamanTimeForever = true
 end
-if cooldownTimeLoaded or shamanTimeLoaded then
+if paladinTimeLoaded and not paladinTimeHosted then
+  state.addOnsUnavailable = state.addOnsUnavailable or {}
+  state.addOnsUnavailable.PaladinTimeForever = true
+end
+if cooldownTimeLoaded or shamanTimeLoaded or paladinTimeLoaded then
   -- Engine zuerst (nur Define; gebaut von CooldownTime/Core/Bootstrap.lua)
   for line in io.lines(ADDON_DIR .. "/CooldownTime_Core/CooldownTime_Core.toc") do
     line = line:gsub("\r", ""):gsub("\\", "/")
@@ -618,6 +626,10 @@ if cooldownTimeLoaded or shamanTimeLoaded then
   if shamanTimeLoaded then
     shamanTime = {}
     loadAddon("ShamanTimeForever", shamanTime)
+  end
+  if paladinTimeLoaded then
+    paladinTime = {}
+    loadAddon("PaladinTimeForever", paladinTime)
   end
   if cooldownTimeLoaded then
     cooldownTime = {}

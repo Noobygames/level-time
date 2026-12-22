@@ -23,6 +23,7 @@ ignore:
   - CooldownTime
   - CooldownTime_Core
   - ShamanTimeForever
+  - PaladinTimeForever
   - LevelTimer_Core
   - tools
   - curseforge
