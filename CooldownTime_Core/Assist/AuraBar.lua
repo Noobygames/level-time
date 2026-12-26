@@ -336,6 +336,7 @@ end
 
 -- Zuschnitt und Randversatz unseres Symbols auf den Knöpfen von Blizzards Containern (Prüfung LT798.auras.containerStyle):
 -- bleiben sie nach UpdateAllAuras im Kampf erhalten? Liste { row, size, crop = { l, r, t, b }, inset }
+-- oder { row, denied = true }, wenn der Client den Zugriff sperrt
 function AuraBar.ContainerStyle()
   local list = {}
   for kind, row in pairs(rows) do
@@ -344,7 +345,7 @@ function AuraBar.ContainerStyle()
       if icon then
         -- unter Sperre verweigert der Client den Zugriff auf Blizzards Knopf: dann nur die Zeile
         local ok, info = pcall(function()
-          local left, right, top, bottom = icon:GetTexCoord()
+          local left, top, _, bottom, right = icon:GetTexCoord()  -- Ecken: oben links, unten links, oben rechts
           local _, _, _, inset = icon:GetPoint(1)
           return { row = kind, size = child:GetWidth(), crop = { left, right, top, bottom }, inset = inset }
         end)

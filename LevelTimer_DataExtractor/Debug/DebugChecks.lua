@@ -2390,8 +2390,12 @@ check("LT798.auras.containerStyle", function()
   if not CT then return { available = false, reason = "CooldownTime not loaded" } end
   local buttons = {}
   for index, entry in ipairs(CT.AuraBar.ContainerStyle()) do
-    buttons[index] = { row = entry.row, size = plain(entry.size), inset = plain(entry.inset),
-      crop = plain(entry.crop[1]) .. "/" .. plain(entry.crop[2]) .. "/" .. plain(entry.crop[3]) .. "/" .. plain(entry.crop[4]) }
+    if entry.denied then
+      buttons[index] = { row = entry.row, denied = true }
+    else
+      buttons[index] = { row = entry.row, size = plain(entry.size), inset = plain(entry.inset),
+        crop = plain(entry.crop[1]) .. "/" .. plain(entry.crop[2]) .. "/" .. plain(entry.crop[3]) .. "/" .. plain(entry.crop[4]) }
+    end
   end
   return { inCombat = InCombatLockdown(), restricted = plain(CT.AuraRules.Restricted()), iconSize = CT.db.abIconSize,
     buttons = buttons }

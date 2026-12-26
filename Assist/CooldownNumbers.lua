@@ -59,7 +59,12 @@ local hiddenNumbers = {}  -- Rahmen -> Blizzards Stand, solange wir selbst zähl
 local function setBlizzardNumbers(cooldown, hide)
   if not (cooldown.SetHideCountdownNumbers and cooldown.GetHideCountdownNumbers) then return end
   if hide then
-    if hiddenNumbers[cooldown] == nil then hiddenNumbers[cooldown] = cooldown:GetHideCountdownNumbers() end
+    if hiddenNumbers[cooldown] == nil then
+      local hidden = cooldown:GetHideCountdownNumbers()
+      -- Geheimen Stand dürfen wir nicht zurückschreiben: dann soll Blizzards Zahl danach sichtbar sein
+      if ns.IsSecret(hidden) then hidden = false end
+      hiddenNumbers[cooldown] = hidden
+    end
     cooldown:SetHideCountdownNumbers(true)
   elseif hiddenNumbers[cooldown] ~= nil then
     cooldown:SetHideCountdownNumbers(hiddenNumbers[cooldown])

@@ -101,7 +101,11 @@ CreateFrame = function(kind, name, parent, template)
     frame.SetCooldownFromDurationObject = function(self, obj) self._cdObject = obj end
     frame.Clear = function(self) self._cdObject, self._cdStart, self._cdDuration = nil, nil, nil end
     frame.SetCooldown = function(self, start, duration) self._cdStart, self._cdDuration = start, duration end
-    frame.SetHideCountdownNumbers = function(self, hide) self._hideNumbers = hide == true end
+    frame.SetHideCountdownNumbers = function(self, hide)
+      -- SecretArguments = "AllowedWhenUntainted": Addons dürfen keinen geheimen Wert übergeben
+      if hide == wow.SECRET then error("bad argument #1 to 'SetHideCountdownNumbers' (secret value)") end
+      self._hideNumbers = hide == true
+    end
     frame.GetHideCountdownNumbers = function(self) return self._hideNumbers == true end
   end
   return frame
