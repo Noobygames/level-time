@@ -18,14 +18,11 @@ ns.BagQuestMarks = BagQuestMarks
 
 local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Bag_08"
 local PLATE_ICON_SIZE = 18
-local PLATE_GAP = 2
 local MAP_ICON_SIZE = 16
 local MINIMAP_ICON_SIZE = 14
 local CHECK_SECONDS = 1
 local LINE_COLOR = "info"  -- Theme-Farbe der Tooltipzeilen
 
-local marks = {}  -- [Namensplakette] = Symbol-Frame
-local units = {}  -- sichtbare Namensplaketten: [Einheit] = Plakette
 local shownRevision
 
 function BagQuestMarks.IsAvailable()
@@ -66,51 +63,16 @@ local function newMark(parent, size)
   return mark
 end
 
-local function plateOf(unit)
-  local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
-  if not plate or (plate.IsForbidden and plate:IsForbidden()) then return nil end
-  return plate
-end
-
-local function updatePlate(unit)
-  local plate = units[unit]
-  if not plate then return end
-  if isEnabled() and #BagQuests.UnitOffers(unit) > 0 then
-    if not marks[plate] then
-      marks[plate] = newMark(plate, PLATE_ICON_SIZE)
-      marks[plate]:SetPoint("BOTTOM", plate, "TOP", 0, PLATE_GAP)
-    end
-    marks[plate]:Show()
-  elseif marks[plate] then
-    marks[plate]:Hide()
-  end
-end
-
-local function refreshAll()
-  -- Plaketten, die schon vor dem Laden standen (/reload, Einschalten), melden kein NAME_PLATE_UNIT_ADDED
-  for unit in pairs(ns.NamePlates.Active()) do
-    if not units[unit] then units[unit] = plateOf(unit) end
-  end
-  for unit in pairs(units) do updatePlate(unit) end
-end
-
-ns.RegisterEvent("NAME_PLATE_UNIT_ADDED", function(unit)
-  if not unit or ns.IsSecret(unit) then return end
-  units[unit] = plateOf(unit)
-  updatePlate(unit)
-end)
-
-ns.RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(unit)
-  if not unit or ns.IsSecret(unit) then return end
-  local plate = units[unit]
-  units[unit] = nil
-  if plate and marks[plate] then marks[plate]:Hide() end
-end)
+local refreshPlates = ns.NamePlates.CreateMarks({
+  offers = function(unit) return isEnabled() and BagQuests.UnitOffers(unit) or {} end,
+  newMark = function(plate) return newMark(plate, PLATE_ICON_SIZE) end,
+  show = function(mark) mark:Show() end,
+})
 
 ns.Every(CHECK_SECONDS, function()
   if shownRevision == BagQuests.Revision() then return end
   shownRevision = BagQuests.Revision()
-  refreshAll()
+  refreshPlates()
 end, function(db) return db.bagHints end)
 
 -- Weltkarte
@@ -164,7 +126,7 @@ BagQuestMarks.UpdateMinimap = minimap.Update
 local function apply()
   layer.SetEnabled(isEnabled())
   shownRevision = nil
-  refreshAll()
+  refreshPlates()
 end
 ns.OnLogin(apply)
 ns.RegisterApply(apply)

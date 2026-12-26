@@ -3,6 +3,7 @@ name: Test
 
 on:
   pull_request:
+  workflow_call:  # release.yml: dieselben Prüfungen vor dem Release
   push:
     branches:
       - main

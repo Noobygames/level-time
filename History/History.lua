@@ -193,29 +193,9 @@ function History.GetInstanceLog(characterKey)
   local run = character.currentRun
   if not run then return reversed end
   local records = listWithCurrentRun(reversed)
-  do
-    local record = ns.Instances.ToRecord(run)
-    records[1] = {
-      time = run.startedAt,
-      name = run.name,
-      instanceType = run.instanceType,
-      seconds = ns.Instances.GetRunSeconds(run),
-      level = run.level,
-      mapID = run.mapID,
-      difficultyID = run.difficultyID,
-      bosses = run.bosses,
-      splits = run.splits,
-      groupSize = run.groupSize,
-      rares = run.rares,
-      moveAt = run.moveAt,
-      wing = run.wing,
-      recapPlayers = run.recapPlayers,
-      recapMobs = run.recapMobs,
-      xp = record.xp,
-      counters = record.counters,
-      isCurrent = true,
-    }
-  end
+  local current = ns.Journal.InstanceEntry(run)
+  current.seconds, current.isCurrent = ns.Instances.GetRunSeconds(run), true
+  records[1] = current
   return records
 end
 

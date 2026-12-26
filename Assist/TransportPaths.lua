@@ -69,13 +69,6 @@ function TransportPaths.StopsNear(mapID, x, y)
   return list
 end
 
--- Der erste Halt in Reichweite: Pfad, Index (oder nil)
-function TransportPaths.StopNear(mapID, x, y)
-  local first = TransportPaths.StopsNear(mapID, x, y)[1]
-  if first then return first.path, first.index end
-  return nil
-end
-
 -- Rundkurs einer Strecke: { id, stops, from = Index, to = Index } oder nil
 function TransportPaths.Match(route)
   local stops = route.path and TransportPaths.Stops(route.path)

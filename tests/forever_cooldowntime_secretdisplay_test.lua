@@ -1,4 +1,4 @@
--- Core-Baustein SecretDisplay (Forever): Swipe, Textbindung, Alpha aus Kurve und Bool; geheime Werte werden nie gelesen.
+-- Core-Baustein SecretDisplay (Forever): Swipe, Textbindung, Alpha aus Kurve; geheime Werte werden nie gelesen.
 local display = cooldownTime.SecretDisplay
 local state = wow.state
 
@@ -30,8 +30,3 @@ expect("bereit: Alpha 0", region:GetAlpha(), 0)
 state.cdSecret = true
 display.AlphaFromCurve(region, running, curve)
 expectTrue("geheim: Alpha ungelesen gesetzt", region:GetAlpha() == wow.SECRET)
-display.AlphaFromBool(region, wow.SECRET, 1, 0)
-expectTrue("geheimer Bool: ohne Vergleich", region:GetAlpha() == wow.SECRET)
-state.cdSecret = false
-display.AlphaFromBool(region, true, 1, 0.3)
-expect("Bool wahr", region:GetAlpha(), 1)

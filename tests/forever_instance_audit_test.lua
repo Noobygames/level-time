@@ -43,7 +43,7 @@ expect("Zeit dieses Flügels", Runs.Seconds(run), 1500)
 expectTrue("anderer Flügel als beim Vergleichslauf", undead ~= Bosses.Wing(honest))
 enter(nil)
 local records = addon.History.GetInstanceLog(addon.characterKey)
-expectTrue("ehrlicher Lauf bleibt Bestzeit", Runs.IsBest(records, 2))
+expectTrue("ehrlicher Lauf bleibt Bestzeit", Runs.BestMarker(records)(2))
 
 -- Gelernt wird nach dem Endboss nichts mehr (nächster Flügel)
 fresh(STRAT)

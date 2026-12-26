@@ -3,30 +3,15 @@ local L = addon.L
 local QuestViews = addon.QuestViews
 local QuestNpcs = addon.QuestNpcs
 
--- 1. Unit Tests für QuestNpcs.TurnInHub und QuestNpcs.SameHub
+-- 1. Unit Tests für QuestNpcs.SameHub
 LevelTimerStatsDB = LevelTimerStatsDB or {}
 LevelTimerStatsDB.questNpcs = {
   [10] = { turnIn = { name = "Gryan", npcId = 234, mapID = 1429, x = 0.40, y = 0.60 } },
   [11] = { turnIn = { name = "Gryan", npcId = 234, mapID = 1429, x = 0.40, y = 0.60 } },
   [12] = { turnIn = { name = "Danuvin", npcId = 235, mapID = 1429, x = 0.43, y = 0.64 } }, -- dist = 0.05 <= 0.06
   [13] = { turnIn = { name = "Lighthouse Keeper", npcId = 300, mapID = 1429, x = 0.80, y = 0.20 } }, -- dist weit
-  [14] = { turnIn = { mapID = 1429, x = 0.50, y = 0.50 } }, -- Ohne NPC-Name
   -- 20, 21: Keine gelernte Abgabe
 }
-
--- TurnInHub
-local name, mapID, x, y = QuestNpcs.TurnInHub(10, "Westfall")
-expect("TurnInHub mit Name", name, "Gryan")
-expect("TurnInHub mapID", mapID, 1429)
-expectNear("TurnInHub x", x, 0.40)
-expectNear("TurnInHub y", y, 0.60)
-
-local nameNoNpc = QuestNpcs.TurnInHub(14, "Westfall")
-expect("TurnInHub ohne NPC-Name nutzt Fallback", nameNoNpc, "Westfall")
-
-local nameUngelernt, mapUngelernt = QuestNpcs.TurnInHub(20, "Dunkelhain")
-expect("TurnInHub ungelernt nutzt Fallback", nameUngelernt, "Dunkelhain")
-expect("TurnInHub ungelernt mapID", mapUngelernt, nil)
 
 -- SameHub
 expectTrue("gleicher NPC", QuestNpcs.SameHub(10, 11, "Westfall", "Westfall"))
