@@ -42,6 +42,9 @@ func TestScenarios(t *testing.T) {
 	runtime.GOMAXPROCS(limit)
 	limitMemory()
 	lowerPriority()
+	if err := precompile(root, limit); err != nil {
+		t.Fatal(err)
+	}
 	slots := make(chan struct{}, limit)
 
 	for _, scenario := range scenarios {

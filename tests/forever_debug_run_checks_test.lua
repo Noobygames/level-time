@@ -1,9 +1,6 @@
 -- /lt debug check in WoW Forever: die Prüfungen und Proben für Läufe, Instanzen, Historie und Fenster (LT-73 bis LT-246)
-local function hasLine(text)
-  for _, line in ipairs(LevelTimerDebugLog.lines) do
-    if line:find(text, 1, true) then return line end
-  end
-end
+local Checks = dofile(ADDON_DIR .. "/tests/debug_check_helper.lua")
+local hasLine = Checks.Line
 
 local CHECKS = {
   "LT73.runs.imported", "LT145.lss.export", "LT161.history.tooltips",
@@ -12,13 +9,7 @@ local CHECKS = {
 }
 
 wow.login()
-SlashCmdList.LEVELTIMER("debug check")
-for _, name in ipairs(CHECKS) do
-  local line = hasLine('"name":"' .. name .. '"')
-  expectTrue("Prüfung " .. name .. " geschrieben", line ~= nil)
-  expect("Prüfung " .. name .. " ohne Fehler", line and line:match('"error":"([^"]*)"'), nil)
-end
-expect("keine Lua-Fehler", #wow.errors, 0)
+Checks.Run(CHECKS)
 
 -- Proben schreiben nur bei laufendem Log
 addon.Runs.Import("kein Lauf")

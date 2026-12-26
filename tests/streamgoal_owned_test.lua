@@ -24,6 +24,13 @@ expect("gekauft oder gelootet", goal.progress, 12)
 setCount(9)
 expect("verkauft senkt", goal.progress, 9)
 
+-- Ungültige Eingaben (auch aus Importen): kein Ziel, sondern ein Grund
+local function refusal(params, target) return select(2, Goals.Create("owned", params, target)) end
+expect("ohne Item", refusal({}, 5), L.SG_ERR_ITEM)
+expect("Anzahl 0", refusal({ itemId = 2589 }, 0), L.SG_ERR_AMOUNT)
+expect("Anzahl krumm", refusal({ itemId = 2589 }, 2.5), L.SG_ERR_AMOUNT)
+expect("weiter nur ein Ziel", #Goals.Active(), 1)
+
 SlashCmdList.STREAMGOAL("add owned 2589 3")
 expect("schon genug: kein Ziel", #Goals.Active(), 1)
 SlashCmdList.STREAMGOAL("add owned 2589 30 bank")

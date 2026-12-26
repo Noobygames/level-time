@@ -1,4 +1,4 @@
--- Texte enUS von Level Time Goals (Schlüssel wie enUS, tests/streamgoal_locales_test.lua)
+-- Texte enUS von Level Time Goals (Schlüssel wie enUS, tests/locales_test.lua)
 local _, ns = ...
 
 ns.AddLocale("enUS", {

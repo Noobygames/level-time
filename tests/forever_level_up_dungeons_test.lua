@@ -2,7 +2,7 @@
 local Info = addon.InstanceInfo
 
 local starting = Info.StartingAt(15)
-expectTrue("Level 15: Dungeon beginnt", #starting > 0)
+expectTrue("Level 15: mehrere Dungeons beginnen", #starting > 1)
 for _, entry in ipairs(starting) do expect("Beginn genau Level 15", entry.minLevel, 15) end
 expect("Level 16: kein Dungeon beginnt", #Info.StartingAt(16), 0)
 
@@ -27,20 +27,30 @@ local function clickables()
   end)
   return list
 end
-local dungeonLine = clickables()[1]
-expectTrue("Dungeon-Zeile klickbar", dungeonLine ~= nil)
-dungeonLine._scripts.OnClick(dungeonLine, "LeftButton")
-if addon.Dropdown.IsOpen() then
-  expectTrue("mehrere Dungeons: Auswahl", #addon.Dropdown.State().rows > 1)
-  addon.Dropdown.Close()
-else
-  expect("ein Dungeon: Guide geöffnet", #guideMaps, 1)
-  expect("Fenster schließt", LevelTimerLevelUp:IsShown(), false)
+local function clickDungeonLine()
+  local dungeonLine = clickables()[1]
+  expectTrue("Dungeon-Zeile klickbar", dungeonLine ~= nil)
+  dungeonLine._scripts.OnClick(dungeonLine, "LeftButton")
 end
+clickDungeonLine()
+expectTrue("mehrere Dungeons: Auswahl", addon.Dropdown.IsOpen() and #addon.Dropdown.State().rows > 1)
+expect("mehrere Dungeons: Guide noch zu", #guideMaps, 0)
+addon.Dropdown.Close()
+
+-- Genau ein Dungeon (vorgegeben, unabhängig von den Spieldaten): direkt in den Guide
+local startingAt = Info.StartingAt
+Info.StartingAt = function() return { starting[1] } end
+wow.levelUp(16, nil, gains)
+wow.runTimers()
+clickDungeonLine()
+Info.StartingAt = startingAt
+expect("ein Dungeon: keine Auswahl", addon.Dropdown.IsOpen(), false)
+expect("ein Dungeon: Guide geöffnet", guideMaps[1], starting[1].mapID)
+expect("Fenster schließt", LevelTimerLevelUp:IsShown(), false)
 addon.DungeonGuide.ShowMap = showMap
 
 -- Sichtbarer Schließen-Knopf
-wow.levelUp(16, nil, gains)
+wow.levelUp(17, nil, gains)
 wow.runTimers()
 expect("Fenster wieder offen", LevelTimerLevelUp:IsShown(), true)
 local close = clickables()[3]

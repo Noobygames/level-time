@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	lua "github.com/yuin/gopher-lua"
@@ -16,8 +18,9 @@ type compiled struct {
 	err   string
 }
 
-// protoCache: Pfad -> *compiled, gemeinsam für alle Szenarien. FunctionProto ist nach dem Kompilieren
-// unveränderlich und darf von mehreren Lua-Zuständen genutzt werden (gopher-lua: NewFunctionFromProto).
+// protoCache: Pfad -> func() *compiled (sync.OnceValue: gleichzeitige Szenarien kompilieren eine Datei nur einmal),
+// gemeinsam für alle Szenarien. FunctionProto ist nach dem Kompilieren unveränderlich und darf von mehreren
+// Lua-Zuständen genutzt werden (gopher-lua: NewFunctionFromProto).
 var protoCache sync.Map
 
 // maxUpvalues: Grenze von Lua 5.1 im WoW-Client (LUAI_MAXUPVALUES); gopher-lua prüft sie nicht, der Client lädt die
@@ -38,9 +41,46 @@ func upvalueOverflow(proto *lua.FunctionProto) string {
 }
 
 func compileFile(path string) *compiled {
-	if cached, ok := protoCache.Load(path); ok {
-		return cached.(*compiled)
+	once, _ := protoCache.LoadOrStore(path, sync.OnceValue(func() *compiled { return parseAndCompile(path) }))
+	return once.(func() *compiled)()
+}
+
+// precompile kompiliert alle Lua-Dateien der Addon-Ordner vorab auf limit Goroutinen; die Szenarien laden sonst alle
+// dieselbe Dateifolge und warten hintereinander auf jede Datei.
+func precompile(root string, limit int) error {
+	tocs, err := filepath.Glob(filepath.Join(root, "*", "*.toc"))
+	if err != nil {
+		return err
 	}
+	var files []string
+	for _, toc := range append(tocs, filepath.Join(root, "LevelTimer.toc")) {
+		data, err := os.ReadFile(toc)
+		if err != nil {
+			return err
+		}
+		for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r", ""), "\n") {
+			if strings.HasSuffix(line, ".lua") && !strings.HasPrefix(line, "#") {
+				// wie wow_stub.lua zusammensetzt: Ordner .. "/" .. Zeile mit "/"
+				files = append(files, filepath.ToSlash(filepath.Dir(toc))+"/"+strings.ReplaceAll(line, "\\", "/"))
+			}
+		}
+	}
+	slots := make(chan struct{}, limit)
+	var done sync.WaitGroup
+	for _, file := range files {
+		done.Add(1)
+		go func() {
+			defer done.Done()
+			slots <- struct{}{}
+			compileFile(file)
+			<-slots
+		}()
+	}
+	done.Wait()
+	return nil
+}
+
+func parseAndCompile(path string) *compiled {
 	result := &compiled{}
 	file, err := os.Open(path)
 	if err != nil {
@@ -58,8 +98,7 @@ func compileFile(path string) *compiled {
 			result.proto = proto
 		}
 	}
-	actual, _ := protoCache.LoadOrStore(path, result)
-	return actual.(*compiled)
+	return result
 }
 
 // useProtoCache ersetzt loadfile und dofile des Zustands durch Varianten mit dem gemeinsamen Bytecode-Cache
