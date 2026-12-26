@@ -563,8 +563,9 @@ for line in io.lines(ADDON_DIR .. "/LevelTimer_Core/LevelTimer_Core.toc") do
     chunk("LevelTimer_Core", {})
   end
 end
--- Szenarien "*outdated_core*": installierte Basis ist älter als die Addons (API-Nummer zu klein)
-if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = 2 end
+-- Szenarien "*outdated_core*": installierte Basis ist um einen Schnittstellenstand älter als die Addons. Genau einen,
+-- damit ein Addon auffällt, dessen Bootstrap nach einer Erweiterung der Basis noch die alte Nummer verlangt
+if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = LevelTimerCore.API - 1 end
 -- Szenarien mit "battletime_only" im Namen: Battle Time allein (ohne Level Time); "without_battletime": Level Time allein
 local battleTimeOnly = (SCENARIO or ""):find("battletime_only", 1, true) ~= nil
 local withoutBattleTime = (SCENARIO or ""):find("without_battletime", 1, true) ~= nil
@@ -577,9 +578,13 @@ local shamanScenario = SCENARIO or ""
 local shamanTimeLoaded = shamanScenario:find("shamantimeforever", 1, true) ~= nil
 local shamanTimeHosted = shamanScenario:find("shamantimeforever_hosted", 1, true) ~= nil
 if shamanTimeLoaded and (shamanTimeHosted or shamanScenario:find("shamantimeforever_claim", 1, true)) then cooldownTimeLoaded = true end
+-- "paladintimeforever" lädt Paladin Time Forever (global `paladinTime`), "_claim"/"_hosted" wie beim Schamanen
+local paladinTimeLoaded = shamanScenario:find("paladintimeforever", 1, true) ~= nil
+local paladinTimeHosted = shamanScenario:find("paladintimeforever_hosted", 1, true) ~= nil
+if paladinTimeLoaded and (paladinTimeHosted or shamanScenario:find("paladintimeforever_claim", 1, true)) then cooldownTimeLoaded = true end
 local cooldownTimeOnly = (SCENARIO or ""):find("cooldowntime_only", 1, true) ~= nil
 if withoutBattleTime then state.addOnsUnavailable = { BattleTime = true } end
-local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil or shamanTimeHosted
+local cooldownTimeHosted = (SCENARIO or ""):find("cooldowntime_hosted", 1, true) ~= nil or shamanTimeHosted or paladinTimeHosted
 if cooldownTimeLoaded and not cooldownTimeHosted then
   state.addOnsUnavailable = state.addOnsUnavailable or {}
   state.addOnsUnavailable.CooldownTime = true
@@ -591,7 +596,11 @@ if shamanTimeLoaded and not shamanTimeHosted then
   state.addOnsUnavailable = state.addOnsUnavailable or {}
   state.addOnsUnavailable.ShamanTimeForever = true
 end
-if cooldownTimeLoaded or shamanTimeLoaded then
+if paladinTimeLoaded and not paladinTimeHosted then
+  state.addOnsUnavailable = state.addOnsUnavailable or {}
+  state.addOnsUnavailable.PaladinTimeForever = true
+end
+if cooldownTimeLoaded or shamanTimeLoaded or paladinTimeLoaded then
   -- Engine zuerst (nur Define; gebaut von CooldownTime/Core/Bootstrap.lua)
   for line in io.lines(ADDON_DIR .. "/CooldownTime_Core/CooldownTime_Core.toc") do
     line = line:gsub("\r", ""):gsub("\\", "/")
@@ -601,7 +610,8 @@ if cooldownTimeLoaded or shamanTimeLoaded then
       chunk("CooldownTime_Core", {})
     end
   end
-  if (SCENARIO or ""):find("outdated_core", 1, true) then CooldownTimeCore.API = 0 end
+  -- Szenarien "*outdated_engine*": wie "*outdated_core*", aber die Engine ist die ältere
+  if (SCENARIO or ""):find("outdated_engine", 1, true) then CooldownTimeCore.API = CooldownTimeCore.API - 1 end
   -- Shaman Time Forever lädt vor Cooldown Time (dessen OptionalDeps): die Klassenanmeldung gilt dann schon
   local function loadAddon(folder, target)
     for line in io.lines(ADDON_DIR .. "/" .. folder .. "/" .. folder .. ".toc") do
@@ -616,6 +626,10 @@ if cooldownTimeLoaded or shamanTimeLoaded then
   if shamanTimeLoaded then
     shamanTime = {}
     loadAddon("ShamanTimeForever", shamanTime)
+  end
+  if paladinTimeLoaded then
+    paladinTime = {}
+    loadAddon("PaladinTimeForever", paladinTime)
   end
   if cooldownTimeLoaded then
     cooldownTime = {}

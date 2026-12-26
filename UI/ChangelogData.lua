@@ -7,8 +7,38 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-27",
+    entries = {
+      { kind = "fix",
+        deDE = "Schiffe und Zeppeline: Der Countdown im Tooltip der Weltkarte läuft jetzt mit, und nach dem Schließen kommen keine Lua-Fehler mehr.",
+        enUS = "Ships and zeppelins: the countdown in the world map tooltip now keeps running, and closing the tooltip no longer causes Lua errors.",
+        frFR = "Bateaux et zeppelins : le compte à rebours dans l'infobulle de la carte du monde défile désormais, et fermer l'infobulle ne provoque plus d'erreurs Lua.",
+        esES = "Barcos y zepelines: la cuenta atrás en el tooltip del mapa del mundo ahora avanza, y al cerrar el tooltip ya no aparecen errores de Lua." },
+      { kind = "fix",
+        deDE = "WoW Forever: Unsere Abklingzeit-Zahlen lösen im Kampf keine Lua-Fehler mehr aus, und danach sind Blizzards Zahlen wieder da.",
+        enUS = "WoW Forever: our cooldown numbers no longer cause Lua errors in combat, and Blizzard's numbers come back afterwards.",
+        frFR = "WoW Forever : nos chiffres de recharge ne provoquent plus d'erreurs Lua en combat, et ceux de Blizzard réapparaissent ensuite.",
+        esES = "WoW Forever: nuestros números de reutilización ya no provocan errores de Lua en combate, y después vuelven los de Blizzard." },
+    },
+  },
+  {
+    date = "2026-12-26",
+    entries = {
+      { kind = "fix",
+        deDE = "Wurde nur ein Teil der Addons aktualisiert, sagt dir jetzt eine Chatzeile, welches Update fehlt, statt dass Lua-Fehler erscheinen.",
+        enUS = "If only some of the addons were updated, a chat line now tells you which update is missing instead of showing Lua errors.",
+        frFR = "Si seule une partie des addons a été mise à jour, un message indique désormais la mise à jour manquante au lieu d'afficher des erreurs Lua.",
+        esES = "Si solo se actualizó una parte de los addons, un mensaje te indica ahora qué actualización falta en lugar de mostrar errores de Lua." },
+    },
+  },
+  {
     date = "2026-12-22",
     entries = {
+      { kind = "new", addon = "PaladinTimeForever",
+        deDE = "Neues Addon Paladin Time Forever: fertiges Paladin-Set für WoW Forever (fehlendes Siegel, Aura und Segen, Rache-Stapel, Siegel-Echos, Procs und Abklingzeiten); Cooldown Time zeigt für Paladine dann nichts mehr.",
+        enUS = "New addon Paladin Time Forever: a ready-made paladin set for WoW Forever (missing seal, aura and blessing, Vengeance stacks, seal echoes, procs and cooldowns); Cooldown Time then no longer shows anything for paladins.",
+        frFR = "Nouvel addon Paladin Time Forever : un ensemble prêt à l'emploi pour paladin dans WoW Forever (sceau, aura et bénédiction manquants, cumuls de Vengeance, échos de sceau, procs et temps de recharge) ; Cooldown Time n'affiche alors plus rien pour les paladins.",
+        esES = "Nuevo addon Paladin Time Forever: un conjunto listo para paladines en WoW Forever (sello, aura y bendición ausentes, acumulaciones de Venganza, ecos de sello, procs y reutilizaciones); Cooldown Time ya no muestra nada para paladines." },
       { kind = "change",
         deDE = "Ein importiertes Profil teilt keine Schiffs- und Zeppelinzeiten mehr mit Gruppe und Gilde, bis du es selbst einschaltest.",
         enUS = "An imported profile no longer shares ship and zeppelin times with your group and guild until you turn it on yourself.",

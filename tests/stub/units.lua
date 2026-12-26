@@ -22,8 +22,17 @@ function debugprofilestop() return state.now * 1000 + wow.profileMs end
 -- Aufrufstapel wie im Client ("Datei.lua:Zeile: in function ...", ab dem Aufrufer), aus gopher-luas traceback
 function debugstack()
   local trace = debug and debug.traceback and debug.traceback() or ""
-  trace = trace:gsub("^stack traceback:%s*[^\n]*\n", "")
-  return (trace:gsub("[^\n]*stub/units%.lua[^\n]*\n?", ""))  -- wie im Client: debugstack selbst steht nicht darin
+  -- Zeilenweise mit find(..., true) statt gsub: läuft ~800-mal je Szenario, Muster kosteten hier über die Hälfte der Testzeit
+  local kept, number, from = {}, 0, 1
+  while from <= #trace do
+    local stop = trace:find("\n", from, true) or #trace + 1
+    local line = trace:sub(from, stop - 1)
+    number = number + 1
+    -- Kopfzeile und traceback selbst (1, 2) fallen weg, ebenso debugstack: steht im Client auch nicht darin
+    if number > 2 and not line:find("stub/units.lua", 1, true) then kept[#kept + 1] = line end
+    from = stop + 1
+  end
+  return table.concat(kept, "\n")
 end
 -- Geheime Werte (Retail/Forever): Tests setzen wow.SECRET als Rückgabe einer API
 -- Wie im Client: Rechnen, Vergleichen, Verketten und Formatieren eines geheimen Werts wirft einen Fehler (nur ==

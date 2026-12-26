@@ -104,7 +104,8 @@ local atLogin, settled = {}, {}
 -- je Addon (Cooldown Time oder Klassen-Addon, das die Klasse angemeldet hat)
 local function knownPresets()
   local result = {}
-  for name, api in pairs({ CooldownTime = CooldownTimeAPI, ShamanTimeForever = ShamanTimeForeverAPI }) do
+  for name, api in pairs({ CooldownTime = CooldownTimeAPI, ShamanTimeForever = ShamanTimeForeverAPI,
+    PaladinTimeForever = PaladinTimeForeverAPI }) do
     local spells = api.CooldownSpells
     if spells then
       local presets, known = spells.AllPresets(), 0

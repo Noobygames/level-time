@@ -5,7 +5,7 @@ LevelTimerCore = {}
 
 -- Schnittstellenstand der Basis: ein Addon verlangt mindestens diese Zahl (Bootstrap), damit eine veraltete Basis
 -- neben einem neueren Addon eine lesbare Meldung statt Lua-Fehlern liefert. Bei jeder Erweiterung der Module erhöhen.
-LevelTimerCore.API = 9  -- 9: gemeinsame Abstände (Widgets.WINDOW_PAD_X, ROW_LIST, ...), OptionsBuilder.WIDTH_FILL
+LevelTimerCore.API = 10  -- 10: Client.FullName, Client.KnowsSpell, GroupChat.ShouldRetry
 
 local modules = {}  -- { { name, build }, ... } in Definitionsreihenfolge
 

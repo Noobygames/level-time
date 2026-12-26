@@ -12,7 +12,7 @@ exclude_files = { "tools/**", "dist/**", "docs/**", "curseforge/**", ".claude/**
 globals = {
   "BINDING_HEADER_LEVELTIMER", "BINDING_HEADER_BATTLETIME", "BINDING_NAME_LEVELTIMER_CUSTOM_SPLIT", "BINDING_NAME_LEVELTIMER_INFO_CARD", "BINDING_NAME_LEVELTIMER_BG_OVERVIEW", "BINDING_NAME_LEVELTIMER_LFG_WINDOW",
   "GetMinimapShape", "LevelTimer_CustomSplit", "LevelTimer_InfoCard", "LevelTimer_BattlegroundOverview", "LevelTimer_LFGWindow", "LevelTimer_OnAddonCompartmentClick",
-  "BattleTimeAPI", "BattleTimeDB", "CooldownTimeAPI", "CooldownTimeDB", "ShamanTimeForeverAPI", "ShamanTimeForeverDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog", "LevelTimerBossLog",
+  "BattleTimeAPI", "BattleTimeDB", "CooldownTimeAPI", "CooldownTimeDB", "ShamanTimeForeverAPI", "ShamanTimeForeverDB", "PaladinTimeForeverAPI", "PaladinTimeForeverDB", "LevelTimerAPI", "LevelTimerArchiveDB", "LevelTimerCharDB", "LevelTimerDB", "LevelTimerDebugLog", "LevelTimerBossLog",
   "LevelTimerExtractorDB", "LevelTimerStatsDB", "SLASH_LEVELTIMEREXTRACTOR1", "SLASH_STREAMGOAL1",
   "SLASH_STREAMGOAL2", "SlashCmdList", "StaticPopupDialogs", "StreamGoalDB",
   "UISpecialFrames", "UIPanelWindows",
@@ -32,10 +32,8 @@ read_globals = {
   "ActionButton_UpdateRangeIndicator", "AddonList", "AddonList_Update", "AlertFrame", "Auctionator",
   "AutoLootMailItem", "BNDeclineFriendInvite", "BNET_CLIENT_WOW", "BNGetFriendInviteInfo", "BNGetNumFriendInvites",
   "AnchorUtil", "ActionButtonUtil", "NUM_ACTIONBAR_BUTTONS", "C_SpellActivationOverlay", "CustomAuraContainerGroupDefaultOptions", "BNInviteFriend", "BossBanner", "BuffFrame", "BuybackItem", "BuyTrainerService", "C_ActionBar", "C_AddOns", "C_AreaPoiInfo", "C_Bank", "C_BattleNet",
-  "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DateAndTime", "C_CVar", "C_DeathInfo", "C_DeathRecap", "C_EquipmentSet",
+  "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DamageMeter", "C_DateAndTime", "C_CVar", "C_DeathInfo", "C_DeathRecap", "C_EquipmentSet",
   "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LFGListRoles", "C_LootHistory", "C_LossOfControl", "C_Mail", "C_Map", "C_Minimap",
-  "C_ChatInfo", "C_Club", "C_CombatLog", "C_Container", "C_CurrencyInfo", "C_DamageMeter", "C_CVar", "C_DeathInfo", "C_DeathRecap",
-  "C_FriendList", "C_GossipInfo", "C_GuildInfo", "C_Item", "C_LFGList", "C_LootHistory", "C_LossOfControl", "C_Map", "C_Minimap",
   "C_MapExplorationInfo", "C_MerchantFrame", "C_NamePlate", "C_PartyInfo", "C_PlayerInfo", "C_PvP", "C_QuestLog",
   "C_Reputation", "C_SkillInfo", "C_Secrets", "C_Spell", "C_SpellBook", "C_SummonInfo", "C_SwingTimer", "C_TaxiMap", "C_Texture", "C_Timer", "C_Trainer", "C_XMLUtil",
   "C_TooltipInfo",
@@ -124,7 +122,7 @@ read_globals = {
 }
 
 -- Datendateien: generiert oder lange Texte, Zeilenlänge egal
-local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "CooldownTime/Locales/**", "ShamanTimeForever/Locales/**", "CooldownTime_Core/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
+local DATA = { "Locales/**", "StreamGoal/Locales/**", "BattleTime/Locales/**", "CooldownTime/Locales/**", "ShamanTimeForever/Locales/**", "PaladinTimeForever/Locales/**", "CooldownTime_Core/Locales/**", "Assist/*Data/**", "UI/ChangelogData.lua",
   "LevelTimer_DataExtractor/Debug/CheckListData.lua" }
 for _, pattern in ipairs(DATA) do
   files[pattern] = { max_line_length = false }

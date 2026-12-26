@@ -4,7 +4,7 @@
 --                                 angenommen, Gruppenkanäle immer). Erst der erste Hörer meldet Präfixe und
 --                                 CHAT_MSG_ADDON an (aus geschaltete Funktionen registrieren nichts).
 --   Comm.Unlisten(topic, fn)
---   Comm.Send(topic, payload, channel, target)  Text an GUILD/PARTY/RAID/INSTANCE_CHAT/WHISPER (channel nil = Gruppe);
+--   Comm.Send(topic, payload, channel, target)  Text an GUILD/PARTY/RAID/INSTANCE_CHAT/WHISPER;
 --                                 false bei ungültigen oder geheimen Werten, ohne Kanal und im Schlachtfeld (Forever
 --                                 sperrt Addon-Nachrichten dort). Lange Texte werden gestückelt.
 --   Comm.RegisterCodec(codec)     fremdes Format an der Grenze übersetzen (LevelTimer_Core/Lib/CommFojji.lua): Hörer
@@ -75,13 +75,6 @@ LevelTimerCore.Define("Comm", function(_, ns)
     return ns.Client.IsInBattleground()
   end
 
-  local function groupChannel()
-    if IsInRaid and IsInRaid() and not (LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)) then
-      return "RAID"
-    end
-    return ns.GroupChat.PartyChannel()
-  end
-
   -- Ein Teil der Schlange senden (ns.Every und sofort, wenn die Schlange ruht)
   local function pump()
     if #queue == 0 then return end
@@ -141,7 +134,6 @@ LevelTimerCore.Define("Comm", function(_, ns)
       or ns.IsSecret(target) or inBattleground() then
       return false
     end
-    channel = channel or groupChannel()
     if not channel then return false end
     if channel == WHISPER and (type(target) ~= "string" or target == "") then return false end
     if channel ~= WHISPER then target = nil end

@@ -4,7 +4,7 @@
 local _, ns = ...
 local LT = LevelTimerAPI
 
-ns.locales = {}  -- [Sprache] = Texte dieser Sprache (tests/streamgoal_locales_test.lua vergleicht sie mit enUS)
+ns.locales = {}  -- [Sprache] = Texte dieser Sprache (tests/locales_test.lua vergleicht die Dateien mit enUS)
 
 -- Texte einer Sprache merken und in Level Time einhängen
 function ns.AddLocale(code, texts)

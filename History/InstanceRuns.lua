@@ -132,10 +132,6 @@ function InstanceRuns.BestMarker(records)
   end
 end
 
-function InstanceRuns.IsBest(records, index)
-  return InstanceRuns.BestMarker(records)(index)
-end
-
 -- Abstand des Laufs zum Vergleich: abgeschlossen = Gesamtzeit, läuft = beim letzten Boss mit Vergleichszeit, nicht
 -- beendet = keiner (nil)
 function InstanceRuns.Difference(record, reference)

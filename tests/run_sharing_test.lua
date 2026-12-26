@@ -64,6 +64,18 @@ local odd = LevelTimerStatsDB.importedRuns[before + 2]
 expect("krummes Level verworfen", odd.reachedLevel, nil)
 expect("negativer Prüfbereich verworfen", odd.checkFrom, nil)
 expect("riesiger Prüfbereich verworfen", odd.checkTo, nil)
+-- Erfassungsquote von außen: nur endliche Zahlen, auf 0..1 begrenzt
+local function importedCoverage(value, seconds)
+  importDecoded({ name = "Quote", coverage = value, times = { [10] = seconds } })
+  return LevelTimerStatsDB.importedRuns[#LevelTimerStatsDB.importedRuns].coverage
+end
+expect("Quote übernommen", importedCoverage(0.75, 80), 0.75)
+expect("Quote zu groß: 1", importedCoverage(7, 81), 1)
+expect("Quote negativ: 0", importedCoverage(-2, 82), 0)
+expect("Quote unendlich verworfen", importedCoverage(inf, 83), nil)
+expect("Quote minus unendlich verworfen", importedCoverage(-inf, 84), nil)
+expect("Quote NaN verworfen", importedCoverage(0 / 0, 85), nil)
+expect("Quote als Text verworfen", importedCoverage("0.5", 86), nil)
 
 -- Sicherung aller Läufe enthält eigene und importierte
 local backup = Runs.ExportAll()

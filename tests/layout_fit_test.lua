@@ -155,13 +155,11 @@ local function checkToolbar(language)
   local boxPoint = box._points[1]
   local boxLeft = width + boxPoint[2] - box:GetWidth()
   expectTrue(language .. ": Suchfeld in der Breite", boxLeft >= 0)
-  if view:ToolbarRows() == 1 then
-    local labelLeft = boxLeft - 8 - addon.L.FILTER:len() * 6
-    expectTrue(language .. ": Filter hinter den Buttons", labelLeft > buttonsRight)
-    expect(language .. ": Suchfeld in der ersten Zeile", boxPoint[3], -2)
-  else
-    expectTrue(language .. ": Suchfeld in eigener Zeile", boxPoint[3] < -2)
-  end
+  -- Eigene zweite Zeile bei zu wenig Platz: unten mit der schmalen Tabelle
+  expect(language .. ": eine Werkzeugzeile", view:ToolbarRows(), 1)
+  local labelLeft = boxLeft - 8 - addon.L.FILTER:len() * 6
+  expectTrue(language .. ": Filter hinter den Buttons", labelLeft > buttonsRight)
+  expect(language .. ": Suchfeld in der ersten Zeile", boxPoint[3], -2)
 
   -- Spaltenköpfe: letzte Zelle endet vor der Bildlaufleiste
   local header = wow.findFrame(function(frame)

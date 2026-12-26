@@ -42,6 +42,11 @@ expect("Eroberungen drehen den Sieger", p.side, "Horde")
 expectNear("Zeit nach den Eroberungen", p.left, 60 + 1130 / 3, 0.01)
 expect("Unterlegener braucht Basen", p.need, 3)
 
+-- Eroberungen gelten nach Zeit, nicht nach Reihenfolge der Liste: die spätere (100 s) käme nach dem Sieg
+p = predict({ scores = { Alliance = 1850, Horde = 1000 }, held = { Alliance = 3, Horde = 2 },
+  assaults = { { seconds = 100, attacker = "Horde" }, { seconds = 20, attacker = "Alliance" } } })
+expectNear("frühere Eroberung zuerst", p.left, 20 + 90 / 4, 0.01)
+
 p = predict({ scores = { Alliance = 1000, Horde = 900 }, held = { Alliance = 3, Horde = 3 } })
 expect("hält schon genug Basen: kein Hinweis", p.need, nil)
 p = predict({ scores = { Alliance = 2000, Horde = 100 }, held = { Alliance = 3, Horde = 0 } })

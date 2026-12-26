@@ -25,11 +25,11 @@ local function disable(reason)
   end)
 end
 
-if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 9) then
+if not (LevelTimerCore and (LevelTimerCore.API or 0) >= 10) then
   disable("Level Time Core")
   return
 end
-if not (CooldownTimeCore and (CooldownTimeCore.API or 0) >= 2) then
+if not (CooldownTimeCore and (CooldownTimeCore.API or 0) >= 3) then
   disable("Cooldown Time Core")
   return
 end

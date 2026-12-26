@@ -25,7 +25,7 @@ expect("Kanal", first.chatType, "GUILD")
 -- Ungültige Werte
 expect("Thema mit Leerzeichen", Comm.Send("A B", "x", "GUILD"), false)
 expect("Flüstern ohne Ziel", Comm.Send("TEST", "x", "WHISPER"), false)
-expect("ohne Gruppe kein Kanal", Comm.Send("TEST", "x"), false)
+expect("ohne Kanal", Comm.Send("TEST", "x"), false)
 issecretvalue = function(value) return value == "geheim" end
 expect("geheimer Text", Comm.Send("TEST", "geheim", "GUILD"), false)
 issecretvalue = nil

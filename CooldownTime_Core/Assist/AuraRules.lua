@@ -2,6 +2,7 @@
 -- itemID, count (bei "item": Warnung bei höchstens count Stück in den Taschen; spellIDs = Zauber, der den Gegenstand
 -- braucht), tipKey (Tooltip-Zeile des Symbols mit %d = Anzahl),
 -- effects = { icon, glow, edge, sound }, color, imbue (Waffen-Verzauberung statt Buff), soundOff (Ton standardmäßig aus),
+-- startsOff (Regel standardmäßig aus), combatOnly (standardmäßig nur im Kampf),
 -- defaults = { Standard je Einstellung des Editors }, icon (Symbol-Datei, falls der Client keinen der Zauber kennt)
 -- }. Mitgelieferte Voreinstellungen; Schalter in db.disabled[id],
 -- Abweichungen je Regel im Editor (Assist/RuleConfig.lua).

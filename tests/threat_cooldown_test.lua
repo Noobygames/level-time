@@ -281,3 +281,14 @@ CooldownFrame_Set(hiddenBefore, GetTime(), 20, 1)
 addon.Set("cooldownNumbers", false)
 expect("aus: Blizzards Zahl zurück", cd:GetHideCountdownNumbers(), false)
 expect("aus: von Blizzard versteckt bleibt versteckt", hiddenBefore:GetHideCountdownNumbers(), true)
+
+-- Blizzards Stand ist geheim: er lässt sich nicht zurückschreiben, danach ist Blizzards Zahl sichtbar
+addon.Set("cooldownNumbers", true)
+local secretNumbers = CreateFrame("Cooldown", nil, UIParent)
+local readNumbers = secretNumbers.GetHideCountdownNumbers
+secretNumbers.GetHideCountdownNumbers = function() return wow.SECRET end
+CooldownFrame_Set(secretNumbers, GetTime(), 20, 1)
+expect("geheimer Stand: Blizzards Zahl aus", readNumbers(secretNumbers), true)
+CooldownFrame_Set(secretNumbers, GetTime(), 0, 0)
+expect("geheimer Stand: Blizzards Zahl wieder da", readNumbers(secretNumbers), false)
+expect("geheimer Stand: keine Fehler", #wow.errors, 0)

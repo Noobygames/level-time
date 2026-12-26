@@ -36,6 +36,13 @@ expect("Wartende mit Namen", table.concat(LootRolls.NamesOf(roll, "waiting"), ",
 expect("Klasse aus der Historie", LootRolls.ClassOf(roll, "Lyra-Anderswo"), "WARRIOR")
 expect("fremder Realm bleibt", roll.choices["Lyra-Anderswo"], "pass")
 
+-- Eigener Realm fällt weg (Schreibweise ohne Leerzeichen und Bindestriche wie im Client), sonst zählt ein Spieler doppelt
+expect("eigener Realm fällt weg", LootRolls.ShortName("Grimbar-Testrealm"), "Grimbar")
+wow.state.realm = "Die ewige Wacht"
+expect("eigener Realm mit Leerzeichen", LootRolls.ShortName("Grimbar-DieewigeWacht"), "Grimbar")
+expect("fremder Realm: voller Name", LootRolls.ShortName("Grimbar-Testrealm"), "Grimbar-Testrealm")
+wow.state.realm = "Testrealm"
+
 -- Chatzeilen ändern einen Wurf mit Historie nicht (sonst doppelt)
 wow.fire("CHAT_MSG_LOOT", "|HlootHistory:5|h[Beute]|h: Tok passt auf: " .. SWORD)
 expect("Chat zählt nicht dazu", LootRolls.Counts(roll).pass, 1)

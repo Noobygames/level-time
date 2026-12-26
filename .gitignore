@@ -57,3 +57,5 @@ imports/
 __pycache__/
 # Aura-Bögen für den Klickdummy (12 MB), neu erzeugen mit docs/clickdummy/gen/auras.py
 docs/clickdummy/project/auras/
+# MCP-Server der KI-Werkzeuge: Pfade gelten nur für den eigenen Rechner
+.mcp.json

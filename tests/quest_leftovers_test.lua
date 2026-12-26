@@ -62,8 +62,20 @@ expectTrue("Alt+Rechtsklick markiert", QuestLeftovers.IsMarked(8000))
 expect("markiert zählt als Rest", #QuestLeftovers.InBags(), 2)
 
 -- Löschen: nur Reste ohne Verkaufswert, erst nach Bestätigung
+MerchantFrame = CreateFrame("Frame")
+local function deleteButton()
+  return wow.findFrame(function(frame) return rawget(frame, "_parent") == MerchantFrame end)
+end
 expect("unbekannter Preis: nicht löschbar", #QuestLeftovers.Deletable(), 0)
+wow.fire("MERCHANT_SHOW")
+expect("nichts zu löschen: kein Knopf", deleteButton(), nil)
 wow.state.sellPrices[5000] = 0
+wow.fire("MERCHANT_SHOW")
+expectTrue("Löschknopf am Händlerfenster", deleteButton() ~= nil and deleteButton():IsShown())
+expect("Knopf beschriftet", deleteButton().label._text, L.QUEST_LEFTOVERS_DELETE)
+deleteButton()._scripts.OnClick(deleteButton(), "LeftButton")
+expect("Knopf fragt nach", wow.popup and wow.popup.name, "LEVELTIMER_DELETE_LEFTOVERS")
+wow.popup = nil
 local deletable = QuestLeftovers.Deletable()
 expect("nur ohne Verkaufswert löschbar", #deletable, 1)
 expect("das ist die Fackel", deletable[1].itemID, 5000)
@@ -90,6 +102,8 @@ LevelTimerStatsDB.questMobs[71][1].items[5000] = nil
 wow.fire("QUEST_LOG_UPDATE")
 StaticPopupDialogs[wow.popup.name].OnAccept(nil, confirmed)
 expect("Fackel gelöscht", wow.state.bags[0][1], nil)
+wow.fire("MERCHANT_SHOW")
+expect("alles gelöscht: Knopf weg", deleteButton():IsShown(), false)
 expect("markierter Gegenstand bleibt", wow.state.bags[0][4].itemID, 8000)
 
 -- LT-439: Funktion aus -> die Markierung wirkt nicht, der Schrottverkauf lässt den Gegenstand liegen

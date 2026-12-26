@@ -127,17 +127,6 @@ local function hasTurnInInfo(turnIn)
   return false
 end
 
--- Abgabe-Ort einer Quest: NPC-Name (oder Fallback-Zone), mapID, x, y
-function QuestNpcs.TurnInHub(questID, fallbackZone)
-  local record = QuestNpcs.Get(questID)
-  local turnIn = record and record.turnIn
-  local npcName = turnIn and turnIn.name
-  if not npcName or npcName == "" then
-    npcName = fallbackZone
-  end
-  return npcName, turnIn and turnIn.mapID, turnIn and turnIn.x, turnIn and turnIn.y
-end
-
 -- Gehören zwei Quests zum selben Abgabe-Hub?
 -- Gleicher NPC (ID oder Name), nahe Koordinaten (HUB_DISTANCE) oder gleiche Zone (ohne gelernte Abgabe).
 function QuestNpcs.SameHub(questA, questB, zoneA, zoneB)

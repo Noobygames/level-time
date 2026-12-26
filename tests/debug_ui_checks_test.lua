@@ -1,9 +1,6 @@
 -- Prüfungen und Proben der Oberflächen-Tasks (ChecksUI.lua): alle ohne Lua-Fehler mit Ergebnis, Hooks schreiben Zeilen.
-local function hasLine(text)
-  for _, line in ipairs(LevelTimerDebugLog.lines) do
-    if line:find(text, 1, true) then return line end
-  end
-end
+local Checks = dofile(ADDON_DIR .. "/tests/debug_check_helper.lua")
+local hasLine = Checks.Line
 
 local CHECKS = {
   "LT223.dropdown.state", "LT147.history.textFit", "LT165.window.hints",
@@ -12,13 +9,7 @@ local CHECKS = {
 }
 
 wow.login()
-SlashCmdList.LEVELTIMER("debug check")
-for _, name in ipairs(CHECKS) do
-  local line = hasLine('"name":"' .. name .. '"')
-  expectTrue("Prüfung " .. name .. " geschrieben", line ~= nil)
-  expect("Prüfung " .. name .. " ohne Fehler", line and line:match('"error":"([^"]*)"'), nil)
-end
-expect("keine Lua-Fehler", #wow.errors, 0)
+Checks.Run(CHECKS)
 
 -- Proben: schreiben nur bei laufendem Log
 addon.Alerts.Raise("questComplete", "Testquest", "+10 XP")

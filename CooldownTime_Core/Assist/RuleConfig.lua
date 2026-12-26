@@ -85,12 +85,14 @@ function Config.EdgeOn(rule)
   return glow == "edge" or glow == "both"
 end
 
--- Voreinstellung der Regel, die nicht im Standard der Datenbank steckt (Ton aus bei neuen Buff-Regeln), einmal setzen
+-- Voreinstellung der Regel, die nicht im Standard der Datenbank steckt (Ton aus, Regel aus, nur im Kampf), einmal setzen
 local function seed(rule)
-  if rule.soundOff and not ns.db.seeded[rule.id] then
-    ns.db.noSound[rule.id] = true
-    ns.db.seeded[rule.id] = true
-  end
+  local db = ns.db
+  if db.seeded[rule.id] or not (rule.soundOff or rule.startsOff or rule.combatOnly) then return end
+  if rule.soundOff then db.noSound[rule.id] = true end
+  if rule.startsOff then db.disabled[rule.id] = true end
+  if rule.combatOnly then db.showWhen["alert:" .. rule.id] = { combat = true } end
+  db.seeded[rule.id] = true
 end
 
 -- Altes "Leuchten aus" (db.noGlow) in die Leuchtart übernehmen: ohne Leuchten am Symbol bleibt nur der Rand

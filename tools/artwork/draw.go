@@ -88,13 +88,9 @@ func onTick(x, y, dist float64) bool {
 	return offset*dist < 3.2
 }
 
-// sample liefert Farbe und Deckkraft (0 = transparent) an einem Punkt der Leinwand
-func sample(x, y float64, s style) (rgb, float64) {
-	c, alpha := rgb{}, 0.0
-	if s.background {
-		c, alpha = mix(bgInner, bgOuter, math.Hypot(x-256, y-256)/360), 1
-	}
-
+// sampleWatch liefert Farbe und Deckkraft (0 = transparent) der gemeinsamen Stoppuhr aller Logos an einem Punkt der
+// Leinwand; dial malt das Zifferblatt innerhalb des Rings (dist = Abstand zur Mitte)
+func sampleWatch(x, y float64, s style, dial func(dist float64) rgb) (rgb, float64) {
 	// Reihenfolge = Ebenen von oben nach unten: der Ring verdeckt Krone und Seitenknopf
 	dist := math.Hypot(x-centerX, y-centerY)
 	switch {
@@ -105,17 +101,30 @@ func sample(x, y float64, s style) (rgb, float64) {
 	case inSideButton(x, y):
 		return gold(y, 52, 200), 1
 	case dist < ringInner:
+		return dial(dist), 1
+	case s.background:
+		return mix(bgInner, bgOuter, math.Hypot(x-256, y-256)/360), 1
+	}
+	return rgb{}, 0
+}
+
+// dialFace: leeres Zifferblatt, zur Mitte hin dunkler
+func dialFace(dist float64) rgb {
+	return mix(faceColor, bgInner, dist/ringInner*0.6)
+}
+
+func sample(x, y float64, s style) (rgb, float64) {
+	return sampleWatch(x, y, s, func(dist float64) rgb {
 		for _, bar := range bars {
 			if inRoundRect(x, y, bar.x, barBottom-bar.height, bar.x+barWidth, barBottom, 6) {
-				return gold(y, barBottom-180, barBottom), 1
+				return gold(y, barBottom-180, barBottom)
 			}
 		}
 		if s.ticks && onTick(x, y, dist) {
-			return tickColor, 1
+			return tickColor
 		}
-		return mix(faceColor, bgInner, dist/ringInner*0.6), 1
-	}
-	return c, alpha
+		return dialFace(dist)
+	})
 }
 
 // render zeichnet die Stoppuhr (Level Time) in der gewünschten Größe

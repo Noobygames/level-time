@@ -191,14 +191,32 @@ Hint.ClearAll()
 expect("alle gelöscht", Hint.PinCount(), 0)
 local openedBefore = #opened
 Hint.MarkAll()
-local withPlace, zones = 0, {}
+local withPlace = 0
 for _, entry in ipairs(Hints.AcceptEntries(167)) do
-  if entry.place then withPlace, zones[entry.place.uiMapID] = withPlace + 1, true end
+  if entry.place then withPlace = withPlace + 1 end
 end
 expect("alle mit Ort markiert", Hint.PinCount(), withPlace)
 expect("Karte nur einmal geöffnet", #opened, openedBefore + 1)
-if next(zones, next(zones)) == nil then expectTrue("eine Zone: Karte der Zone", zones[opened[#opened]]) end
 Hint.ClearAll()
+
+-- Zwei Punkte in einer Zone: Karte der Zone; Blizzards Wegpunkt folgt dem zuletzt gesetzten und springt beim Entfernen
+-- auf den verbliebenen
+local waypoint
+C_Map.CanSetUserWaypointOnMap = function(mapID) return mapID == 1453 end
+C_Map.SetUserWaypoint = function(point) waypoint = point end
+C_Map.ClearUserWaypoint = function() waypoint = nil end
+UiMapPoint = { CreateFromCoordinates = function(mapID, x, y) return { uiMapID = mapID, x = x, y = y } end }
+Hint.Show("Eine Zone", { { text = "A", place = { uiMapID = 1453, x = 0.5, y = 0.5 } },
+  { text = "B", place = { uiMapID = 1453, x = 0.4, y = 0.6 } } })
+Hint.MarkAll()
+expect("eine Zone: Karte der Zone", opened[#opened], 1453)
+expect("Blizzards Wegpunkt: Karte", waypoint and waypoint.uiMapID, 1453)
+expect("Blizzards Wegpunkt: letzter Punkt", waypoint and waypoint.x, 0.4)
+Hint.Rows()[2]:GetScript("OnClick")(Hint.Rows()[2])
+expect("Wegpunkt springt auf den verbliebenen", waypoint and waypoint.x, 0.5)
+Hint.ClearAll()
+expect("ohne Punkte kein Wegpunkt", waypoint, nil)
+C_Map.CanSetUserWaypointOnMap, C_Map.SetUserWaypoint, C_Map.ClearUserWaypoint, UiMapPoint = nil, nil, nil, nil
 
 -- Punkte in zwei Zonen: alle gesetzt, Karte einmal auf der übergeordneten Karte (Kontinent)
 local realMapInfo = C_Map.GetMapInfo

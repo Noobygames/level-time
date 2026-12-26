@@ -46,3 +46,57 @@ local removed = ns.RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(unit)
 end)
 tracking = added and removed
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", rebuild)
+
+---------------------------------------------------------------------------
+-- Symbole über Plaketten (Taschen- und Dungeonquest-Geber)
+---------------------------------------------------------------------------
+local MARK_GAP = 2
+
+local function plateOf(unit)
+  local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
+  if not plate or (plate.IsForbidden and plate:IsForbidden()) then return nil end
+  return plate
+end
+
+-- options = { offers(unit) -> Liste (leer = kein Symbol), newMark(plate) -> Frame, show(mark, offers) }.
+-- Neue und verschwundene Plaketten verfolgt es selbst; Rückgabe: Funktion, die alle sichtbaren neu bewertet
+function NamePlates.CreateMarks(options)
+  local marks = {}  -- [Namensplakette] = Symbol-Frame
+  local units = {}  -- sichtbare Namensplaketten: [Einheit] = Plakette
+
+  local function update(unit)
+    local plate = units[unit]
+    if not plate then return end
+    local offers = options.offers(unit)
+    if #offers > 0 then
+      if not marks[plate] then
+        marks[plate] = options.newMark(plate)
+        marks[plate]:SetPoint("BOTTOM", plate, "TOP", 0, MARK_GAP)
+      end
+      options.show(marks[plate], offers)
+    elseif marks[plate] then
+      marks[plate]:Hide()
+    end
+  end
+
+  ns.RegisterEvent("NAME_PLATE_UNIT_ADDED", function(unit)
+    if not unit or ns.IsSecret(unit) then return end
+    units[unit] = plateOf(unit)
+    update(unit)
+  end)
+
+  ns.RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(unit)
+    if not unit or ns.IsSecret(unit) then return end
+    local plate = units[unit]
+    units[unit] = nil
+    if plate and marks[plate] then marks[plate]:Hide() end
+  end)
+
+  return function()
+    -- Plaketten, die schon vor dem Laden standen (/reload, Einschalten), melden kein NAME_PLATE_UNIT_ADDED
+    for unit in pairs(NamePlates.Active()) do
+      if not units[unit] then units[unit] = plateOf(unit) end
+    end
+    for unit in pairs(units) do update(unit) end
+  end
+end

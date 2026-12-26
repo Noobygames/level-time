@@ -29,15 +29,12 @@ local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Rune_01"  -- Rückfall, falls d
 -- Ausrufezeichen wie Blizzards Gossip-Fenster (Pfad in classic_era und forever vorhanden)
 local BANG_TEXTURE = "Interface\\GossipFrame\\AvailableQuestIcon"
 local PLATE_ICON_SIZE = 20
-local PLATE_GAP = 2
 local TARGET_ICON_SIZE = 22
 local MAP_ICON_SIZE = 16
 local CHECK_SECONDS = 1
 local MAX_TOOLTIP_LINES = 6
 local OFFER_COLOR = "info"  -- Theme-Farbe der Tooltipzeilen
 
-local marks = {}  -- [Namensplakette] = Symbol-Frame
-local units = {}  -- sichtbare Namensplaketten: [Einheit] = Plakette
 local targetMark
 local shownRevision
 
@@ -106,26 +103,11 @@ function DungeonQuestGivers.AddUnitLines(tooltip, unit)
   DungeonQuestGivers.AddOfferLines(tooltip, DungeonQuests.UnitOffers(unit))
 end
 
-local function plateOf(unit)
-  local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
-  if not plate or (plate.IsForbidden and plate:IsForbidden()) then return nil end
-  return plate
-end
-
-local function updatePlate(unit)
-  local plate = units[unit]
-  if not plate then return end
-  local offers = isEnabled() and DungeonQuests.UnitOffers(unit) or {}
-  if #offers > 0 then
-    if not marks[plate] then
-      marks[plate] = DungeonQuestGivers.NewMark(plate, PLATE_ICON_SIZE)
-      marks[plate]:SetPoint("BOTTOM", plate, "TOP", 0, PLATE_GAP)
-    end
-    DungeonQuestGivers.ShowMark(marks[plate], offers)
-  elseif marks[plate] then
-    marks[plate]:Hide()
-  end
-end
+local refreshPlates = ns.NamePlates.CreateMarks({
+  offers = function(unit) return isEnabled() and DungeonQuests.UnitOffers(unit) or {} end,
+  newMark = function(plate) return DungeonQuestGivers.NewMark(plate, PLATE_ICON_SIZE) end,
+  show = DungeonQuestGivers.ShowMark,
+})
 
 local function updateTarget()
   if not TargetFrame then return end
@@ -139,26 +121,9 @@ local function updateTarget()
 end
 
 local function refreshAll()
-  -- Plaketten, die schon vor dem Laden standen (/reload, Login in der Stadt), melden kein NAME_PLATE_UNIT_ADDED
-  for unit in pairs(ns.NamePlates.Active()) do
-    if not units[unit] then units[unit] = plateOf(unit) end
-  end
-  for unit in pairs(units) do updatePlate(unit) end
+  refreshPlates()
   updateTarget()
 end
-
-ns.RegisterEvent("NAME_PLATE_UNIT_ADDED", function(unit)
-  if not unit or ns.IsSecret(unit) then return end
-  units[unit] = plateOf(unit)
-  updatePlate(unit)
-end)
-
-ns.RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(unit)
-  if not unit or ns.IsSecret(unit) then return end
-  local plate = units[unit]
-  units[unit] = nil
-  if plate and marks[plate] then marks[plate]:Hide() end
-end)
 
 ns.RegisterEvent("PLAYER_TARGET_CHANGED", updateTarget)
 

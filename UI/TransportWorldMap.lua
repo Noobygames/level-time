@@ -85,6 +85,7 @@ local hovered  -- { pin, dockKeys } solange der Tooltip offen ist: Countdown zä
 local function showTooltip(pin, point)
   hovered = { pin = pin, dockKeys = point.dockKeys }
   ns.TransportDisplay.ShowTooltip(pin, point.dockKeys)
+  ns.RefreshTasks()
 end
 
 local layer = ns.MapPins.Create({
@@ -97,8 +98,12 @@ local layer = ns.MapPins.Create({
 })
 
 ns.Every(UPDATE_SECONDS, function()
-  if GameTooltip:IsOwned(hovered.pin) then ns.TransportDisplay.ShowTooltip(hovered.pin, hovered.dockKeys)
-  else hovered = nil end
+  if hovered and GameTooltip:IsOwned(hovered.pin) then
+    ns.TransportDisplay.ShowTooltip(hovered.pin, hovered.dockKeys)
+  else
+    hovered = nil
+    ns.RefreshTasks()  -- Tooltip zu: Aufgabe ruht bis zum nächsten Überfahren
+  end
 end, function() return hovered ~= nil end)
 
 local function apply(db)

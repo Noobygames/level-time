@@ -1,4 +1,4 @@
--- Core-Baustein SecretDisplay (Forever): Swipe, Textbindung, Alpha aus Kurve und Bool; geheime Werte werden nie gelesen.
+-- Core-Baustein SecretDisplay (Forever): Swipe, Textbindung, Alpha aus Kurve; geheime Werte werden nie gelesen.
 local display = cooldownTime.SecretDisplay
 local state = wow.state
 
@@ -14,9 +14,24 @@ expect("nil leert den Swipe", rawget(cooldown, "_cdObject"), nil)
 
 local text = UIParent:CreateFontString()
 local colors = display.ColorStepCurve({ { 0, 1, 0, 0 }, { 5, 1, 1, 1 } })
-display.BindCountdown(text, obj, colors)
-display.BindCountdown(text, obj, colors)
-expect("Bindung je Text einmalig wiederverwendet", text ~= nil, true)
+local bindings, createBinding = {}, C_DurationUtil.CreateDurationTextBinding
+C_DurationUtil.CreateDurationTextBinding = function()
+  bindings[#bindings + 1] = createBinding()
+  return bindings[#bindings]
+end
+expectTrue("Countdown gebunden", display.BindCountdown(text, obj, colors))
+local later = C_DurationUtil.CreateDuration()
+display.BindCountdown(text, later, colors)
+expect("Bindung je Text einmalig wiederverwendet", #bindings, 1)
+expect("Bindung schreibt in den Text", bindings[1]._fontString, text)
+expect("Bindung zeigt das neue Objekt", bindings[1]._duration, later)
+expect("Bindung mit Farbkurve", bindings[1]._colorCurve, colors)
+expect("Bindung läuft", bindings[1]._enabled, true)
+text:SetText("5")
+display.BindCountdown(text, nil)
+expect("ohne Objekt: Bindung aus", bindings[1]._enabled, false)
+expect("ohne Objekt: Text leer", text:GetText(), "")
+C_DurationUtil.CreateDurationTextBinding = createBinding
 
 -- Alpha aus Kurve: lesbar und geheim
 local region = CreateFrame("Frame", nil, UIParent)
@@ -30,8 +45,3 @@ expect("bereit: Alpha 0", region:GetAlpha(), 0)
 state.cdSecret = true
 display.AlphaFromCurve(region, running, curve)
 expectTrue("geheim: Alpha ungelesen gesetzt", region:GetAlpha() == wow.SECRET)
-display.AlphaFromBool(region, wow.SECRET, 1, 0)
-expectTrue("geheimer Bool: ohne Vergleich", region:GetAlpha() == wow.SECRET)
-state.cdSecret = false
-display.AlphaFromBool(region, true, 1, 0.3)
-expect("Bool wahr", region:GetAlpha(), 1)
