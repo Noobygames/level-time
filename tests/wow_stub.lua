@@ -563,8 +563,9 @@ for line in io.lines(ADDON_DIR .. "/LevelTimer_Core/LevelTimer_Core.toc") do
     chunk("LevelTimer_Core", {})
   end
 end
--- Szenarien "*outdated_core*": installierte Basis ist älter als die Addons (API-Nummer zu klein)
-if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = 2 end
+-- Szenarien "*outdated_core*": installierte Basis ist um einen Schnittstellenstand älter als die Addons. Genau einen,
+-- damit ein Addon auffällt, dessen Bootstrap nach einer Erweiterung der Basis noch die alte Nummer verlangt
+if (SCENARIO or ""):find("outdated_core", 1, true) then LevelTimerCore.API = LevelTimerCore.API - 1 end
 -- Szenarien mit "battletime_only" im Namen: Battle Time allein (ohne Level Time); "without_battletime": Level Time allein
 local battleTimeOnly = (SCENARIO or ""):find("battletime_only", 1, true) ~= nil
 local withoutBattleTime = (SCENARIO or ""):find("without_battletime", 1, true) ~= nil
@@ -601,7 +602,8 @@ if cooldownTimeLoaded or shamanTimeLoaded then
       chunk("CooldownTime_Core", {})
     end
   end
-  if (SCENARIO or ""):find("outdated_core", 1, true) then CooldownTimeCore.API = 0 end
+  -- Szenarien "*outdated_engine*": wie "*outdated_core*", aber die Engine ist die ältere
+  if (SCENARIO or ""):find("outdated_engine", 1, true) then CooldownTimeCore.API = CooldownTimeCore.API - 1 end
   -- Shaman Time Forever lädt vor Cooldown Time (dessen OptionalDeps): die Klassenanmeldung gilt dann schon
   local function loadAddon(folder, target)
     for line in io.lines(ADDON_DIR .. "/" .. folder .. "/" .. folder .. ".toc") do

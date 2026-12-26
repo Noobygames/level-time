@@ -1,4 +1,5 @@
--- Roadmap 461: Kartenbereiche der WoW Forever (Durotar 1411, Mulgore 1412), ohne Client-API
+-- Roadmap 461: Kartenbereiche von WoW Forever und Classic Era (Durotar 1411, Mulgore 1412), ohne Client-API.
+-- Auch von era_map_coords_test.lua geladen.
 local Coords = addon.MapCoords
 wow.login({ level = 20 })
 C_Map = nil

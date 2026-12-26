@@ -8,8 +8,6 @@
 --                wings, wenn dieser Eingang nur in einen Flügel führt: Hinweis beim Betreten, History/InstanceWings.lua),
 --   bossLevels = { [encounterID] = Level },
 --   rareBosses = { [encounterID] = true }   optionale Rar-Bosse der Bosslisten (nicht nötig für "abgeschlossen"),
---   rareSpawns = { [encounterID] = true }   davon echte Rare mit Spawn-Chance (Wowhead-Forever-Journal "(Rare)"):
---                im Tracker erst nach dem Kill,
 --   wings      = { [Karten-ID] = { { encounterID, ... }, ... } }   Flügel einer Karte, letzter Boss = Endboss des Flügels,
 --   encounterAliases = { [encounterID] = encounterID }   weitere IDs desselben Bosses -> eine gemeinsame ID der Gruppe,
 --   bossNames  = { [encounterID] = Name (enUS) }   Namen, die in ns.BossData fehlen,
@@ -332,18 +330,6 @@ ns.InstanceGuide = {
     [3408] = true,  -- Lordaeron Captain (Ruinen von Lordaeron)
     [3511] = true,
     [3676] = true,  -- Miner Johnson (Todesminen)
-  },
-  -- Echte Rare unter den Rar-Bossen (spawnen nur mit Chance, Wowhead-Forever-Journal "(Rare)", docs/research/wowhead-forever,
-  -- oder im Spiel bestätigt);
-  -- beschworene und immer vorhandene optionale Bosse fehlen hier
-  rareSpawns = {
-    [473] = true,   -- Herdsänger Forresten (Stratholme)
-    [2783] = true,  -- Ragglesnout (Hügel der Klingenhauer)
-    [2794] = true,  -- Tsu'zee (Düsterbruch)
-    [2799] = true,  -- Skul (Stratholme)
-    [2800] = true,  -- Stonespine (Stratholme)
-    [3676] = true,  -- Miner Johnson (Todesminen)
-    [3408] = true,  -- Lordaeron Captain (Ruinen von Lordaeron, im Spiel bestätigt)
   },
   -- Flügel mit gemeinsamer Karten-ID: IDs wie in ns.BossData; Event-Bosse ohne Flügel (Stratholme 2795-2797) fehlen
   wings = {

@@ -1,7 +1,7 @@
 -- Questreste in den Taschen (Roadmap 352, Einstellung questLeftovers, aus): Gegenstände, die zu einer abgegebenen oder
 -- abgebrochenen Quest gehörten und von keiner offenen Quest mehr gebraucht werden, als Verkaufsvorschlag beim Händler
--- (Hinweis mit den Namen) und als Zusatz im Hinweis "Taschen fast voll" (GearWarnings.lua). Nur Vorschlag: Level Time
--- verkauft oder löscht nichts.
+-- (Hinweis mit den Namen) und als Zusatz im Hinweis "Taschen fast voll" (GearWarnings.lua). Von selbst
+-- verkauft oder löscht dieses Modul nichts; eigene Müll-Markierung und Löschen nach Rückfrage: siehe unten.
 -- Zu einer Quest gehören: gelernte Gegenstände (QuestMobs.ItemsOf) und ihr Quest-Item (GetQuestLogSpecialItemInfo über
 -- QuestItem.Candidates, gemerkt in character.questSpecialItems, damit es auch nach /reload bekannt ist). Von den
 -- Taschen-Kandidaten zählen nur sichere Zuordnungen (OWNED_SOURCES: beim Annehmen erhalten, Questinfo des Clients);

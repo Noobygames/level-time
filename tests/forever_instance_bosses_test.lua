@@ -108,7 +108,6 @@ local function trackerShows(id)
   addon.InstanceRunTracker.Refresh()
   return addon.InstanceRunTracker.Lines():find(Bosses.Name(id), 1, true) ~= nil
 end
-expectTrue("Skul ist ein echter Rare", Bosses.IsRareSpawn(2799))
 expectTrue("Tracker ohne ungetöteten Skul", not trackerShows(2799))
 expectTrue("ungetöteter Ezra Grimm (nicht der nächste) steht nicht im Tracker", not trackerShows(2797))
 wow.fire("ENCOUNTER_END", 2799, "Skul", 1, 5, 1)

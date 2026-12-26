@@ -46,9 +46,6 @@ line:SetValues("Zeit", "1:00", "good")
 expect("Label", line.label:GetText(), "Zeit")
 expect("Wert", line.value:GetText(), "1:00")
 
-local badge = Widgets.CreateBadge(parent, "Offen", "info")
-badge:SetStatus("good", "Fertig")
-expect("Badge-Text", badge.text:GetText(), "Fertig")
 expectTrue("Statuspunkt", Widgets.CreateStatusDot(parent, "bad") ~= nil)
 
 local outline = Widgets.CreateOutlineBadge(parent)

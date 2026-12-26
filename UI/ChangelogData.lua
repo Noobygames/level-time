@@ -7,6 +7,16 @@ local _, ns = ...
 
 ns.CHANGELOG = {
   {
+    date = "2026-12-26",
+    entries = {
+      { kind = "fix",
+        deDE = "Wurde nur ein Teil der Addons aktualisiert, sagt dir jetzt eine Chatzeile, welches Update fehlt, statt dass Lua-Fehler erscheinen.",
+        enUS = "If only some of the addons were updated, a chat line now tells you which update is missing instead of showing Lua errors.",
+        frFR = "Si seule une partie des addons a été mise à jour, un message indique désormais la mise à jour manquante au lieu d'afficher des erreurs Lua.",
+        esES = "Si solo se actualizó una parte de los addons, un mensaje te indica ahora qué actualización falta en lugar de mostrar errores de Lua." },
+    },
+  },
+  {
     date = "2026-12-22",
     entries = {
       { kind = "change",

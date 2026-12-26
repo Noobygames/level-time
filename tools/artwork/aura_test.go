@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"image"
 	"math"
+	"sync/atomic"
 	"testing"
 )
 
@@ -11,63 +13,82 @@ import (
 const auraBudgetBytes = 150 << 20
 
 func TestAuraPieces(t *testing.T) {
-	total := 0
-	for _, theme := range auraStyleOrder {
-		if n := len(auraStyleSets[theme]()); n != 5 {
-			t.Fatalf("%s: %d Stile, erwartet 5", theme, n)
+	var total atomic.Int64
+	t.Run("themes", func(t *testing.T) { // Gruppe: kehrt erst zurück, wenn alle parallelen Themen fertig sind
+		for _, theme := range auraStyleOrder {
+			t.Run(theme, func(t *testing.T) {
+				t.Parallel()
+				total.Add(checkAuraPieces(t, theme))
+			})
 		}
-		pieces, err := auraPieces(theme)
-		if err != nil {
+	})
+	if total.Load() > auraBudgetBytes {
+		t.Errorf("Aura-Dateien zusammen %d Byte, Budget %d", total.Load(), auraBudgetBytes)
+	}
+}
+
+// checkAuraPieces prüft Anzahl und Größe aller Bilder eines Themas; Rückgabe: Dateigröße zusammen
+func checkAuraPieces(t *testing.T, theme string) int64 {
+	if n := len(auraStyleSets[theme]()); n != 5 {
+		t.Fatalf("%d Stile, erwartet 5", n)
+	}
+	pieces, err := auraPieces(theme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := 0
+	for _, sh := range auraShapes() {
+		want += auraSteps + 1
+		if sh.maxOf != "" {
+			want--
+		}
+	}
+	if len(pieces) != 5*want {
+		t.Fatalf("%d Bilder, erwartet %d", len(pieces), 5*want)
+	}
+	total := 0
+	for name, p := range pieces {
+		if p.w != pow2(p.w) || p.h != pow2(p.h) || p.w > auraSize || p.h > auraSize {
+			t.Errorf("%s: Größe %dx%d keine Zweierpotenz bis %d", name, p.w, p.h, auraSize)
+		}
+		var buf bytes.Buffer
+		if err := writeTGA(&buf, p.img); err != nil {
 			t.Fatal(err)
 		}
-		want := 0
-		for _, sh := range auraShapes() {
-			want += auraSteps + 1
-			if sh.maxOf != "" {
-				want--
-			}
-		}
-		if len(pieces) != 5*want {
-			t.Fatalf("%s: %d Bilder", theme, len(pieces))
-		}
-		for name, p := range pieces {
-			if p.w != pow2(p.w) || p.h != pow2(p.h) || p.w > auraSize || p.h > auraSize {
-				t.Errorf("%s %s: Größe %dx%d keine Zweierpotenz bis %d", theme, name, p.w, p.h, auraSize)
-			}
-			var buf bytes.Buffer
-			if err := writeTGA(&buf, p.img); err != nil {
-				t.Fatal(err)
-			}
-			total += buf.Len()
-		}
+		total += buf.Len()
 	}
-	if total > auraBudgetBytes {
-		t.Errorf("Aura-Dateien zusammen %d Byte, Budget %d", total, auraBudgetBytes)
-	}
+	return int64(total)
 }
 
 // Kein Stil darf am Rand des 256er Ankers abgeschnitten werden (dort endet die Textur im Spiel)
 func TestAuraNotClipped(t *testing.T) {
 	for _, theme := range auraStyleOrder {
-		for si, st := range auraStyleSets[theme]() {
-			for hi, sh := range auraShapes() {
-				for k := 1; k <= auraSteps+1; k++ {
-					img := renderStep(st, sh, k, auraSeedOf(si, hi, k), 1)
-					edge := 0
-					for i := 0; i < auraSize; i++ {
-						for _, p := range [][2]int{{i, 0}, {i, auraSize - 1}, {0, i}, {auraSize - 1, i}} {
-							if img.NRGBAAt(p[0], p[1]).A > auraEdgeAlpha {
-								edge++
-							}
+		t.Run(theme, func(t *testing.T) {
+			t.Parallel()
+			for si, st := range auraStyleSets[theme]() {
+				for hi, sh := range auraShapes() {
+					for k := 1; k <= auraSteps+1; k++ {
+						if edge := edgePixels(renderStep(st, sh, k, auraSeedOf(si, hi, k), 1)); edge > 0 {
+							t.Errorf("%s %s Stufe %d: %d Pixel am Rand", st.name, sh.key, k, edge)
 						}
-					}
-					if edge > 0 {
-						t.Errorf("%s %s %s Stufe %d: %d Pixel am Rand", theme, st.name, sh.key, k, edge)
 					}
 				}
 			}
+		})
+	}
+}
+
+// edgePixels: sichtbare Pixel auf den vier Randlinien
+func edgePixels(img *image.NRGBA) int {
+	edge := 0
+	for i := 0; i < auraSize; i++ {
+		for _, p := range [][2]int{{i, 0}, {i, auraSize - 1}, {0, i}, {auraSize - 1, i}} {
+			if img.NRGBAAt(p[0], p[1]).A > auraEdgeAlpha {
+				edge++
+			}
 		}
 	}
+	return edge
 }
 
 func TestAuraDeterministic(t *testing.T) {

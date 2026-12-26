@@ -149,7 +149,7 @@ Spalten „aK / iK / Inst“: lesbar außerhalb des Kampfs / im Kampf / in der I
 7. Vorhandenes beibehalten: `BossChat.lua` (getrennte Lesbarkeit von `RAID_BOSS_EMOTE` vs. `CHAT_MSG_*` sichtbar machen), `BossTimeline.lua` (liefert den Beweis „leer“ oder „voll“), `BossDeaths.lua`, `BossAuras.lua` (zählt geheime Updates).
 8. Kommentar korrigieren (kein Codezwang heute): `BossCombatLog.lua` läuft nur auf Era. `BossTimeline.lua` „neu auf Forever, beste Vorlage“ → „auf Forever ungeprüft“.
 
-### 4.3 Vorgeschlagene Debug-Checks (`LevelTimer_DataExtractor/Debug/DebugChecks.lua`, in `CHECKS` der Szenarien `debug_checks`, `era_debug_checks`, `forever_debug_checks`)
+### 4.3 Vorgeschlagene Debug-Checks (`LevelTimer_DataExtractor/Debug/DebugChecks.lua`, in `ALL_CLIENTS` von `tests/debug_check_helper.lua`)
 
 | Name                      | Frage                                                                                                                                                                                                    | Erwartung / Entscheidung                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

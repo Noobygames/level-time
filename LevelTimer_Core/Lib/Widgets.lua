@@ -656,7 +656,6 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   local CHIP_HEIGHT = Widgets.ROW_COMPACT
   local ROW_HEIGHT = Widgets.ROW_LIST
   local STATUS_DOT_SIZE = 8
-  local BADGE_GAP = Widgets.LINE_GAP  -- Statuspunkt zu Text
   local BAR_HEIGHTS = { small = 6, medium = 12, large = 24 }
   Widgets.BAR_HEIGHTS = BAR_HEIGHTS
 
@@ -797,30 +796,13 @@ LevelTimerCore.Define("Widgets", function(addonName, ns)
   end
 
   -- Statuspunkt (8 px) in einer Statusfarbe (good/bad/warning/info/muted ...); dot:SetStatus(colorName).
-  -- Farbe nie allein: neben Text verwenden (CreateBadge)
+  -- Farbe nie allein: neben Text verwenden
   function Widgets.CreateStatusDot(parent, colorName)
     local dot = parent:CreateTexture(nil, "OVERLAY")
     dot:SetSize(STATUS_DOT_SIZE, STATUS_DOT_SIZE)
     function dot:SetStatus(name) setTextureColor(self, name) end
     dot:SetStatus(colorName or "muted")
     return dot
-  end
-
-  -- Badge: Statuspunkt plus Text; badge:SetStatus(colorName, text)
-  function Widgets.CreateBadge(parent, text, colorName)
-    local badge = CreateFrame("Frame", nil, parent)
-    badge:SetHeight(CHIP_HEIGHT)
-    badge.dot = Widgets.CreateStatusDot(badge, colorName)
-    badge.dot:SetPoint("LEFT")
-    badge.text = badge:CreateFontString(nil, "OVERLAY", Theme.Font("small"))
-    badge.text:SetPoint("LEFT", badge.dot, "RIGHT", BADGE_GAP, 0)
-    function badge:SetStatus(name, newText)
-      self.dot:SetStatus(name)
-      if newText then self.text:SetText(newText) end
-      self:SetWidth(STATUS_DOT_SIZE + BADGE_GAP + math.ceil(self.text:GetStringWidth()))
-    end
-    badge:SetStatus(colorName or "muted", text or "")
-    return badge
   end
 
   -- Fortschrittsbalken in drei Höhen (size "small" 6, "medium" 12, "large" 24; Standard medium);

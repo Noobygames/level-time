@@ -383,6 +383,22 @@ expect("Aktualisierung ohne Spielstil", wow.lfgCalls[2][2].generalPlaystyle, nil
 click(parts.unlistButton)
 expect("Eintrag entfernt", wow.lfgCalls[3][1], "RemoveListing")
 
+-- Geänderter Eintrag vom Server ersetzt die Eingaben: Aktivitäten, Einsteiger, Rollen, Voicechat
+local firstEntry, firstRoles = wow.state.lfgWindow.entry, wow.state.lfgRoles
+wow.state.lfgWindow.entry = { activityIDs = { 901, 902 }, newPlayerFriendly = false, voiceMode = 2, generalPlaystyle = 3 }
+wow.state.lfgRoles = { healer = true }
+wow.fire("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+local listing = LFGWindow.State()
+expect("Eintrag geladen: alte Aktivität abgewählt", listing.listingActivities[900], nil)
+expect("Eintrag geladen: neue Aktivitäten", listing.listingActivities[901] and listing.listingActivities[902], true)
+expect("Eintrag geladen: Einsteiger", parts.newPlayerCheck:GetChecked(), false)
+expect("Eintrag geladen: Rolle Heiler", parts.roleChecks.HEALER:GetChecked(), true)
+expect("Eintrag geladen: Rolle Tank aus", parts.roleChecks.TANK:GetChecked(), false)
+expect("Eintrag geladen: Voicechat", listing.voiceMode, 2)
+expect("Eintrag geladen: Spielstil", listing.playstyle, 3)
+wow.state.lfgWindow.entry, wow.state.lfgRoles = firstEntry, firstRoles
+wow.fire("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+
 -- Nur der Leiter darf den Eintrag ändern
 wow.state.inGroup = true
 LFGWindow.Refresh()

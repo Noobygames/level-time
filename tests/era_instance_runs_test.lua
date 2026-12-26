@@ -155,7 +155,7 @@ Window.SetTab("bosses")
 enter(SHADOWFANG)
 expect("Journal: erster Kampf", log[#log].moveAt, 15)
 records = addon.History.GetInstanceLog(addon.characterKey)
-expectTrue("zweiter Lauf ist Bestzeit", Runs.IsBest(records, 2))
+expectTrue("zweiter Lauf ist Bestzeit", Runs.BestMarker(records)(2))
 
 -- Älterer Lauf über die Liste: XP je Boss aus dem Kill-Journal, Geld-Kachel
 Window.Show(addon.characterKey, first.time)

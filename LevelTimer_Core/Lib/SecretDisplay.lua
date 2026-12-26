@@ -3,10 +3,8 @@
 -- weitergereicht (z. B. C_Spell.GetSpellCooldownDuration); die Zahl in Bindungen und Kurven bleibt geheim.
 --   SecretDisplay.Supported()                      Duration- und Kurven-API vorhanden
 --   SecretDisplay.BindSwipe(cooldown, obj)         Swipe aus dem Objekt (nil/leer = löschen)
---   SecretDisplay.BindTimerBar(bar, obj, direction) StatusBar füllt sich aus dem Objekt ("remaining" oder "elapsed")
 --   SecretDisplay.BindCountdown(fontString, obj, colorCurve) Blizzard schreibt die Restzeit selbst, Farbe aus der Kurve
 --   SecretDisplay.AlphaFromCurve(region, obj, curve, total) Alpha = Kurve über Restzeit (total: Gesamtdauer)
---   SecretDisplay.AlphaFromBool(region, bool, on, off)      Alpha aus einem (geheimen) Wahrheitswert
 --   SecretDisplay.StepCurve(points), ColorStepCurve(points) Stufenkurven {{x, y}} bzw. {{x, r, g, b}}
 -- Ohne Duration-API (Classic Era) liefern die Bindungen false: der Aufrufer fällt auf lesbare Zahlen zurück.
 LevelTimerCore.Define("SecretDisplay", function(_, ns)
@@ -14,11 +12,6 @@ LevelTimerCore.Define("SecretDisplay", function(_, ns)
   ns.SecretDisplay = SecretDisplay
 
   local STEP = Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step or 1
-  local IMMEDIATE = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate or 0
-  local DIRECTIONS = {
-    elapsed = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.ElapsedTime or 0,
-    remaining = Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime or 1,
-  }
   local REMAINING_PROPERTY = Enum and Enum.DurationTextBindingProperty
     and Enum.DurationTextBindingProperty.RemainingDuration or 0
 
@@ -36,12 +29,6 @@ LevelTimerCore.Define("SecretDisplay", function(_, ns)
     else
       cooldown:SetCooldownFromDurationObject(obj, true)  -- true = bei Dauer 0 leeren (GCD-frei: kein Swipe)
     end
-    return true
-  end
-
-  function SecretDisplay.BindTimerBar(bar, obj, direction)
-    if not bar.SetTimerDuration or obj == nil then return false end
-    bar:SetTimerDuration(obj, IMMEDIATE, DIRECTIONS[direction or "remaining"])
     return true
   end
 
@@ -69,14 +56,6 @@ LevelTimerCore.Define("SecretDisplay", function(_, ns)
     if obj == nil or not obj.EvaluateRemainingDuration then return false end
     region:SetAlpha(total and obj:EvaluateTotalDuration(curve) or obj:EvaluateRemainingDuration(curve))
     return true
-  end
-
-  function SecretDisplay.AlphaFromBool(region, value, on, off)
-    if C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-      region:SetAlpha(C_CurveUtil.EvaluateColorValueFromBoolean(value, on, off))
-    elseif not ns.IsSecret(value) then
-      region:SetAlpha(value and on or off)
-    end
   end
 
   -- points = { { restzeit, wert }, ... }: ab jeder Restzeit gilt der Wert bis zur nächsten Stufe

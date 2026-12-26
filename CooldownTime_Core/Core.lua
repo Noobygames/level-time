@@ -6,7 +6,10 @@ CooldownTimeCore = {}
 
 -- Schnittstellenstand der Engine: ein Addon verlangt mindestens diese Zahl (Bootstrap), damit eine veraltete Engine
 -- neben einem neueren Addon eine lesbare Meldung statt Lua-Fehlern liefert. Bei jeder Erweiterung der Module erhöhen.
-CooldownTimeCore.API = 2
+-- Die Engine braucht selbst Level Time Core ab CORE_API; ist die Basis älter, meldet sie 0. So bleiben auch ältere
+-- Addons still, die nur die Engine-Nummer prüfen.
+local ENGINE_API, CORE_API = 3, 10  -- 3: Rules.Scan, CooldownSpells.AllPresets, AuraAlerts.RebuildOnAuraChange
+CooldownTimeCore.API = (LevelTimerCore.API or 0) >= CORE_API and ENGINE_API or 0
 
 -- Eingebettete Addons in Reihenfolge des Embed: { { addonName, ns, opts }, ... } (Level Time baut je eines einen Reiter)
 CooldownTimeCore.consumers = {}

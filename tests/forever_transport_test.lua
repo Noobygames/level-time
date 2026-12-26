@@ -107,7 +107,7 @@ tick()
 expect("abseits eines Halts keine Abfahrt", Transports.Ride(), nil)
 -- Hinweis auf mehrere Halte: derselbe Pfad am Start und am Ziel
 expectTrue("Halte am Anleger", #addon.TransportPaths.StopsNear(DUROTAR[1], DUROTAR[2], DUROTAR[3]) >= 1)
-expect("Zonenmitte ist kein Halt", addon.TransportPaths.StopNear(ELSEWHERE[1], ELSEWHERE[2], ELSEWHERE[3]), nil)
+expect("Zonenmitte ist kein Halt", #addon.TransportPaths.StopsNear(ELSEWHERE[1], ELSEWHERE[2], ELSEWHERE[3]), 0)
 
 local base = Transports.Now() + 10
 ride(base, DUROTAR, TIRISFAL)

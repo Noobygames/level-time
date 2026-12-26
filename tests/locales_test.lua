@@ -1,35 +1,49 @@
--- Sprachen: jede Sprache hat jeden Text mit denselben Platzhaltern wie Englisch.
+-- Sprachen aller Addons: jede Sprachdatei hat jeden Text mit denselben Platzhaltern wie Englisch.
 local locales = addon.locales
 local english = locales.enUS
 
--- Platzhalter %s und %d in Reihenfolge, z.B. "sdd"
-local function placeholders(text)
-  local result = {}
-  for kind in text:gmatch("%%([sd])") do
-    table.insert(result, kind)
-  end
-  return table.concat(result)
+-- Addon-Ordner mit Locales/<Sprache>.lua. Die Dateien werden einzeln geladen: im Spiel füllen Rückfalltexte die Lücken.
+local LOCALE_FOLDERS = { "Locales", "StreamGoal/Locales", "BattleTime/Locales", "CooldownTime_Core/Locales",
+  "CooldownTime/Locales", "ShamanTimeForever/Locales" }
+
+local function loadTexts(folder, language)
+  local texts = {}
+  local ns = { locales = texts, AddLocale = function(code, strings) texts[code] = strings end }
+  local engine = CooldownTimeCore
+  CooldownTimeCore = ns  -- CooldownTime_Core/Locales weisen direkt CooldownTimeCore.locales zu
+  assert(loadfile(ADDON_DIR .. "/" .. folder .. "/" .. language .. ".lua"))("Test", ns)
+  CooldownTimeCore = engine
+  return texts[language]
 end
 
-for _, language in ipairs(addon.languages) do
-  local strings = locales[language.code]
-  expectTrue("Texte für " .. language.code, strings ~= nil)
-  if strings then
-    for key, text in pairs(english) do
-      local translated = strings[key]
-      if translated == nil then
-        expectTrue(language.code .. " fehlt " .. key, false)
+-- Platzhalter in Reihenfolge samt Genauigkeit, z.B. "%s %.1f"; Datumsformate (%d.%m.) dürfen anders ordnen
+local function placeholders(text)
+  local result = {}
+  for spec in text:gsub("%%%%", ""):gmatch("%%[%-+#0]*%d*%.?%d*%a") do table.insert(result, spec) end
+  if text:find("%%m") then table.sort(result) end
+  return table.concat(result, " ")
+end
+
+local function checkFolder(folder)
+  local source = loadTexts(folder, "enUS")
+  expectTrue(folder .. ": englische Texte", source ~= nil and next(source) ~= nil)
+  for _, language in ipairs(addon.languages) do
+    local strings, prefix = loadTexts(folder, language.code) or {}, folder .. " " .. language.code
+    for key, text in pairs(source) do
+      if strings[key] == nil then
+        expectTrue(prefix .. " fehlt " .. key, false)
       else
-        expect(language.code .. " Platzhalter " .. key, placeholders(translated), placeholders(text))
+        expect(prefix .. " Platzhalter " .. key, placeholders(strings[key]), placeholders(text))
       end
     end
     for key, text in pairs(strings) do
-      expectTrue(language.code .. " hat überzähligen Text " .. key, english[key] ~= nil)
+      expectTrue(prefix .. " hat überzähligen Text " .. key, source[key] ~= nil)
       -- Schutz vor Werkzeug-Fehlern: Git Bash macht aus "/played" sonst "C:/Program Files/Git/played"
-      expect(language.code .. " Dateipfad in " .. key, text:find("^%a:/"), nil)
+      expect(prefix .. " Dateipfad in " .. key, text:find("^%a:/"), nil)
     end
   end
 end
+for _, folder in ipairs(LOCALE_FOLDERS) do checkFolder(folder) end
 
 -- Standardsprache folgt dem Client
 local originalGetLocale = GetLocale

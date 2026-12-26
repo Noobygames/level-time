@@ -1,9 +1,5 @@
 -- Cooldown Time mit Data Extractor in WoW Forever: die Prüfungen LT663.auras.* sehen die Regeln und den Container.
-local function hasLine(text)
-  for _, line in ipairs(LevelTimerDebugLog.lines) do
-    if line:find(text, 1, true) then return line end
-  end
-end
+local hasLine = dofile(ADDON_DIR .. "/tests/debug_check_helper.lua").Line
 
 wow.state.spellNames[324] = "Blitzschlagschild"
 wow.login({ class = "SHAMAN" })
